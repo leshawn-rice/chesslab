@@ -5,7 +5,7 @@ import type { Puzzle } from '@shared/api'
 import { api } from '../api'
 import { useApp } from '../state'
 import { Board } from '../components/Board'
-import { THEMES } from '../components/ui'
+import { Empty, THEMES } from '../components/ui'
 
 export function Puzzles() {
   const { progress, setProgress } = useApp()
@@ -93,37 +93,42 @@ export function Puzzles() {
   return (
     <div className="table">
       <div>{puzzle ? <Board fen={fen} orientation={mine === 'w' ? 'white' : 'black'} movable={state === 'solving' ? mine : null} onMove={onMove} lastMove={last} /> : puzzle === null && (
-        <div className="card stack">
-          <h3>{review ? 'Nothing to review right now' : 'You have seen every puzzle here'}</h3>
-          <p className="muted">{review ? 'Puzzles you miss come back after a day, then after longer and longer breaks.' : 'Pick another theme.'}</p>
-        </div>
+        <Empty title={review ? 'Nothing to review right now' : 'You have seen every puzzle here'}>
+          <p>{review ? 'Puzzles you miss come back after a day, then after longer and longer breaks.' : 'Pick another theme.'}</p>
+          <button className="btn" onClick={() => setParams({})}>Solve a mix at your level</button>
+        </Empty>
       )}</div>
-      <div className="side">
-        <h2>Puzzles</h2>
-        <p className="muted">Your puzzle rating is <b data-testid="puzzle-rating">{progress.puzzleRating}</b>. You have solved {progress.puzzlesSolved}.</p>
-        <label className="field">Practice
-          <select value={review ? 'review' : theme} onChange={(e) => setParams(e.target.value === 'review' ? { review: '1' } : e.target.value ? { theme: e.target.value } : {})}>
-            <option value="">A mix at your level</option>
-            <option value="review">Missed puzzles to review ({progress.puzzlesDue})</option>
-            {Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        {error && <div className="note bad">{error}</div>}
-        {puzzle && (
-          <>
-            <p className="prose">{over ? '' : `Find the best move for ${mine === 'w' ? 'White' : 'Black'}.`}</p>
-            <div aria-live="polite">
+      <aside className="side panel">
+        <div className="panel-head">
+          <div className="row"><h2 className="grow">Puzzles</h2></div>
+          <div className="accuracy">
+            <div><span className="small muted">Your rating</span><div className="value num" data-testid="puzzle-rating">{progress.puzzleRating}</div></div>
+            <div><span className="small muted">Solved</span><div className="value num">{progress.puzzlesSolved}</div></div>
+          </div>
+          <label className="field">Practice
+            <select value={review ? 'review' : theme} onChange={(e) => setParams(e.target.value === 'review' ? { review: '1' } : e.target.value ? { theme: e.target.value } : {})}>
+              <option value="">A mix at your level</option>
+              <option value="review">Missed puzzles to review ({progress.puzzlesDue})</option>
+              {Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="panel-body" aria-live="polite">
+          {error && <div className="note bad">{error}</div>}
+          {puzzle && (
+            <>
+              {!over && <p className="turn"><i className={mine} aria-hidden /><span>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</span></p>}
               {state === 'solved' && <div className="note good"><b>Solved.</b>{failed.current ? 'You missed it at first, so it will come back tomorrow.' : review ? 'It will come back after a longer break.' : 'On the first try.'}</div>}
               {state === 'shown' && <div className="note info">Here is the solution. This puzzle will come back tomorrow.</div>}
               {message && <div className={`note ${message.startsWith('Good') ? 'info' : 'bad'}`}>{message}</div>}
-            </div>
-            {over && <p className="small faint">Rated {puzzle.rating}. {puzzle.themes.map((t) => THEMES[t]).filter(Boolean).join(', ')}</p>}
-            <div className="row">
-              {over ? <button className="btn primary" onClick={() => load(puzzle.id)}>Next puzzle</button> : <button className="btn" disabled={state !== 'solving'} onClick={show}>Show solution</button>}
-            </div>
-          </>
-        )}
-      </div>
+              {over && <div className="row wrap" style={{ gap: 6 }}><span className="tag num">Rated {puzzle.rating}</span>{puzzle.themes.map((t) => THEMES[t]).filter(Boolean).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
+            </>
+          )}
+        </div>
+        {puzzle && <div className="panel-foot">
+          {over ? <button className="btn primary lg block" onClick={() => load(puzzle.id)}>Next puzzle</button> : <button className="btn block" disabled={state !== 'solving'} onClick={show}>Show solution</button>}
+        </div>}
+      </aside>
     </div>
   )
 }

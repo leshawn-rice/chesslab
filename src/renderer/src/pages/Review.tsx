@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation } from '@shared/review'
+import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { api } from '../api'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { LineChart } from '../components/LineChart'
 import { MoveList } from '../components/MoveList'
-import { Bar } from '../components/ui'
+import { BoardNav } from '../components/BoardNav'
+import { Back, Bar, Empty } from '../components/ui'
 
 const MARKS = { best: '', good: '', inaccuracy: '?!', mistake: '?', blunder: '??' }
 const WORDS = { best: 'Best move', good: 'Good move', inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' }
@@ -22,6 +22,9 @@ export function ReviewPage() {
   const [error, setError] = useState('')
   const [ply, setPly] = useState(0)
   const [coach, setCoach] = useState<{ ply: number; text?: string; error?: string } | null>(null)
+  /** The move whose better alternative is on the board, if any. */
+  const [better, setBetter] = useState(0)
+  const [flipped, setFlipped] = useState(false)
   const total = game?.moves.length ?? 0
 
   useEffect(() => {
@@ -32,24 +35,19 @@ export function ReviewPage() {
     return () => { gone = true; off() }
   }, [id])
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1))
-      if (e.key === 'ArrowRight') setPly((p) => Math.min(total, p + 1))
-    }
-    addEventListener('keydown', key)
-    return () => removeEventListener('keydown', key)
-  }, [total])
-
   const moves = useMemo(() => (game && evals ? reviewGame(game.startFen, game.moves, evals) : null), [game, evals])
   const positions = useMemo(() => {
     if (!game) return null
     const c = new Chess(game.startFen)
     const fens = [c.fen()]
     for (const m of game.moves) { c.move(m); fens.push(c.fen()) }
-    return { fens, sans: c.history() }
+    // White or Black may have made the first move, as in an imported position.
+    const [side, , , , n] = game.startFen.split(' ').slice(1)
+    const offset = side === 'b' ? 1 : 0
+    const numbers = game.moves.map((_, i) => { const at = i + offset; return `${Number(n) + Math.floor(at / 2)}${at % 2 ? '...' : '.'} ` })
+    return { fens, sans: c.history(), numbers }
   }, [game])
-  if (!game || !positions) return <div className="page">That game does not exist.</div>
+  if (!game || !positions) return <div className="page"><Empty title="That game does not exist"><Link className="btn" to="/games">My games</Link></Empty></div>
 
   const imported = game.botId === 'imported'
   const firstWhite = game.startFen.split(' ')[1] === 'w'
@@ -58,7 +56,8 @@ export function ReviewPage() {
   const weak = current && (current.verdict === 'inaccuracy' || current.verdict === 'mistake' || current.verdict === 'blunder')
   const mistakes = moves?.filter((m) => isMine(m.ply) && (m.verdict === 'mistake' || m.verdict === 'blunder')) ?? []
   const accuracy = moves && accuracyOf(moves.filter((m) => isMine(m.ply)))
-  const arrows: Arrow[] = weak && current.bestUci ? [{ from: current.bestUci.slice(0, 2), to: current.bestUci.slice(2, 4), color: '#1f7a4d' }] : []
+  const showBetter = !!weak && better === ply && !!current.bestUci
+  const arrows: Arrow[] = showBetter && current.bestUci ? [{ from: current.bestUci.slice(0, 2), to: current.bestUci.slice(2, 4) }] : []
 
   const explain = async () => {
     if (!current || !evals) return
@@ -69,45 +68,63 @@ export function ReviewPage() {
       setCoach((c) => (c?.ply === at ? { ply: at, text } : c))
     } catch (e) { setCoach((c) => (c?.ply === at ? { ply: at, error: (e as Error).message } : c)) }
   }
+  const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
+  const chance = evals ? winChance(evals[ply]) : 50
+  const nextKey = mistakes.find((m) => m.ply + 1 > ply)
+  const label = (m: ReviewedMove) => `${positions.numbers[m.ply]}${m.san}${MARKS[m.verdict]}`
+  const tally = (v: ReviewedMove['verdict'], mine: boolean) => moves!.filter((m) => m.verdict === v && ((m.ply % 2 === 0) === (firstWhite === (game.playerColor === 'w'))) === mine).length
   return (
-    <div className="table">
-      <div className="stack">
-        {/* On a weak move, show the position it was played in, so the better move can be seen. */}
-        <Board fen={weak ? current.fenBefore : positions.fens[ply]} orientation={game.playerColor === 'w' ? 'white' : 'black'} lastMove={weak ? current.uci : game.moves[ply - 1]} arrows={arrows} />
-        <div className="row" style={{ justifyContent: 'center' }}>
-          <button className="btn sm" aria-label="Previous move" disabled={ply === 0} onClick={() => setPly(ply - 1)}><ChevronLeft size={18} /></button>
-          <span className="small muted">{ply === 0 ? 'Start' : `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '...'} ${positions.sans[ply - 1]}`}</span>
-          <button className="btn sm" aria-label="Next move" disabled={ply === total} onClick={() => setPly(ply + 1)}><ChevronRight size={18} /></button>
+    <div className="table review">
+      <div className="with-eval">
+        <div className={`eval ${view === 'black' ? 'flip' : ''}`} role="img" aria-label={evals ? `White's chances ${Math.round(chance)}%` : 'Not evaluated yet'}><i style={{ height: `${chance}%` }} /></div>
+        <Board fen={showBetter ? current.fenBefore : positions.fens[ply]} orientation={view} lastMove={showBetter ? undefined : game.moves[ply - 1]} arrows={arrows}
+          badge={current && !showBetter ? { square: current.uci.slice(2, 4), kind: current.verdict, text: MARKS[current.verdict] || '✓' } : undefined} />
+      </div>
+      <aside className="side panel">
+        <div className="panel-head">
+          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : `Game with ${game.botName}`}</h2><p className="small muted">{game.ending}</p></div>
         </div>
-      </div>
-      <div className="side">
-        <div><Link to="/games" className="small">My games</Link><h2>{imported ? game.botName : `Game with ${game.botName}`}</h2><p className="small muted">{game.ending}</p></div>
-        {error && <div className="note bad"><b>The review stopped</b>{error}</div>}
-        {!evals && !error && <div className="stack"><p className="muted">Stockfish is checking every move.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>}
-        {evals && moves && (
-          <>
-            <p className="muted">{accuracy !== null && `${imported ? 'Accuracy for both sides' : 'Your accuracy'}: `}<b data-testid="accuracy">{accuracy !== null && `${accuracy}%`}</b></p>
-            <LineChart values={evals.map(winChance)} min={0} max={100} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
-              describe={(i) => `${i === 0 ? 'Start' : `After ${Math.ceil(i / 2)}${i % 2 ? '.' : '...'} ${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
-            {current ? (
-              <div className={`note ${weak ? 'bad' : 'good'}`} aria-live="polite">
-                <b>{WORDS[current.verdict]}: {current.san}</b>
-                {weak && current.bestSan && `${current.bestSan} was better, shown by the arrow.`}
-                {current.practice && isMine(current.ply) && <> <Link to={`/puzzles?theme=${current.practice.theme}`}>Practice: {current.practice.label}</Link></>}
-              </div>
-            ) : (
-              <div className="note info">
-                <b>{mistakes.length === 0 ? 'No big mistakes. Well played.' : `${mistakes.length} ${mistakes.length === 1 ? 'moment' : 'moments'} to learn from`}</b>
-                <div className="row wrap" style={{ marginTop: 6 }}>{mistakes.slice(0, 8).map((m) => <button key={m.ply} className="btn sm" onClick={() => setPly(m.ply + 1)}>{Math.floor(m.ply / 2) + 1}{m.ply % 2 ? '...' : '.'} {m.san}{MARKS[m.verdict]}</button>)}</div>
-              </div>
-            )}
-            {weak && settings.coachModel && settings.coachUrl && (coach?.ply === ply
-              ? <div className={`note ${coach.error ? 'bad' : 'info'}`}><b>Coach</b>{coach.error ?? coach.text ?? 'Thinking…'}</div>
-              : <button className="btn sm" style={{ alignSelf: 'start' }} onClick={explain}>Explain this</button>)}
-          </>
-        )}
-        <MoveList sans={positions.sans} ply={ply} onSelect={setPly} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
-      </div>
+        <div className="panel-body">
+          {error && <div className="note bad" role="alert"><b>The review stopped</b>{error}</div>}
+          {!evals && !error && <div className="stack"><p className="muted">Stockfish is checking every move.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>}
+          {evals && moves && (
+            <>
+              {current ? (
+                <div className={`note ${weak ? 'bad' : 'good'}`} aria-live="polite">
+                  <b>{WORDS[current.verdict]}: {current.san}</b>
+                  {weak && current.bestSan && `${current.bestSan} was better.`}
+                  {current.practice && isMine(current.ply) && <> <Link to={`/puzzles?theme=${current.practice.theme}`}>Practice: {current.practice.label}</Link></>}
+                  {weak && current.bestUci && <div className="row wrap" style={{ marginTop: 10 }}>
+                    <button className={`btn sm ${showBetter ? 'on' : ''}`} aria-pressed={showBetter} onClick={() => setBetter(showBetter ? 0 : ply)}>{showBetter ? 'Show what was played' : 'Show the better move'}</button>
+                    {settings.coachModel && settings.coachUrl && coach?.ply !== ply && <button className="btn sm" onClick={explain}>Explain this</button>}
+                  </div>}
+                </div>
+              ) : (
+                <div className="note info">
+                  <b>{mistakes.length === 0 ? 'No big mistakes. Well played.' : `${mistakes.length} ${mistakes.length === 1 ? 'moment' : 'moments'} to learn from`}</b>
+                  {mistakes.length > 0 && <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>{mistakes.slice(0, 8).map((m) => <button key={m.ply} className="btn sm" onClick={() => setPly(m.ply + 1)}>{label(m)}</button>)}</div>}
+                </div>
+              )}
+              {weak && coach?.ply === ply && <div className={`note ${coach.error ? 'bad' : ''}`} aria-live="polite"><b>Coach</b>{coach.error ?? coach.text ?? 'Thinking…'}</div>}
+              <LineChart values={evals.map(winChance)} min={0} max={100} height={76} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
+                marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
+                describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
+              {ply === 0 && <>
+                <div className="row"><span className="grow muted">{imported ? 'Accuracy for both sides' : 'Your accuracy'}</span><b className="num" style={{ fontSize: 24 }} data-testid="accuracy">{accuracy !== null && `${accuracy}%`}</b></div>
+                <div className="counts">
+                  <span /><span className="faint">{imported ? 'White' : 'You'}</span><span className="faint">{imported ? 'Black' : 'Bot'}</span>
+                  {(['best', 'good', 'inaccuracy', 'mistake', 'blunder'] as const).map((v) => <Fragment key={v}><span className="row" style={{ gap: 8 }}><span className={`verdict ${v}`} aria-hidden>{MARKS[v] || '✓'}</span>{WORDS[v]}</span><span>{tally(v, true)}</span><span>{tally(v, false)}</span></Fragment>)}
+                </div>
+              </>}
+            </>
+          )}
+          <MoveList sans={positions.sans} ply={ply} onSelect={setPly} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
+        </div>
+        <div className="panel-foot">
+          <BoardNav ply={ply} total={total} onPly={setPly} onFlip={() => setFlipped(!flipped)} />
+          {mistakes.length > 0 && <button className="btn primary block" disabled={!nextKey} onClick={() => nextKey && setPly(nextKey.ply + 1)}>{nextKey ? 'Next key moment' : 'No more key moments'}</button>}
+        </div>
+      </aside>
     </div>
   )
 }

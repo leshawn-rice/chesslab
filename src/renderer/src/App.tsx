@@ -18,7 +18,7 @@ interface Item { to: string; name: string; icon: LucideIcon }
 /** The sidebar. A new screen needs one line here and a route below. */
 const NAV: Array<{ label: string; items: Item[] }> = [
   { label: '', items: [{ to: '/', name: 'Home', icon: HomeIcon }] },
-  { label: 'Play', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/games', name: 'My games', icon: Library }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
+  { label: 'Games', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/games', name: 'My games', icon: Library }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
   { label: 'Learn', items: [{ to: '/learn', name: 'Lessons', icon: BookOpen }, { to: '/videos', name: 'Video courses', icon: Video }] },
   { label: 'Train', items: [{ to: '/puzzles', name: 'Puzzles', icon: Puzzle }] }
 ]

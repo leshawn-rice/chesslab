@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
-import { ArrowLeft, ArrowRight, Lightbulb, RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { api } from '../api'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
-import { Bar, Prose, THEMES } from '../components/ui'
+import { Back, Empty, Prose, THEMES } from '../components/ui'
 
 type StepOf<T extends Step['type']> = Extract<Step, { type: T }>
 const toArrows = (a: string[]): Arrow[] => a.map((x) => ({ from: x.slice(0, 2), to: x.slice(2) }))
@@ -30,7 +30,7 @@ export function LessonPage() {
   const current = lesson?.steps[step]
   useEffect(() => setReady(current?.type === 'text' || current?.type === 'video'), [current])
 
-  if (!course || !lesson || !current) return <div className="page">That lesson does not exist.</div>
+  if (!course || !lesson || !current) return <div className="page"><Empty title="That lesson does not exist"><Link className="btn" to="/learn">All lessons</Link></Empty></div>
 
   const go = async (n: number) => {
     const done = n >= lesson.steps.length
@@ -40,32 +40,39 @@ export function LessonPage() {
   }
   if (finished) {
     const next = course.lessons[course.lessons.indexOf(lesson) + 1]
+    const done = course.lessons.filter((l) => l === lesson || progress.lessons[l.id]?.done).length
     return (
-      <div className="page">
-        <div className="card stack" style={{ padding: 28 }}>
+      <div className="page narrow" style={{ paddingTop: 40 }}>
+        <div className="card empty">
+          <span className="badge lg green" aria-hidden><Check size={40} strokeWidth={2.5} /></span>
           <h1>Lesson complete</h1>
-          <p className="muted">You finished {lesson.title}.</p>
-          <div className="row wrap">
-            {next ? <button className="btn primary" onClick={() => navigate(`/lesson/${next.id}`)}>Next: {next.title}</button> : <Link className="btn primary" to="/play">Play a game</Link>}
-            {lesson.practice && <Link className="btn" to={`/puzzles?theme=${lesson.practice}`}>Practice: {THEMES[lesson.practice] ?? lesson.practice}</Link>}
-            <Link className="btn quiet" to={`/course/${course.id}`}>Back to {course.title}</Link>
+          <p>You finished {lesson.title}. That is {done} of {course.lessons.length} in {course.title}.</p>
+          <div className="row wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
+            {next ? <button className="btn primary lg" onClick={() => navigate(`/lesson/${next.id}`)}>Next: {next.title}</button> : <Link className="btn primary lg" to="/play">Play a game</Link>}
+            {lesson.practice && <Link className="btn lg" to={`/puzzles?theme=${lesson.practice}`}>Practice: {THEMES[lesson.practice] ?? lesson.practice}</Link>}
           </div>
+          <Link className="small" to={`/course/${course.id}`}>Back to {course.title}</Link>
         </div>
       </div>
     )
   }
+  const last = step === lesson.steps.length - 1
   const footer = (
-    <div className="stack">
-      <Bar value={step + 1} max={lesson.steps.length} label="Lesson progress" />
-      <div className="row">
-        <button className="btn quiet" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button>
-        <span className="grow" />
-        {!ready && <button className="btn quiet" onClick={() => go(step + 1)}>Skip</button>}
-        <button className="btn primary" disabled={!ready} onClick={() => go(step + 1)}>{step === lesson.steps.length - 1 ? 'Finish' : 'Continue'} <ArrowRight size={16} /></button>
-      </div>
+    <div className="row">
+      <button className="btn quiet" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button>
+      <span className="grow" />
+      {!ready && <button className="btn quiet" onClick={() => go(step + 1)}>Skip</button>}
+      <button className="btn primary" disabled={!ready} onClick={() => go(step + 1)}>{last ? 'Finish' : 'Continue'} <ArrowRight size={16} /></button>
     </div>
   )
-  const head = <div><Link to={`/course/${course.id}`} className="small">{course.title}</Link><h2>{lesson.title}</h2></div>
+  const head = (
+    <>
+      <div><Back to={`/course/${course.id}`} label={course.title} /><h2>{lesson.title}</h2></div>
+      {lesson.steps.length > 1 && <div className="ticks" role="progressbar" aria-label="Lesson progress" aria-valuenow={step + 1} aria-valuemax={lesson.steps.length} title={`Step ${step + 1} of ${lesson.steps.length}`}>
+        {lesson.steps.map((_, i) => <i key={i} className={i < step ? 'past' : i === step ? 'now' : ''} />)}
+      </div>}
+    </>
+  )
   const props = { key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
   if (current.type === 'video') return <VideoStep {...props} key={props.key} step={current} />
   if (current.type === 'move') return <MoveStep {...props} key={props.key} step={current} />
@@ -77,8 +84,15 @@ export function LessonPage() {
 interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; head: React.ReactNode; footer: React.ReactNode }
 
 function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
-  if (!board) return <div className="page" style={{ maxWidth: 720 }}>{head}{children}{footer}</div>
-  return <div className="table"><div>{board}</div><div className="side">{head}{children}{footer}</div></div>
+  const panel = (
+    <>
+      <div className="panel-head">{head}</div>
+      <div className="panel-body">{children}</div>
+      <div className="panel-foot">{footer}</div>
+    </>
+  )
+  if (!board) return <div className="page narrow"><div className="card flush">{panel}</div></div>
+  return <div className="table"><div>{board}</div><aside className="side panel">{panel}</aside></div>
 }
 
 function TextStep({ step, head, footer }: StepProps<'text'>) {
@@ -92,8 +106,8 @@ function TextStep({ step, head, footer }: StepProps<'text'>) {
 
 function VideoStep({ step, head, footer }: StepProps<'video'>) {
   return (
-    <div className="page" style={{ maxWidth: 900, gap: 18 }}>
-      {head}
+    <div className="page" style={{ maxWidth: 940, gap: 18 }}>
+      <div className="stack">{head}</div>
       <div className="video">
         <iframe
           title={step.title}
@@ -106,7 +120,7 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
       <div className="stack">
         <h3>{step.title}</h3>
         <p className="muted">{step.creator}. {step.description}</p>
-        {step.watchFor.length > 0 && <div className="note"><b>Watch for</b>{step.watchFor.map((w) => <p key={w}>{w}</p>)}</div>}
+        {step.watchFor.length > 0 && <div className="note"><b>Watch for</b><ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>{step.watchFor.map((w) => <li key={w}>{w}</li>)}</ul></div>}
         <p className="small faint">Streams from YouTube and needs an internet connection.</p>
       </div>
       {footer}
@@ -172,9 +186,9 @@ function MoveStep({ step, onReady, head, footer }: StepProps<'move'>) {
   return (
     <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side(step)} movable={done ? null : mine} onMove={onMove} lastMove={last} arrows={ply === 0 && !last ? toArrows(step.arrows) : []} highlight={step.highlight} />}>
       <p className="prose">{step.prompt}</p>
-      <p className="small faint">You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</p>
+      <p className="row small muted turn" style={{ fontSize: 'var(--fs-sm)', fontWeight: 500 }}><i className={mine} aria-hidden /><span>You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</span></p>
       <div aria-live="polite">{note && <div className={`note ${note.kind}`}>{done && <b>Correct.</b>}{note.text}</div>}</div>
-      {!done && <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setNote({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}
+      {!done && <button className="btn sm start" onClick={() => setNote({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}
     </Layout>
   )
 }
