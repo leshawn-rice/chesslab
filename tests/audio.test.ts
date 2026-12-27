@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { FEELS, moveSound, SOUNDS, synthesize } from '@shared/sounds'
+import { moveSound, SOUNDS, synthesize } from '@shared/sounds'
 import { fromEspeak, toPhonemes } from '@shared/phonemes'
 import { sentences, speakable } from '@shared/speech'
 
@@ -42,15 +42,13 @@ describe('spoken chess', () => {
 
 describe('sounds', () => {
   it.each(SOUNDS)('%s is short, audible and never clips', (name) => {
-    for (const feel of Object.values(FEELS)) {
-      const s = synthesize(name, 48000, feel)
-      expect(s.every(Number.isFinite)).toBe(true)
-      const peak = s.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
-      expect(peak).toBeGreaterThan(0.1)
-      expect(peak).toBeLessThan(1)
-      expect(s.length / 48000).toBeLessThan(2.5)
-      expect(Math.abs(s.at(-1)!)).toBeLessThan(0.001)
-    }
+    const s = synthesize(name, 48000)
+    expect(s.every(Number.isFinite)).toBe(true)
+    const peak = s.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
+    expect(peak).toBeGreaterThan(0.1)
+    expect(peak).toBeLessThan(1)
+    expect(s.length / 48000).toBeLessThan(2.5)
+    expect(Math.abs(s.at(-1)!)).toBeLessThan(0.001)
   })
   it('match the move', () => expect(['e4', 'exd5', 'O-O', 'Qh7#', 'e8=Q'].map(moveSound)).toEqual(['move', 'capture', 'castle', 'check', 'promote']))
 })

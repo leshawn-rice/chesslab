@@ -57,3 +57,25 @@ test('sounds play, lessons are read aloud, and both can be turned off', async ()
     rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('closing while the voice is preparing speech ends cleanly', async () => {
+  test.skip(!existsSync('models/voice/model.onnx'), 'The voices have not been downloaded.')
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-audio-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  try {
+    // While the model loads, and while it is reading.
+    for (const wait of [150, 2500]) {
+      const app = await _electron.launch({ args: ['.'], env })
+      const page = await app.firstWindow()
+      const code = new Promise<number | null>((r) => app.process().once('exit', r))
+      await page.evaluate(() => { for (let i = 0; i < 4; i++) void window.chesslab.invoke('voice:say', { text: `Part ${i}. ${'The knight on the rim is dim, so bring it back to the center. '.repeat(4)}`, voice: 'af_heart', speed: 1 }).catch(() => undefined) })
+      await page.waitForTimeout(wait)
+      const started = Date.now()
+      await app.evaluate(({ app }) => app.quit()).catch(() => undefined)
+      expect(await code).toBe(0)
+      // Only the passage in progress is finished, not all four.
+      expect(Date.now() - started).toBeLessThan(9000)
+    }
+  } finally { rmSync(profile, { recursive: true, force: true }) }
+})

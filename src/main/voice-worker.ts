@@ -10,7 +10,7 @@ import vocab from '@shared/voice-vocab.json'
 export interface SpeechJob { id: number; text: string; voice: string; speed: number }
 export const SPEECH_RATE = 24000
 const LIMIT = 510
-const { dir, threads } = workerData as { dir: string; threads: number }
+const { dir, threads, stop } = workerData as { dir: string; threads: number; stop: Int32Array }
 const ids = vocab as Record<string, number>
 const voices = new Map<string, Float32Array>()
 let session: Promise<ort.InferenceSession> | null = null
@@ -55,8 +55,11 @@ async function speak({ text, voice: id, speed }: SpeechJob): Promise<{ wave: Flo
 }
 
 let queue: Promise<void> = Promise.resolve()
-parentPort!.on('message', (job: SpeechJob) => {
+parentPort!.on('message', (job: SpeechJob | 'stop') => {
   queue = queue.then(async () => {
+    if (job === 'stop') return parentPort!.close()
+    // Set from outside, because a message would wait behind work that is already queued.
+    if (Atomics.load(stop, 0)) return
     try {
       const { wave, phonemes } = await speak(job)
       parentPort!.postMessage({ id: job.id, wave, phonemes }, [wave.buffer as ArrayBuffer])
