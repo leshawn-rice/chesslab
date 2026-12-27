@@ -16,6 +16,7 @@ You need Node.js 22 or newer.
 ```powershell
 npm install
 node scripts/fetch-local-ai.mjs --model
+node scripts/fetch-voice.mjs
 npm run dev
 ```
 
@@ -63,6 +64,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | `content/courses` | Courses, one YAML file each. Tests check that every position and move is legal |
 | `content/puzzles.json` | Built by `scripts/fetch-puzzles.mjs` |
 | `vendor/llama`, `local-ai` | llama.cpp and model files, from `scripts/fetch-local-ai.mjs`. Not kept in git |
+| `models/voice` | The coach voices, from `scripts/fetch-voice.mjs`. Not kept in git |
 | `models` | The Maia-2 network, built by `scripts/export-maia.py`. The `.onnx` file is not kept in git |
 | `src/main` | Storage, bots and engines |
 | `src/renderer` | The window |

@@ -10,3 +10,4 @@ playwright-report/
 models/*.onnx
 vendor/
 local-ai/
+models/voice/

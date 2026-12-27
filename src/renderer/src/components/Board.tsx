@@ -3,6 +3,7 @@ import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { useApp } from '../state'
 import { PIECES } from './pieces'
+import { useMoveSound } from './useMoveSound'
 
 export const BOARD_COLORS: Record<string, { name: string; light: string; dark: string }> = {
   green: { name: 'Green', light: '#e9e6d3', dark: '#6f8f6a' },
@@ -25,6 +26,7 @@ interface Props {
 
 export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [] }: Props) {
   const { settings } = useApp()
+  useMoveSound(fen, lastMove)
   const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
   const [selected, setSelected] = useState<string | null>(null)
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)

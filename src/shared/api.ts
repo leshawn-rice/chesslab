@@ -30,7 +30,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -51,6 +51,8 @@ export interface ApiMap {
   'engine:hint': [[string], Evaluation]
   'engine:review': [[string], Evaluation[]]
   'coach:explain': [[CoachQuestion], string]
+  /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
+  'voice:say': [[{ text: string; voice: string; speed: number }], Float32Array]
   'games:list': [[], GameRecord[]]
   'games:save': [[GameRecord], void]
   'games:delete': [[string], void]
@@ -66,7 +68,7 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'coach:explain', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'engine:hint', 'engine:review', 'coach:explain', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
