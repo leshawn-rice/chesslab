@@ -3,10 +3,12 @@ import { Chess } from 'chess.js'
 import { Flag, Lightbulb, RefreshCw, Undo2, User } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
+import { reachedGoal } from '@shared/insights'
 import { openingName } from '@shared/openings'
 import { ratingHistory } from '@shared/rating'
 import { api } from '../api'
 import { useApp } from '../state'
+import { useDrill } from '../drill'
 import { Board, type Arrow } from '../components/Board'
 import { MoveList } from '../components/MoveList'
 import { BoardNav } from '../components/BoardNav'
@@ -15,6 +17,8 @@ import { Badge, Empty } from '../components/ui'
 
 const wins = (c: 'w' | 'b') => (c === 'w' ? '1-0' : '0-1') as GameRecord['result']
 const other = (c: 'w' | 'b') => (c === 'w' ? 'b' : 'w')
+/** Moves to survive before the engine is asked whether a draw has been held. */
+const HOLD = 20
 const showTime = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 function replay(g: GameRecord): Chess {
@@ -38,6 +42,7 @@ export function GamePage() {
 
 function Table({ saved }: { saved: GameRecord }) {
   const { bots, games, reloadGames } = useApp()
+  const { start } = useDrill()
   const [game, setGame] = useState(saved)
   const [ply, setPly] = useState(saved.moves.length)
   const [error, setError] = useState('')
@@ -95,6 +100,21 @@ function Table({ saved }: { saved: GameRecord }) {
     return () => { token.current++ }
   }, [game.moves, live, retry])
 
+  // Few people want to play fifty quiet moves, so a held draw ends the game early.
+  const { drill } = game
+  const from = drill?.from ?? 0
+  const holding = myTurn && drill?.goal === 'draw' && game.moves.length - from >= HOLD * 2 && (game.moves.length - from) % 10 < 2
+  useEffect(() => {
+    if (!holding) return
+    const at = game.moves.length
+    api('engine:hint', chess.fen()).then((e) => {
+      const g = latest.current
+      if (g.moves.length !== at || g.result !== '*') return
+      const mine = (e.mate !== undefined ? Math.sign(e.mate) * 10000 : e.cp) * (me === 'w' ? 1 : -1)
+      if (mine > -150) update({ ...g, result: '1/2-1/2', ending: `You held on for ${Math.floor((at - from) / 2)} moves` })
+    }).catch((e) => setProblem((e as Error).message))
+  }, [holding, game.moves])
+
   // Leaving the page refreshes the shared list, and keeps the time already spent on this move.
   const saveClock = useCallback(async () => {
     const g = latest.current
@@ -137,7 +157,10 @@ function Table({ saved }: { saved: GameRecord }) {
     setNote('')
     update({ ...game, moves: game.moves.slice(0, -drop), assisted: true })
   }
-  const canTakeBack = live && game.moves.length >= (myTurn ? 2 : 1) && !(!myTurn && game.moves.length === 1 && me === 'b')
+  // The bot's own first move, and a practice position's opening moves, stay on the board.
+  const whiteFirst = game.startFen.split(' ')[1] === 'w'
+  const botFirst = (whiteFirst === (from % 2 === 0)) !== (me === 'w')
+  const canTakeBack = live && game.moves.length - (myTurn ? 2 : 1) >= from + Number(botFirst)
   const askHint = async () => {
     const at = game.moves.length
     try {
@@ -171,6 +194,9 @@ function Table({ saved }: { saved: GameRecord }) {
       {game.clock && <span className={`clock ${ticking && chess.turn() === c ? 'on' : ''} ${ticking && left(c) < 20000 ? 'low' : ''}`}>{showTime(left(c))}</span>}
     </div>
   )
+  const again = () => {
+    if (drill && bot) start({ startFen: game.startFen, moves: game.moves.slice(0, from), color: me, bot, rating: game.botRating, drill }).catch((e) => setProblem((e as Error).message))
+  }
   const won = game.result === wins(me)
   const bottom = flipped ? other(me) : me
   return (
@@ -182,19 +208,20 @@ function Table({ saved }: { saved: GameRecord }) {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><h2>Game with {game.botName}</h2><p className="muted small">{openingName(game.moves) ?? (game.moves.length ? 'Opening moves' : 'Starting position')}</p></div>
+          <div><h2>{drill?.title ?? `Game with ${game.botName}`}</h2><p className="muted small">{drill?.brief ?? openingName(game.moves) ?? (game.moves.length ? 'Opening moves' : 'Starting position')}</p></div>
         </div>
         <div className="panel-body">
           {!live && (
-            <div className={`note ${won ? 'good' : game.result === '1/2-1/2' ? 'info' : 'bad'}`} role="status">
-              <b style={{ fontSize: 'var(--fs-xl)' }}>{won ? 'You won' : game.result === '1/2-1/2' ? 'Draw' : 'You lost'}</b>
-              {game.ending}. {change ? `Your rating is now ${change.to} (${change.by >= 0 ? '+' : ''}${change.by}).` : game.assisted ? 'Unrated, because you used a hint or a takeback.' : ''}
+            <div className={`note ${won || (drill?.goal === 'draw' && reachedGoal(game)) ? 'good' : game.result === '1/2-1/2' ? 'info' : 'bad'}`} role="status">
+              <b style={{ fontSize: 'var(--fs-xl)' }}>{drill && drill.goal !== 'play' ? (reachedGoal(game) ? 'Goal reached' : 'Not this time') : won ? 'You won' : game.result === '1/2-1/2' ? 'Draw' : 'You lost'}</b>
+              {game.ending}. {change ? `Your rating is now ${change.to} (${change.by >= 0 ? '+' : ''}${change.by}).` : drill ? '' : game.assisted ? 'Unrated, because you used a hint or a takeback.' : ''}
             </div>
           )}
           {error && <div className="note bad" role="alert"><b>{game.botName} could not move</b>{error}<div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => setRetry(retry + 1)}><RefreshCw size={14} /> Try again</button></div></div>}
           {problem && <div className="note bad" role="alert">{problem}</div>}
           {note && <div className="note info">{note}</div>}
-          <MoveList sans={chess.history()} ply={ply} onSelect={setPly} />
+          {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
+          <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
           {live && !atEnd && <button className="btn sm" onClick={() => setPly(game.moves.length)}>Back to the current position</button>}
         </div>
         <div className="panel-foot">
@@ -207,12 +234,13 @@ function Table({ saved }: { saved: GameRecord }) {
                   <button className="btn" disabled={!myTurn} onClick={askHint}><Lightbulb size={16} /> Hint</button>
                   <button className="btn" onClick={() => setConfirming(true)}><Flag size={16} /> Resign</button>
                 </div>
-                <p className="small faint">{game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
+                <p className="small faint">{drill ? 'Practice positions are never rated.' : game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
               </>
           ) : (
-            <div className="board-nav">
+            <div className="row wrap">
               {game.moves.length > 0 && <Link className="btn primary" to={`/review/${game.id}`}>Review this game</Link>}
-              <Link className="btn" to={`/play?bot=${game.botId}`}>Play again</Link>
+              {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={`/play?bot=${game.botId}`}>Play again</Link>}
+              {drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}
         </div>

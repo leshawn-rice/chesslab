@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Video, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Target, Video, type LucideIcon } from 'lucide-react'
 import { useApp } from './state'
 import { PIECES } from './components/pieces'
 import { Home } from './pages/Home'
@@ -9,6 +9,10 @@ import { LessonPage } from './pages/Lesson'
 import { Play } from './pages/Play'
 import { GamePage } from './pages/Game'
 import { Puzzles } from './pages/Puzzles'
+import { Practice } from './pages/Practice'
+import { PracticeSession } from './pages/PracticeSession'
+import { Positions } from './pages/Positions'
+import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { Bots } from './pages/Bots'
@@ -20,7 +24,7 @@ const NAV: Array<{ label: string; items: Item[] }> = [
   { label: '', items: [{ to: '/', name: 'Home', icon: HomeIcon }] },
   { label: 'Games', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/games', name: 'My games', icon: Library }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
   { label: 'Learn', items: [{ to: '/learn', name: 'Lessons', icon: BookOpen }, { to: '/videos', name: 'Video courses', icon: Video }] },
-  { label: 'Train', items: [{ to: '/puzzles', name: 'Puzzles', icon: Puzzle }] }
+  { label: 'Train', items: [{ to: '/practice', name: 'Practice', icon: Target }, { to: '/puzzles', name: 'Puzzles', icon: Puzzle }] }
 ]
 function NavItem({ to, name, icon: Icon, count = 0 }: Item & { count?: number }) {
   return (
@@ -59,6 +63,11 @@ export function App() {
           <Route path="/play" element={<Play />} />
           <Route path="/game/:id" element={<GamePage />} />
           <Route path="/puzzles" element={<Puzzles />} />
+          <Route path="/practice" element={<Practice />} />
+          <Route path="/practice/positions" element={<Positions />} />
+          <Route path="/practice/openings" element={<Openings />} />
+          <Route path="/practice/openings/:id" element={<OpeningPage />} />
+          <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/games" element={<Games />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/bots" element={<Bots />} />

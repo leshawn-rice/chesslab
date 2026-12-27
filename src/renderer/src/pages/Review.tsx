@@ -82,7 +82,7 @@ export function ReviewPage() {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : `Game with ${game.botName}`}</h2><p className="small muted">{game.ending}</p></div>
+          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : game.drill?.title ?? `Game with ${game.botName}`}</h2><p className="small muted">{game.ending}</p></div>
         </div>
         <div className="panel-body">
           {error && <div className="note bad" role="alert"><b>The review stopped</b>{error}</div>}
@@ -118,7 +118,7 @@ export function ReviewPage() {
               </>}
             </>
           )}
-          <MoveList sans={positions.sans} ply={ply} onSelect={setPly} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
+          <MoveList sans={positions.sans} ply={ply} onSelect={setPly} blackFirst={!firstWhite} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
         </div>
         <div className="panel-foot">
           <BoardNav ply={ply} total={total} onPly={setPly} onFlip={() => setFlipped(!flipped)} />

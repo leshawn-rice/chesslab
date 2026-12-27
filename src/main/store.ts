@@ -6,6 +6,7 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
+import type { Attempt } from '@shared/insights'
 import { START_RATING, updateRating } from '@shared/rating'
 
 /** Never edit a shipped migration; append a new one. */
@@ -25,7 +26,14 @@ const MIGRATIONS = [
   );
   `,
   // Encrypted by Windows for this user before they get here.
-  `CREATE TABLE api_keys (origin TEXT PRIMARY KEY, secret BLOB NOT NULL);`
+  `CREATE TABLE api_keys (origin TEXT PRIMARY KEY, secret BLOB NOT NULL);`,
+  // Practice: every answer given, spaced repetition for mistakes and opening lines, and best scores.
+  `
+  CREATE TABLE attempts (id INTEGER PRIMARY KEY, at TEXT NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, themes TEXT NOT NULL, ok INTEGER NOT NULL, rating INTEGER, mine INTEGER);
+  CREATE INDEX idx_attempts_at ON attempts(at);
+  CREATE TABLE cards (id TEXT PRIMARY KEY, streak INTEGER NOT NULL, due_at TEXT, seen_at TEXT NOT NULL);
+  CREATE TABLE scores (mode TEXT PRIMARY KEY, best INTEGER NOT NULL);
+  `
 ]
 /** Days until a missed puzzle returns, after each success in a row. */
 const REVIEW_DAYS = [1, 3, 7, 16, 35]
@@ -89,15 +97,19 @@ export class Store {
     this.db.prepare('INSERT INTO lesson_progress VALUES (?, ?, ?) ON CONFLICT(lesson_id) DO UPDATE SET step = excluded.step, done = MAX(done, excluded.done)').run(p.id, p.step, p.done ? 1 : 0)
   }
 
-  private puzzleRating(): number {
+  puzzleRating(): number {
     return Number(this.settings().puzzleRating ?? START_RATING)
+  }
+
+  /** Missed puzzles that are ready for another try, longest waiting first. */
+  duePuzzles(all: Puzzle[]): Puzzle[] {
+    const due = this.db.prepare('SELECT puzzle_id FROM puzzle_state WHERE due_at <= ? ORDER BY due_at').all(this.now().toISOString()) as { puzzle_id: string }[]
+    return due.flatMap((d) => all.find((x) => x.id === d.puzzle_id) ?? [])
   }
 
   nextPuzzle(all: Puzzle[], want: { theme?: string; review?: boolean; skip?: string }, random: () => number = Math.random): Puzzle | null {
     if (want.review) {
-      const due = this.db.prepare('SELECT puzzle_id FROM puzzle_state WHERE due_at <= ? AND puzzle_id <> ? ORDER BY due_at').all(this.now().toISOString(), want.skip ?? '') as { puzzle_id: string }[]
-      for (const d of due) { const p = all.find((x) => x.id === d.puzzle_id); if (p) return p }
-      return null
+      return this.duePuzzles(all).find((p) => p.id !== want.skip) ?? null
     }
     const seen = new Set((this.db.prepare('SELECT puzzle_id FROM puzzle_state').all() as { puzzle_id: string }[]).map((r) => r.puzzle_id))
     const mine = this.puzzleRating()
@@ -109,6 +121,7 @@ export class Store {
 
   recordPuzzle(p: Puzzle, solved: boolean): void {
     const old = this.db.prepare('SELECT streak, due_at FROM puzzle_state WHERE puzzle_id = ?').get(p.id) as { streak: number; due_at: string | null } | undefined
+    this.addAttempt({ kind: old ? 'review' : 'puzzle', ref: p.id, themes: p.themes, ok: solved, rating: p.rating, mine: this.puzzleRating() })
     // The rating moves on first tries only; seeing a puzzle again is practice.
     if (!old) this.setSetting('puzzleRating', String(updateRating(this.puzzleRating(), p.rating, solved ? 1 : 0, 32)))
     const reviewing = !solved || !!old?.due_at
@@ -119,6 +132,39 @@ export class Store {
       `INSERT INTO puzzle_state VALUES (?, ?, ?, ?, ?) ON CONFLICT(puzzle_id) DO UPDATE SET
        solved = MAX(solved, excluded.solved), streak = excluded.streak, due_at = excluded.due_at, seen_at = excluded.seen_at`
     ).run(p.id, solved ? 1 : 0, streak, due, this.now().toISOString())
+  }
+
+  addAttempt(a: Omit<Attempt, 'at'>): void {
+    this.db.prepare('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)').run(this.now().toISOString(), a.kind, a.ref, JSON.stringify(a.themes), a.ok ? 1 : 0, a.rating, a.mine)
+  }
+  /** The latest answers, newest first. */
+  attempts(limit = 600): Attempt[] {
+    return (this.db.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT ?').all(limit) as { at: string; kind: Attempt['kind']; ref: string; themes: string; ok: number; rating: number | null; mine: number | null }[])
+      .map((r) => ({ at: r.at, kind: r.kind, ref: r.ref, themes: JSON.parse(r.themes), ok: !!r.ok, rating: r.rating, mine: r.mine }))
+  }
+  practiceDays(): string[] {
+    return (this.db.prepare('SELECT at FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string }[]).map((r) => r.at)
+  }
+
+  /** Cards seen before. due is null once a card is learned for good. */
+  cards(): Map<string, { due: string | null }> {
+    return new Map((this.db.prepare('SELECT id, due_at FROM cards').all() as { id: string; due_at: string | null }[]).map((r) => [r.id, { due: r.due_at }]))
+  }
+  recordCard(id: string, ok: boolean): void {
+    const old = this.db.prepare('SELECT streak FROM cards WHERE id = ?').get(id) as { streak: number } | undefined
+    const streak = ok ? (old?.streak ?? 0) + 1 : 0
+    const days = streak < REVIEW_DAYS.length ? REVIEW_DAYS[streak] : null
+    const due = days === null ? null : new Date(this.now().getTime() + days * 86400000).toISOString()
+    this.db.prepare('INSERT INTO cards VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET streak = excluded.streak, due_at = excluded.due_at, seen_at = excluded.seen_at').run(id, streak, due, this.now().toISOString())
+  }
+
+  bestScores(): Record<string, number> {
+    return Object.fromEntries((this.db.prepare('SELECT mode, best FROM scores').all() as { mode: string; best: number }[]).map((r) => [r.mode, r.best]))
+  }
+  saveScore(mode: string, score: number): { best: number; record: boolean } {
+    const old = this.bestScores()[mode] ?? 0
+    if (score > old) this.db.prepare('INSERT INTO scores VALUES (?, ?) ON CONFLICT(mode) DO UPDATE SET best = excluded.best').run(mode, score)
+    return { best: Math.max(old, score), record: score > old }
   }
 
   progress(): Progress {

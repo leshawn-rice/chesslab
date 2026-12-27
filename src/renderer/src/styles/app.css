@@ -135,7 +135,7 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .bar.done > i { background: var(--green); }
 .ticks { display: flex; gap: 4px; }
 .ticks i { flex: 1; height: 5px; border-radius: 3px; background: var(--border-mid); }
-.ticks i.past { background: var(--green); } .ticks i.now { background: var(--accent); }
+.ticks i.past { background: var(--green); } .ticks i.miss { background: var(--red); } .ticks i.now { background: var(--accent); }
 
 /* Opponent portraits: a chess piece, or an icon, on a colored tile. */
 .badge { --hue: var(--teal); --hue-soft: var(--teal-soft); width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--hue-soft); color: var(--hue); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 35%, transparent); }
@@ -194,6 +194,7 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .moves button:hover { background: var(--surface-2); }
 .moves button.on { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
 .moves .blunder { color: var(--red); } .moves .mistake { color: var(--orange); } .moves .inaccuracy { color: var(--accent-text); }
+.moves .skipped { color: var(--text-3); padding: 5px 10px; }
 .board-nav { display: flex; gap: 6px; }
 .board-nav .btn { flex: 1 1 auto; padding: 0 4px; gap: 6px; font-size: var(--fs-sm); }
 
@@ -237,3 +238,9 @@ a.lesson-row:hover { background: var(--surface-2); }
 }
 .verdict { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 800; }
 .verdict.best, .verdict.good { background: #3f8f4c; } .verdict.inaccuracy { background: #c98a12; } .verdict.mistake { background: #d96c1e; } .verdict.blunder { background: #cf3f32; }
+.picks { flex: 1; min-height: 0; overflow-y: auto; }
+button.lesson-row { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--border); cursor: pointer; }
+button.lesson-row:hover { background: var(--surface-2); }
+button.lesson-row[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 8px 0 0; padding-left: 20px; }

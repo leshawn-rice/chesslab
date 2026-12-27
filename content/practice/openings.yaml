@@ -1,0 +1,205 @@
+# Opening lines for the trainer. Each line ends with the learner's move. {Notes} explain the move before them.
+- id: italian
+  name: Italian Game
+  side: white
+  level: 400
+  idea: Aim the bishop at f7, castle early, then build a center with c3 and d4.
+  lines:
+    - name: Quiet Italian
+      pgn: >-
+        e4 {Takes the center and opens lines for the queen and bishop.} e5 Nf3 {Develops with a threat to the e5 pawn.} Nc6 Bc4 {Aims at f7, which only the king protects.} Bc5
+        c3 {Prepares d4.} Nf6 d3 {Protects e4 and keeps the center solid.} d6 O-O {The king is safe and the rook joins the game.} O-O Re1 {Supports e4, so that d4 can follow.}
+    - name: Two Knights, solid
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bc4 Nf6 d3 {Protects e4. Playing Ng5 at once is possible, but this is simpler.} Be7 O-O O-O Re1 d6 a4 {Takes space and stops b5 from chasing the bishop.}
+    - name: Against the Hungarian setup
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bc4 Be7 d4 {Black has played quietly, so take the center at once.} d6 O-O Nf6 Re1 {Protects e4 and lines the rook up with the center.}
+- id: ruy-lopez
+  name: Ruy Lopez
+  side: white
+  level: 1200
+  idea: Put lasting pressure on the knight that defends e5, then build a big center.
+  lines:
+    - name: Closed Ruy Lopez
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bb5 {Presses the knight that guards e5.} a6 Ba4 {Keeps the pressure.} Nf6 O-O {The e4 pawn is not really free, because Re1 wins it back.} Be7
+        Re1 {Now e4 is protected, and Bxc6 followed by Nxe5 is a threat.} b5 Bb3 d6 c3 {Makes room for the bishop and prepares d4.} O-O h3 {Stops Bg4 before playing d4.}
+    - name: Berlin Defense, quiet
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bb5 Nf6 d3 {Avoids the long Berlin endgame and keeps the pieces on.} Bc5 c3 {Prepares d4 with gain of time on the bishop.} O-O O-O d6 Nbd2 {The knight heads for f1 and then g3.}
+    - name: Exchange idea against d6
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bb5 d6 d4 {Opens the center while the knight on c6 is pinned.} Bd7 Nc3 Nf6 O-O {Castle, and keep more space.} Be7 Re1
+- id: scotch
+  name: Scotch Game
+  side: white
+  level: 800
+  idea: Open the center on move three and get free development.
+  lines:
+    - name: Main line
+      pgn: >-
+        e4 e5 Nf3 Nc6 d4 {Strikes at e5 straight away.} exd4 Nxd4 {The knight stands well in the center.} Nf6 Nxc6 {Trades to gain time with e5.} bxc6 e5 {Chases the knight.} Qe7 Qe2 {Protects e5 and frees the king from the pin to come.} Nd5 c4 {Chases the knight again.}
+    - name: Classical, with Bc5
+      pgn: >-
+        e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 {Protects the knight and sets a trap: a careless move loses the bishop.} Qf6 c3 {Holds d4 firmly.} Nge7 Bc4 {Develops and prepares to castle.}
+- id: london
+  name: London System
+  side: white
+  level: 600
+  idea: Use the same solid setup against almost anything, with the bishop outside the pawn chain.
+  lines:
+    - name: Main setup
+      pgn: >-
+        d4 {Takes the center.} d5 Bf4 {The bishop comes out before e3 shuts it in.} Nf6 e3 {A solid chain on dark squares.} e6 Nf3 Bd6 Bg3 {Let Black trade. The h-file would then help your rook.} O-O
+        Bd3 {Aims at h7.} c5 c3 {Holds d4.} Nc6 Nbd2 {Prepares e4 or Ne5.}
+    - name: Against an early c5 and Qb6
+      pgn: >-
+        d4 d5 Bf4 c5 e3 Nc6 c3 {Holds d4 and gives the queen the b3 square.} Qb6 Qb3 {Meets the attack on b2 by offering a trade.} Nf6 Nf3
+    - name: Against the King's Indian setup
+      pgn: >-
+        d4 Nf6 Bf4 g6 Nf3 Bg7 e3 O-O Be2 d6 h3 {Gives the bishop a home on h2 if a knight attacks it.} Nbd7 O-O
+- id: queens-gambit
+  name: Queen's Gambit
+  side: white
+  level: 1000
+  idea: Offer the c-pawn to pull Black's d-pawn away from the center.
+  lines:
+    - name: Declined
+      pgn: >-
+        d4 d5 c4 {Attacks d5. The pawn is not really lost if Black takes it.} e6 Nc3 {Adds pressure on d5.} Nf6 Bg5 {Pins a defender of d5.} Be7 e3 {Opens the way for the other bishop.} O-O Nf3 h6 Bh4 {Keeps the pin.} b6 cxd5 {Settles the center before Bb7 becomes strong.}
+    - name: Accepted
+      pgn: >-
+        d4 d5 c4 dxc4 Nf3 {Stops e5 first. The c4 pawn can wait.} Nf6 e3 {Opens the bishop's path to c4.} e6 Bxc4 {The pawn is back, with good development.} c5 O-O a6 dxc5 {A calm choice that keeps a small lead in development.}
+    - name: Slav
+      pgn: >-
+        d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 {Stops b5, which would hold the extra pawn.} Bf5 e3 {Prepares to take on c4.} e6 Bxc4 Bb4 O-O
+- id: alapin
+  name: Alapin against the Sicilian
+  side: white
+  level: 900
+  idea: Prepare d4 with c3, so that a pawn can take back in the center.
+  lines:
+    - name: Knight to f6
+      pgn: >-
+        e4 c5 c3 {Prepares d4 with a pawn ready to take back.} Nf6 e5 {Gains space and chases the knight.} Nd5 d4 cxd4 Nf3 {Development first. The pawn on d4 will not run away.} Nc6 cxd4 d6 Bc4 {Attacks the knight in the center.}
+    - name: Pawn to d5
+      pgn: >-
+        e4 c5 c3 d5 exd5 Qxd5 d4 {The queen cannot be chased by Nc3, but the center is yours.} Nf6 Nf3 e6 Be2 {A quiet square. Castling comes next.} Nc6 O-O
+- id: french-advance
+  name: Advance against the French
+  side: white
+  level: 900
+  idea: Gain space with e5, then protect the d4 pawn as if the game depends on it.
+  lines:
+    - name: Main line
+      pgn: >-
+        e4 e6 d4 d5 e5 {Gains space and leaves the c8 bishop shut in.} c5 c3 {Protects d4, the base of your chain.} Nc6 Nf3 Qb6 a3 {Prepares b4 to gain space on the queenside.} Nh6 b4 cxd4 cxd4 {Take back with the pawn to keep the chain.}
+- id: caro-advance
+  name: Advance against the Caro-Kann
+  side: white
+  level: 1000
+  idea: Gain space, then develop calmly and castle.
+  lines:
+    - name: Short's setup
+      pgn: >-
+        e4 c6 d4 d5 e5 {Gains space.} Bf5 Nf3 e6 Be2 {A quiet move. Your space will not go away.} c5 Be3 {Protects d4 and develops.} Nd7 O-O
+- id: black-open-games
+  name: Meeting 1. e4 with e5
+  side: black
+  level: 400
+  idea: Meet the center with your own pawn, develop quickly and castle.
+  lines:
+    - name: Stop the four-move checkmate
+      pgn: >-
+        e4 e5 {Takes your share of the center.} Qh5 Nc6 {Protects e5. The queen has come out too soon.} Bc4 g6 {Blocks the threat on f7 and chases the queen.} Qf3 Nf6 {Blocks the second threat on f7 and develops.}
+    - name: Italian Game
+      pgn: >-
+        e4 e5 Nf3 Nc6 {Protects e5 and develops.} Bc4 Bc5 {Mirrors White's active bishop.} c3 Nf6 {Attacks e4.} d3 d6 {Protects e5 and opens the c8 bishop.} O-O O-O {The king is safe.} Re1 a6 {Gives the bishop a safe square on a7.}
+    - name: Ruy Lopez
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bb5 a6 {Asks the bishop to decide.} Ba4 Nf6 O-O Be7 {Develops and prepares to castle.} Re1 b5 {White was about to win e5, so chase the bishop first.} Bb3 d6 c3 O-O h3 Na5 {Goes after the strong bishop and makes room for c5.}
+    - name: Scotch Game
+      pgn: >-
+        e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 {Attacks e4.} Nc3 Bb4 {Pins the knight that protects e4.} Nxc6 bxc6 Bd3 d5 {Strikes back in the center.} exd5 cxd5 O-O O-O
+- id: caro-kann
+  name: Caro-Kann Defense
+  side: black
+  level: 800
+  idea: Challenge the center with d5, and get the light-squared bishop out before e6.
+  lines:
+    - name: Classical
+      pgn: >-
+        e4 c6 {Prepares d5 with a pawn ready to take back.} d4 d5 Nc3 dxe4 Nxe4 Bf5 {The bishop comes out before e6.} Ng3 Bg6 h4 h6 {Gives the bishop a way out.} Nf3 Nd7 {Stops Ne5.} h5 Bh7 Bd3 Bxd3 Qxd3 e6
+    - name: Advance
+      pgn: >-
+        e4 c6 d4 d5 e5 Bf5 {Bishop out first.} Nf3 e6 Be2 c5 {Attack the base of White's pawn chain.} Be3 cxd4 Nxd4 Ne7 {The knight supports the bishop and heads for c6.}
+    - name: Exchange
+      pgn: >-
+        e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 {Attacks d4.} c3 Nf6 Bf4 Bg4 {An active square for the bishop.} Qb3 Qd7 {Protects b7 calmly.}
+- id: french
+  name: French Defense
+  side: black
+  level: 1000
+  idea: Let White have space, then attack the d4 pawn with everything.
+  lines:
+    - name: Advance
+      pgn: >-
+        e4 e6 {Prepares d5.} d4 d5 e5 c5 {Attack the base of the pawn chain.} c3 Nc6 Nf3 Qb6 {A third attacker looks at d4.} a3 Nh6 {The knight goes to f5 to press d4 again.} b4 cxd4 cxd4 Nf5
+    - name: Classical
+      pgn: >-
+        e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 {Breaks the pin.} e5 Nfd7 Bxe7 Qxe7 {Trades your passive pieces.} f4 O-O {Safety first. The c5 break comes next.} Nf3 c5
+- id: sicilian
+  name: Sicilian Defense
+  side: black
+  level: 1200
+  idea: Trade a side pawn for a center pawn, and use the open c-file.
+  lines:
+    - name: Najdorf
+      pgn: >-
+        e4 c5 {Fights for d4 from the side.} Nf3 d6 d4 cxd4 Nxd4 Nf6 {Attacks e4, so that White blocks the c-pawn with Nc3.} Nc3 a6 {Keeps pieces out of b5 and prepares b5 yourself.} Be2 e5 {Takes the center and chases the knight.} Nb3 Be7 O-O O-O
+    - name: Dragon
+      pgn: >-
+        e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 {The bishop on g7 will look down the long diagonal.} Be3 Bg7 f3 O-O Qd2 Nc6 Bc4 Bd7 {Prepares Rc8, where the rook faces the bishop.}
+    - name: Alapin
+      pgn: >-
+        e4 c5 c3 Nf6 {Attacks e4 at once.} e5 Nd5 d4 cxd4 Nf3 Nc6 cxd4 d6 {Attack the e5 pawn before it settles.} Bc4 Nb6 {Gains time on the bishop.}
+- id: qgd
+  name: Queen's Gambit Declined
+  side: black
+  level: 900
+  idea: Hold the d5 pawn, castle, and free your game later with c5 or dxc4.
+  lines:
+    - name: Main line
+      pgn: >-
+        d4 d5 c4 e6 {Holds d5 with a pawn.} Nc3 Nf6 Bg5 Be7 {Breaks the pin.} e3 O-O Nf3 h6 {Asks the bishop to decide.} Bh4 b6 {Finds a diagonal for the c8 bishop.}
+    - name: Exchange
+      pgn: >-
+        d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 {The c8 bishop is now free.} Bg5 c6 {Makes d5 solid.} e3 Be7 Bd3 Nbd7 Qc2 O-O
+    - name: Against the London
+      pgn: >-
+        d4 d5 Bf4 Nf6 e3 c5 {Attack the center before White is settled.} c3 Nc6 Nd2 e6 Ngf3 Bd6 {Challenges the strong bishop.} Bg3 O-O
+- id: kings-indian
+  name: King's Indian Defense
+  side: black
+  level: 1300
+  idea: Let White build a center, then hit it with e5 and attack on the kingside.
+  lines:
+    - name: Classical
+      pgn: >-
+        d4 Nf6 c4 g6 Nc3 Bg7 {The bishop will be strong once the center opens.} e4 d6 {Stops e5.} Nf3 O-O Be2 e5 {Strikes at the center. Taking on e5 does not win a pawn.} O-O Nc6 d5 Ne7 {The knight heads to the kingside, where you will attack.}
+    - name: Fianchetto
+      pgn: >-
+        d4 Nf6 c4 g6 Nf3 Bg7 g3 O-O Bg2 d6 O-O Nbd7 {Prepares e5.} Nc3 e5
+- id: nimzo-indian
+  name: Nimzo-Indian Defense
+  side: black
+  level: 1500
+  idea: Pin the knight to control e4, and be ready to give White doubled pawns.
+  lines:
+    - name: Rubinstein
+      pgn: >-
+        d4 Nf6 c4 e6 Nc3 Bb4 {Pins the knight, so that e4 is hard to play.} e3 O-O Bd3 d5 {Takes your share of the center.} Nf3 c5 {Adds pressure on d4.} O-O Nc6
+    - name: Classical, with Qc2
+      pgn: >-
+        d4 Nf6 c4 e6 Nc3 Bb4 Qc2 O-O a3 Bxc3+ {Trade bishop for knight, and keep hold of e4.} Qxc3 d5 {Open the game while White is behind in development.}

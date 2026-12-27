@@ -1,0 +1,41 @@
+import { useNavigate } from 'react-router-dom'
+import type { GameRecord } from '@shared/api'
+import type { Bot } from '@shared/bots'
+import { setUp, type PracticePosition } from '@shared/practice'
+import { ratingHistory } from '@shared/rating'
+import { api } from './api'
+import { useApp } from './state'
+
+type Start = { startFen: string; moves: string[]; color: 'w' | 'b'; bot: Bot; rating: number | null; drill: Omit<NonNullable<GameRecord['drill']>, 'from'> }
+
+/** A bot near a rating: ours for beginners, Maia above that. */
+export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {
+  const maia = bots.find((b) => b.id === 'maia')
+  if (maia?.range && rating >= maia.range.min) return { bot: maia, rating: Math.min(maia.range.max, Math.round(rating / 100) * 100) }
+  const bot = bots.filter((b) => b.kind === 'house').sort((a, b) => Math.abs(a.rating! - rating) - Math.abs(b.rating! - rating))[0]
+  return { bot, rating: bot.rating ?? null }
+}
+
+/** Starts games from set positions. They are saved like other games, but never rated. */
+export function useDrill() {
+  const { bots, games, reloadGames } = useApp()
+  const navigate = useNavigate()
+  const myRating = ratingHistory([...games].reverse()).at(-1)!
+  const start = async ({ startFen, moves, color, bot, rating, drill }: Start) => {
+    const now = new Date().toISOString()
+    const game: GameRecord = {
+      id: crypto.randomUUID(), createdAt: now, updatedAt: now, botId: bot.id, botName: bot.name, botRating: rating, playerColor: color,
+      startFen, moves, result: '*', ending: '', clock: null, timeLeft: null, assisted: false, evals: null, drill: { ...drill, from: moves.length }
+    }
+    await api('games:save', game)
+    await reloadGames()
+    navigate(`/game/${game.id}`)
+  }
+  const startPosition = (p: PracticePosition, step = 0) => {
+    // Endgames are only worth winning against the best defense.
+    const full = bots.find((b) => b.id === 'stockfish-full')!
+    const { startFen, moves } = setUp(p)
+    return start({ startFen, moves, color: p.side === 'white' ? 'w' : 'b', ...(p.kind === 'endgame' ? { bot: full, rating: full.rating ?? null } : botNear(bots, myRating + step)), drill: { id: p.id, title: p.title, goal: p.goal, area: p.kind, brief: p.brief, plan: p.plan } })
+  }
+  return { start, startPosition, myRating }
+}
