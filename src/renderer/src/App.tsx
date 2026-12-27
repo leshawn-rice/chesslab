@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Video } from 'lucide-react'
+import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Target, Video } from 'lucide-react'
 import { useApp } from './state'
 import { Home } from './pages/Home'
 import { Learn, CoursePage } from './pages/Learn'
@@ -8,6 +8,8 @@ import { LessonPage } from './pages/Lesson'
 import { Play } from './pages/Play'
 import { GamePage } from './pages/Game'
 import { Puzzles } from './pages/Puzzles'
+import { Practice } from './pages/Practice'
+import { PracticeSession } from './pages/PracticeSession'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { Bots } from './pages/Bots'
@@ -20,7 +22,7 @@ export function App() {
   useEffect(() => { main.current?.scrollTo(0, 0) }, [pathname])
   const items = [
     ['/', 'Home', HomeIcon], ['/learn', 'Lessons', BookOpen], ['/videos', 'Video courses', Video], ['/play', 'Play', Swords],
-    ['/puzzles', 'Puzzles', Puzzle], ['/games', 'My games', Library], ['/bots', 'My bots', BotIcon], ['/settings', 'Settings', SettingsIcon]
+    ['/puzzles', 'Puzzles', Puzzle], ['/practice', 'Practice', Target], ['/games', 'My games', Library], ['/bots', 'My bots', BotIcon], ['/settings', 'Settings', SettingsIcon]
   ] as const
   return (
     <div className="app">
@@ -43,6 +45,8 @@ export function App() {
           <Route path="/play" element={<Play />} />
           <Route path="/game/:id" element={<GamePage />} />
           <Route path="/puzzles" element={<Puzzles />} />
+          <Route path="/practice" element={<Practice />} />
+          <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/games" element={<Games />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/bots" element={<Bots />} />

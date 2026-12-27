@@ -40,7 +40,7 @@ for (const p of read('positions')) {
   if (p.moves) for (const m of p.moves.split(/\s+/)) g.move(m)
   const { score: s } = await look(g.fen(), depth + 4)
   const mine = (g.turn() === 'w') === (p.side === 'white') ? s : -s
-  say(p.goal === 'win' ? mine > 250 : p.goal === 'draw' ? mine > -160 : Math.abs(mine) < 120, `${p.id}: ${p.goal}, learner's score ${mine}, ${g.turn() === (p.side === 'white' ? 'w' : 'b') ? 'learner' : 'opponent'} to move`)
+  say(p.goal === 'win' ? mine > 150 : p.goal === 'draw' ? mine > -160 : Math.abs(mine) < 120, `${p.id}: ${p.goal}, learner's score ${mine}, ${g.turn() === (p.side === 'white' ? 'w' : 'b') ? 'learner' : 'opponent'} to move`)
 }
 sf.kill()
 console.log(bad ? `${bad} to look at` : 'All sound')

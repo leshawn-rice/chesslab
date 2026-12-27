@@ -66,7 +66,13 @@ export function LessonPage() {
     </div>
   )
   const head = <div><Link to={`/course/${course.id}`} className="small">{course.title}</Link><h2>{lesson.title}</h2></div>
-  const props = { key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
+  // The first answer to each step helps find what to practice.
+  const onAnswer = (ok: boolean) => {
+    const area = ({ openings: 'opening', middlegame: 'middlegame', strategy: 'middlegame', endgames: 'endgame' } as Partial<Record<string, string>>)[course.area]
+    const themes = [...new Set([lesson.practice, ...lesson.themes, area].filter((t): t is string => !!t))]
+    void api('practice:record', { kind: 'lesson', ref: `${lesson.id}:${step}`, themes, ok }).catch(console.error)
+  }
+  const props = { onAnswer, key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
   if (current.type === 'video') return <VideoStep {...props} key={props.key} step={current} />
   if (current.type === 'move') return <MoveStep {...props} key={props.key} step={current} />
   if (current.type === 'play') return <PlayStep {...props} key={props.key} step={current} />
@@ -74,7 +80,7 @@ export function LessonPage() {
   return <TextStep {...props} key={props.key} step={current} />
 }
 
-interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; head: React.ReactNode; footer: React.ReactNode }
+interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; onAnswer(ok: boolean): void; head: React.ReactNode; footer: React.ReactNode }
 
 function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
   if (!board) return <div className="page" style={{ maxWidth: 720 }}>{head}{children}{footer}</div>
@@ -114,10 +120,10 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
   )
 }
 
-function ChoiceStep({ step, onReady, head, footer }: StepProps<'choice'>) {
+function ChoiceStep({ step, onReady, onAnswer, head, footer }: StepProps<'choice'>) {
   const [picked, setPicked] = useState<number[]>([])
   const solved = picked.includes(step.answer)
-  const pick = (i: number) => { setPicked((p) => [...p, i]); if (i === step.answer) onReady() }
+  const pick = (i: number) => { if (!picked.length) onAnswer(i === step.answer); setPicked((p) => [...p, i]); if (i === step.answer) onReady() }
   return (
     <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
       <p className="prose">{step.prompt}</p>
@@ -131,13 +137,14 @@ function ChoiceStep({ step, onReady, head, footer }: StepProps<'choice'>) {
   )
 }
 
-function MoveStep({ step, onReady, head, footer }: StepProps<'move'>) {
+function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) {
   const [fen, setFen] = useState(step.fen)
   const [ply, setPly] = useState(0)
   const [last, setLast] = useState<string | null>(null)
   const [note, setNote] = useState<{ kind: 'good' | 'bad' | 'info'; text: string } | null>(null)
   const [done, setDone] = useState(false)
   const timer = useRef(0)
+  const answered = useRef(false)
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const onMove = (uci: string) => {
@@ -146,6 +153,7 @@ function MoveStep({ step, onReady, head, footer }: StepProps<'move'>) {
     const alternative = ply === 0 && step.accept.includes(m.san)
     // Any checkmate is a right answer, even one the author did not list.
     const right = m.san === step.line[ply] || alternative || g.isCheckmate()
+    if (!answered.current) { answered.current = true; onAnswer(right) }
     setFen(g.fen())
     setLast(uci)
     if (!right) {

@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { PracticeReport } from '@shared/api'
+import { recommendLessons } from '@shared/content'
+import { AREAS, type Area, type AreaReport } from '@shared/insights'
+import { api } from '../api'
+import { useApp } from '../state'
+import { LineChart } from '../components/LineChart'
+import { Bar, THEMES } from '../components/ui'
+
+const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
+const COURSE_AREA: Partial<Record<Area, 'openings' | 'middlegame' | 'endgames'>> = { opening: 'openings', middlegame: 'middlegame', endgame: 'endgames' }
+
+export function Practice() {
+  const { progress, reloadGames, setSetting } = useApp()
+  const [report, setReport] = useState<PracticeReport | null>(null)
+  const [error, setError] = useState('')
+  const [checking, setChecking] = useState<{ left: number; done: number; total: number } | null>(null)
+  const here = useRef(true)
+
+  /** Loads the report, then has Stockfish look at any games it has not seen, one at a time. */
+  const load = useCallback(async () => {
+    try {
+      let r = await api('practice:report')
+      const tried = new Set<string>()
+      for (;;) {
+        if (!here.current) return
+        setReport(r)
+        const id = r.unstudied.find((x) => !tried.has(x))
+        if (!id) break
+        tried.add(id)
+        setChecking({ left: r.unstudied.length, done: 0, total: 1 })
+        const off = window.chesslab.onReviewProgress((game, done, total) => { if (game === id) setChecking({ left: r.unstudied.length, done, total }) })
+        try { await api('engine:review', id) } finally { off() }
+        r = await api('practice:report')
+      }
+      if (tried.size) await reloadGames()
+    } catch (e) { if (here.current) setError((e as Error).message) }
+    if (here.current) setChecking(null)
+  }, [reloadGames])
+  useEffect(() => { here.current = true; void load(); return () => { here.current = false } }, [load])
+
+  if (!report) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  const { insights } = report
+  const focus = insights.areas.filter((a) => a.evidence.length && a.need > 0.5).slice(0, 3)
+  const enough = insights.gamesStudied > 0 || insights.answers >= 4
+  const worst = Math.max(...insights.phases.map((p) => p.lossPerMove), 0.1)
+  return (
+    <div className="page">
+      <div className="stack">
+        <h1>Practice</h1>
+        <p className="muted">Built from your own games, puzzles and lessons.{report.streak > 1 ? ` You have practiced ${report.streak} days in a row.` : ''}</p>
+      </div>
+      {error && <div className="note bad">{error}</div>}
+      <div className="grid">
+        <div className="card stack">
+          <h3>Today's practice</h3>
+          <p className="muted">Ten positions: your own mistakes, puzzles you missed, and your weak spots.{report.today > 0 ? ` ${report.today} answered today.` : ''}</p>
+          <Link className="btn primary" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/session?mode=daily">Start</Link>
+        </div>
+        <div className="card stack">
+          <h3>Fix your mistakes</h3>
+          <p className="muted">{report.mistakesDue ? `${report.mistakesDue} ${report.mistakesDue === 1 ? 'position' : 'positions'} from your games where you had a much better move.` : 'Nothing is due. Big mistakes from your games appear here, and come back until you know them.'}</p>
+          {report.mistakesDue > 0 && <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/session?mode=mistakes">Try them again</Link>}
+        </div>
+      </div>
+
+      {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
+      {!report.name && report.names.length > 0 && (
+        <label className="field">Which player are you in the games you imported?
+          <select value="" onChange={(e) => void setSetting('playerName', e.target.value).then(load)}>
+            <option value="" disabled>Choose your name</option>
+            {report.names.map((n) => <option key={n}>{n}</option>)}
+          </select>
+        </label>
+      )}
+
+      <h2>What to work on</h2>
+      {!enough && <div className="card"><p className="muted">Finish a game or solve a few puzzles, and your weak spots will show up here. <Link to="/play">Play a game</Link></p></div>}
+      {enough && !focus.length && <div className="card"><p className="muted">No clear weak spot yet. Keep playing, and check back after a few more games.</p></div>}
+      {focus.map((a) => <Focus key={a.area} report={a} rating={progress.puzzleRating} />)}
+      {insights.habits.map((h) => <div key={h} className="note info">{h}</div>)}
+
+      {insights.gamesStudied > 0 && (
+        <div className="grid">
+          <div className="card stack">
+            <h3>Where you lose ground</h3>
+            <p className="small muted">Average winning chances lost per move, over {insights.gamesStudied} {insights.gamesStudied === 1 ? 'game' : 'games'}.</p>
+            {insights.phases.map((p) => (
+              <div key={p.phase} className="stack" style={{ gap: 4 }}>
+                <span className="row small"><span className="grow">{PHASES[p.phase]}</span><span className="muted">{p.moves ? `${p.lossPerMove.toFixed(1)}%` : 'No moves yet'}</span></span>
+                <Bar value={Math.round(p.lossPerMove * 10)} max={Math.round(worst * 10)} label={`${PHASES[p.phase]} loss per move`} />
+              </div>
+            ))}
+          </div>
+          {insights.accuracy.length > 2 && (
+            <div className="card stack">
+              <h3>Accuracy</h3>
+              <LineChart values={insights.accuracy.map((x) => x.value)} min={0} max={100} height={90} label="Accuracy in recent games" describe={(i) => `Against ${insights.accuracy[i].label}: ${insights.accuracy[i].value}%`} />
+            </div>
+          )}
+          {insights.openings.length > 0 && (
+            <div className="card stack">
+              <h3>Your openings</h3>
+              {insights.openings.slice(0, 5).map((o) => (
+                <div key={o.name + o.color} className="small">
+                  <b>{o.name}</b> as {o.color === 'w' ? 'White' : 'Black'}<br />
+                  <span className="muted">{o.points} of {o.games} {o.games === 1 ? 'point' : 'points'}{o.chance !== null && `, ${Math.round(o.chance)}% winning chances after ten moves`}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Focus({ report, rating }: { report: AreaReport; rating: number }) {
+  const { courses, progress } = useApp()
+  const { area } = report
+  const info = AREAS[area]
+  const weak = report.themes.filter((t) => t.tried >= 3 && t.right < t.expected).slice(0, 2)
+  const done = (id: string) => !!progress.lessons[id]?.done
+  const courseArea = COURSE_AREA[area]
+  const lessons = courseArea
+    ? recommendLessons(courses, { area: courseArea, rating }, done)
+    : [...weak.map((t) => t.theme), ...info.themes].flatMap((theme) => recommendLessons(courses, { theme, rating }, done))
+  const lesson = lessons.find((l) => !done(l.lesson.id))?.lesson ?? lessons[0]?.lesson
+  return (
+    <div className="card stack" data-testid="focus">
+      <h3>{info.label}</h3>
+      <p>{report.evidence.join(' ')}</p>
+      {weak.length > 0 && <p className="small muted">Weakest: {weak.map((t) => `${THEMES[t.theme]} (${t.right} of ${t.tried})`).join(', ')}.</p>}
+      <p className="small muted">{info.about}</p>
+      <div className="row wrap">
+        {info.themes.length > 0 && <Link className="btn sm" to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
+        {report.slips > 0 && <Link className="btn sm" to={`/practice/session?mode=mistakes&area=${area}`}>See your mistakes</Link>}
+        {lesson && <Link className="btn sm" to={`/lesson/${lesson.id}`}>Lesson: {lesson.title}</Link>}
+      </div>
+    </div>
+  )
+}
