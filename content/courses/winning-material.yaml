@@ -1,0 +1,199 @@
+id: winning-material
+title: Winning Material
+kind: interactive
+order: 2
+level: Beginner, up to about 1000
+summary: Spot free pieces, count trades, and win pieces with forks, pins and skewers.
+lessons:
+  - id: wm-value
+    title: What pieces are worth
+    summary: Count before you trade.
+    minutes: 8
+    practice: hangingPiece
+    steps:
+      - type: text
+        title: A rough price list
+        md: |
+          - Pawn: **1**
+          - Knight: **3**
+          - Bishop: **3**
+          - Rook: **5**
+          - Queen: **9**
+
+          The king has no price, because losing it loses the game. These numbers are a guide. A well-placed knight can be better than a sleeping rook.
+      - type: choice
+        prompt: You can trade your bishop for a rook. Is that a good trade?
+        options: ["Yes, you gain about two points", "No, bishops are better", It is an even trade]
+        answer: 0
+        explain: A rook is worth about five and a bishop about three. Winning a rook for a bishop or knight is called winning the exchange.
+      - type: move
+        prompt: One black piece has no protection. Take it.
+        fen: 4k3/ppp2ppp/8/3b4/8/2N5/PPP2PPP/4K3 w - - 0 1
+        line: [Nxd5]
+        hint: Ask of every enemy piece, "Who guards you?"
+        explain: The bishop was hanging, which means attacked and unprotected.
+      - type: choice
+        prompt: Should White play rook takes knight on d5?
+        fen: 4k3/pp3ppp/2p5/3n4/8/8/PPP2PPP/3RK3 w - - 0 1
+        arrows: [d1d5]
+        options: ["Yes, it wins a knight", "No, the pawn on c6 takes back"]
+        answer: 1
+        explain: White would win a knight (3) and lose a rook (5). Always check what can take back.
+      - type: video
+        title: Why counting Material is important for Chess Beginners
+        creator: Chessfactor, IM Alex Astaneh
+        url: https://www.youtube.com/watch?v=foX9cljqIv8
+        description: An international master on counting material.
+        watchFor: [How do you decide whether a trade is good for you?]
+        verified: "2026-12-27"
+  - id: wm-fork
+    title: Forks
+    summary: Attack two things at once.
+    minutes: 8
+    practice: fork
+    steps:
+      - type: text
+        title: One move, two threats
+        fen: r3k3/ppN2ppp/8/8/8/8/PPP2PPP/4K3 b - - 0 1
+        view: white
+        arrows: [c7e8, c7a8]
+        md: |
+          A **fork** is one piece attacking two at the same time. Your opponent can save only one.
+
+          Knights are the best at it, because they attack pieces that cannot attack them back.
+      - type: move
+        prompt: Fork the king and the rook, then collect.
+        fen: r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1
+        line: [Nxc7+, Kd7, Nxa8]
+        hint: Find a square from which the knight attacks both e8 and a8.
+        explain: The king had to answer the check, so the rook was lost.
+      - type: move
+        prompt: Pawns can fork too. Attack both knights.
+        fen: 4k3/ppp2ppp/8/2n1n3/8/8/PPPP1PPP/4K3 w - - 0 1
+        line: [d4]
+        hint: A pawn attacks the two squares diagonally in front of it.
+        wrong:
+          d3: One square short. From d3 the pawn does not attack the knights.
+        explain: Only one knight can get away. A pawn fork is hard to meet because the pawn is worth so little.
+      - type: video
+        title: Incredible Fork Tactics for Beginners in Chess
+        creator: Chessfactor, IM Alex Astaneh
+        url: https://www.youtube.com/watch?v=mbiR0tcdqBY
+        description: An overview of the different kinds of fork.
+        watchFor: [Which pieces can fork?, What makes a target easy to fork?]
+        verified: "2026-12-27"
+  - id: wm-pin
+    title: Pins
+    summary: Freeze a piece, then attack it.
+    minutes: 8
+    practice: pin
+    steps:
+      - type: text
+        title: Stuck in place
+        fen: 4k3/ppp2ppp/3p4/4n3/8/8/PPP2PPP/4R1K1 w - - 0 1
+        arrows: [e1e8]
+        md: |
+          A **pin** holds a piece in place because something more valuable stands behind it.
+
+          The knight on e5 cannot move at all, since that would leave its own king in check. When the piece behind is the king, the pin is **absolute**.
+      - type: move
+        prompt: The pinned knight cannot run. Attack it with something cheap.
+        fen: 4k3/ppp2ppp/3p4/4n3/8/8/PPP2PPP/4R1K1 w - - 0 1
+        line: [f4, Kd7, fxe5]
+        hint: A pawn is the cheapest attacker.
+        wrong:
+          Rxe5+: The pawn on d6 protects the knight, so you would lose a rook for it.
+        explain: Pin first, then pile on. Even after the king stepped aside, the knight was lost.
+      - type: move
+        prompt: Pin the knight on f6 to the queen.
+        fen: 3qk3/ppp2ppp/5n2/8/8/3P4/PPP2PPP/2BQK3 w - - 0 1
+        line: [Bg5]
+        hint: Which diagonal runs through f6 to d8?
+        explain: This knight may legally move, but doing so gives up the queen. That is a relative pin.
+      - type: video
+        title: The 4 most important Pins in Chess
+        creator: Chessfactor, IM Alex Astaneh
+        url: https://www.youtube.com/watch?v=VjwSudAqLn8
+        description: Four kinds of pin and how to use them.
+        watchFor: [What is the difference between an absolute and a relative pin?]
+        verified: "2026-12-27"
+  - id: wm-skewer
+    title: Skewers and discovered attacks
+    summary: Two more ways to win a piece along a line.
+    minutes: 8
+    practice: discoveredAttack
+    steps:
+      - type: text
+        title: A pin turned around
+        fen: 4q3/8/8/4k3/8/8/8/4R1K1 b - - 0 1
+        view: white
+        arrows: [e1e8]
+        md: |
+          In a **skewer** the more valuable piece is in front. It has to move, and you take what was behind it.
+      - type: move
+        prompt: Skewer the king and win the queen.
+        fen: 4q3/8/8/4k3/8/8/8/R5K1 w - - 0 1
+        line: [Re1+, Kd5, Rxe8]
+        hint: The king and queen are on the same file.
+        explain: The king had to step off the e-file, and the queen was left behind.
+      - type: text
+        title: Open the line
+        fen: 3qk3/pp3ppp/8/3B4/8/8/PPP2PPP/3RK3 w - - 0 1
+        arrows: [d1d8]
+        md: |
+          In a **discovered attack** one piece moves away and uncovers an attack by the piece behind it.
+
+          If the moving piece also gives check, there is no time to save the other target.
+      - type: move
+        prompt: Move the bishop with check and win the queen.
+        fen: 3qk3/pp3ppp/8/3B4/8/8/PPP2PPP/3RK3 w - - 0 1
+        line: [Bxf7+, Kxf7, Rxd8]
+        hint: The rook on d1 is looking at the queen through your bishop.
+        wrong:
+          Bc6+: This also wins the queen, but the pawn on b7 takes your bishop and the king takes your rook. There is a better check.
+        explain: Black had to answer the check, so your rook captured the queen.
+      - type: video
+        title: The absolute and relative Skewer
+        creator: Chessfactor, IM Alex Astaneh
+        url: https://www.youtube.com/watch?v=ZexQ1kow1MM
+        description: Two kinds of skewer with examples.
+        watchFor: [Which pieces can skewer?]
+        verified: "2026-12-27"
+  - id: wm-safety
+    title: Look before you move
+    summary: A short habit that saves pieces.
+    minutes: 6
+    practice: defensiveMove
+    steps:
+      - type: text
+        title: The two-second check
+        md: |
+          Most games between beginners are decided by pieces left where they can be taken. Before every move, ask:
+
+          - What did my opponent's last move **threaten**?
+          - After my move, can they give **check**, **capture** something, or attack my queen?
+
+          It feels slow at first. After a few weeks it is automatic.
+      - type: choice
+        prompt: Black has just pushed a pawn to d4. What is the threat?
+        fen: 4k3/ppp2ppp/8/8/3p4/2N5/PPP2PPP/4K3 w - - 0 1
+        options: [To promote the pawn, To capture the knight on c3, To give check]
+        answer: 1
+        explain: A pawn attacks diagonally, so the knight on c3 is in danger. It should move.
+      - type: move
+        prompt: "It is Black's move, and White threatens mate on f7. Stop it."
+        fen: r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3
+        line: [g6]
+        accept: [Qe7, Qf6]
+        hint: Block the queen's path to f7, or guard f7 a second time.
+        wrong:
+          Nf6: It attacks the queen, but White plays queen takes f7, checkmate.
+          Nh6: This guards f7, but White can take the knight first. Look for something sturdier.
+        explain: Pushing the g-pawn blocks the queen and attacks her at the same time.
+      - type: video
+        title: "Chess Fundamentals #1: Undefended Pieces"
+        creator: John Bartholomew
+        url: https://www.youtube.com/watch?v=Ao9iOeK_jvU
+        description: How to scan the board for undefended pieces.
+        watchFor: [Which of your own pieces are undefended right now?]
+        verified: "2026-12-27"

@@ -1,0 +1,56 @@
+id: video-openings
+title: Watch: Opening Principles
+kind: video
+order: 13
+level: Beginner to 1400
+summary: How to start any game well without memorizing moves.
+lessons:
+  - id: vo-1
+    title: "Control the center"
+    summary: "Why the four middle squares matter."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Must-Know Opening Principles - Central Control"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=gpsZAim-mYc
+        description: "Why the four middle squares matter."
+        watchFor: ["Which moves fight for the center?"]
+        verified: "2026-12-27"
+  - id: vo-2
+    title: "Develop your pieces"
+    summary: "Bringing your pieces into the game."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Must-Know Opening Principles - Piece Development"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=6mDzYUE_zqo
+        description: "Bringing your pieces into the game."
+        watchFor: ["How many pieces has each side developed?"]
+        verified: "2026-12-27"
+  - id: vo-3
+    title: "Keep the king safe"
+    summary: "Making king safety a priority."
+    minutes: 15
+    practice: defensiveMove
+    steps:
+      - type: video
+        title: "King Safety in Chess - No.1 Priority for every Beginner"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=FyvJMCDeeT4
+        description: "Making king safety a priority."
+        watchFor: ["When would you castle in each example?"]
+        verified: "2026-12-27"
+  - id: vo-4
+    title: "The principles together"
+    summary: "A second teacher's view of the same ideas."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Chess Basics: Opening Principles"
+        creator: "thechesswebsite"
+        url: https://www.youtube.com/watch?v=kURU67G98O8
+        description: "A second teacher's view of the same ideas."
+        watchFor: ["Which principle do you break most often?"]
+        verified: "2026-12-27"

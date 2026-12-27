@@ -1,0 +1,79 @@
+id: video-ladder
+title: Watch: Climb the Rating Ladder
+kind: video
+order: 17
+level: Up to 2000
+summary: John Bartholomew plays opponents in each rating band and explains what decides games there. Watch the band you are in, then the next.
+lessons:
+  - id: vl-1
+    title: "Up to 1000"
+    summary: "Games and lessons from this rating band."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Climbing the Rating Ladder: Up to 1000"
+        creator: "John Bartholomew"
+        url: https://www.youtube.com/watch?v=U2huVf1l4UE
+        description: "Games and lessons from this rating band."
+        watchFor: ["What kind of mistake decides these games?"]
+        verified: "2026-12-27"
+  - id: vl-2
+    title: "1000-1200"
+    summary: "Games and lessons from this rating band."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Climbing the Rating Ladder: 1000-1200"
+        creator: "John Bartholomew"
+        url: https://www.youtube.com/watch?v=JgYy2QYQ-O4
+        description: "Games and lessons from this rating band."
+        watchFor: ["What kind of mistake decides these games?"]
+        verified: "2026-12-27"
+  - id: vl-3
+    title: "1200-1400"
+    summary: "Games and lessons from this rating band."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Climbing the Rating Ladder: 1200-1400"
+        creator: "John Bartholomew"
+        url: https://www.youtube.com/watch?v=66E1S3urRM0
+        description: "Games and lessons from this rating band."
+        watchFor: ["What kind of mistake decides these games?"]
+        verified: "2026-12-27"
+  - id: vl-4
+    title: "1400-1600"
+    summary: "Games and lessons from this rating band."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Climbing the Rating Ladder: 1400-1600"
+        creator: "John Bartholomew"
+        url: https://www.youtube.com/watch?v=y9KKFBWdlB0
+        description: "Games and lessons from this rating band."
+        watchFor: ["What kind of mistake decides these games?"]
+        verified: "2026-12-27"
+  - id: vl-5
+    title: "1600-1800"
+    summary: "Games and lessons from this rating band."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Climbing the Rating Ladder: 1600-1800"
+        creator: "John Bartholomew"
+        url: https://www.youtube.com/watch?v=oFGF2rp-mcg
+        description: "Games and lessons from this rating band."
+        watchFor: ["What kind of mistake decides these games?"]
+        verified: "2026-12-27"
+  - id: vl-6
+    title: "1800-2000"
+    summary: "Games and lessons from this rating band."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Climbing the Rating Ladder: 1800-2000"
+        creator: "John Bartholomew"
+        url: https://www.youtube.com/watch?v=qf7NifPzeKI
+        description: "Games and lessons from this rating band."
+        watchFor: ["What kind of mistake decides these games?"]
+        verified: "2026-12-27"

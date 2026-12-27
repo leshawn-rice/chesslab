@@ -1,0 +1,83 @@
+id: video-strategy
+title: Watch: Strategy and Calculation
+kind: video
+order: 16
+level: 1200 to 2000
+summary: How to think when there is no tactic on the board, and how to calculate when there is.
+lessons:
+  - id: vs-1
+    title: "Checks, captures and threats"
+    summary: "A simple order for looking at moves."
+    minutes: 15
+    practice: sacrifice
+    steps:
+      - type: video
+        title: "Calculate the best Moves in Chess, Checks, Captures & Threats Method"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=K_-Yt2NxTU4
+        description: "A simple order for looking at moves."
+        watchFor: ["List every check and capture before unpausing."]
+        verified: "2026-12-27"
+  - id: vs-2
+    title: "Calculation techniques"
+    summary: "Looking further ahead."
+    minutes: 15
+    practice: deflection
+    steps:
+      - type: video
+        title: "How to calculate the best Moves in Chess"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=-OoPm17P8xA
+        description: "Looking further ahead."
+        watchFor: ["Hold the final position in your head. Whose move is it?"]
+        verified: "2026-12-27"
+  - id: vs-3
+    title: "Candidate moves"
+    summary: "Choosing which moves deserve your time."
+    minutes: 15
+    practice: quietMove
+    steps:
+      - type: video
+        title: "How to Choose Candidate Moves"
+        creator: "Hanging Pawns"
+        url: https://www.youtube.com/watch?v=5rEqhhYYOrQ
+        description: "Choosing which moves deserve your time."
+        watchFor: ["Name three candidates before the answer is shown."]
+        verified: "2026-12-27"
+  - id: vs-4
+    title: "Weak squares and outposts"
+    summary: "Squares that no pawn can defend."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Weak Squares and Outposts"
+        creator: "Hanging Pawns"
+        url: https://www.youtube.com/watch?v=jEehFvnO3ZA
+        description: "Squares that no pawn can defend."
+        watchFor: ["Which squares can no longer be guarded by a pawn?"]
+        verified: "2026-12-27"
+  - id: vs-5
+    title: "Isolated pawns"
+    summary: "Playing with and against a lone pawn."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Isolated Pawn Positions"
+        creator: "Hanging Pawns"
+        url: https://www.youtube.com/watch?v=LV0vbgeRVtY
+        description: "Playing with and against a lone pawn."
+        watchFor: ["Which side wants to trade pieces?"]
+        verified: "2026-12-27"
+  - id: vs-6
+    title: "Pawn structure"
+    summary: "A grandmaster lecture on pawn structure."
+    minutes: 15
+    practice: endgame
+    steps:
+      - type: video
+        title: "Chess Lecture with GM Yasser Seirawan, Pawn Structure"
+        creator: "Saint Louis Chess Club"
+        url: https://www.youtube.com/watch?v=yG7zRx-ZpKg
+        description: "A grandmaster lecture on pawn structure."
+        watchFor: ["What plan does the pawn structure suggest?"]
+        verified: "2026-12-27"

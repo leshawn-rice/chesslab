@@ -1,0 +1,266 @@
+id: first-moves
+title: First Moves
+kind: interactive
+order: 1
+level: New to chess
+summary: Every rule you need to play a full game, learned by moving the pieces.
+lessons:
+  - id: fm-goal
+    title: The board and the goal
+    summary: What is on the board, and what you are trying to do.
+    minutes: 6
+    steps:
+      - type: text
+        title: Two armies, one goal
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        md: |
+          Chess is a game for two. White moves first, then the players take turns, one move at a time.
+
+          Each side starts with **eight pawns, two knights, two bishops, two rooks, one queen and one king**.
+
+          You win by trapping the enemy king so that it cannot escape capture. That is **checkmate**.
+      - type: text
+        title: Every square has a name
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        highlight: [e4]
+        md: |
+          Files run up the board and have letters, **a to h**. Ranks run across and have numbers, **1 to 8**.
+
+          A square's name is its file, then its rank. The highlighted square is **e4**.
+      - type: choice
+        prompt: What is the highlighted square called?
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        highlight: [c6]
+        options: [6c, c6, f3]
+        answer: 1
+        explain: It is on the c-file and the sixth rank, so it is c6. The letter always comes first.
+      - type: video
+        title: "Chess Lesson #1: The Chessboard & Chess Pieces"
+        creator: NM Robert Ramirez
+        url: https://www.youtube.com/watch?v=3-n1TNsXi4Q
+        description: A master introduces the board and the pieces.
+        watchFor: [Which corner square should be light?, Where does the queen start?]
+        verified: "2026-12-27"
+  - id: fm-lines
+    title: Rook, bishop and queen
+    summary: The three pieces that slide.
+    minutes: 6
+    steps:
+      - type: text
+        title: Pieces that slide
+        fen: 4k3/8/8/3p4/8/8/8/3RK3 w - - 0 1
+        arrows: [d1d5, d1a1]
+        md: |
+          The **rook** slides in straight lines: along a rank or a file, as far as the way is clear.
+
+          You **capture** by landing on an enemy piece. It leaves the board and yours takes its place.
+      - type: move
+        prompt: Capture the pawn with your rook.
+        fen: 4k3/8/8/3p4/8/8/8/3RK3 w - - 0 1
+        line: [Rxd5]
+        hint: The rook and the pawn are on the same file.
+        explain: The path up the d-file was clear, so the rook could slide all the way.
+      - type: move
+        prompt: The bishop slides diagonally. Capture the knight.
+        fen: 4k3/7n/8/8/8/3B4/8/4K3 w - - 0 1
+        line: [Bxh7]
+        hint: Follow the diagonal up and to the right.
+        explain: A bishop stays on squares of one color for the whole game. This one lives on the light squares.
+      - type: move
+        prompt: The queen moves like a rook and a bishop combined. Capture the rook.
+        fen: 4k3/8/1r6/8/8/8/8/4K1Q1 w - - 0 1
+        line: [Qxb6]
+        hint: Look along the diagonal toward the top left.
+        explain: The queen is the strongest piece because she covers both kinds of lines.
+  - id: fm-knight-pawn
+    title: Knight, pawn and king
+    summary: The jumper, the foot soldier and the piece you must protect.
+    minutes: 8
+    steps:
+      - type: text
+        title: The knight jumps
+        fen: 4k3/8/8/8/3N4/8/8/4K3 w - - 0 1
+        highlight: [b3, b5, c2, c6, e2, e6, f3, f5]
+        md: |
+          The **knight** moves in an L: two squares one way, then one square to the side.
+
+          It is the only piece that can **jump over** others. The highlighted squares are all its moves from here.
+      - type: move
+        prompt: The knight is boxed in by pawns. Jump out and capture the enemy knight.
+        fen: 4k3/8/8/2pppn2/2pNp3/2ppp3/8/4K3 w - - 0 1
+        line: [Nxf5]
+        hint: Two squares to the right, one square up.
+        explain: The pawns around it made no difference. Knights are strongest in crowded positions.
+      - type: text
+        title: Pawns go forward
+        fen: 4k3/8/8/3p1n2/4P3/8/3P4/4K3 w - - 0 1
+        arrows: [d2d4, e4d5, e4f5]
+        md: |
+          A **pawn** moves one square forward, or two from its starting square.
+
+          It captures differently: one square **diagonally** forward. Pawns never move backward.
+      - type: move
+        prompt: Your pawn can capture two ways. Take the more valuable piece.
+        fen: 4k3/8/8/3p1n2/4P3/8/3P4/4K3 w - - 0 1
+        line: [exf5]
+        hint: A knight is worth about three pawns.
+        wrong:
+          exd5: That wins a pawn, but there is a knight on offer as well.
+        explain: A knight for free is worth much more than a pawn.
+      - type: move
+        prompt: The king moves one square in any direction. The queen next to it is not protected. Take it!
+        fen: 4k3/8/8/8/8/8/5q2/4K3 w - - 0 1
+        line: [Kxf2]
+        hint: No other black piece guards the queen.
+        explain: A king may capture, but never onto a square that an enemy piece guards.
+      - type: video
+        title: "Chess Lesson #2: How the Chess pieces move"
+        creator: NM Robert Ramirez
+        url: https://www.youtube.com/watch?v=6WD2NOJN4TQ
+        description: All of the moves again, shown by a teacher.
+        watchFor: [How does a pawn capture?, Which piece can jump?]
+        verified: "2026-12-27"
+  - id: fm-check
+    title: Check, and three ways out
+    summary: What to do when your king is attacked.
+    minutes: 7
+    steps:
+      - type: text
+        title: Your king is attacked
+        fen: 4k3/8/8/8/4r3/2N5/8/4K3 w - - 0 1
+        arrows: [e4e1]
+        md: |
+          When a piece attacks the king, the king is in **check**. You must deal with it right away. There are three ways:
+
+          - **Capture** the attacker.
+          - **Block** the line of attack.
+          - **Move** the king to a safe square.
+      - type: move
+        prompt: You are in check. Capture the attacker.
+        fen: 4k3/8/8/8/4r3/2N5/8/4K3 w - - 0 1
+        line: [Nxe4]
+        hint: Your knight can reach the rook.
+        wrong:
+          Kd2: That escapes, but you can win the rook instead.
+          Kf2: That escapes, but you can win the rook instead.
+          Kd1: That escapes, but you can win the rook instead.
+          Kf1: That escapes, but you can win the rook instead.
+        explain: Capturing the attacker is often the best answer, because you win a piece too.
+      - type: move
+        prompt: Your king has nowhere to go. Block the check.
+        fen: 4r1k1/8/8/8/8/8/3P1P2/3QKB2 w - - 0 1
+        line: [Be2]
+        accept: [Qe2]
+        hint: Put a piece on the e-file, between the rook and your king.
+        explain: Blocking works against rooks, bishops and queens. You cannot block a knight, because it jumps.
+      - type: choice
+        prompt: White is in check from the knight. Which kind of answer is impossible?
+        fen: 4k3/8/8/8/8/3n4/8/4K3 w - - 0 1
+        options: [Moving the king, Blocking the check, Capturing the knight, if a piece could reach it]
+        answer: 1
+        explain: A knight's check cannot be blocked. There is no line to stand in.
+  - id: fm-mate
+    title: Checkmate and stalemate
+    summary: How games are won, and how winning positions are thrown away.
+    minutes: 8
+    steps:
+      - type: text
+        title: No way out
+        fen: R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1
+        arrows: [a8g8]
+        md: |
+          If a king is in check and **none** of the three answers works, it is **checkmate** and the game is over.
+
+          Here the rook attacks along the top rank. Black's own pawns take away the king's escape.
+      - type: move
+        prompt: Checkmate in one move.
+        fen: 6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1
+        line: [Rd8#]
+        hint: The black king is stuck behind its own pawns.
+        explain: This is the back-rank mate, one of the most common ways games end.
+      - type: move
+        prompt: Checkmate in one. Use the king to protect your queen.
+        fen: 7k/8/5K2/8/8/8/8/6Q1 w - - 0 1
+        line: [Qg7#]
+        hint: Put the queen right in front of the black king, on a square your king guards.
+        wrong:
+          Qh1+: Check, but the king slips out to g8.
+          Qh2+: Check, but the king slips out to g8.
+        explain: The black king cannot take the queen, because your king protects her.
+      - type: choice
+        prompt: Black is to move. What is the result?
+        fen: 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1
+        view: white
+        options: [White wins by checkmate, Draw by stalemate, Black must pass the move]
+        answer: 1
+        explain: Black is not in check but has no legal move. That is stalemate, a draw. When you are far ahead, always leave the enemy king a move.
+  - id: fm-special
+    title: Three special moves
+    summary: Castling, en passant and promotion.
+    minutes: 8
+    steps:
+      - type: text
+        title: Castling
+        fen: r3k2r/pppq1ppp/2npbn2/4p3/4P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 1
+        arrows: [e1g1, h1f1]
+        md: |
+          Once per game you may **castle**: the king moves two squares toward a rook, and the rook hops to its other side.
+
+          You may castle only if neither piece has moved, the squares between them are empty, and the king is not in check, does not pass through check and does not land in it.
+      - type: move
+        prompt: Castle. Move your king two squares toward a rook.
+        fen: r3k2r/pppq1ppp/2npbn2/4p3/4P3/2NPBN2/PPPQ1PPP/R3K2R w KQkq - 0 1
+        line: [O-O]
+        accept: [O-O-O]
+        hint: Move the king from e1 to g1.
+        explain: Castling tucks the king away and brings a rook toward the center in a single move.
+      - type: text
+        title: En passant
+        fen: 4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1
+        highlight: [d6]
+        md: |
+          If an enemy pawn moves **two squares** and lands beside your pawn, you may capture it as if it had moved only one.
+
+          You must do it on the very next move, or the chance is gone. Black has just played the pawn from d7 to d5.
+      - type: move
+        prompt: Capture the d-pawn en passant.
+        fen: 4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1
+        line: [exd6]
+        hint: Move your pawn diagonally to d6, behind the black pawn.
+        explain: The black pawn on d5 disappears, even though you landed on d6.
+      - type: move
+        prompt: A pawn that reaches the last rank becomes another piece. Promote to a queen.
+        fen: 8/P3k3/8/8/8/8/8/4K3 w - - 0 1
+        line: [a8=Q]
+        hint: Push the pawn to a8 and choose the queen.
+        wrong:
+          a8=R: A rook is good, but a queen does everything a rook does and more.
+          a8=B: You could have had a queen.
+          a8=N: You could have had a queen.
+        explain: You will nearly always want a queen, even if you still have your first one.
+      - type: video
+        title: "Chess Lesson #6: Special moves: promotion, castling, and en passant"
+        creator: NM Robert Ramirez
+        url: https://www.youtube.com/watch?v=0EqJeujhrpM
+        description: The three special moves, demonstrated.
+        watchFor: [When is castling not allowed?]
+        verified: "2026-12-27"
+  - id: fm-win
+    title: Win your first ending
+    summary: Two rooks against a lone king.
+    minutes: 10
+    practice: mateIn1
+    steps:
+      - type: text
+        title: Walk the ladder
+        fen: 8/8/8/3k4/7R/R7/8/6K1 w - - 0 1
+        arrows: [h4a4]
+        md: |
+          One rook guards a rank so the king cannot step back. The other gives check on the next rank and drives it toward the edge.
+
+          Then they swap jobs, like feet on a ladder. If the king attacks a rook, slide that rook to the far side.
+      - type: play
+        prompt: Checkmate the king with your two rooks. The computer defends.
+        fen: 8/8/8/3k4/7R/R7/8/6K1 w - - 0 1
+        goal: mate
+        hint: Give check on the fifth rank with the rook that is not guarding the fourth.

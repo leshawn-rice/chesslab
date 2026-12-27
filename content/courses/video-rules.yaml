@@ -1,0 +1,57 @@
+id: video-rules
+title: Watch: Learn the Rules
+kind: video
+order: 11
+level: New to chess
+summary: A national master teaches the rules from an empty board to a first game.
+lessons:
+  - id: vr-1
+    title: "The board and the pieces"
+    summary: "The board, the pieces and how to set them up."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Chess Lesson #1: The Chessboard & Chess Pieces"
+        creator: "NM Robert Ramirez"
+        url: https://www.youtube.com/watch?v=3-n1TNsXi4Q
+        description: "The board, the pieces and how to set them up."
+        watchFor: ["Which corner is a light square?"]
+        verified: "2026-12-27"
+  - id: vr-2
+    title: "How the pieces move"
+    summary: "How each piece moves and captures."
+    minutes: 15
+    steps:
+      - type: video
+        title: "Chess Lesson # 2: How the Chess pieces move"
+        creator: "NM Robert Ramirez"
+        url: https://www.youtube.com/watch?v=6WD2NOJN4TQ
+        description: "How each piece moves and captures."
+        watchFor: ["How does a pawn capture?"]
+        verified: "2026-12-27"
+  - id: vr-3
+    title: "Special moves"
+    summary: "Promotion, castling and en passant."
+    minutes: 15
+    practice: promotion
+    steps:
+      - type: video
+        title: "Chess Lesson # 6: Special moves: promotion, castling, and en passant"
+        creator: "NM Robert Ramirez"
+        url: https://www.youtube.com/watch?v=0EqJeujhrpM
+        description: "Promotion, castling and en passant."
+        watchFor: ["When is castling not allowed?"]
+        verified: "2026-12-27"
+  - id: vr-4
+    title: "Your first game"
+    summary: "Following along with a first game."
+    minutes: 15
+    practice: mateIn1
+    steps:
+      - type: video
+        title: "Chess Lesson # 5: Practice, Your 1st Chess Game"
+        creator: "NM Robert Ramirez"
+        url: https://www.youtube.com/watch?v=cqa8Z2GSR80
+        description: "Following along with a first game."
+        watchFor: ["Pause before each move. What would you play?"]
+        verified: "2026-12-27"

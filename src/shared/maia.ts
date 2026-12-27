@@ -1,0 +1,56 @@
+// Board encoding for the Maia-2 network, matching board_to_tensor in CSSLab/maia2.
+// The network always sees the position from White's side; Black positions are mirrored.
+import moves from './maia-moves.json'
+
+const PIECES = 'PNBRQKpnbrqk'
+export const MAIA_MOVES = moves as string[]
+const INDEX = new Map(MAIA_MOVES.map((m, i) => [m, i]))
+
+const flipSquare = (s: string) => s[0] + (9 - Number(s[1]))
+export const mirrorMove = (uci: string) => flipSquare(uci.slice(0, 2)) + flipSquare(uci.slice(2, 4)) + uci.slice(4)
+const swapCase = (s: string) => [...s].map((c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase())).join('')
+
+export function mirrorFen(fen: string): string {
+  const [rows, turn, castling, ep, ...rest] = fen.split(' ')
+  return [
+    rows.split('/').reverse().map(swapCase).join('/'),
+    turn === 'w' ? 'b' : 'w',
+    castling === '-' ? '-' : [...swapCase(castling)].sort().join(''),
+    ep === '-' ? '-' : flipSquare(ep),
+    ...rest
+  ].join(' ')
+}
+
+export function encodeBoard(fen: string): Float32Array {
+  const [rows, turn, castling, ep] = fen.split(' ')
+  const t = new Float32Array(18 * 64)
+  rows.split('/').forEach((row, i) => {
+    let file = 0
+    for (const c of row) {
+      if (c >= '1' && c <= '8') file += Number(c)
+      else t[PIECES.indexOf(c) * 64 + (7 - i) * 8 + file++] = 1
+    }
+  })
+  if (turn === 'w') t.fill(1, 12 * 64, 13 * 64)
+  ;['K', 'Q', 'k', 'q'].forEach((c, i) => castling.includes(c) && t.fill(1, (13 + i) * 64, (14 + i) * 64))
+  if (ep !== '-') t[17 * 64 + (Number(ep[1]) - 1) * 8 + ep.charCodeAt(0) - 97] = 1
+  return t
+}
+
+/** Rating group: 0 is under 1100, 10 is 2000 and up, in steps of 100. */
+export const eloBucket = (elo: number) => (elo < 1100 ? 0 : elo >= 2000 ? 10 : Math.floor((elo - 1000) / 100))
+
+export function movePolicy(logits: Float32Array, legalUci: string[], black: boolean): Array<{ uci: string; p: number }> {
+  const scored = legalUci.map((uci) => ({ uci, l: logits[INDEX.get(black ? mirrorMove(uci) : uci)!] }))
+  const max = Math.max(...scored.map((s) => s.l))
+  const sum = scored.reduce((a, s) => a + Math.exp(s.l - max), 0)
+  return scored.map((s) => ({ uci: s.uci, p: Math.exp(s.l - max) / sum })).sort((a, b) => b.p - a.p)
+}
+
+/** Picks like a person of that rating would: mostly the likely moves, never the very unlikely ones. */
+export function samplePolicy(policy: Array<{ uci: string; p: number }>, random: () => number = Math.random): string {
+  const pool = policy.filter((m, i) => i === 0 || m.p >= Math.max(0.03, policy[0].p * 0.12))
+  let r = random() * pool.reduce((a, m) => a + m.p, 0)
+  for (const m of pool) if ((r -= m.p) <= 0) return m.uci
+  return pool[0].uci
+}

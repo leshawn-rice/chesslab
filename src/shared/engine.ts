@@ -1,0 +1,292 @@
+// ChessLab's own chess engine: a small 0x88 board with alpha-beta search. It powers the
+// house bots, which need to be weaker and more characterful than Stockfish allows.
+// Pieces are 1..6 (pawn, knight, bishop, rook, queen, king); negative means Black.
+
+const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6
+const VALUE = [0, 100, 320, 330, 500, 900, 0]
+const MATE = 100000
+const LETTERS = ' pnbrqk'
+
+const KNIGHT = [-33, -31, -18, -14, 14, 18, 31, 33]
+const DIAG = [-17, -15, 15, 17]
+const ORTHO = [-16, -1, 1, 16]
+const ALL = [...DIAG, ...ORTHO]
+
+const enum Flag { None = 0, EnPassant = 1, Castle = 2, Double = 3 }
+
+export interface Move { from: number; to: number; promo: number; flag: Flag; captured: number }
+interface Undo { castling: number; ep: number }
+
+export const squareName = (s: number) => 'abcdefgh'[s & 7] + ((s >> 4) + 1)
+const parseSquare = (n: string) => n.charCodeAt(0) - 97 + (Number(n[1]) - 1) * 16
+export const moveToUci = (m: Move) => squareName(m.from) + squareName(m.to) + (m.promo ? LETTERS[m.promo] : '')
+
+export class Board {
+  sq = new Int8Array(128)
+  turn = 1
+  castling = 0 // bits: 1 K, 2 Q, 4 k, 8 q
+  ep = -1
+  kings = [0, 0] // [white, black]
+
+  constructor(fen: string) {
+    const [rows, turn, castling, ep] = fen.split(' ')
+    rows.split('/').forEach((row, i) => {
+      let file = 0
+      for (const c of row) {
+        if (c >= '1' && c <= '8') { file += Number(c); continue }
+        const kind = LETTERS.indexOf(c.toLowerCase())
+        const s = (7 - i) * 16 + file++
+        this.sq[s] = c === c.toLowerCase() ? -kind : kind
+        if (kind === K) this.kings[this.sq[s] > 0 ? 0 : 1] = s
+      }
+    })
+    this.turn = turn === 'w' ? 1 : -1
+    this.castling = ['K', 'Q', 'k', 'q'].reduce((bits, c, i) => bits | (castling?.includes(c) ? 1 << i : 0), 0)
+    this.ep = ep && ep !== '-' ? parseSquare(ep) : -1
+  }
+
+  attacked(s: number, by: number): boolean {
+    const b = this.sq
+    for (const d of by === 1 ? [-17, -15] : [17, 15]) if (!((s + d) & 0x88) && b[s + d] === by * P) return true
+    for (const d of KNIGHT) if (!((s + d) & 0x88) && b[s + d] === by * N) return true
+    for (const d of ALL) {
+      const slider = d === -16 || d === -1 || d === 1 || d === 16 ? R : B
+      let t = s + d
+      if (!(t & 0x88) && b[t] === by * K) return true
+      while (!(t & 0x88)) {
+        if (b[t]) {
+          if (b[t] === by * slider || b[t] === by * Q) return true
+          break
+        }
+        t += d
+      }
+    }
+    return false
+  }
+
+  inCheck(side = this.turn): boolean {
+    return this.attacked(this.kings[side === 1 ? 0 : 1], -side)
+  }
+
+  /** Moves that may still leave the mover's king in check. */
+  pseudo(capturesOnly = false): Move[] {
+    const out: Move[] = []
+    const { sq: b, turn: me } = this
+    const add = (from: number, to: number, promo = 0, flag = Flag.None, captured = b[to]) => out.push({ from, to, promo, flag, captured })
+    const pawnTo = (from: number, to: number, flag = Flag.None, captured = b[to]) => {
+      const rank = to >> 4
+      if (rank === 0 || rank === 7) for (const p of [Q, R, B, N]) add(from, to, p, flag, captured)
+      else add(from, to, 0, flag, captured)
+    }
+    for (let s = 0; s < 128; s++) {
+      if (s & 0x88) { s += 7; continue }
+      const piece = b[s] * me
+      if (piece <= 0) continue
+      if (piece === P) {
+        const up = 16 * me
+        if (!b[s + up] && (!capturesOnly || (s + up) >> 4 === (me === 1 ? 7 : 0))) {
+          pawnTo(s, s + up)
+          if (!capturesOnly && s >> 4 === (me === 1 ? 1 : 6) && !b[s + 2 * up]) add(s, s + 2 * up, 0, Flag.Double)
+        }
+        for (const d of [up - 1, up + 1]) {
+          const t = s + d
+          if (t & 0x88) continue
+          if (b[t] * me < 0) pawnTo(s, t)
+          else if (t === this.ep) add(s, t, 0, Flag.EnPassant, -me * P)
+        }
+        continue
+      }
+      const slides = piece === B || piece === R || piece === Q
+      for (const d of piece === N ? KNIGHT : piece === B ? DIAG : piece === R ? ORTHO : ALL) {
+        let t = s + d
+        while (!(t & 0x88)) {
+          if (b[t] * me > 0) break
+          if (b[t] || !capturesOnly) add(s, t)
+          if (b[t] || !slides) break
+          t += d
+        }
+      }
+      if (piece === K && !capturesOnly) {
+        const rights = me === 1 ? this.castling & 3 : this.castling >> 2
+        if (rights && !this.attacked(s, -me)) {
+          if (rights & 1 && !b[s + 1] && !b[s + 2] && !this.attacked(s + 1, -me)) add(s, s + 2, 0, Flag.Castle)
+          if (rights & 2 && !b[s - 1] && !b[s - 2] && !b[s - 3] && !this.attacked(s - 1, -me)) add(s, s - 2, 0, Flag.Castle)
+        }
+      }
+    }
+    return out
+  }
+
+  make(m: Move): Undo {
+    const { sq: b, turn: me } = this
+    const undo = { castling: this.castling, ep: this.ep }
+    const piece = b[m.from]
+    b[m.to] = m.promo ? m.promo * me : piece
+    b[m.from] = 0
+    if (m.flag === Flag.EnPassant) b[m.to - 16 * me] = 0
+    if (m.flag === Flag.Castle) {
+      const kingside = m.to > m.from
+      b[kingside ? m.to - 1 : m.to + 1] = R * me
+      b[kingside ? m.to + 1 : m.to - 2] = 0
+    }
+    if (piece * me === K) {
+      this.kings[me === 1 ? 0 : 1] = m.to
+      this.castling &= me === 1 ? ~3 : ~12
+    }
+    for (const s of [m.from, m.to]) {
+      if (s === 0x07) this.castling &= ~1
+      else if (s === 0x00) this.castling &= ~2
+      else if (s === 0x77) this.castling &= ~4
+      else if (s === 0x70) this.castling &= ~8
+    }
+    this.ep = m.flag === Flag.Double ? m.from + 16 * me : -1
+    this.turn = -me
+    return undo
+  }
+
+  unmake(m: Move, undo: Undo): void {
+    const b = this.sq
+    const me = (this.turn = -this.turn)
+    b[m.from] = m.promo ? P * me : b[m.to]
+    b[m.to] = m.flag === Flag.EnPassant ? 0 : m.captured
+    if (m.flag === Flag.EnPassant) b[m.to - 16 * me] = m.captured
+    if (m.flag === Flag.Castle) {
+      const kingside = m.to > m.from
+      b[kingside ? m.to + 1 : m.to - 2] = R * me
+      b[kingside ? m.to - 1 : m.to + 1] = 0
+    }
+    if (b[m.from] * me === K) this.kings[me === 1 ? 0 : 1] = m.from
+    this.castling = undo.castling
+    this.ep = undo.ep
+  }
+
+  legal(): Move[] {
+    return this.pseudo().filter((m) => {
+      const me = this.turn
+      const u = this.make(m)
+      const ok = !this.inCheck(me)
+      this.unmake(m, u)
+      return ok
+    })
+  }
+}
+
+export function perft(b: Board, depth: number): number {
+  if (depth === 0) return 1
+  let n = 0
+  for (const m of b.legal()) {
+    const u = b.make(m)
+    n += perft(b, depth - 1)
+    b.unmake(m, u)
+  }
+  return n
+}
+
+/** Material, plus a little credit for centralized, advanced and safely placed pieces. */
+export function evaluate(b: Board): number {
+  let score = 0
+  let heavy = 0
+  for (let s = 0; s < 128; s++) if (!(s & 0x88)) { const k = Math.abs(b.sq[s]); if (k > P && k < K) heavy += VALUE[k] }
+  const endgame = heavy < 2600
+  for (let s = 0; s < 128; s++) {
+    if (s & 0x88) { s += 7; continue }
+    const piece = b.sq[s]
+    if (!piece) continue
+    const side = piece > 0 ? 1 : -1
+    const kind = piece * side
+    const file = s & 7
+    const rank = side === 1 ? s >> 4 : 7 - (s >> 4)
+    const center = 3.5 - Math.max(Math.abs(file - 3.5), Math.abs((s >> 4) - 3.5)) // 0 edge .. 3 middle
+    let v = VALUE[kind]
+    if (kind === P) v += endgame ? rank * 10 : (file === 3 || file === 4 ? rank * 9 : rank * 2)
+    else if (kind === N) v += center * 14 - (rank === 0 ? 12 : 0)
+    else if (kind === B) v += center * 7 - (rank === 0 ? 12 : 0)
+    else if (kind === R) v += rank === 6 ? 20 : 0
+    else if (kind === Q) v += endgame ? center * 6 : -rank * 2
+    else v += endgame ? center * 12 : rank === 0 && (file <= 2 || file >= 6) ? 35 : -rank * 18
+    score += v * side
+  }
+  return score * b.turn
+}
+
+export interface HouseLevel {
+  /** Moves looked ahead, before following captures to the end. */
+  depth: number
+  /** Follow captures past the search depth. Without it a bot misjudges trades. */
+  quiesce: boolean
+  /** Random error added to each move's score, in hundredths of a pawn. */
+  noise: number
+  /** Chance of playing any legal move at all. */
+  blunder: number
+  timeMs: number
+}
+
+class OutOfTime extends Error {}
+
+export function chooseMove(fen: string, level: HouseLevel, random: () => number = Math.random): string | null {
+  const b = new Board(fen)
+  const root = b.legal()
+  if (!root.length) return null
+  if (random() < level.blunder) return moveToUci(root[Math.floor(random() * root.length)])
+
+  const deadline = Date.now() + level.timeMs
+  let nodes = 0
+  const order = (ms: Move[]) =>
+    ms.sort((x, y) => Math.abs(y.captured) * 10 - Math.abs(b.sq[y.from]) + y.promo * 5 - (Math.abs(x.captured) * 10 - Math.abs(b.sq[x.from]) + x.promo * 5))
+
+  const search = (depth: number, alpha: number, beta: number, ply: number): number => {
+    if ((++nodes & 1023) === 0 && Date.now() > deadline) throw new OutOfTime()
+    const check = b.inCheck()
+    const quiet = depth <= 0 && !check
+    if (quiet) {
+      const stand = evaluate(b)
+      if (!level.quiesce || stand >= beta) return stand
+      if (stand > alpha) alpha = stand
+    }
+    if (ply > 30) return evaluate(b)
+    const me = b.turn
+    let any = false
+    for (const m of order(b.pseudo(quiet))) {
+      const u = b.make(m)
+      if (b.inCheck(me)) { b.unmake(m, u); continue }
+      any = true
+      let v: number
+      try {
+        v = -search(depth - 1, -beta, -alpha, ply + 1)
+      } finally {
+        b.unmake(m, u)
+      }
+      if (v >= beta) return v
+      if (v > alpha) alpha = v
+    }
+    if (!any && !quiet) return check ? -MATE + ply : 0
+    return alpha
+  }
+
+  let scores = root.map((m) => ({ m, v: 0 }))
+  try {
+    for (let d = 1; d <= level.depth; d++) {
+      const next: typeof scores = []
+      let best = -Infinity
+      for (const { m } of scores) {
+        const u = b.make(m)
+        try {
+          // A window as wide as the noise keeps near-best moves comparable.
+          const floor = best - level.noise * 2 - 1
+          const v = -search(d - 1, -Infinity, floor === -Infinity ? Infinity : -floor, 1)
+          next.push({ m, v })
+          best = Math.max(best, v)
+        } finally {
+          b.unmake(m, u)
+        }
+      }
+      scores = next.sort((x, y) => y.v - x.v)
+      if (Math.abs(scores[0].v) > MATE - 100) break
+    }
+  } catch (e) {
+    if (!(e instanceof OutOfTime)) throw e
+  }
+  const ranked = scores.map(({ m, v }) => ({ m, v: v + (Math.abs(v) > MATE - 100 ? 0 : (random() * 2 - 1) * level.noise) + random() * 0.01 }))
+  ranked.sort((x, y) => y.v - x.v)
+  return moveToUci(ranked[0].m)
+}

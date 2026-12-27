@@ -1,0 +1,65 @@
+import { Chess } from 'chess.js'
+
+/** Score of a position where the game has just ended in checkmate. */
+export const CHECKMATE = 10000
+
+/** An engine's view of one position, in hundredths of a pawn from White's side. */
+export interface Evaluation {
+  cp: number
+  /** Moves to mate; positive when White mates. */
+  mate?: number
+  best: string | null
+}
+export type Verdict = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+export interface ReviewedMove {
+  ply: number
+  san: string
+  uci: string
+  fenBefore: string
+  verdict: Verdict
+  /** Winning chances given up, 0 to 100. */
+  loss: number
+  bestSan: string | null
+  bestUci: string | null
+  practice?: { theme: string; label: string }
+}
+
+const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
+/** Lichess's published conversion from engine score to winning chances. */
+export const winChance = (e: Evaluation) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, value(e))))) - 1)
+export const formatEval = (e: Evaluation) => (Math.abs(e.cp) === CHECKMATE ? 'Checkmate' : e.mate !== undefined ? `#${e.mate}` : (e.cp > 0 ? '+' : '') + (e.cp / 100).toFixed(1))
+
+export function classify(loss: number, playedBest: boolean): Verdict {
+  if (playedBest || loss < 2) return playedBest ? 'best' : 'good'
+  return loss >= 30 ? 'blunder' : loss >= 20 ? 'mistake' : loss >= 10 ? 'inaccuracy' : 'good'
+}
+
+/** evals[i] is the position before move i; the last entry is the final position. */
+export function reviewGame(startFen: string, moves: string[], evals: Evaluation[]): ReviewedMove[] {
+  const game = new Chess(startFen)
+  return moves.map((uci, ply) => {
+    const fenBefore = game.fen()
+    const white = game.turn() === 'w'
+    const best = evals[ply].best
+    const bestSan = best ? new Chess(fenBefore).move(best).san : null
+    const move = game.move(uci)
+    const swing = winChance(evals[ply]) - winChance(evals[ply + 1])
+    const loss = Math.max(0, white ? swing : -swing)
+    const verdict = game.isCheckmate() ? 'best' : classify(loss, uci === best)
+    const out: ReviewedMove = { ply, san: move.san, uci, fenBefore, verdict, loss, bestSan, bestUci: best }
+    if (verdict === 'mistake' || verdict === 'blunder') out.practice = practiceFor(fenBefore, game.fen(), evals[ply], evals[ply + 1], white)
+    return out
+  })
+}
+
+function practiceFor(before: string, after: string, was: Evaluation, now: Evaluation, white: boolean): ReviewedMove['practice'] {
+  const mine = white ? 1 : -1
+  if (was.mate !== undefined && was.mate * mine > 0) return was.mate * mine === 1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
+  if (now.mate !== undefined && now.mate * mine < 0) return { theme: 'backRankMate', label: 'Back-rank mates' }
+  if (now.best && new Chess(after).move(now.best).captured) return { theme: 'hangingPiece', label: 'Hanging pieces' }
+  if (before.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length <= 4) return { theme: 'endgame', label: 'Endgames' }
+  return { theme: 'fork', label: 'Forks' }
+}
+
+export const accuracyOf = (moves: ReviewedMove[]) =>
+  moves.length ? Math.round(moves.reduce((a, m) => a + Math.max(0, 103.1668 * Math.exp(-0.04354 * m.loss) - 3.1669), 0) / moves.length) : null

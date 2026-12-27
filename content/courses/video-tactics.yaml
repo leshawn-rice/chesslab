@@ -1,0 +1,124 @@
+id: video-tactics
+title: Watch: Tactics
+kind: video
+order: 14
+level: 800 to 1600
+summary: One tactical idea per video, each with puzzles to match.
+lessons:
+  - id: vt-1
+    title: "Unprotected pieces"
+    summary: "Finding targets."
+    minutes: 15
+    practice: hangingPiece
+    steps:
+      - type: video
+        title: "How to identify and attack unprotected Pieces and Pawns"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=nYKFuKWIU98
+        description: "Finding targets."
+        watchFor: ["Pause and find every unprotected piece."]
+        verified: "2026-12-27"
+  - id: vt-2
+    title: "Forks"
+    summary: "The different kinds of fork."
+    minutes: 15
+    practice: fork
+    steps:
+      - type: video
+        title: "Incredible Fork Tactics for Beginners in Chess"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=mbiR0tcdqBY
+        description: "The different kinds of fork."
+        watchFor: ["Which two targets are attacked?"]
+        verified: "2026-12-27"
+  - id: vt-3
+    title: "Pins"
+    summary: "Four kinds of pin."
+    minutes: 15
+    practice: pin
+    steps:
+      - type: video
+        title: "The 4 most important Pins in Chess"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=VjwSudAqLn8
+        description: "Four kinds of pin."
+        watchFor: ["What stands behind the pinned piece?"]
+        verified: "2026-12-27"
+  - id: vt-4
+    title: "Skewers"
+    summary: "Winning the piece at the back."
+    minutes: 15
+    practice: skewer
+    steps:
+      - type: video
+        title: "The absolute and relative Skewer"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=ZexQ1kow1MM
+        description: "Winning the piece at the back."
+        watchFor: ["How is this different from a pin?"]
+        verified: "2026-12-27"
+  - id: vt-5
+    title: "Discovered attacks"
+    summary: "Two threats from one move."
+    minutes: 15
+    practice: discoveredAttack
+    steps:
+      - type: video
+        title: "Creating multiple Threats with the Discovered Attack"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=nMADfn1scbI
+        description: "Two threats from one move."
+        watchFor: ["Which piece uncovers the attack?"]
+        verified: "2026-12-27"
+  - id: vt-6
+    title: "Double attacks"
+    summary: "Seeing double attacks before they happen."
+    minutes: 15
+    practice: fork
+    steps:
+      - type: video
+        title: "Watch out for the Double Attack"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=g5eAKfi7-k8
+        description: "Seeing double attacks before they happen."
+        watchFor: ["Could you have prevented it a move earlier?"]
+        verified: "2026-12-27"
+  - id: vt-7
+    title: "Double check"
+    summary: "A check that only a king move can answer."
+    minutes: 15
+    practice: attraction
+    steps:
+      - type: video
+        title: "Forcing the King to run with the Double Check"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=yaYdP9av-qU
+        description: "A check that only a king move can answer."
+        watchFor: ["Why must the king move?"]
+        verified: "2026-12-27"
+  - id: vt-8
+    title: "Back-rank mates"
+    summary: "The most common mate of all."
+    minutes: 15
+    practice: backRankMate
+    steps:
+      - type: video
+        title: "As a Beginner, watch out for the Backrank Mate"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=Djsduvpk2Sw
+        description: "The most common mate of all."
+        watchFor: ["Which defender can be lured away?"]
+        verified: "2026-12-27"
+  - id: vt-9
+    title: "Smothered mates"
+    summary: "Mate with a lone knight."
+    minutes: 15
+    practice: smotheredMate
+    steps:
+      - type: video
+        title: "Top 3 Smothered Checkmates every Chess Player must know"
+        creator: "Chessfactor, IM Alex Astaneh"
+        url: https://www.youtube.com/watch?v=48i1112zy3w
+        description: "Mate with a lone knight."
+        watchFor: ["Which sacrifice comes first?"]
+        verified: "2026-12-27"
