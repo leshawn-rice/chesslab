@@ -1,0 +1,215 @@
+id: openings-black
+title: Openings for Black
+kind: interactive
+order: 6
+level: 1000 to 1800
+area: openings
+rating: [1000, 1800]
+summary: Reliable answers to e4 and d4. Pick one of each and learn its plan.
+lessons:
+  - id: ob-e5
+    title: Answering e4 with e5
+    summary: Classical chess against the Italian, the Scotch and the King's Gambit.
+    minutes: 10
+    themes: [e4e5, italianGame]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 e5
+        view: black
+        md: You take an equal share of the center and open lines for your bishop and queen. You will meet many different openings, but the same rules answer most of them. Develop, castle, and hit back at the center with **d5** when you can.
+      - type: move
+        prompt: Meet the Scotch Game.
+        after: 1. e4 e5 2. Nf3 Nc6 3. d4
+        line: [exd4, Nxd4, Nf6]
+        accept: [Nxd4]
+        notes: ["White took back. Develop with an attack on e4."]
+        hint: Take the pawn, then develop a piece with a threat.
+        explain: Bc5 is a good alternative on the last move. Either way you develop with tempo.
+      - type: move
+        prompt: Meet the King's Gambit. White offers a pawn to open the f-file.
+        after: 1. e4 e5 2. f4
+        line: [exf4]
+        accept: [d5, Bc5]
+        hint: The simplest test of a gambit is to accept it.
+        explain: You are a pawn up, and White's king is a little drafty. Play d5 soon, and give the pawn back if it helps you develop.
+      - type: move
+        prompt: Your Italian setup is ready and White plays slowly. Break in the center.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O 6. h3
+        line: [d5]
+        accept: [d6, Na5, h6]
+        hint: Which pawn move frees your game at once?
+        explain: When Black gets d5 in safely, the opening problems are usually solved.
+  - id: ob-caro
+    title: The Caro-Kann
+    summary: Solid, with a free bishop.
+    minutes: 10
+    rating: [1000, 1900]
+    practice: smotheredMate
+    themes: [caroKann]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 c6 2. d4 d5
+        view: black
+        arrows: [c8f5]
+        md: The pawn on c6 supports **d5**. Unlike in the French, the diagonal of the bishop on c8 stays open. You get a sturdy position that is hard to attack.
+      - type: move
+        prompt: Play the Classical Caro-Kann.
+        after: 1. e4
+        line: [c6, d4, d5, Nc3, dxe4, Nxe4, Bf5, Ng3, Bg6, h4, h6]
+        notes: ["Now challenge the center.", "Take on e4 and make White's knight come to you.", "Bring the bishop out and hit the knight.", "Keep the bishop.", "White wants to trap the bishop with h5. Make it a home."]
+        hint: Pawn to c6 first, then d5.
+        explain: Next come Nf6, e6 and Nbd7. You have no weak points, and all your pieces have squares.
+      - type: move
+        prompt: A trap to know. You are White, and Black has just developed the wrong knight. Mate in one.
+        after: 1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Qe2 Ngf6
+        line: [Nd6#]
+        hint: The pawn on e7 is pinned by your queen.
+        explain: As Black, play e6 or Ndf6 before the other knight moves when you see a queen on e2.
+      - type: move
+        prompt: White plays the Advance. Develop the bishop before you close its diagonal.
+        after: 1. e4 c6 2. d4 d5 3. e5
+        line: [Bf5]
+        accept: [c5]
+        hint: Bishop first, e6 second.
+        wrong:
+          e6: Playable, but the bishop on c8 is now stuck behind your own pawns. That is the whole point of the Caro-Kann lost.
+        explain: Then play e6, and attack the base of White's chain with c5.
+  - id: ob-french
+    title: The French Defense
+    summary: Give White space, then attack it.
+    minutes: 10
+    rating: [1100, 1900]
+    themes: [frenchDefense, pawnBreak]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 e6 2. d4 d5
+        view: black
+        highlight: [e6, d5]
+        md: Black builds a firm wall and strikes at White's center with **c5**, and later **f6**. The price is the bishop on c8, which starts behind its own pawns.
+      - type: move
+        prompt: White closes the center. Attack the base of the chain, again and again.
+        after: 1. e4 e6 2. d4 d5 3. e5
+        line: [c5, c3, Nc6, Nf3, Qb6]
+        accept: [Ne7]
+        notes: ["White supports d4. Add an attacker.", "And one more, which also looks at b2."]
+        hint: The base of White's chain is on d4.
+        explain: All your pieces look at d4. White has to be careful, and that is your counterplay.
+      - type: move
+        prompt: Play the Classical French against the knight on c3.
+        after: 1. e4 e6 2. d4 d5 3. Nc3
+        line: [Nf6, Bg5, Be7, e5, Nfd7]
+        accept: [Bb4, dxe4]
+        notes: ["Your knight is pinned. Break the pin.", "The knight is attacked. Step back so it can support c5."]
+        hint: Develop and put pressure on e4.
+        explain: Next comes c5. The knight on d7 supports it and also watches e5.
+      - type: choice
+        prompt: What should Black often do with the problem bishop on c8?
+        options: ["Trade it, for example with b6 and Ba6", Leave it at home all game, Give it up for a pawn]
+        answer: 0
+        explain: Trading your worst piece for a good enemy piece is one of the simplest ways to improve a position.
+  - id: ob-sicilian
+    title: The Sicilian Defense
+    summary: Unbalance the game from move one.
+    minutes: 11
+    rating: [1200, 2000]
+    themes: [sicilianDefense]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6
+        view: black
+        arrows: [c8c3]
+        md: |
+          You swap a side pawn for a center pawn. You then have two center pawns against one, and the half-open **c-file** for your rooks.
+
+          White attacks on the kingside and you attack on the queenside. The games are sharp.
+      - type: move
+        prompt: Reach the Najdorf, the favorite of Fischer and Kasparov.
+        after: 1. e4
+        line: [c5, Nf3, d6, d4, cxd4, Nxd4, Nf6, Nc3, a6]
+        notes: ["Control e5.", "Take the center pawn.", "Develop with an attack on e4.", "Keep White's pieces off b5."]
+        hint: Start with the c-pawn.
+        explain: The small move a6 also prepares b5. Your plan is e5 or e6, Be7, castling, and pressure on the c-file.
+      - type: move
+        prompt: White plays the Alapin with c3. Hit the pawn that is no longer guarded by a knight.
+        after: 1. e4 c5 2. c3
+        line: [Nf6, e5, Nd5]
+        accept: [d5, d6, e6, Nc6]
+        notes: ["White pushes. Go to the middle, where no pawn can chase you easily."]
+        hint: White's knight cannot use c3 now, so e4 is harder to protect.
+        explain: White has space, and you will attack it with d6 and Nc6.
+      - type: choice
+        prompt: Both sides castled on opposite wings and White's pawns are racing toward your king. What matters most?
+        options: [Speed, Saving every pawn, Trading pawns on the side where you are being attacked]
+        answer: 0
+        explain: In a race, a move that carries your own attack forward is often the best defense.
+  - id: ob-qgd
+    title: Answering d4 with d5
+    summary: The Queen's Gambit Declined and the Slav.
+    minutes: 10
+    themes: [queensGambit, d4d5, slavDefense]
+    steps:
+      - type: text
+        title: Two ways to hold d5
+        after: 1. d4 d5 2. c4
+        view: black
+        arrows: [e7e6, c7c6]
+        md: |
+          White attacks d5. Support it with a pawn, so that you can take back with a pawn.
+
+          - **e6** is the Queen's Gambit Declined. It develops quickly, but it shuts in the bishop on c8.
+          - **c6** is the Slav. The bishop stays free, but the knight on b8 loses its best square.
+      - type: move
+        prompt: Play the Queen's Gambit Declined.
+        after: 1. d4
+        line: [d5, c4, e6, Nc3, Nf6, Bg5, Be7, e3, O-O, Nf3, h6]
+        notes: ["Hold the center with a pawn.", "Develop and guard d5 again.", "Step out of the pin.", "Castle.", "Ask the bishop what it wants."]
+        hint: Meet the queen pawn with your own.
+        explain: Your position is very solid. Free yourself later by taking on c4 and playing c5 or e5.
+      - type: move
+        prompt: Play the Slav, and get the bishop out before you play e6.
+        after: 1. d4 d5 2. c4
+        line: [c6, Nf3, Nf6, Nc3, dxc4, a4, Bf5]
+        accept: [e6, dxc4]
+        notes: ["Develop.", "Take now, when White needs time to win the pawn back.", "White stopped b5. Bring the bishop to its best diagonal."]
+        hint: Support d5 with the c-pawn.
+        explain: White will win back the pawn on c4, and you have used the time to free your bishop.
+  - id: ob-kid
+    title: The King's Indian
+    summary: Let White build a center, then storm the king.
+    minutes: 12
+    rating: [1300, 2000]
+    practice: discoveredAttack
+    themes: [kingsIndian, pawnBreak]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6
+        view: black
+        md: |
+          Black castles behind a bishop on g7 and lets White take the center. Then comes **e5**.
+
+          If White closes the center with d5, Black attacks on the kingside with **f5** and White on the queenside with c5.
+      - type: move
+        prompt: Play the main line.
+        after: 1. d4
+        line: [Nf6, c4, g6, Nc3, Bg7, e4, d6, Nf3, O-O, Be2, e5]
+        notes: ["Make room for the bishop.", "Onto the long diagonal.", "Do not allow e5.", "Get the king safe.", "Now challenge the center."]
+        hint: Knight first, then the kingside bishop goes to g7.
+        explain: The bishop on g7 is quiet now, but it will be a monster if the center ever opens.
+      - type: move
+        prompt: White has traded queens and taken your pawn on e5. Get it back.
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. dxe5 dxe5 8. Qxd8 Rxd8 9. Nxe5
+        line: [Nxe4, Nxe4, Bxe5]
+        notes: ["White took back. Now the other knight is without protection."]
+        hint: Your bishop on g7 is looking through your own knight.
+        explain: The knight move opened the long diagonal. Material is even and your bishop is excellent.
+      - type: move
+        prompt: White has closed the center, and your knight has made way. Start the kingside attack.
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7 9. Ne1 Nd7 10. Nd3
+        line: [f5]
+        hint: Your pawns on d6 and e5 point to the kingside. Push there.
+        explain: Next come f4 and g5-g4. Attack on the side where your pawn chain points.
