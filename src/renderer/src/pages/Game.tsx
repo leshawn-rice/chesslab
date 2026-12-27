@@ -189,7 +189,7 @@ function Table({ saved }: { saved: GameRecord }) {
       {c === me ? <span className="badge sm gold" aria-hidden><User size={19} /></span> : <Badge size="sm" bot={bot ?? { kind: 'uci' }} />}
       <div className="grow">
         <span className="who"><b>{c === me ? 'You' : game.botName}</b><span className="muted small num">{c !== me && (game.botRating ?? 'unrated')}</span>{c !== me && live && !myTurn && !error && <span className="faint small dots">thinking</span>}</span>
-        <Captured fen={shown} by={c} />
+        <Captured start={game.startFen} fen={shown} by={c} />
       </div>
       {game.clock && <span className={`clock ${ticking && chess.turn() === c ? 'on' : ''} ${ticking && left(c) < 20000 ? 'low' : ''}`}>{showTime(left(c))}</span>}
     </div>
