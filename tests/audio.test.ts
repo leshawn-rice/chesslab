@@ -50,5 +50,5 @@ describe('sounds', () => {
     expect(s.length / 48000).toBeLessThan(2.5)
     expect(Math.abs(s.at(-1)!)).toBeLessThan(0.001)
   })
-  it('match the move', () => expect(['e4', 'exd5', 'O-O', 'Qh7#', 'e8=Q'].map(moveSound)).toEqual(['move', 'capture', 'castle', 'check', 'promote']))
+  it('match the move', () => expect(['e4', 'exd5', 'O-O', 'Qh7#', 'e8=Q', 'Qxh7#', 'dxe8=Q'].map(moveSound)).toEqual(['move', 'capture', 'castle', 'check', 'promote', 'captureCheck', 'capturePromote']))
 })
