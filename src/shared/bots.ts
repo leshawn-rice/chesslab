@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js'
 import type { HouseLevel } from './engine'
 
 interface BotBase {
@@ -37,6 +38,9 @@ export const BUILT_IN_BOTS: Bot[] = [
 
 export const botRating = (bot: Bot, chosen?: number) => (bot.range ? chosen ?? bot.range.min : bot.rating)
 
+/** Stands in for a server address: the llama.cpp that ChessLab runs itself. */
+export const LLAMA_CPP = 'llama.cpp'
+
 const LEGALITY_TRIES = 3
 
 /** Finds the first legal move a language model mentions, in SAN or UCI, preferring its last line. */
@@ -71,3 +75,41 @@ export function movePrompt(fen: string, history: string[], legal: Array<{ san: s
   ]
 }
 export { LEGALITY_TRIES }
+
+const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+const side = (c: string) => (c === 'w' ? 'White' : 'Black')
+
+/** A move in words, with the facts a model tends to get wrong. */
+function inWords(fen: string, san: string): string {
+  const g = new Chess(fen)
+  const m = g.move(san)
+  const facts = [`${side(m.color)} ${NAMES[m.piece]} from ${m.from} to ${m.to}`]
+  if (m.captured) facts.push(`it captures a ${NAMES[m.captured]}`)
+  if (m.promotion) facts.push(`it becomes a ${NAMES[m.promotion]}`)
+  if (g.isCheckmate()) facts.push('it is checkmate')
+  else if (g.isCheck()) facts.push('it gives check')
+  const takers = g.moves({ verbose: true }).filter((x) => x.to === m.to && x.captured)
+  if (takers.length) facts.push(`it can then be captured by the ${takers.map((x) => `${NAMES[x.piece]} on ${x.from}`).join(', ')}`)
+  return `${m.san} (${facts.join('; ')})`
+}
+
+export function coachPrompt(q: { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }): Array<{ role: 'system' | 'user'; content: string }> {
+  const g = new Chess(q.fen)
+  const pieces = g.board().flat().filter((p) => p !== null).map((p) => `${side(p.color)} ${NAMES[p.type]} ${p.square}`).join(', ')
+  const next = new Chess(q.fen)
+  next.move(q.played)
+  return [
+    { role: 'system', content: 'You are a friendly chess coach for an improving player. A strong engine has already analyzed the position; trust its verdict and the facts given, and do not invent other moves or lines. Explain in at most four short sentences, in plain American English, what the played move missed and what the better move does. Do not mention scores.' },
+    {
+      role: 'user',
+      content: [
+        `${side(g.turn())} is to move. Position (FEN): ${q.fen}`,
+        `Pieces: ${pieces}`,
+        `Played: ${inWords(q.fen, q.played)}. Score after it: ${q.evalAfter}`,
+        q.reply ? `The strongest answer to it: ${inWords(next.fen(), q.reply)}` : '',
+        q.best ? `Better: ${inWords(q.fen, q.best)}. Score before the move: ${q.evalBefore}` : '',
+        "Scores are in pawns; plus is good for White, minus is good for Black."
+      ].filter(Boolean).join('\n')
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 id: video-tactics
-title: Watch: Tactics
+title: Tactics
 kind: video
 order: 14
 level: 800 to 1600
+area: tactics
+rating: [800, 1600]
 summary: One tactical idea per video, each with puzzles to match.
 lessons:
   - id: vt-1

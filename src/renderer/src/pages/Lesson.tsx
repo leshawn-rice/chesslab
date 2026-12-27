@@ -1,0 +1,235 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Chess } from 'chess.js'
+import { ArrowLeft, ArrowRight, Lightbulb, RotateCcw } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { youtubeId, type Step } from '@shared/content'
+import { api } from '../api'
+import { useApp } from '../state'
+import { Board, type Arrow } from '../components/Board'
+import { Bar, Prose, THEMES } from '../components/ui'
+
+type StepOf<T extends Step['type']> = Extract<Step, { type: T }>
+const toArrows = (a: string[]): Arrow[] => a.map((x) => ({ from: x.slice(0, 2), to: x.slice(2) }))
+const side = (s: { view?: 'white' | 'black'; fen?: string }) => s.view ?? (s.fen?.split(' ')[1] === 'b' ? 'black' : 'white')
+
+export function LessonPage() {
+  const { id } = useParams()
+  const { courses, progress, setProgress } = useApp()
+  const navigate = useNavigate()
+  const course = courses.find((c) => c.lessons.some((l) => l.id === id))
+  const lesson = course?.lessons.find((l) => l.id === id)
+  const saved = lesson ? progress.lessons[lesson.id] : undefined
+  const [step, setStep] = useState(0)
+  const [ready, setReady] = useState(false)
+  const [finished, setFinished] = useState(false)
+  useEffect(() => {
+    setStep(saved && !saved.done && lesson ? Math.min(saved.step, lesson.steps.length - 1) : 0)
+    setFinished(false)
+    // Only when a different lesson opens; saving progress must not move the learner.
+  }, [id])
+  const current = lesson?.steps[step]
+  useEffect(() => setReady(current?.type === 'text' || current?.type === 'video'), [current])
+
+  if (!course || !lesson || !current) return <div className="page">That lesson does not exist.</div>
+
+  const go = async (n: number) => {
+    const done = n >= lesson.steps.length
+    if (done) setFinished(true)
+    else setStep(n)
+    setProgress(await api('lesson:save', { id: lesson.id, step: done ? 0 : n, done }))
+  }
+  if (finished) {
+    const next = course.lessons[course.lessons.indexOf(lesson) + 1]
+    return (
+      <div className="page">
+        <div className="card stack" style={{ padding: 28 }}>
+          <h1>Lesson complete</h1>
+          <p className="muted">You finished {lesson.title}.</p>
+          <div className="row wrap">
+            {next ? <button className="btn primary" onClick={() => navigate(`/lesson/${next.id}`)}>Next: {next.title}</button> : <Link className="btn primary" to="/play">Play a game</Link>}
+            {lesson.practice && <Link className="btn" to={`/puzzles?theme=${lesson.practice}`}>Practice: {THEMES[lesson.practice] ?? lesson.practice}</Link>}
+            <Link className="btn quiet" to={`/course/${course.id}`}>Back to {course.title}</Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  const footer = (
+    <div className="stack">
+      <Bar value={step + 1} max={lesson.steps.length} label="Lesson progress" />
+      <div className="row">
+        <button className="btn quiet" disabled={step === 0} onClick={() => go(step - 1)}><ArrowLeft size={16} /> Back</button>
+        <span className="grow" />
+        {!ready && <button className="btn quiet" onClick={() => go(step + 1)}>Skip</button>}
+        <button className="btn primary" disabled={!ready} onClick={() => go(step + 1)}>{step === lesson.steps.length - 1 ? 'Finish' : 'Continue'} <ArrowRight size={16} /></button>
+      </div>
+    </div>
+  )
+  const head = <div><Link to={`/course/${course.id}`} className="small">{course.title}</Link><h2>{lesson.title}</h2></div>
+  const props = { key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
+  if (current.type === 'video') return <VideoStep {...props} key={props.key} step={current} />
+  if (current.type === 'move') return <MoveStep {...props} key={props.key} step={current} />
+  if (current.type === 'play') return <PlayStep {...props} key={props.key} step={current} />
+  if (current.type === 'choice') return <ChoiceStep {...props} key={props.key} step={current} />
+  return <TextStep {...props} key={props.key} step={current} />
+}
+
+interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; head: React.ReactNode; footer: React.ReactNode }
+
+function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
+  if (!board) return <div className="page" style={{ maxWidth: 720 }}>{head}{children}{footer}</div>
+  return <div className="table"><div>{board}</div><div className="side">{head}{children}{footer}</div></div>
+}
+
+function TextStep({ step, head, footer }: StepProps<'text'>) {
+  return (
+    <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
+      {step.title && <h3>{step.title}</h3>}
+      <Prose md={step.md} />
+    </Layout>
+  )
+}
+
+function VideoStep({ step, head, footer }: StepProps<'video'>) {
+  return (
+    <div className="page" style={{ maxWidth: 900, gap: 18 }}>
+      {head}
+      <div className="video">
+        <iframe
+          title={step.title}
+          src={`https://www.youtube-nocookie.com/embed/${youtubeId(step.url)}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&start=${step.start ?? 0}`}
+          allow="encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+      </div>
+      <div className="stack">
+        <h3>{step.title}</h3>
+        <p className="muted">{step.creator}. {step.description}</p>
+        {step.watchFor.length > 0 && <div className="note"><b>Watch for</b>{step.watchFor.map((w) => <p key={w}>{w}</p>)}</div>}
+        <p className="small faint">Streams from YouTube and needs an internet connection.</p>
+      </div>
+      {footer}
+    </div>
+  )
+}
+
+function ChoiceStep({ step, onReady, head, footer }: StepProps<'choice'>) {
+  const [picked, setPicked] = useState<number[]>([])
+  const solved = picked.includes(step.answer)
+  const pick = (i: number) => { setPicked((p) => [...p, i]); if (i === step.answer) onReady() }
+  return (
+    <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
+      <p className="prose">{step.prompt}</p>
+      {step.options.map((o, i) => (
+        <button key={o} className={`btn option ${picked.includes(i) ? (i === step.answer ? 'right' : 'wrong') : ''}`} disabled={solved || picked.includes(i)} onClick={() => pick(i)}>{o}</button>
+      ))}
+      <div aria-live="polite">
+        {solved ? <div className="note good"><b>Correct.</b>{step.explain}</div> : picked.length > 0 && <div className="note bad">Not quite. Try another answer.</div>}
+      </div>
+    </Layout>
+  )
+}
+
+function MoveStep({ step, onReady, head, footer }: StepProps<'move'>) {
+  const [fen, setFen] = useState(step.fen)
+  const [ply, setPly] = useState(0)
+  const [last, setLast] = useState<string | null>(null)
+  const [note, setNote] = useState<{ kind: 'good' | 'bad' | 'info'; text: string } | null>(null)
+  const [done, setDone] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const onMove = (uci: string) => {
+    const g = new Chess(fen)
+    const m = g.move(uci)
+    const alternative = ply === 0 && step.accept.includes(m.san)
+    // Any checkmate is a right answer, even one the author did not list.
+    const right = m.san === step.line[ply] || alternative || g.isCheckmate()
+    setFen(g.fen())
+    setLast(uci)
+    if (!right) {
+      setNote({ kind: 'bad', text: (ply === 0 && step.wrong[m.san]) || `${m.san} is legal, but it is not the move we are looking for.` })
+      const [backFen, backLast] = [fen, last]
+      timer.current = window.setTimeout(() => { setFen(backFen); setLast(backLast) }, 900)
+      return
+    }
+    if (alternative || g.isCheckmate() || ply + 1 >= step.line.length) {
+      setDone(true)
+      setNote({ kind: 'good', text: step.explain })
+      onReady()
+      return
+    }
+    setNote({ kind: 'info', text: step.notes[ply / 2] ?? 'Good. Keep going.' })
+    timer.current = window.setTimeout(() => {
+      const reply = g.move(step.line[ply + 1])
+      setFen(g.fen())
+      setLast(reply.lan)
+      setPly(ply + 2)
+    }, 600)
+  }
+  const mine = step.fen.split(' ')[1] as 'w' | 'b'
+  return (
+    <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side(step)} movable={done ? null : mine} onMove={onMove} lastMove={last} arrows={ply === 0 && !last ? toArrows(step.arrows) : []} highlight={step.highlight} />}>
+      <p className="prose">{step.prompt}</p>
+      <p className="small faint">You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</p>
+      <div aria-live="polite">{note && <div className={`note ${note.kind}`}>{done && <b>Correct.</b>}{note.text}</div>}</div>
+      {!done && <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setNote({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}
+    </Layout>
+  )
+}
+
+function PlayStep({ step, onReady, head, footer }: StepProps<'play'>) {
+  const mine = step.fen.split(' ')[1] as 'w' | 'b'
+  const [moves, setMoves] = useState<string[]>([])
+  const [status, setStatus] = useState<{ kind: 'good' | 'bad' | 'info'; text: string } | null>(null)
+  const over = status?.kind === 'good' || status?.kind === 'bad'
+  const run = useRef(0)
+  useEffect(() => () => { run.current++ }, [])
+  const fen = useMemo(() => { const g = new Chess(step.fen); moves.forEach((m) => g.move(m)); return g.fen() }, [moves, step.fen])
+
+  const fail = (g: Chess) => g.isStalemate() ? 'Stalemate. The king was not in check but had no legal move, so the game is a draw.' : g.isInsufficientMaterial() ? 'You lost the piece you needed to win.' : g.isGameOver() ? 'The game is a draw.' : null
+  const onMove = async (uci: string) => {
+    const token = ++run.current
+    const g = new Chess(step.fen)
+    for (const m of [...moves, uci]) g.move(m)
+    setMoves([...moves, uci])
+    setStatus(null)
+    const holding = step.goal === 'draw'
+    if (holding && (g.isDraw() || g.isStalemate())) { setStatus({ kind: 'good', text: 'The game is a draw. You held it.' }); return onReady() }
+    if (g.isCheckmate()) { setStatus({ kind: 'good', text: `Checkmate in ${Math.ceil((moves.length + 1) / 2)} moves.` }); return onReady() }
+    if (fail(g)) return setStatus({ kind: 'bad', text: fail(g)! })
+    if (step.goal === 'promote' && uci.length === 5 && !g.moves({ verbose: true }).some((m) => m.to === uci.slice(2, 4))) { setStatus({ kind: 'good', text: 'Your pawn is a new piece, and it is safe. The rest is a win you already know.' }); return onReady() }
+    try {
+      const [reply] = await Promise.all([api('engine:hint', g.fen()), new Promise((r) => setTimeout(r, 350))])
+      if (token !== run.current || !reply.best) return
+      g.move(reply.best)
+      setMoves((m) => [...m, reply.best!])
+      if (holding) {
+        if (g.isCheckmate()) return setStatus({ kind: 'bad', text: 'Checkmate. Start over and try to keep the drawing setup.' })
+        const played = moves.length / 2 + 1
+        if (!g.isDraw() && played < step.moves) return
+        const score = g.isDraw() ? 0 : await api('engine:hint', g.fen())
+        if (token !== run.current) return
+        if (score && (score.mate !== null || Math.abs(score.cp ?? 0) > 200)) return setStatus({ kind: 'bad', text: 'You are still on the board, but the position is now lost. Start over and look for the drawing setup.' })
+        setStatus({ kind: 'good', text: g.isDraw() ? 'The game is a draw. You held it.' : `You held for ${played} moves and the position is still a draw.` })
+        return onReady()
+      }
+      if (fail(g)) setStatus({ kind: 'bad', text: fail(g)! })
+    } catch (e) {
+      if (token === run.current) setStatus({ kind: 'bad', text: (e as Error).message })
+    }
+  }
+  const restart = () => { run.current++; setMoves([]); setStatus(null) }
+  return (
+    <Layout head={head} footer={footer} board={<Board fen={fen} orientation={mine === 'w' ? 'white' : 'black'} movable={over ? null : mine} onMove={onMove} lastMove={moves.at(-1)} />}>
+      <p className="prose">{step.prompt}</p>
+      <p className="small faint">{Math.ceil(moves.length / 2)} moves played{step.goal === 'draw' && `. Hold for ${step.moves}.`}</p>
+      <div aria-live="polite">{status && <div className={`note ${status.kind}`}><b>{status.kind === 'good' ? 'Done.' : status.kind === 'bad' ? 'Try again.' : ''}</b>{status.text}</div>}</div>
+      <div className="row">
+        <button className="btn sm" onClick={restart}><RotateCcw size={15} /> Start over</button>
+        {!over && <button className="btn sm" onClick={() => setStatus({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}
+      </div>
+    </Layout>
+  )
+}

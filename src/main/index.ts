@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain, Menu, session } from 'electron'
-import { Chess } from 'chess.js'
+import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 'electron'
 import { z } from 'zod'
-import { CHANNELS, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
-import { BUILT_IN_BOTS, type Bot, type CustomBot } from '@shared/bots'
-import { toPgn } from '@shared/pgn'
+import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
+import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
+import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
+import type { Evaluation } from '@shared/review'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPuzzles } from './content'
-import { chat, listModels } from './llm'
+import { LlamaServer } from './llama'
+import { chat, listModels, llmAccess } from './llm'
 import { Store } from './store'
 
 // Tests run against their own profile.
@@ -20,6 +21,8 @@ const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 let win: BrowserWindow | null = null
 let store: Store
 let bots: BotManager
+let llama: LlamaServer
+const reviews = new Map<string, Promise<Evaluation[]>>()
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
 const picked = new Set<string>()
@@ -31,11 +34,32 @@ const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
 const Base = { id: z.string().regex(/^custom-[\w-]{1,60}$/), name: z.string().trim().min(1).max(40), blurb: z.string().max(200), badge: z.string().max(2), rating: z.number().int().min(100).max(4000).optional() }
 const CustomBotSchema = z.discriminatedUnion('kind', [
   z.object({ ...Base, kind: z.literal('uci'), command: z.string(), args: z.array(z.string()).max(40), moveTimeMs: z.number().int().min(50).max(60000), options: z.record(z.string().regex(/^[^\r\n]+$/), z.string().regex(/^[^\r\n]*$/)) }),
-  z.object({ ...Base, kind: z.literal('llm'), baseUrl: z.string().url(), model: z.string().min(1), temperature: z.number().min(0).max(2) })
+  z.object({ ...Base, kind: z.literal('llm'), baseUrl: z.union([z.literal(LLAMA_CPP), z.string().url()]), model: z.string().min(1), temperature: z.number().min(0).max(2) })
 ])
 
+const FIELDS: Record<string, string> = { name: 'The name', rating: 'The rating', moveTimeMs: 'The thinking time', model: 'The model', baseUrl: 'The server address', options: 'The engine options', args: 'The arguments' }
+/** A form mistake in plain words. */
+function explain(issue: z.core.$ZodIssue): string {
+  const field = FIELDS[String(issue.path[0])] ?? 'Something in the form'
+  if (issue.code === 'too_small' && issue.origin === 'string') return `${field} is missing.`
+  if (issue.code === 'too_small') return `${field} is too low. The lowest allowed is ${issue.minimum}.`
+  if (issue.code === 'too_big') return `${field} is too high. The highest allowed is ${issue.maximum}.`
+  return `${field} is not valid.`
+}
+
+const savedModels = (): Record<string, string> => JSON.parse(store.settings().llamaModels ?? '{}')
+/** Model files by name: those the person chose, and any in the project's own local-ai folder. */
+function modelFiles(): Record<string, string> {
+  const dir = resource('local-ai')
+  const found = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.gguf') && !f.startsWith('mmproj')) : []
+  return { ...Object.fromEntries(found.map((f) => [f, join(dir, f)])), ...savedModels() }
+}
+const aiStatus = (): AiStatus => ({ llamaModels: Object.keys(modelFiles()).sort((a, b) => Number(b.startsWith('gemma')) - Number(a.startsWith('gemma')) || a.localeCompare(b)), keyOrigins: store.keyOrigins() })
+
 function checkBot(input: unknown): CustomBot {
-  const bot = CustomBotSchema.parse(input) as CustomBot
+  const read = CustomBotSchema.safeParse(input)
+  if (!read.success) throw new Error(explain(read.error.issues[0]))
+  const bot = read.data as CustomBot
   if (bot.kind === 'uci') {
     const saved = store.customBots().some((b) => b.kind === 'uci' && b.command === bot.command)
     if (!saved && !picked.has(bot.command)) throw new Error('Choose the engine program with the Browse button.')
@@ -80,24 +104,44 @@ const handlers: Handlers = {
     }
   },
   'bots:localModels': (url) => listModels(url),
+  'ai:status': aiStatus,
+  'ai:pickModel': async () => {
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a model file', filters: [{ name: 'GGUF models', extensions: ['gguf'] }], properties: ['openFile'] })
+    const file = r.canceled ? undefined : r.filePaths[0]
+    if (file) store.setSetting('llamaModels', JSON.stringify({ ...savedModels(), [basename(file)]: file }))
+    return { ...aiStatus(), picked: file && basename(file) }
+  },
+  'ai:setKey': ({ url, key }) => {
+    const { origin } = new URL(url)
+    if (!key) store.setKey(origin, null)
+    else {
+      if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.')
+      store.setKey(origin, safeStorage.encryptString(key.trim()))
+    }
+    return aiStatus()
+  },
   'bots:move': ({ botId, rating, startFen, moves }) => bots.move(findBot(botId), rating, startFen, moves),
   'engine:hint': (fen) => bots.hint(fen),
   'engine:review': async (id) => {
     const g = store.game(id)
     if (!g) throw new Error('That game no longer exists.')
     if (g.evals) return g.evals
-    const evals = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', done, total))
-    const latest = store.game(id)
-    if (latest) store.saveGame({ ...latest, evals })
-    return evals
+    // Opening a review twice joins the analysis that is already running.
+    let run = reviews.get(id)
+    if (!run) {
+      run = bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total)).then((evals) => {
+        const latest = store.game(id)
+        if (latest) store.saveGame({ ...latest, evals })
+        return evals
+      }).finally(() => reviews.delete(id))
+      reviews.set(id, run)
+    }
+    return run
   },
   'coach:explain': async (q) => {
     const { coachUrl, coachModel } = store.settings()
     if (!coachUrl || !coachModel) throw new Error('Choose a coach model in Settings first.')
-    const reply = await chat(coachUrl, coachModel, [
-      { role: 'system', content: 'You are a friendly chess coach for an improving player. A strong engine has already analyzed the position; trust its verdict and do not invent other moves. Explain in at most four short sentences, in plain American English, what the played move missed and what the better move does.' },
-      { role: 'user', content: `Position (FEN): ${q.fen}\nPieces: ${describe(q.fen)}\nPlayed: ${q.played} (score after it: ${q.evalAfter})\nBetter: ${q.best} (score before the move: ${q.evalBefore})\nScores are from White's side, in pawns.` }
-    ], 0.3)
+    const reply = await chat(coachUrl, coachModel, coachPrompt(q), 0.3)
     return reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() || 'The model gave an empty answer. Try again, or pick another model.'
   },
   'games:list': () => store.games(),
@@ -113,20 +157,16 @@ const handlers: Handlers = {
   },
   'games:import': async () => {
     const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess game', extensions: ['pgn'] }], properties: ['openFile'] })
-    if (r.canceled || !r.filePaths[0]) return null
-    const game = new Chess()
-    game.loadPgn(readFileSync(r.filePaths[0], 'utf8'))
-    const h = game.getHeaders()
-    const history = game.history({ verbose: true })
-    if (!history.length) throw new Error('That file has no moves in it.')
+    if (r.canceled || !r.filePaths[0]) return { games: [], skipped: 0 }
     const stamp = new Date().toISOString()
-    const result = (['1-0', '0-1', '1/2-1/2'] as const).find((x) => x === h.Result) ?? '1/2-1/2'
-    const g: GameRecord = {
-      id: randomUUID(), createdAt: stamp, updatedAt: stamp, botId: 'imported', botName: `${h.White ?? '?'} vs. ${h.Black ?? '?'}`, botRating: null, playerColor: 'w',
-      startFen: history[0].before, moves: history.map((m) => m.lan), result, ending: 'Imported game', clock: null, timeLeft: null, assisted: true, evals: null
+    const games: GameRecord[] = []
+    const failures: Error[] = []
+    for (const pgn of splitPgn(readFileSync(r.filePaths[0], 'utf8'))) {
+      try { games.push(fromPgn(pgn, { id: randomUUID(), stamp })) } catch (e) { failures.push(e as Error) }
     }
-    store.saveGame(g)
-    return g
+    if (!games.length) throw failures[0] ?? new Error('That file has no games in it.')
+    for (const g of games) store.saveGame(g)
+    return { games, skipped: failures.length }
   },
   'puzzles:next': (want) => store.nextPuzzle(allPuzzles(), want),
   'puzzles:record': ({ id, solved }) => {
@@ -140,12 +180,10 @@ const handlers: Handlers = {
   },
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
-  'settings:set': (k, v) => store.setSetting(k, v)
-}
-
-function describe(fen: string): string {
-  const names: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
-  return new Chess(fen).board().flat().filter((p) => p !== null).map((p) => `${p.color === 'w' ? 'White' : 'Black'} ${names[p.type]} ${p.square}`).join(', ')
+  'settings:set': (k, v) => {
+    if (!['theme', 'board', 'coachUrl', 'coachModel'].includes(k)) throw new Error('That setting cannot be changed here.')
+    return store.setSetting(k, v)
+  }
 }
 
 /** Only our own page counts as the app. */
@@ -201,6 +239,9 @@ else {
       maiaModel: resource('models', 'maia2-rapid.onnx'),
       houseWorker: join(__dirname, 'house-worker.js')
     })
+    llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
+    llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
+    llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
     secureSession()
     for (const c of CHANNELS)
       ipcMain.handle(c, (e, ...args) => {
@@ -215,5 +256,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { bots?.close(); store?.close() })
+  app.on('will-quit', () => { bots?.close(); llama?.stop(); store?.close() })
 }

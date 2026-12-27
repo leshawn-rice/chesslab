@@ -55,10 +55,10 @@ export function reviewGame(startFen: string, moves: string[], evals: Evaluation[
 function practiceFor(before: string, after: string, was: Evaluation, now: Evaluation, white: boolean): ReviewedMove['practice'] {
   const mine = white ? 1 : -1
   if (was.mate !== undefined && was.mate * mine > 0) return was.mate * mine === 1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
-  if (now.mate !== undefined && now.mate * mine < 0) return { theme: 'backRankMate', label: 'Back-rank mates' }
+  if (now.mate !== undefined && now.mate * mine < 0) return now.mate * mine === -1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
   if (now.best && new Chess(after).move(now.best).captured) return { theme: 'hangingPiece', label: 'Hanging pieces' }
   if (before.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length <= 4) return { theme: 'endgame', label: 'Endgames' }
-  return { theme: 'fork', label: 'Forks' }
+  return undefined
 }
 
 export const accuracyOf = (moves: ReviewedMove[]) =>

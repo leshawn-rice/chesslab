@@ -3,6 +3,8 @@ title: Winning Material
 kind: interactive
 order: 2
 level: Beginner, up to about 1000
+area: tactics
+rating: [400, 1000]
 summary: Spot free pieces, count trades, and win pieces with forks, pins and skewers.
 lessons:
   - id: wm-value

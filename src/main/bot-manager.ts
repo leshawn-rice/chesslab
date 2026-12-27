@@ -1,7 +1,7 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
 import type { Bot, CustomBot } from '@shared/bots'
-import type { HouseLevel } from '@shared/engine'
+import { positionKey, type HouseLevel } from '@shared/engine'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
 import { UciEngine, type UciCommand } from './uci'
@@ -24,7 +24,7 @@ export class BotManager {
     this.analyst = new UciEngine(paths.stockfish)
   }
 
-  private house(fen: string, level: HouseLevel): Promise<string | null> {
+  private house(fen: string, level: HouseLevel, seen: string[]): Promise<string | null> {
     if (!this.worker) {
       const w = new Worker(this.paths.houseWorker)
       const fail = (e: Error) => {
@@ -40,13 +40,14 @@ export class BotManager {
     const id = this.nextId++
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject })
-      this.worker!.postMessage({ id, fen, level })
+      this.worker!.postMessage({ id, fen, level, seen })
     })
   }
 
   async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[]): Promise<{ uci: string; note?: string }> {
     const game = new Chess(startFen)
-    for (const m of moves) game.move(m)
+    const seen: string[] = []
+    for (const m of moves) { seen.push(positionKey(game.fen())); game.move(m) }
     if (game.isGameOver()) throw new Error('The game is already over.')
     const legal = game.moves({ verbose: true }).map((m) => m.lan)
     const fen = game.fen()
@@ -60,7 +61,7 @@ export class BotManager {
 
     let uci: string | null = null
     let note: string | undefined
-    if (bot.kind === 'house') uci = await this.house(fen, bot.level)
+    if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
     else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maiaModel, fen, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
@@ -69,7 +70,7 @@ export class BotManager {
     else {
       uci = await llmMove(bot, game)
       if (!uci) {
-        uci = await this.house(fen, FALLBACK)
+        uci = await this.house(fen, FALLBACK, seen)
         note = `${bot.name} didn't give a legal move after three tries, so ChessLab chose this one.`
       }
     }

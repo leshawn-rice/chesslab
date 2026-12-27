@@ -1,0 +1,39 @@
+import { useState } from 'react'
+
+interface Props {
+  values: number[]
+  min: number
+  max: number
+  /** Value drawn as a reference line. */
+  baseline?: number
+  label: string
+  describe: (i: number) => string
+  selected?: number
+  onSelect?: (i: number) => void
+  height?: number
+}
+/** One line over time, with the value under the pointer spelled out below it. */
+export function LineChart({ values, min, max, baseline, label, describe, selected, onSelect, height = 90 }: Props) {
+  const [over, setOver] = useState<number | null>(null)
+  const x = (i: number) => (values.length > 1 ? (100 * i) / (values.length - 1) : 50)
+  const y = (v: number) => 3 + ((max - v) / (max - min || 1)) * (height - 6)
+  const at = over ?? selected ?? values.length - 1
+  const index = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return Math.max(0, Math.min(values.length - 1, Math.round(((e.clientX - r.left) / r.width) * (values.length - 1))))
+  }
+  return (
+    <figure style={{ margin: 0 }}>
+      <div style={{ position: 'relative', height, cursor: onSelect ? 'pointer' : 'default' }} role="img" aria-label={label}
+        onMouseMove={(e) => setOver(index(e))} onMouseLeave={() => setOver(null)} onClick={(e) => onSelect?.(index(e))}>
+        <svg width="100%" height={height} viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden>
+          {baseline !== undefined && <line x1="0" x2="100" y1={y(baseline)} y2={y(baseline)} stroke="var(--border-strong)" vectorEffect="non-scaling-stroke" />}
+          <line x1={x(at)} x2={x(at)} y1="0" y2={height} stroke="var(--border-mid)" vectorEffect="non-scaling-stroke" />
+          <polyline fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
+        </svg>
+        <span style={{ position: 'absolute', left: `${x(at)}%`, top: y(values[at]), width: 10, height: 10, margin: '-5px 0 0 -5px', borderRadius: '50%', background: 'var(--blue)', border: '2px solid var(--surface)' }} />
+      </div>
+      <figcaption className="small muted">{describe(at)}</figcaption>
+    </figure>
+  )
+}

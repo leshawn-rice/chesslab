@@ -8,3 +8,5 @@ playwright-report/
 .vite/
 # 85 MB; rebuild with scripts/export-maia.py
 models/*.onnx
+vendor/
+local-ai/

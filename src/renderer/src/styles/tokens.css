@@ -1,0 +1,202 @@
+/* Design tokens, shared in spirit with MathLab: slate and chalk in the dark theme, paper and
+ * ink in the light one. Components use these variables only. */
+
+/* =====================================================================
+ * Dark theme (default): academic slate. Neutrals carry a faint green-grey cast,
+ * like a slate board under classroom light. Accent is chalk yellow.
+ * ===================================================================== */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces, darkest to lightest. */
+  --bg: #111518;        /* window background, reading canvas */
+  --bg-elev: #161b1f;   /* sidebar, toolbars, inputs, drawers */
+  --surface: #1b2126;   /* cards, callouts, problems */
+  --surface-2: #222a30; /* hover, pressed, nested chips, popovers */
+  --overlay: rgba(4, 6, 8, 0.62);
+
+  --border: #2e373e;        /* dividers and card edges (decorative) */
+  --border-mid: #3d4851;    /* button edges, hover outlines */
+  --border-strong: #6b7882; /* input outlines; 3:1 on every surface */
+
+  --text: #e9e6dc;   /* chalk white */
+  --text-2: #b6b3a8; /* secondary text */
+  --text-3: #8f938f; /* tertiary text: meta, captions. Smallest allowed contrast */
+
+  --accent: #f2c94c; /* chalk yellow: primary actions, current location */
+  --accent-ink: #1a1a12; /* text on --accent */
+  --accent-soft: rgba(242, 201, 76, 0.12);
+  --accent-text: #f2c94c; /* accent used as text (links in nav, tab labels) */
+
+  /* Chalk hues. Each has a -soft tint for backgrounds. */
+  --teal: #74c7b8;
+  --teal-soft: rgba(116, 199, 184, 0.12);
+  --blue: #8db4f0;
+  --blue-soft: rgba(141, 180, 240, 0.12);
+  --pink: #e7a1c4;
+  --pink-soft: rgba(231, 161, 196, 0.12);
+  --green: #84cc8f;
+  --green-soft: rgba(132, 204, 143, 0.13);
+  --red: #ef8a7a;
+  --red-soft: rgba(239, 138, 122, 0.13);
+  --orange: #f0a868;
+  --orange-soft: rgba(240, 168, 104, 0.13);
+
+  --link: var(--blue);
+  --focus-color: var(--accent);
+  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-color);
+
+
+  --plot-bg: #0c0e10;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
+
+  --selection: rgba(141, 180, 240, 0.28);
+
+  --scrollbar: #323c43;
+  --scrollbar-hover: #46525a;
+}
+
+/* =====================================================================
+ * Light theme: paper and ink. Warm off-white paper, near-black ink. The accent
+ * darkens from chalk yellow to ochre so it still carries white text.
+ * ===================================================================== */
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f4f1ea;
+  --bg-elev: #faf8f3;
+  --surface: #ffffff;
+  --surface-2: #f1eee6;
+  --overlay: rgba(34, 30, 20, 0.36);
+
+  --border: #e0dbd0;
+  --border-mid: #c9c2b4;
+  --border-strong: #8e877a;
+
+  --text: #22252a;
+  --text-2: #4c5058;
+  --text-3: #63666b;
+
+  --accent: #8a6408;     /* ochre; white text 5.2:1 */
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(184, 134, 11, 0.11);
+  --accent-text: #7c5a06;
+
+  --teal: #1d6e60;
+  --teal-soft: rgba(33, 122, 107, 0.09);
+  --blue: #2f5ea8;
+  --blue-soft: rgba(47, 94, 168, 0.08);
+  --pink: #a3407a;
+  --pink-soft: rgba(163, 64, 122, 0.08);
+  --green: #2a7138;
+  --green-soft: rgba(46, 125, 61, 0.09);
+  --red: #b23a2a;
+  --red-soft: rgba(178, 58, 42, 0.08);
+  --orange: #9a5210;
+  --orange-soft: rgba(168, 90, 18, 0.09);
+
+  --link: var(--blue);
+  --focus-color: var(--blue);
+
+
+  --plot-bg: #fbfaf6;
+
+  --shadow-sm: 0 1px 2px rgba(40, 30, 10, 0.08);
+  --shadow: 0 6px 24px rgba(40, 30, 10, 0.1);
+  --shadow-lg: 0 18px 48px rgba(40, 30, 10, 0.16);
+
+  --selection: rgba(47, 94, 168, 0.18);
+
+  --scrollbar: #d4cec2;
+  --scrollbar-hover: #b3ac9e;
+}
+
+/* =====================================================================
+ * Scale tokens (theme independent).
+ * ===================================================================== */
+:root {
+  /* Type families. Segoe UI Variable is the Windows 11 UI face (Segoe UI on
+     Windows 10). Reading and mono faces are bundled (styles/fonts, SIL OFL). */
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-read: 'Source Serif 4', 'Cambria', 'Georgia', serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+
+  /* Settings → Appearance → Reading size. Scales lesson prose and problems. */
+  --reading-scale: 1;
+
+  /* UI type scale (px; Windows display scaling multiplies these for high DPI). */
+  --fs-2xs: 11px;  /* kbd, nav labels */
+  --fs-xs: 12px;   /* tags, table heads */
+  --fs-sm: 13px;   /* secondary UI, captions */
+  --fs-md: 14.5px; /* body UI */
+  --fs-lg: 16px;   /* card titles */
+  --fs-xl: 19px;   /* section titles */
+  --fs-2xl: 23px;  /* lesson section titles */
+  --fs-3xl: 30px;  /* page titles */
+  --fs-4xl: 34px;  /* lesson titles */
+  /* Reading scale: prose 17.5px / 1.68, comfortable for long study sessions. */
+  --fs-read: calc(17.5px * var(--reading-scale));
+  --fs-read-sm: calc(16.5px * var(--reading-scale));
+  --lh-tight: 1.2;
+  --lh-ui: 1.5;
+  --lh-read: 1.68;
+
+  /* Measure. 760px of Source Serif 4 at 17.5px is about 70 characters. */
+  --measure: 760px;
+  --page-max: 1180px;
+
+  /* 4px spacing grid. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  --radius-sm: 5px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 60px;
+  --toc-w: 250px;
+  --toolbar-h: 44px;
+  --split-handle-w: 7px;
+  --control-h: 34px;
+  --control-h-sm: 28px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 300ms;
+
+  --z-sticky: 10;
+  --z-drawer: 500;
+  --z-modal: 900;
+  --z-toast: 1000;
+  --z-tooltip: 1100;
+}
+
+/* Reduced motion: OS preference, or Settings (data-reduce-motion on <html>). */
+[data-reduce-motion]:not([data-reduce-motion='false']) {
+  --dur-fast: 0ms;
+  --dur: 0ms;
+  --dur-slow: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

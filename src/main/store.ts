@@ -23,7 +23,9 @@ const MIGRATIONS = [
     due_at TEXT,
     seen_at TEXT NOT NULL
   );
-  `
+  `,
+  // Encrypted by Windows for this user before they get here.
+  `CREATE TABLE api_keys (origin TEXT PRIMARY KEY, secret BLOB NOT NULL);`
 ]
 /** Days until a missed puzzle returns, after each success in a row. */
 const REVIEW_DAYS = [1, 3, 7, 16, 35]
@@ -46,6 +48,17 @@ export class Store {
   setSetting(key: string, value: string): Settings {
     this.db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value)
     return this.settings()
+  }
+
+  keyOrigins(): string[] {
+    return (this.db.prepare('SELECT origin FROM api_keys ORDER BY origin').all() as { origin: string }[]).map((r) => r.origin)
+  }
+  key(origin: string): Uint8Array | undefined {
+    return (this.db.prepare('SELECT secret FROM api_keys WHERE origin = ?').get(origin) as { secret: Uint8Array } | undefined)?.secret
+  }
+  setKey(origin: string, secret: Uint8Array | null): void {
+    if (secret) this.db.prepare('INSERT INTO api_keys VALUES (?, ?) ON CONFLICT(origin) DO UPDATE SET secret = excluded.secret').run(origin, secret)
+    else this.db.prepare('DELETE FROM api_keys WHERE origin = ?').run(origin)
   }
 
   customBots(): CustomBot[] {

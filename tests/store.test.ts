@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { Store } from '../src/main/store'
 import { ratingHistory } from '@shared/rating'
 import { toPgn } from '@shared/pgn'
+import { openingName } from '@shared/openings'
 import type { GameRecord, Puzzle } from '@shared/api'
 
 const puzzle = (id: string, rating = 600, themes = ['fork']): Puzzle => ({ id, fen: '', moves: [], rating, themes })
@@ -52,4 +53,8 @@ describe('games', () => {
     expect(g.history()).toEqual(['f3', 'e5', 'g4', 'Qh4#'])
     expect(g.getHeaders()).toMatchObject({ White: 'Pip', Black: 'You', Result: '0-1' })
   })
+})
+
+describe('opening names', () => {
+  it.each([[['e2e4', 'e7e6', 'd2d4'], 'French Defense'], [['e2e4', 'e7e5'], null], [['a2a3', 'a7a6'], null], [['e2e4', 'c7c5'], 'Sicilian Defense']])('%j', (moves, name) => expect(openingName(moves)).toBe(name))
 })

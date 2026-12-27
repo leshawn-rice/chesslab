@@ -1,0 +1,303 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
+import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { Chess } from 'chess.js'
+
+let app: ElectronApplication
+let page: Page
+let profile: string
+let server: Server
+let url: string
+const problems: string[] = []
+const keys: (string | undefined)[] = []
+const shots = process.env.CHESSLAB_SHOTS
+const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8')) as Array<{ id: string; fen: string; moves: string[] }>
+
+async function launch() {
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  app = process.env.CHESSLAB_EXE ? await _electron.launch({ executablePath: process.env.CHESSLAB_EXE, env }) : await _electron.launch({ args: ['.'], env })
+  page = await app.firstWindow()
+  page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('youtube')) problems.push(m.text()) })
+  page.on('pageerror', (e) => problems.push(e.message))
+}
+const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
+const nav = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click()
+const square = (s: string) => page.locator(`[data-square="${s}"]`)
+const move = async (from: string, to: string) => { await square(from).click(); await square(to).click() }
+const fen = () => page.getByTestId('board').getAttribute('data-fen')
+/** Waits until it is the given side's turn. */
+const turn = (c: 'w' | 'b') => expect.poll(async () => (await fen())!.split(' ')[1], { timeout: 20000 }).toBe(c)
+/** Waits for the move list to reach n moves. */
+const moved = (n: number) => expect(page.getByTestId('moves').getByRole('button')).toHaveCount(n, { timeout: 20000 })
+const newGame = async (bot: string, color = 'White') => {
+  await nav('Play')
+  await page.getByRole('button', { name: new RegExp(`^\\S+ ${bot}|^${bot}`) }).first().click()
+  await page.getByRole('button', { name: color, exact: true }).click()
+}
+const resign = async () => { await page.getByRole('button', { name: 'Resign' }).click(); await page.getByRole('button', { name: 'Yes, resign' }).click() }
+
+test.beforeAll(async () => {
+  profile = mkdtempSync(join(tmpdir(), 'chesslab-test-'))
+  server = createServer((req, res) => {
+    let body = ''
+    req.on('data', (d) => (body += d)).on('end', () => {
+      res.setHeader('Content-Type', 'application/json')
+      keys.push(req.headers.authorization)
+      if (req.url!.endsWith('/models')) return res.end(JSON.stringify({ data: [{ id: 'tiny-model' }] }))
+      const text = JSON.parse(body).messages.at(-1).content as string
+      const legal = /Legal moves: ([^\n,]+)/.exec(text)?.[1]
+      res.end(JSON.stringify({ choices: [{ message: { content: legal ?? 'Your queen was left where it could be taken.' } }] }))
+    })
+  })
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
+  await launch()
+})
+test.afterAll(async () => { await app?.close(); server.close(); rmSync(profile, { recursive: true, force: true }) })
+
+test('a lesson can be worked through, and wrong moves are explained', async () => {
+  await expect(page.getByRole('heading', { name: 'Welcome to ChessLab' })).toBeVisible()
+  await shot('01-home')
+  await nav('Lessons')
+  await shot('02-lessons')
+  await page.getByRole('link', { name: /First Moves/ }).click()
+  await page.getByRole('link', { name: /Knight, pawn and king/ }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  await move('d4', 'f5')
+  await expect(page.getByText('Correct.')).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await shot('03-lesson-text')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await move('e4', 'd5')
+  await expect(page.getByText('there is a knight on offer')).toBeVisible()
+  await expect.poll(fen).toContain('3p1n2')
+  await move('e4', 'f5')
+  await expect(page.getByText('Correct.')).toBeVisible()
+  await shot('04-lesson-move')
+})
+
+test('dragging a piece works and promotion offers a choice', async () => {
+  await nav('Lessons')
+  await page.getByRole('link', { name: /First Moves/ }).click()
+  await page.getByRole('link', { name: /Three special moves/ }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  const [from, to] = [(await square('e1').boundingBox())!, (await square('g1').boundingBox())!]
+  await page.mouse.move(from.x + 30, from.y + 30)
+  await page.mouse.down()
+  await page.mouse.move(to.x + 20, to.y + 30, { steps: 8 })
+  await page.mouse.move(to.x + 30, to.y + 30)
+  await page.mouse.up()
+  // The drag library ignores clicks for a moment after a drop.
+  await page.waitForTimeout(150)
+  await expect(page.getByText('Correct.')).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await move('e5', 'd6')
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await move('a7', 'a8')
+  await shot('05-promotion')
+  await page.getByRole('button', { name: 'Queen' }).click()
+  await expect(page.getByText('Correct.')).toBeVisible()
+})
+
+test('an ending can be played out against the computer', async () => {
+  await nav('Lessons')
+  await page.getByRole('link', { name: /First Moves/ }).click()
+  await page.getByRole('link', { name: /Win your first ending/ }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await move('a3', 'a5')
+  await expect(page.getByText('1 moves played')).toBeVisible()
+  await turn('w')
+  await expect(page.getByRole('button', { name: 'Finish' })).toBeDisabled()
+})
+
+test('video lessons play', async () => {
+  await nav('Video courses')
+  await shot('06-videos')
+  await page.getByRole('link', { name: /Tactics/ }).click()
+  await page.getByRole('link', { name: /^Forks/ }).click()
+  const player = page.frameLocator('.video iframe')
+  await player.getByRole('button', { name: 'Play video' }).or(player.locator('.ytp-large-play-button')).first().click({ timeout: 30000 })
+  await expect.poll(() => player.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 30000 }).toBeGreaterThan(0.5)
+  await shot('07-video')
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible()
+})
+
+for (const bot of ['Pip', 'Otto', 'Maia', 'Stockfish'])
+  test(`${bot} plays legal moves`, async () => {
+    await newGame(bot)
+    if (bot === 'Maia') await shot('08-play')
+    await page.getByRole('button', { name: 'Start game' }).click()
+    // An odd first move takes the bots out of their opening book.
+    await move('a2', 'a3'); await moved(2)
+    await move('h2', 'h3'); await moved(4)
+    await resign()
+    await expect(page.locator('.note[role=status]')).toContainText('You lost')
+    await expect(page.locator('.note[role=status]')).toContainText('Your rating is now')
+  })
+
+test('hints, takebacks and clocks work, and a game survives a restart', async () => {
+  await newGame('Milo', 'Black')
+  await page.getByRole('button', { name: '10 min', exact: true }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await turn('b')
+  await move('a7', 'a6'); await moved(3)
+  await page.getByRole('button', { name: 'Take back' }).click()
+  await turn('b')
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Hint' }).click()
+  await move('e7', 'e6'); await moved(3)
+  await page.waitForTimeout(1500)
+  expect(await page.locator('.clock.on').innerText()).toMatch(/^9:5\d$/)
+  await shot('09-game')
+  const before = await fen()
+  await app.close()
+  await launch()
+  await page.getByRole('link', { name: 'Resume' }).click()
+  expect(await fen()).toBe(before)
+  await resign()
+  await expect(page.locator('.note[role=status]')).toContainText('Unrated')
+})
+
+test('a local language model can be added, played and used as the coach', async () => {
+  await nav('My bots')
+  await page.getByRole('button', { name: /Add a language model/ }).click()
+  await page.getByRole('button', { name: 'Local server' }).click()
+  await page.getByLabel('Server address').fill(url)
+  await page.getByLabel('API key').fill('test-key-123')
+  await page.getByRole('button', { name: 'Save key' }).click()
+  await expect(page.getByText('API key saved')).toBeVisible()
+  await page.getByRole('button', { name: 'Find models' }).click()
+  await expect(page.getByText('Found 1 model.')).toBeVisible()
+  await page.getByRole('button', { name: 'Test' }).click()
+  await expect(page.getByText(/It works: it answered 1. e4/)).toBeVisible()
+  await shot('10-bots')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Play', exact: true }).click()
+  await page.getByRole('button', { name: 'White', exact: true }).click()
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await move('e2', 'e4'); await moved(2)
+  await move('d1', 'g4'); await moved(4)
+  await move('g4', 'd7'); await moved(6)
+  await resign()
+
+  await nav('Settings')
+  await page.getByRole('button', { name: 'Online, with an API key' }).click()
+  await expect(page.getByLabel('API key')).toHaveAttribute('type', 'password')
+  await shot('11-settings-online')
+  await page.getByRole('button', { name: 'Local server' }).click()
+  await page.getByLabel('Server address').fill(url)
+  await expect(page.getByText('API key saved')).toBeVisible()
+  await page.getByRole('button', { name: 'Find models' }).click()
+  await page.getByRole('button', { name: 'Turn on and test' }).click()
+  await expect(page.getByText(/The coach is on/)).toBeVisible()
+  // The key is used, but the window can never read it back, and it is not on disk as text.
+  expect(keys).toContain('Bearer test-key-123')
+  expect(JSON.stringify(await page.evaluate(async () => [await (window as any).chesslab.invoke('ai:status'), await (window as any).chesslab.invoke('settings:get')]))).not.toContain('test-key-123')
+  const stored = readdirSync(profile).filter((n) => n.includes('.sqlite'))
+  expect(stored.length).toBeGreaterThan(0)
+  for (const f of stored) expect(readFileSync(join(profile, f)).includes('test-key-123')).toBe(false)
+  await shot('11-settings')
+
+  await nav('My games')
+  await shot('12-games')
+  await page.getByTestId('game-row').first().getByRole('link', { name: 'Review' }).click()
+  await expect(page.getByTestId('accuracy')).toBeVisible({ timeout: 30000 })
+  await page.getByTestId('moves').getByRole('button', { name: /^Qxd7/ }).click()
+  await expect(page.getByText(/Blunder: Qxd7/)).toBeVisible()
+  await page.getByRole('button', { name: 'Explain this' }).click()
+  await expect(page.getByText('Your queen was left where it could be taken.')).toBeVisible()
+  await shot('13-review')
+})
+
+test('a real model runs inside ChessLab as a bot and as the coach', async () => {
+  const model = process.env.CHESSLAB_MODEL
+  test.skip(!model, 'Set CHESSLAB_MODEL to a GGUF file to run this test.')
+  test.setTimeout(180000)
+  await app.evaluate(({ dialog }, file) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] }) }, model!)
+  await nav('Settings')
+  await page.getByRole('button', { name: 'Inside ChessLab' }).click()
+  await page.getByRole('button', { name: 'Browse…' }).click()
+  await expect(page.getByLabel('Model file')).toHaveValue(basename(model!))
+  await page.getByRole('button', { name: /and test/ }).click()
+  await expect(page.getByText(/The coach is on/)).toBeVisible({ timeout: 120000 })
+  await shot('17-real-coach')
+  await nav('My bots')
+  await page.getByRole('button', { name: /Add a language model/ }).click()
+  await page.getByLabel('Name').fill('Gemma')
+  await page.getByRole('button', { name: 'Test' }).click()
+  await expect(page.getByText(/It works: it answered 1. e4/)).toBeVisible({ timeout: 60000 })
+  await page.getByRole('button', { name: 'Save' }).click()
+  await newGame('Gemma')
+  await page.getByRole('button', { name: 'Start game' }).click()
+  await move('e2', 'e4'); await moved(2)
+  await move('g1', 'f3'); await moved(4)
+  await shot('18-real-bot')
+  await resign()
+})
+
+test('the window cannot make the app run a program the person did not choose', async () => {
+  const save = (command: string) => page.evaluate((c) => (window as any).chesslab.invoke('bots:save', { id: 'custom-x', kind: 'uci', name: 'x', badge: 'x', blurb: '', command: c, args: [], moveTimeMs: 100, options: {} }).then(() => 'saved', (e: Error) => e.message), command)
+  expect(await save('C:\\Windows\\System32\\cmd.exe')).toContain('Browse')
+  expect(await page.evaluate(() => typeof (window as any).require)).toBe('undefined')
+})
+
+test('puzzles: a miss is scheduled, a solve raises the rating', async () => {
+  await nav('Puzzles')
+  const solve = async () => {
+    await expect(page.getByText(/Find the best move/)).toBeVisible()
+    let now = ''
+    let p: (typeof puzzles)[number] | undefined
+    await expect.poll(async () => {
+      now = (await fen())!
+      p = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === now })
+      return !!p
+    }).toBe(true)
+    for (let i = 1; i < p!.moves.length; i += 2) {
+      const g = new Chess(p!.fen)
+      p!.moves.slice(0, i).forEach((m) => g.move(m))
+      await expect.poll(fen).toBe(g.fen())
+      await move(p!.moves[i].slice(0, 2), p!.moves[i].slice(2, 4))
+      if (p!.moves[i].length === 5) await page.getByRole('button', { name: 'Queen' }).click()
+    }
+    await expect(page.getByText('Solved.')).toBeVisible()
+  }
+  await solve()
+  await shot('14-puzzle')
+  const up = Number(await page.getByTestId('puzzle-rating').innerText())
+  expect(up).toBeGreaterThan(600)
+  await page.getByRole('button', { name: 'Next puzzle' }).click()
+  // A wrong try, then the solution at once, while the wrong move is still on the board.
+  await expect(page.getByText(/Find the best move/)).toBeVisible()
+  let start = ''
+  let next: (typeof puzzles)[number] | undefined
+  await expect.poll(async () => { start = (await fen())!; next = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === start }); return !!next }).toBe(true)
+  const wrong = new Chess(start).moves({ verbose: true }).find((m) => m.lan !== next!.moves[1] && !m.promotion && !new Chess(m.after).isCheckmate())!
+  await move(wrong.from, wrong.to)
+  await page.getByRole('button', { name: 'Show solution' }).click()
+  await expect(page.getByText(/will come back tomorrow/)).toBeVisible()
+  const solved = new Chess(next!.fen)
+  next!.moves.forEach((m) => solved.move(m))
+  await expect.poll(fen, { timeout: 15000 }).toBe(solved.fen())
+  await expect.poll(async () => Number(await page.getByTestId('puzzle-rating').innerText())).toBeLessThan(up)
+})
+
+test('the light theme and a small window hold together', async () => {
+  await nav('Settings')
+  await page.getByRole('button', { name: 'Light' }).click()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(940, 640))
+  await nav('Puzzles')
+  await expect(page.getByTestId('board')).toBeVisible()
+  await shot('15-light-small')
+  expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBeLessThanOrEqual(0)
+  await nav('Home')
+  await shot('16-light-home')
+})
+
+test('nothing was logged as an error along the way', () => expect(problems).toEqual([]))

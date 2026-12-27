@@ -3,6 +3,8 @@ title: First Moves
 kind: interactive
 order: 1
 level: New to chess
+area: basics
+rating: [0, 800]
 summary: Every rule you need to play a full game, learned by moving the pieces.
 lessons:
   - id: fm-goal

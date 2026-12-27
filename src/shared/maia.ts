@@ -41,7 +41,12 @@ export function encodeBoard(fen: string): Float32Array {
 export const eloBucket = (elo: number) => (elo < 1100 ? 0 : elo >= 2000 ? 10 : Math.floor((elo - 1000) / 100))
 
 export function movePolicy(logits: Float32Array, legalUci: string[], black: boolean): Array<{ uci: string; p: number }> {
-  const scored = legalUci.map((uci) => ({ uci, l: logits[INDEX.get(black ? mirrorMove(uci) : uci)!] }))
+  if (logits.length !== MAIA_MOVES.length) throw new Error(`Maia's network gave ${logits.length} scores instead of ${MAIA_MOVES.length}. The model file does not match this version.`)
+  const scored = legalUci.map((uci) => {
+    const l = logits[INDEX.get(black ? mirrorMove(uci) : uci) ?? -1]
+    if (!Number.isFinite(l)) throw new Error(`Maia has no usable score for ${uci}.`)
+    return { uci, l }
+  })
   const max = Math.max(...scored.map((s) => s.l))
   const sum = scored.reduce((a, s) => a + Math.exp(s.l - max), 0)
   return scored.map((s) => ({ uci: s.uci, p: Math.exp(s.l - max) / sum })).sort((a, b) => b.p - a.p)
@@ -49,6 +54,7 @@ export function movePolicy(logits: Float32Array, legalUci: string[], black: bool
 
 /** Picks like a person of that rating would: mostly the likely moves, never the very unlikely ones. */
 export function samplePolicy(policy: Array<{ uci: string; p: number }>, random: () => number = Math.random): string {
+  if (!policy.length) throw new Error('Maia has no moves to choose from.')
   const pool = policy.filter((m, i) => i === 0 || m.p >= Math.max(0.03, policy[0].p * 0.12))
   let r = random() * pool.reduce((a, m) => a + m.p, 0)
   for (const m of pool) if ((r -= m.p) <= 0) return m.uci

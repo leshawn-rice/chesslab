@@ -1,8 +1,10 @@
 id: video-fundamentals
-title: Watch: Chess Fundamentals
+title: Chess Fundamentals
 kind: video
 order: 12
 level: Beginner to 1400
+area: basics
+rating: [0, 1000]
 summary: John Bartholomew's five-part series on the habits behind good moves.
 lessons:
   - id: vf-1

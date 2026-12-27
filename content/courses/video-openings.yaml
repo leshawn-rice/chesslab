@@ -1,8 +1,10 @@
 id: video-openings
-title: Watch: Opening Principles
+title: Opening Principles
 kind: video
 order: 13
 level: Beginner to 1400
+area: openings
+rating: [400, 1400]
 summary: How to start any game well without memorizing moves.
 lessons:
   - id: vo-1

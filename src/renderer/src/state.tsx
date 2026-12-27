@@ -1,0 +1,44 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { GameRecord, Progress, Settings } from '@shared/api'
+import type { Bot } from '@shared/bots'
+import type { Course } from '@shared/content'
+import { api } from './api'
+
+interface State {
+  courses: Course[]
+  bots: Bot[]
+  games: GameRecord[]
+  progress: Progress
+  settings: Settings
+  setBots(b: Bot[]): void
+  setProgress(p: Progress): void
+  reloadGames(): Promise<void>
+  setSetting(key: keyof Settings, value: string): Promise<void>
+}
+const Ctx = createContext<State | null>(null)
+export const useApp = () => useContext(Ctx)!
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<Pick<State, 'courses' | 'bots' | 'games' | 'progress' | 'settings'> | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    Promise.all([api('content:get'), api('bots:list'), api('games:list'), api('progress:get'), api('settings:get')])
+      .then(([content, bots, games, progress, settings]) => {
+        if (content.errors.length) console.error(content.errors.join('\n'))
+        setData({ courses: content.courses, bots, games, progress, settings })
+      })
+      .catch((e) => setError(e.message))
+  }, [])
+  const theme = data?.settings.theme ?? 'dark'
+  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+
+  const patch = useCallback((p: Partial<State>) => setData((d) => d && { ...d, ...p }), [])
+  const reloadGames = useCallback(async () => patch({ games: await api('games:list') }), [patch])
+  const setSetting = useCallback(async (k: keyof Settings, v: string) => patch({ settings: await api('settings:set', k, v) }), [patch])
+  const setBots = useCallback((bots: Bot[]) => patch({ bots }), [patch])
+  const setProgress = useCallback((progress: Progress) => patch({ progress }), [patch])
+
+  if (error) return <div className="page"><div className="note bad"><b>ChessLab could not load your data.</b>{error}</div></div>
+  if (!data) return <div className="page faint">Loading…</div>
+  return <Ctx.Provider value={{ ...data, setBots, setProgress, reloadGames, setSetting }}>{children}</Ctx.Provider>
+}
