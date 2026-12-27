@@ -1,0 +1,201 @@
+id: strategy
+title: Positional Strategy
+kind: interactive
+order: 9
+level: 1300 to 2000
+area: strategy
+rating: [1300, 2000]
+summary: Squares, pawns and pieces. How strong players win without a knockout.
+lessons:
+  - id: st-outposts
+    title: Weak squares and outposts
+    summary: Give your knight a permanent home.
+    minutes: 9
+    themes: [outpost, weakSquares, pieceActivity]
+    steps:
+      - type: text
+        title: A square no pawn can guard
+        fen: r2q1rk1/pp2bppp/2np1n2/4p1B1/4P3/1NN5/PPP2PPP/R2Q1RK1 w - - 0 1
+        highlight: [d5]
+        md: |
+          Black's c-pawn is gone, and the e-pawn has already moved past **d5**. No black pawn can ever chase a piece from there.
+
+          Such a square is an **outpost**. A knight supported on an outpost in the center can be worth as much as a rook.
+      - type: move
+        prompt: Black's knight on f6 watches d5. Remove it, then move in.
+        fen: r2q1rk1/pp2bppp/2np1n2/4p1B1/4P3/1NN5/PPP2PPP/R2Q1RK1 w - - 0 1
+        line: [Bxf6, Bxf6, Nd5]
+        accept: [Qd3]
+        notes: ["The guard is gone. Occupy the square."]
+        hint: Your bishop can trade itself for the defender.
+        explain: You gave a bishop for a knight, and your other knight now dominates the board. Black's bishop on f6 is stuck behind the pawn on e5.
+      - type: choice
+        prompt: Your opponent has a strong knight on an outpost. What is usually the best answer?
+        options: [Trade it, even for a bishop, Ignore it, Surround it with pawns that cannot reach it]
+        answer: 0
+        explain: A dominant piece is worth more than its list price, so trading it is good business.
+  - id: st-bishops
+    title: Good and bad bishops
+    summary: Your pawns decide which one you have.
+    minutes: 10
+    practice: endgame
+    themes: [badBishop, pawnStructure, frenchDefense, pieceActivity]
+    steps:
+      - type: text
+        title: Look at the color of your pawns
+        md: |
+          A bishop is **bad** when its own center pawns are fixed on its color. They block it, and it can only guard them.
+
+          Either put your pawns on the other color, move the bishop outside the pawn chain, or trade it.
+      - type: choice
+        prompt: Which bishop is the bad one?
+        fen: 4k3/1b3p1p/p3p1p1/1p1pP1P1/1P1K1B1P/P1P5/8/8 w - - 0 1
+        options: [Black's bishop on b7, White's bishop on f4, Both are equally good]
+        answer: 0
+        explain: Black's pawns on a6, b5, d5 and e6 all stand on light squares, the same color as the bishop.
+      - type: move
+        prompt: Because Black's bishop cannot guard dark squares, your king can walk in. Go.
+        fen: 4k3/1b3p1p/p3p1p1/1p1pP1P1/1P1K1B1P/P1P5/8/8 w - - 0 1
+        line: [Kc5, d4, Kb6]
+        notes: ["Black gives up a pawn to free the bishop. Keep going for the pawns."]
+        hint: Use the dark squares.
+        explain: Your king attacks the bishop and the pawn on a6. Perfect defense still holds a draw here, but only Black has to find it. Entering on the color the bad bishop cannot control is the standard plan.
+      - type: move
+        prompt: You are Black in the French. Trade off your bad bishop.
+        after: 1. e4 e6 2. d4 d5 3. e5 b6 4. c3 Qd7 5. Nf3 Ne7 6. Bd3
+        line: [Ba6, Bxa6, Nxa6]
+        notes: ["White accepted. Take back."]
+        hint: You played b6 for a reason.
+        explain: Your worst piece is gone, and so is White's best attacker. The knight on a6 will find its way back.
+  - id: st-weak-pawns
+    title: Weak pawns
+    summary: Isolated, doubled and backward pawns as targets.
+    minutes: 9
+    practice: pin
+    themes: [isolatedPawn, pawnStructure, weakPawns]
+    steps:
+      - type: text
+        title: A pawn that needs a babysitter
+        md: |
+          - **Isolated:** no friendly pawn on the files next to it.
+          - **Doubled:** two on one file, so they cannot protect each other.
+          - **Backward:** its neighbors have moved ahead, and it cannot follow safely.
+
+          The method is always the same. **Stop** it, **attack** it, and add attackers until there are more of them than defenders.
+      - type: choice
+        prompt: What is the first step against an isolated pawn?
+        options: [Put a piece on the square in front of it, Attack it with your king, Trade your rooks]
+        answer: 0
+        explain: If the pawn cannot move, it cannot escape or open lines. A knight is the ideal blocker.
+      - type: move
+        prompt: Attackers and defenders of d5 are equal. Add one more, with a pawn, and use the pin on the d-file.
+        fen: 3r2k1/pp3ppp/5n2/3p4/8/2N1P3/PP3PPP/3R2K1 w - - 0 1
+        line: [e4]
+        hint: If the d-pawn moves, what happens to the rook on d8?
+        explain: Black's d-pawn cannot take, because Rxd8 comes with check. You win the pawn.
+  - id: st-passed-pawns
+    title: Passed pawns
+    summary: Push them, support them, or block them.
+    minutes: 9
+    practice: promotion
+    themes: [passedPawn, blockade]
+    steps:
+      - type: text
+        title: A criminal under lock and key
+        md: |
+          No enemy pawn can stop a **passed pawn**, so pieces have to do it. That ties them down.
+
+          - If you have one, support it and push at the right time.
+          - If your opponent has one, block it early. The knight is the best blocker, because it still attacks from there.
+      - type: move
+        prompt: Two connected pawns on the sixth row against a rook. Choose the right one to push.
+        fen: 6k1/8/1PP5/8/8/8/1r4PP/6K1 w - - 0 1
+        line: [c7, Rc2, b7]
+        only: true
+        accept: [b7]
+        notes: ["The rook runs behind one pawn. Push the other."]
+        hint: Pushing beats protecting here.
+        explain: Two connected passed pawns on the sixth row usually beat a rook. It cannot stop both.
+      - type: choice
+        prompt: Which piece is the best at blocking a passed pawn?
+        options: [Knight, Rook, Queen]
+        answer: 0
+        explain: A knight loses little of its power behind the pawn, since it jumps over it. A queen or rook is too valuable for guard duty and gets chased away.
+  - id: st-exchange
+    title: The exchange sacrifice
+    summary: When a rook is worth less than a knight.
+    minutes: 10
+    rating: [1600, 2100]
+    practice: sacrifice
+    themes: [exchangeSacrifice, sicilianDefense, kingAttack]
+    steps:
+      - type: text
+        title: What you get for it
+        md: |
+          Giving a rook for a knight or bishop costs about two points on paper. It can be right when you get **lasting** benefits:
+
+          - The enemy king loses its cover.
+          - You win an important square or pawn.
+          - Your opponent's rooks have no open files to use.
+      - type: move
+        prompt: You are Black in the Dragon, and White has just offered bishops on h6. Find the classic Sicilian answer.
+        after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 9. Bc4 Bd7 10. O-O-O Rc8 11. Bb3 Ne5 12. h4 Nc4 13. Bxc4 Rxc4 14. h5 Nxh5 15. g4 Nf6 16. Bh6
+        line: [Nxe4, Qe3, Rxc3, bxc3, Nf6]
+        notes: ["White's queen dodged. Now break open the king's cover.", "White's pawns are broken. Bring the knight home to defend."]
+        hint: Begin with the pawn on e4. Your knight there attacks the queen.
+        explain: Black has given a rook for a knight, and has two pawns and a ruined white king in return. The computer calls it close to balanced, and White's side is hard to play. Keep Rxc3 in mind in every Sicilian.
+      - type: choice
+        prompt: After an exchange sacrifice, which trades should you usually avoid?
+        options: ["Queens, if you are attacking the king", Pawns that open files for your own rook, Your bad pieces]
+        answer: 0
+        explain: Your compensation is activity and the weak king. Without queens, the extra rook starts to count.
+  - id: st-prophylaxis
+    title: Stop their plan first
+    summary: Prophylaxis, or thinking for two.
+    minutes: 8
+    rating: [1500, 2100]
+    practice: defensiveMove
+    themes: [prophylaxis, planning, ruyLopez]
+    steps:
+      - type: text
+        title: What would they play?
+        md: Before you choose your move, imagine your opponent moves twice in a row. If one of those moves really bothers you, consider preventing it. Strong players do this all the time, and it takes away counterplay before it starts.
+      - type: move
+        prompt: You want to play d4, but Black would then pin your knight with Bg4. Prevent it first.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O
+        line: [h3]
+        hint: One small pawn move covers g4.
+        explain: This is the most common position of the whole Ruy Lopez, and h3 is the main move. It makes d4 much stronger next turn.
+      - type: choice
+        prompt: You are winning, but your king on g1 has pawns on f2, g2 and h2 and your rooks want to leave the back row. What is a wise quiet move?
+        options: ["h3, giving the king an escape square", "Kh1, moving into the corner", "f3 and g3, moving all the pawns"]
+        answer: 0
+        explain: One small hole for the king removes every back-row trick at once.
+  - id: st-space
+    title: Space
+    summary: Use more room, or cope with less.
+    minutes: 9
+    rating: [1400, 2000]
+    themes: [space, planning, kingsIndian, pawnBreak]
+    steps:
+      - type: text
+        title: Room to move
+        md: |
+          The side with more **space** can switch its pieces from one wing to the other faster.
+
+          - With more space, avoid trades and expand slowly.
+          - With less space, trade pieces and look for a pawn break.
+      - type: move
+        prompt: White has more space and Black has a slight squeeze coming. As Black, offer a trade.
+        after: 1. d4 Nf6 2. c4 e6 3. Nf3 b6 4. g3 Bb7 5. Bg2 Be7 6. O-O O-O 7. Nc3
+        line: [Ne4]
+        accept: [d5]
+        hint: Which of your pieces can swap itself for White's knight on c3?
+        explain: After a trade your remaining pieces have enough room, and White's e4 is delayed.
+      - type: move
+        prompt: You are White in the King's Indian. Black is storming your king. Use your space on the other side.
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7 9. Ne1 Nd7 10. f3 f5 11. Be3 f4 12. Bf2 g5
+        line: [b4]
+        accept: [Nd3, a4, Rc1]
+        hint: Your pawns on d5 and e4 point to the queenside.
+        explain: Next comes c5, opening the c-file. Attack where you have more room, and do not wait for Black's attack to arrive.

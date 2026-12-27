@@ -225,7 +225,7 @@ function PlayStep({ step, onReady, head, footer }: StepProps<'play'>) {
         if (!g.isDraw() && played < step.moves) return
         const score = g.isDraw() ? 0 : await api('engine:hint', g.fen())
         if (token !== run.current) return
-        if (score && (score.mate !== null || Math.abs(score.cp ?? 0) > 200)) return setStatus({ kind: 'bad', text: 'You are still on the board, but the position is now lost. Start over and look for the drawing setup.' })
+        if (score && (score.mate !== undefined || Math.abs(score.cp) > 200)) return setStatus({ kind: 'bad', text: 'You are still on the board, but the position is now lost. Start over and look for the drawing setup.' })
         setStatus({ kind: 'good', text: g.isDraw() ? 'The game is a draw. You held it.' : `You held for ${played} moves and the position is still a draw.` })
         return onReady()
       }
