@@ -5,11 +5,8 @@ export interface Voice { id: string; name: string; about: string }
 export const VOICES: Voice[] = [
   { id: 'af_heart', name: 'Heart', about: 'American' },
   { id: 'af_bella', name: 'Bella', about: 'American' },
-  { id: 'am_michael', name: 'Michael', about: 'American' },
   { id: 'am_fenrir', name: 'Fenrir', about: 'American' },
-  { id: 'am_puck', name: 'Puck', about: 'American' },
-  { id: 'bf_emma', name: 'Emma', about: 'British' },
-  { id: 'bm_george', name: 'George', about: 'British' }
+  { id: 'bf_emma', name: 'Emma', about: 'British' }
 ]
 export const DEFAULT_VOICE = VOICES[0].id
 
