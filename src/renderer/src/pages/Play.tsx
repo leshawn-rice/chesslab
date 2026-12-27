@@ -2,12 +2,18 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import type { GameRecord } from '@shared/api'
-import { botRating } from '@shared/bots'
+import { botRating, type Bot } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
-import { Badge } from '../components/ui'
+import { Badge, PageHeader, Segmented } from '../components/ui'
 
-const CLOCKS = [{ label: 'No clock', clock: null }, { label: '5 min', clock: { minutes: 5, increment: 0 } }, { label: '10 min', clock: { minutes: 10, increment: 0 } }, { label: '15 min + 10 sec', clock: { minutes: 15, increment: 10 } }]
+const CLOCKS = [{ label: 'No clock', clock: null }, { label: '5 min', clock: { minutes: 5, increment: 0 } }, { label: '10 min', clock: { minutes: 10, increment: 0 } }, { label: '15 + 10', clock: { minutes: 15, increment: 10 } }]
+
+const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
+  { title: 'Characters', about: 'Opponents with their own habits, from first steps to club level', has: (b) => b.kind === 'house' },
+  { title: 'Adjustable engines', about: 'Set the strength yourself', has: (b) => b.kind === 'maia' || b.kind === 'stockfish' },
+  { title: 'Your bots', about: 'Engines and models you added', has: (b) => b.kind === 'uci' || b.kind === 'llm' }
+]
 
 export function Play() {
   const { bots, games, reloadGames } = useApp()
@@ -38,41 +44,47 @@ export function Play() {
   }
   return (
     <div className="page" style={{ maxWidth: 1240 }}>
-      <h1>Play</h1>
+      <PageHeader title="Play" sub="Choose an opponent. Games without hints or takebacks count toward your rating." />
       {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
       <div className="setup">
-      <div className="stack">
-      <div className="grid">
-        {bots.map((b) => (
-          <button key={b.id} className={`card row ${b.id === bot.id ? 'selected' : ''}`} style={{ alignItems: 'flex-start', display: 'flex' }} aria-pressed={b.id === bot.id} onClick={() => setBotId(b.id)}>
-            <Badge bot={b} />
-            <span className="grow">
-              <span className="row"><b className="grow">{b.name}</b><span className="small muted">{b.range ? `${b.range.min} to ${b.range.max}` : b.rating ? `about ${b.rating}` : 'unrated'}</span></span>
-              <span className="small muted">{b.blurb}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <p className="small faint">Bot ratings are estimates. <Link to="/bots">Add your own engine or local model</Link></p>
-      </div>
-      <div className="card stack">
-        <h3>Game against {bot.name}</h3>
-        {bot.range && (
-          <label className="field">Strength: {rating}
-            <input type="range" {...bot.range} value={rating} onChange={(e) => setRatings({ ...ratings, [bot.id]: Number(e.target.value) })} />
-          </label>
-        )}
-        <div className="row wrap" style={{ gap: 28 }}>
-          <div className="stack" style={{ gap: 6 }}><span className="eyebrow">You play</span>
-            <div className="seg">{([['w', 'White'], ['b', 'Black'], ['random', 'Random']] as const).map(([v, l]) => <button key={v} className={`btn sm ${color === v ? 'on' : ''}`} aria-pressed={color === v} onClick={() => setColor(v)}>{l}</button>)}</div>
-          </div>
-          <div className="stack" style={{ gap: 6 }}><span className="eyebrow">Clock</span>
-            <div className="seg">{CLOCKS.map((c, i) => <button key={c.label} className={`btn sm ${clock === i ? 'on' : ''}`} aria-pressed={clock === i} onClick={() => setClock(i)}>{c.label}</button>)}</div>
-          </div>
+        <div className="stack" style={{ gap: 26 }}>
+          {GROUPS.map(({ title, about, has }) => bots.some(has) && (
+            <section key={title} className="section">
+              <div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span></div>
+              <div className="grid">
+                {bots.filter(has).map((b) => (
+                  <button key={b.id} className={`card row ${b.id === bot.id ? 'selected' : ''}`} style={{ alignItems: 'flex-start', padding: 14, gap: 14 }} aria-pressed={b.id === bot.id} onClick={() => setBotId(b.id)}>
+                    <Badge bot={b} />
+                    <span className="grow">
+                      <span className="row"><b className="grow">{b.name}</b><span className="small muted num">{b.range ? `${b.range.min} to ${b.range.max}` : b.rating ?? 'unrated'}</span></span>
+                      <span className="small muted">{b.blurb}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+          <p className="small faint">Bot ratings are estimates. <Link to="/bots">Add your own engine or local model</Link></p>
         </div>
-        {error && <div className="note bad">{error}</div>}
-        <button className="btn primary" style={{ alignSelf: 'start' }} onClick={start}>Start game</button>
-      </div>
+        <div className="card stack" style={{ gap: 18 }}>
+          <div className="row" style={{ gap: 14 }}>
+            <Badge bot={bot} size="lg" />
+            <div><h2>{bot.name}</h2><p className="muted num">{rating ? `Rated about ${rating}` : 'Unrated'}</p></div>
+          </div>
+          {bot.range && (
+            <label className="field"><span className="row"><span className="grow">Strength</span><b className="num" style={{ color: 'var(--text)' }}>{rating}</b></span>
+              <input type="range" aria-label="Strength" {...bot.range} value={rating} onChange={(e) => setRatings({ ...ratings, [bot.id]: Number(e.target.value) })} />
+            </label>
+          )}
+          <div className="stack" style={{ gap: 8 }}><span className="eyebrow">You play</span>
+            <Segmented fill label="You play" value={color} onChange={setColor} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} />
+          </div>
+          <div className="stack" style={{ gap: 8 }}><span className="eyebrow">Clock</span>
+            <Segmented fill label="Clock" value={clock} onChange={setClock} options={CLOCKS.map((c, i) => [i, c.label] as const)} />
+          </div>
+          {error && <div className="note bad" role="alert">{error}</div>}
+          <button className="btn primary lg block" onClick={start}>Start game</button>
+        </div>
       </div>
     </div>
   )

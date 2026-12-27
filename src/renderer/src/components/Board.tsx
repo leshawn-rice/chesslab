@@ -6,12 +6,19 @@ import { PIECES } from './pieces'
 import { useMoveSound } from './useMoveSound'
 
 export const BOARD_COLORS: Record<string, { name: string; light: string; dark: string }> = {
-  green: { name: 'Green', light: '#e9e6d3', dark: '#6f8f6a' },
-  wood: { name: 'Wood', light: '#ecd9b6', dark: '#ad7f58' },
-  blue: { name: 'Blue', light: '#dfe5ec', dark: '#7590ad' },
-  slate: { name: 'Slate', light: '#c9ced1', dark: '#6c777d' }
+  green: { name: 'Green', light: '#ecedd4', dark: '#74965a' },
+  wood: { name: 'Wood', light: '#edd9b7', dark: '#b28560' },
+  blue: { name: 'Blue', light: '#e4eaf0', dark: '#7394b4' },
+  slate: { name: 'Slate', light: '#d3d7da', dark: '#79858d' }
 }
 export type Arrow = { from: string; to: string; color?: string }
+
+/** Where a square's top right corner is, kept inside the board. */
+const corner = (square: string, view: 'white' | 'black'): CSSProperties => {
+  const file = square.charCodeAt(0) - 97, rank = Number(square[1]) - 1
+  const [x, y] = view === 'white' ? [file, 7 - rank] : [7 - file, rank]
+  return { left: `${(x + 1) * 12.5}%`, top: `${Math.max(y * 12.5, 2.2)}%` }
+}
 
 interface Props {
   fen: string
@@ -22,9 +29,11 @@ interface Props {
   lastMove?: string | null
   arrows?: Arrow[]
   highlight?: string[]
+  /** A verdict pinned to a square's corner. */
+  badge?: { square: string; kind: string; text: string }
 }
 
-export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [] }: Props) {
+export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge }: Props) {
   const { settings } = useApp()
   useMoveSound(fen, lastMove)
   const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
@@ -53,11 +62,11 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
 
   const styles: Record<string, CSSProperties> = {}
   const add = (sq: string, s: CSSProperties) => (styles[sq] = { ...styles[sq], ...s })
-  if (lastMove) for (const s of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) add(s, { backgroundColor: 'rgba(242, 201, 76, 0.5)' })
-  for (const s of highlight) add(s, { boxShadow: 'inset 0 0 0 4px #2f5ea8' })
-  if (selected) add(selected, { backgroundColor: 'rgba(116, 199, 184, 0.75)' })
+  if (lastMove) for (const s of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) add(s, { backgroundColor: 'rgba(247, 209, 60, 0.52)' })
+  for (const s of highlight) add(s, { boxShadow: 'inset 0 0 0 4px #e8891c' })
+  if (selected) add(selected, { backgroundColor: 'rgba(247, 209, 60, 0.72)' })
   if (game.isCheck()) for (const s of game.findPiece({ type: 'k', color: game.turn() })) add(s, { backgroundImage: 'radial-gradient(circle, rgba(214, 60, 40, 0.95) 20%, rgba(214, 60, 40, 0) 75%)' })
-  for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 60, 50, 0.45) 58%)' : 'radial-gradient(circle, rgba(20, 60, 50, 0.45) 22%, transparent 24%)' })
+  for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 30, 20, 0.28) 58%)' : 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)' })
 
   return (
     <div className={`board-wrap ${active ? '' : 'off'}`} data-testid="board" data-fen={fen}>
@@ -73,15 +82,16 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           animationDurationInMs: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
           lightSquareStyle: { backgroundColor: colors.light },
           darkSquareStyle: { backgroundColor: colors.dark },
-          lightSquareNotationStyle: { color: '#4b4f45' },
-          darkSquareNotationStyle: { color: '#1c241b' },
+          lightSquareNotationStyle: { color: colors.dark, fontWeight: 700 },
+          darkSquareNotationStyle: { color: colors.light, fontWeight: 700 },
           squareStyles: styles,
-          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#2f5ea8' })),
+          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#f0921e' })),
           canDragPiece: ({ piece }) => active && piece.pieceType[0] === movable,
           onPieceDrop: ({ sourceSquare, targetSquare }) => !!targetSquare && active && attempt(sourceSquare, targetSquare),
           onSquareClick: ({ square }) => click(square)
         }}
       />
+      {badge && <span className={`board-badge ${badge.kind}`} aria-hidden style={corner(badge.square, orientation)}>{badge.text}</span>}
       {promotion && (
         <div className="promo" onClick={() => setPromotion(null)}>
           <div role="dialog" aria-label="Promote to">

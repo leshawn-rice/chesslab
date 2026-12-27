@@ -1,0 +1,212 @@
+// Finds what a player should work on. Everything here comes from their own games, puzzles,
+// lessons and practice, and each finding says what it is based on.
+import { Chess, type Move } from 'chess.js'
+import type { GameRecord } from './api'
+import { openingName } from './openings'
+import { expectedScore } from './rating'
+import { accuracyOf, winChance, type Evaluation } from './review'
+
+export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
+export type Phase = 'opening' | 'middlegame' | 'endgame'
+export const AREAS: Record<Area, { label: string; about: string; themes: string[] }> = {
+  safety: { label: 'Keeping pieces safe', about: 'Before each move, check what your opponent could take.', themes: ['hangingPiece', 'trappedPiece'] },
+  tactics: { label: 'Spotting tactics', about: 'Look for checks, captures and threats, yours first.', themes: ['fork', 'pin', 'skewer', 'discoveredAttack', 'deflection', 'attraction', 'sacrifice', 'quietMove'] },
+  mates: { label: 'Finding checkmate', about: 'When their king is short of squares, look at every check.', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'smotheredMate'] },
+  threats: { label: 'Defending your king', about: 'After each of their moves, ask what it threatens.', themes: ['defensiveMove'] },
+  opening: { label: 'Opening moves', about: 'Develop, castle early, and know the first ideas of your openings.', themes: [] },
+  middlegame: { label: 'Middlegame plans', about: 'With no tactic on the board, improve your worst piece.', themes: [] },
+  endgame: { label: 'Endgames', about: 'Bring the king out, and know the basic wins and draws.', themes: ['endgame', 'pawnEndgame', 'rookEndgame', 'promotion'] }
+}
+
+/** One answer to a puzzle, lesson question or practice task. */
+export interface Attempt { at: string; kind: 'puzzle' | 'review' | 'rush' | 'lesson' | 'mistake' | 'opening'; ref: string; themes: string[]; ok: boolean; rating: number | null; mine: number | null }
+
+/** A move in one of the player's games that gave away winning chances. */
+export interface Slip { ply: number; area: Area; phase: Phase; what: string; loss: number; fen: string; san: string; uci: string; bestSan: string; bestUci: string; before: Evaluation; previous: string | null }
+export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPhase: Record<Phase, { moves: number; loss: number }>; wasWinning: boolean; afterOpening: number | null }
+
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+const officers = (fen: string) => fen.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length
+const phaseOf = (fen: string): Phase => (officers(fen) <= 4 ? 'endgame' : Number(fen.split(' ')[5]) <= 10 ? 'opening' : 'middlegame')
+
+/** Points a capture wins, counting only a single recapture. */
+function gain(m: Move): number {
+  if (!m.captured) return 0
+  const back = new Chess(m.after).moves({ verbose: true }).some((r) => r.to === m.to)
+  return VALUE[m.captured] - (back ? VALUE[m.piece] : 0)
+}
+
+function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluation, mine: number, best: Move): Pick<Slip, 'area' | 'what'> {
+  if (was.mate !== undefined && was.mate * mine > 0) return { area: 'mates', what: was.mate * mine === 1 ? 'You had checkmate in one.' : `You had a forced checkmate in ${was.mate * mine}.` }
+  if (now.mate !== undefined && now.mate * mine < 0) return { area: 'threats', what: 'This let your opponent force checkmate.' }
+  const reply = now.best ? new Chess(after).move(now.best) : null
+  if (reply && gain(reply) >= 1) return { area: 'safety', what: `This let your opponent take your ${NAMES[reply.captured!]} on ${reply.to}.` }
+  if (gain(best) >= 1) return { area: 'tactics', what: `You could have won a ${NAMES[best.captured!]}.` }
+  if (Math.abs(was.cp - now.cp) >= 200 || (was.mate === undefined) !== (now.mate === undefined)) return { area: 'tactics', what: 'A tactic was missed here.' }
+  const phase = phaseOf(fen)
+  return { area: phase, what: { opening: 'A better developing move was available.', middlegame: 'A better plan was available.', endgame: 'The endgame called for a different move.' }[phase] }
+}
+const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+
+/** Studies one analyzed game from the player's side. */
+export function studyGame(g: GameRecord, color: 'w' | 'b'): GameFindings {
+  const evals = g.evals!
+  const mine = color === 'w' ? 1 : -1
+  const chance = (e: Evaluation) => (mine === 1 ? winChance(e) : 100 - winChance(e))
+  const game = new Chess(g.startFen)
+  const slips: Slip[] = []
+  const lossByPhase: GameFindings['lossByPhase'] = { opening: { moves: 0, loss: 0 }, middlegame: { moves: 0, loss: 0 }, endgame: { moves: 0, loss: 0 } }
+  const losses: number[] = []
+  let winning = 0
+  let wasWinning = false
+  let afterOpening: number | null = null
+  const from = g.drill?.from ?? 0
+  g.moves.forEach((uci, ply) => {
+    const fen = game.fen()
+    if (afterOpening === null && Number(fen.split(' ')[5]) === 11) afterOpening = chance(evals[ply])
+    winning = chance(evals[ply]) >= 85 ? winning + 1 : 0
+    // Three positions in a row, so that a single engine blip does not count.
+    if (winning >= 3) wasWinning = true
+    const own = game.turn() === color && ply >= from
+    const m = game.move(uci)
+    if (!own) return
+    const loss = game.isCheckmate() || uci === evals[ply].best ? 0 : Math.max(0, chance(evals[ply]) - chance(evals[ply + 1]))
+    losses.push(loss)
+    const phase = phaseOf(fen)
+    lossByPhase[phase].moves++
+    lossByPhase[phase].loss += loss
+    const bestUci = evals[ply].best
+    if (loss < 10 || !bestUci) return
+    const best = new Chess(fen).move(bestUci)
+    slips.push({ ply, phase, loss, fen, san: m.san, uci, bestSan: best.san, bestUci, before: evals[ply], previous: g.moves[ply - 1] ?? null, ...classifySlip(fen, m.after, evals[ply], evals[ply + 1], mine, best) })
+  })
+  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening }
+}
+
+export const importedNames = (g: GameRecord): string[] => (g.botId === 'imported' ? g.botName.split(' vs. ') : [])
+/** The name that most imported games share, once it is clear whose games they are. */
+export function guessName(games: GameRecord[]): string | null {
+  const imported = games.filter((g) => g.botId === 'imported')
+  const count = new Map<string, number>()
+  for (const g of imported) for (const n of new Set(importedNames(g))) count.set(n, (count.get(n) ?? 0) + 1)
+  const [top] = [...count].filter(([n]) => n !== '?').sort((a, b) => b[1] - a[1])
+  return top && top[1] >= 3 && top[1] >= imported.length * 0.8 ? top[0] : null
+}
+/** The player's color, or null when an imported game does not say who they were. */
+export function myColor(g: GameRecord, name: string | null): 'w' | 'b' | null {
+  if (g.botId !== 'imported') return g.playerColor
+  const i = name ? importedNames(g).findIndex((n) => n.toLowerCase() === name.toLowerCase()) : -1
+  return i < 0 ? null : i === 0 ? 'w' : 'b'
+}
+export const points = (g: GameRecord, color: 'w' | 'b') => (g.result === '1/2-1/2' ? 0.5 : (g.result === '1-0') === (color === 'w') ? 1 : 0)
+export const reachedGoal = (g: GameRecord): boolean => points(g, g.playerColor) >= (g.drill?.goal === 'draw' ? 0.5 : 1)
+
+export interface AreaReport {
+  area: Area
+  /** Winning chances lost per analyzed game, in percentage points. */
+  lostPerGame: number
+  slips: number
+  /** Puzzle themes tried in this area, weakest first. */
+  themes: { theme: string; tried: number; right: number; expected: number }[]
+  /** How much this needs work. Only good for putting areas in order. */
+  need: number
+  evidence: string[]
+}
+export interface Insights {
+  gamesStudied: number
+  answers: number
+  areas: AreaReport[]
+  accuracy: { label: string; value: number }[]
+  phases: { phase: Phase; moves: number; lossPerMove: number }[]
+  openings: { name: string; color: 'w' | 'b'; games: number; points: number; chance: number | null }[]
+  habits: string[]
+}
+
+const times = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+/** Areas a theme list belongs to. "Endgame" tags half of all puzzles, so it counts only when it stands alone. */
+export function areasOf(themes: string[]): Area[] {
+  const specific = themes.filter((t) => t !== 'endgame')
+  const found = (Object.keys(AREAS) as Area[]).filter((a) => themes.includes(a) || specific.some((t) => AREAS[a].themes.includes(t)))
+  return found.length ? found : themes.includes('endgame') ? ['endgame'] : []
+}
+
+export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; found: GameFindings }[], attempts: Attempt[], drills: GameRecord[]): Insights {
+  // Practice positions start from set situations, so they say little about whole games.
+  const real = studied.filter((s) => !s.game.drill)
+  const n = real.length
+  const areas = (Object.keys(AREAS) as Area[]).map((area): AreaReport => {
+    const slips = real.flatMap((s) => s.found.slips.filter((x) => x.area === area))
+    const lostPerGame = n ? slips.reduce((a, s) => a + s.loss, 0) / n : 0
+    const evidence: string[] = []
+    if (slips.length) evidence.push(`${times(slips.length, 'mistake')} in your last ${n === 1 ? 'game' : `${n} games`}, costing about ${Math.round(lostPerGame)}% of your winning chances per game.`)
+
+    const byTheme = new Map<string, { theme: string; tried: number; right: number; expected: number }>()
+    let tried = 0, right = 0, expected = 0
+    for (const a of attempts) {
+      if (a.kind === 'review' || a.kind === 'mistake' || !areasOf(a.themes).includes(area)) continue
+      // Lesson questions have no rating. Most people get about four in five.
+      const e = a.rating !== null && a.mine !== null ? expectedScore(a.mine, a.rating) : 0.8
+      tried++; right += a.ok ? 1 : 0; expected += e
+      for (const theme of a.themes.filter((t) => AREAS[area].themes.includes(t))) {
+        const t = byTheme.get(theme) ?? byTheme.set(theme, { theme, tried: 0, right: 0, expected: 0 }).get(theme)!
+        t.tried++; t.right += a.ok ? 1 : 0; t.expected += e
+      }
+    }
+    // Adding four average answers keeps a couple of misses from looking like a pattern.
+    const shortfall = (t: { tried: number; right: number; expected: number }) => (t.expected - t.right) / (t.tried + 4)
+    const themes = [...byTheme.values()].sort((a, b) => shortfall(b) - shortfall(a))
+    const behind = Math.max(0, shortfall({ tried, right, expected }))
+    if (tried >= 4) evidence.push(`${right} of ${tried} questions right on the first try${behind > 0.08 ? ', below what your rating suggests' : ''}.`)
+
+    const played = drills.filter((d) => d.result !== '*' && d.drill!.area === area && d.drill!.goal !== 'play')
+    const missed = played.filter((d) => !reachedGoal(d)).length
+    if (played.length) evidence.push(`Goal reached in ${played.length - missed} of ${times(played.length, 'practice position')}.`)
+    return { area, lostPerGame, slips: slips.length, themes, evidence, need: lostPerGame + behind * 60 + (missed / (played.length + 2)) * 15 }
+  }).sort((a, b) => b.need - a.need)
+
+  const phases = (['opening', 'middlegame', 'endgame'] as const).map((phase) => {
+    const t = real.reduce((a, s) => ({ moves: a.moves + s.found.lossByPhase[phase].moves, loss: a.loss + s.found.lossByPhase[phase].loss }), { moves: 0, loss: 0 })
+    return { phase, moves: t.moves, lossPerMove: t.moves ? t.loss / t.moves : 0 }
+  })
+
+  const byOpening = new Map<string, Insights['openings'][number] & { chances: number[] }>()
+  for (const { game, color, found } of real) {
+    const name = openingName(game.moves)
+    if (!name || game.result === '*') continue
+    const key = name + color
+    const o = byOpening.get(key) ?? byOpening.set(key, { name, color, games: 0, points: 0, chance: null, chances: [] }).get(key)!
+    o.games++; o.points += points(game, color)
+    if (found.afterOpening !== null) o.chances.push(found.afterOpening)
+  }
+  const openings = [...byOpening.values()].map(({ chances, ...o }) => ({ ...o, chance: chances.length ? chances.reduce((a, b) => a + b, 0) / chances.length : null })).sort((a, b) => b.games - a.games)
+
+  const habits: string[] = []
+  const finished = real.filter((s) => s.game.result !== '*')
+  const winning = finished.filter((s) => s.found.wasWinning)
+  const slipped = winning.filter((s) => points(s.game, s.color) < 1)
+  if (slipped.length) habits.push(`You did not win ${slipped.length} of the ${times(winning.length, 'game')} where you had a winning position. When you are ahead, trade pieces and keep your king safe.`)
+  const flagged = finished.filter((s) => s.game.ending === 'Out of time' && points(s.game, s.color) === 0)
+  if (flagged.length) habits.push(`You ran out of time in ${times(flagged.length, 'game')}. Try a longer clock, or move faster in positions you know.`)
+  const hurried = real.flatMap((s) => s.found.slips.filter((x) => x.loss >= 30))
+  const streaks = hurried.filter((x, i) => hurried[i + 1] && hurried[i + 1].ply - x.ply === 2).length
+  if (streaks >= 2) habits.push(`${streaks} times, one blunder came right after another. After a mistake, take a moment before your next move.`)
+
+  return {
+    gamesStudied: n,
+    answers: attempts.length,
+    areas,
+    accuracy: [...real].sort((a, b) => a.game.createdAt.localeCompare(b.game.createdAt)).filter((s) => s.found.accuracy !== null).map((s) => ({ label: s.game.botName, value: s.found.accuracy! })),
+    phases, openings, habits
+  }
+}
+
+/** Days in a row with some practice, ending today or yesterday. Days are the person's own. */
+export function dayStreak(stamps: string[], now: Date): number {
+  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+  const days = new Set(stamps.map((s) => day(new Date(s))))
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  if (!days.has(day(d))) d.setDate(d.getDate() - 1)
+  let n = 0
+  while (days.has(day(d))) { n++; d.setDate(d.getDate() - 1) }
+  return n
+}

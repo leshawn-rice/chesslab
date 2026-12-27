@@ -9,8 +9,9 @@ import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from 
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import type { Evaluation } from '@shared/review'
 import { BotManager } from './bot-manager'
-import { loadCourses, loadPuzzles } from './content'
+import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
+import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { Store } from './store'
 import { VoiceEngine } from './voice'
@@ -23,6 +24,7 @@ let win: BrowserWindow | null = null
 let store: Store
 let bots: BotManager
 let llama: LlamaServer
+let trainer: Trainer
 let voice: VoiceEngine
 const reviews = new Map<string, Promise<Evaluation[]>>()
 let puzzles: Puzzle[] | null = null
@@ -181,11 +183,19 @@ const handlers: Handlers = {
     store.saveLesson(p)
     return store.progress()
   },
+  'practice:content': () => loadPractice(resource('content')),
+  'practice:report': () => trainer.report(),
+  'practice:session': ({ mode, area }) => trainer.session(mode, area),
+  'practice:rush': () => trainer.rush(),
+  'practice:score': ({ mode, score }) => store.saveScore(mode, score),
+  'practice:record': (a) => trainer.record(a),
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'coachUrl', 'coachModel', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto'].includes(k)) throw new Error('That setting cannot be changed here.')
-    return store.setSetting(k, v)
+    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto'].includes(k)) throw new Error('That setting cannot be changed here.')
+    const saved = store.setSetting(k, v)
+    if (k === 'theme') win?.setTitleBarOverlay(titleBar())
+    return saved
   }
 }
 
@@ -216,10 +226,14 @@ function secureSession(): void {
   s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen'))
 }
 
+/** The window buttons, drawn over the app's own background. */
+const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: 36 } : { color: '#16181b', symbolColor: '#f2f3f4', height: 36 })
+
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
   win = new BrowserWindow({
-    width: 1360, height: 880, minWidth: 940, minHeight: 640, show: false, backgroundColor: '#111518', title: 'ChessLab', autoHideMenuBar: true,
+    width: 1360, height: 880, minWidth: 940, minHeight: 640, show: false, backgroundColor: titleBar().color, title: 'ChessLab', autoHideMenuBar: true,
+    titleBarStyle: 'hidden', titleBarOverlay: titleBar(),
     icon: existsSync(icon) ? icon : undefined,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   })
@@ -236,6 +250,7 @@ else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
+    trainer = new Trainer(store, allPuzzles)
     bots = new BotManager({
       // Stockfish runs as its own program: this executable, acting as plain Node.
       stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },

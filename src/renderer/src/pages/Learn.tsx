@@ -1,30 +1,56 @@
-import { Check } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, Check, ChevronRight, Play as PlayIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import type { Course } from '@shared/content'
+import type { AREAS, Course } from '@shared/content'
 import { useApp } from '../state'
-import { Bar } from '../components/ui'
+import { CourseArt } from '../components/CourseArt'
+import { Bar, Empty, PageHeader, Segmented } from '../components/ui'
+
+type Area = (typeof AREAS)[number]
+const AREA_NAMES: Record<Area, string> = { basics: 'Basics', tactics: 'Tactics', openings: 'Openings', middlegame: 'Middlegame', strategy: 'Strategy', endgames: 'Endgames' }
+/** Courses are grouped by the rating they start from. */
+const LEVELS = [
+  { title: 'Beginner', about: 'Up to about 800', from: 0 },
+  { title: 'Improving', about: 'About 800 to 1400', from: 800 },
+  { title: 'Advanced', about: 'About 1400 to 2000', from: 1400 }
+]
 
 export function Learn({ kind }: { kind: Course['kind'] }) {
   const { courses, progress } = useApp()
+  const [area, setArea] = useState<Area | 'all'>('all')
+  const mine = courses.filter((c) => c.kind === kind)
+  const areas = (Object.keys(AREA_NAMES) as Area[]).filter((a) => mine.some((c) => c.area === a))
+  const shown = mine.filter((c) => area === 'all' || c.area === area)
   return (
     <div className="page">
-      <div className="stack">
-        <h1>{kind === 'video' ? 'Video courses' : 'Lessons'}</h1>
-        <p className="muted">{kind === 'video' ? 'Hand-picked videos from strong teachers, with puzzles to match. They stream from YouTube, so you need to be online.' : 'Learn by moving the pieces. Start at the top if you are new to chess.'}</p>
-      </div>
-      <div className="grid">
-        {courses.filter((c) => c.kind === kind).map((c) => {
-          const done = c.lessons.filter((l) => progress.lessons[l.id]?.done).length
-          return (
-            <Link key={c.id} to={`/course/${c.id}`} className="card stack">
-              <h3>{c.title}</h3>
-              <p className="muted">{c.summary}</p>
-              <p className="small faint" style={{ marginTop: 'auto' }}>{c.level} · {done} of {c.lessons.length} done</p>
-              <Bar value={done} max={c.lessons.length} label={`${c.title} progress`} />
-            </Link>
-          )
-        })}
-      </div>
+      <PageHeader title={kind === 'video' ? 'Video courses' : 'Lessons'} sub={kind === 'video' ? 'Hand-picked videos from strong teachers, with puzzles to match. They stream from YouTube, so you need to be online.' : 'Learn by moving the pieces. Start at the top if you are new to chess.'} />
+      {areas.length > 2 && <Segmented label="Subject" value={area} onChange={setArea} options={[['all', 'All'] as const, ...areas.map((a) => [a, AREA_NAMES[a]] as const)]} />}
+      {LEVELS.map((level, i) => {
+        const group = shown.filter((c) => c.rating[0] >= level.from && c.rating[0] < (LEVELS[i + 1]?.from ?? Infinity))
+        return group.length > 0 && (
+          <section key={level.title} className="section">
+            <div className="section-head"><h2>{level.title}</h2><span className="small faint">{level.about}</span></div>
+            <div className="courses">
+              {group.map((c) => {
+                const done = c.lessons.filter((l) => progress.lessons[l.id]?.done).length
+                return (
+                  <Link key={c.id} to={`/course/${c.id}`} className="card course">
+                    <CourseArt course={c} />
+                    <div>
+                      <h3>{c.title}</h3>
+                      <p className="small muted">{c.summary}</p>
+                      <div className="row push">
+                        <div className="grow"><Bar value={done} max={c.lessons.length} label={`${c.title} progress`} /></div>
+                        <span className="small faint num">{done === c.lessons.length ? 'Finished' : `${done} of ${c.lessons.length}`}</span>
+                      </div>
+                    </div>
+                  </Link>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
     </div>
   )
 }
@@ -33,23 +59,31 @@ export function CoursePage() {
   const { id } = useParams()
   const { courses, progress } = useApp()
   const course = courses.find((c) => c.id === id)
-  if (!course) return <div className="page">That course does not exist.</div>
+  if (!course) return <div className="page"><Empty title="That course does not exist"><Link className="btn" to="/learn">All lessons</Link></Empty></div>
+  const video = course.kind === 'video'
+  const next = course.lessons.find((l) => !progress.lessons[l.id]?.done)
+  const done = course.lessons.filter((l) => progress.lessons[l.id]?.done).length
+  const minutes = course.lessons.reduce((n, l) => n + l.minutes, 0)
   return (
-    <div className="page">
-      <div className="stack">
-        <Link to={course.kind === 'video' ? '/videos' : '/learn'} className="small">{course.kind === 'video' ? 'Video courses' : 'Lessons'}</Link>
-        <h1>{course.title}</h1>
-        <p className="muted">{course.summary}</p>
-        <p className="small faint">{course.level}</p>
+    <div className="page" style={{ maxWidth: 940 }}>
+      <PageHeader title={course.title} sub={course.summary} back={video ? { to: '/videos', label: 'Video courses' } : { to: '/learn', label: 'Lessons' }} />
+      <div className="card row" style={{ gap: 24 }}>
+        <CourseArt course={course} width={132} />
+        <div className="grow stack">
+          <div className="row wrap"><span className="tag">{AREA_NAMES[course.area]}</span><span className="tag">{course.level}</span>{!video && <span className="tag">About {minutes} min</span>}</div>
+          <div className="row"><div className="grow"><Bar value={done} max={course.lessons.length} label={`${course.title} progress`} /></div><span className="small faint num">{done} of {course.lessons.length} done</span></div>
+          {next ? <Link className="btn primary start" to={`/lesson/${next.id}`}>{done || progress.lessons[next.id]?.step ? 'Continue' : 'Start course'} <ArrowRight size={17} /></Link> : <p className="muted">You have finished this course. Open any lesson to repeat it.</p>}
+        </div>
       </div>
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        {course.lessons.map((l) => {
+      <div className="card flush">
+        {course.lessons.map((l, i) => {
           const p = progress.lessons[l.id]
           return (
             <Link key={l.id} to={`/lesson/${l.id}`} className="lesson-row">
-              <span className={`mark ${p?.done ? 'done' : ''}`}>{p?.done && <Check size={14} aria-label="Done" />}</span>
+              <span className={`mark num ${p?.done ? 'done' : l === next ? 'now' : ''}`}>{p?.done ? <Check size={16} aria-label="Done" /> : video ? <PlayIcon size={13} aria-hidden /> : <span aria-hidden>{i + 1}</span>}</span>
               <span className="grow"><b>{l.title}</b><br /><span className="muted small">{l.summary}</span></span>
-              <span className="small faint">{p && !p.done && p.step > 0 ? 'In progress' : course.kind === 'video' ? '' : `${l.minutes} min`}</span>
+              {p && !p.done && p.step > 0 ? <span className="tag gold">In progress</span> : !video && <span className="small faint num">{l.minutes} min</span>}
+              <ChevronRight size={18} className="faint" aria-hidden />
             </Link>
           )
         })}

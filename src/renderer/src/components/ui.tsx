@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
+import { ChevronLeft, Cpu, Fish, MessageSquareText, Waves } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { Bot } from '@shared/bots'
+import { PIECES } from './pieces'
 
 /** Bold and italics in a line of lesson text. Builds elements, never raw HTML. */
 function inline(text: string): ReactNode[] {
@@ -16,11 +19,52 @@ export function Prose({ md }: { md: string }) {
     </div>
   )
 }
-export const Badge = ({ bot }: { bot: Pick<Bot, 'badge' | 'kind'> }) => <span className={`badge ${bot.kind}`} aria-hidden>{bot.badge}</span>
+const PORTRAITS: Record<string, [piece: string, hue: string]> = {
+  pip: ['wP', 'green'], greta: ['wN', 'orange'], milo: ['wB', 'blue'], nadia: ['wR', 'pink'], otto: ['wQ', 'gold'], maia: ['wK', 'red']
+}
+/** An opponent's portrait. */
+export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: string }; size?: '' | 'sm' | 'lg' }) {
+  const [piece, hue] = PORTRAITS[bot.id ?? ''] ?? []
+  const px = size === 'lg' ? 40 : size === 'sm' ? 19 : 26
+  const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
+  return (
+    <span className={`badge ${size} ${hue ?? (bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
+      {piece ? PIECES[piece]({ svgStyle: { width: '84%', height: '84%' } }) : <Icon size={px} />}
+    </span>
+  )
+}
 
 export const Bar = ({ value, max, label }: { value: number; max: number; label: string }) => (
-  <div className="bar" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}><i style={{ width: `${max ? (100 * value) / max : 0}%` }} /></div>
+  <div className={`bar ${max > 0 && value >= max ? 'done' : ''}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}><i style={{ width: `${max ? (100 * value) / max : 0}%` }} /></div>
 )
+
+export function PageHeader({ title, sub, back, children }: { title: string; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode }) {
+  return (
+    <header className="page-head">
+      <div className="grow">
+        {back && <Back {...back} />}
+        <h1>{title}</h1>
+        {sub && <p className="sub">{sub}</p>}
+      </div>
+      {children}
+    </header>
+  )
+}
+export const Back = ({ to, label }: { to: string; label: string }) => <Link className="back" to={to}><ChevronLeft size={16} aria-hidden />{label}</Link>
+
+/** One choice out of a few, always visible. */
+export function Segmented<T extends string | number>({ label, value, options, onChange, fill }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; fill?: boolean }) {
+  return (
+    <div className={`seg ${fill ? 'fill' : ''}`} role="group" aria-label={label}>
+      {options.map(([v, l]) => <button key={v} className={`btn ${v === value ? 'on' : ''}`} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}
+    </div>
+  )
+}
+
+/** Says why a place is empty and what to do about it. */
+export function Empty({ title, children, piece = 'bN' }: { title: string; children?: ReactNode; piece?: string }) {
+  return <div className="card empty"><span className="art" aria-hidden>{PIECES[piece]()}</span><h2>{title}</h2>{children}</div>
+}
 export const THEMES: Record<string, string> = {
   hangingPiece: 'Hanging pieces', fork: 'Forks', pin: 'Pins', skewer: 'Skewers', discoveredAttack: 'Discovered attacks', trappedPiece: 'Trapped pieces',
   mateIn1: 'Mate in one', mateIn2: 'Mate in two', mateIn3: 'Mate in three', backRankMate: 'Back-rank mates', smotheredMate: 'Smothered mates',

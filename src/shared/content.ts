@@ -75,6 +75,8 @@ export const LessonSchema = z.object({
   practice: z.string().optional(),
   /** Everything else the lesson trains, such as rookEndgame or outpost. */
   themes: z.array(z.string()).default([]),
+  /** Id of a position in content/practice to play out against the computer afterward. */
+  playOut: id.optional(),
   /** Ratings the lesson suits, when narrower than the course. */
   rating: rating.optional(),
   steps: z.array(StepSchema).min(1)

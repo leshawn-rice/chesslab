@@ -1,0 +1,124 @@
+// Turns stored games and answers into a report and practice sessions.
+import type { GameRecord, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
+import { AREAS, buildInsights, dayStreak, guessName, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
+import { cardId } from '@shared/practice'
+import type { Store } from './store'
+
+/** Enough games to show a pattern, recent enough to reflect how the person plays now. */
+const RECENT = 30
+type Studied = { game: GameRecord; color: 'w' | 'b'; found: GameFindings }
+
+/** Good first themes, easiest first, for someone with no history yet. */
+const FIRST_THEMES: [number, string[]][] = [[900, ['mateIn1', 'hangingPiece']], [1300, ['fork', 'mateIn2', 'hangingPiece']], [1700, ['pin', 'discoveredAttack', 'mateIn2']], [9999, ['deflection', 'defensiveMove', 'quietMove']]]
+
+export class Trainer {
+  /** Findings never change once a game is analyzed. */
+  private readonly studied = new Map<string, GameFindings>()
+
+  constructor(private readonly store: Store, private readonly puzzles: () => Puzzle[], private readonly now: () => Date = () => new Date(), private readonly random: () => number = Math.random) {}
+
+  private look() {
+    const all = this.store.games()
+    const name = this.store.settings().playerName || guessName(all)
+    const finished = all.flatMap((game) => {
+      const color = myColor(game, name)
+      return color && (game.result !== '*' || game.botId === 'imported') && game.moves.length - (game.drill?.from ?? 0) >= 6 ? [{ game, color }] : []
+    })
+    const recent = [...finished.filter((x) => !x.game.drill).slice(0, RECENT), ...finished.filter((x) => x.game.drill).slice(0, RECENT)]
+    const studied: Studied[] = recent.filter((x) => x.game.evals?.length === x.game.moves.length + 1).map((x) => {
+      const key = `${x.game.id}${x.color}`
+      const found = this.studied.get(key) ?? this.studied.set(key, studyGame(x.game, x.color)).get(key)!
+      return { ...x, found }
+    })
+    return { all, name, recent, studied }
+  }
+
+  private mistakes(studied: Studied[]): Extract<SessionItem, { kind: 'mistake' }>[] {
+    const cards = this.store.cards()
+    const now = this.now().toISOString()
+    return studied.flatMap(({ game, color, found }) => found.slips
+      .filter((s) => s.loss >= 20)
+      .filter((s) => { const c = cards.get(cardId.mistake(game.id, s.ply)); return !c || (c.due !== null && c.due <= now) })
+      .map((slip) => ({ kind: 'mistake' as const, slip, gameId: game.id, opponent: game.botId === 'imported' ? importedNames(game)[color === 'w' ? 1 : 0] : game.botName, date: game.createdAt, color })))
+      .sort((a, b) => b.slip.loss - a.slip.loss)
+  }
+
+  report(): PracticeReport {
+    const { all, name, recent, studied } = this.look()
+    const now = this.now().toISOString()
+    const stamps = this.store.practiceDays()
+    const start = this.now()
+    start.setHours(0, 0, 0, 0)
+    const names = new Map<string, number>()
+    for (const g of all) for (const n of importedNames(g)) names.set(n, (names.get(n) ?? 0) + 1)
+    return {
+      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill)),
+      unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
+      mistakesDue: this.mistakes(studied).length,
+      openingsDue: [...this.store.cards()].filter(([id, c]) => id.startsWith('opening:') && c.due !== null && c.due <= now).map(([id]) => id),
+      openingsSeen: [...this.store.cards().keys()].filter((id) => id.startsWith('opening:')),
+      today: stamps.filter((s) => s >= start.toISOString()).length,
+      streak: dayStreak(stamps, this.now()),
+      best: this.store.bestScores(),
+      name,
+      names: [...names].filter(([n]) => n !== '?').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n)
+    }
+  }
+
+  /** Themes to practice, weakest first, each with the reason it was chosen. */
+  private weakThemes(studied: Studied[], area?: Area): { theme: string; why: string }[] {
+    const rating = this.store.puzzleRating()
+    const first = FIRST_THEMES.find(([max]) => rating < max)![1]
+    const { areas } = buildInsights(studied, this.store.attempts(), [])
+    const out = areas.filter((a) => (area ? a.area === area : a.need > 0.5) && AREAS[a.area].themes.length).flatMap((a) => {
+      const known = a.themes.filter((t) => t.right < t.expected).slice(0, 2).map((t) => t.theme)
+      const usual = AREAS[a.area].themes.filter((t) => !known.includes(t))
+      const start = usual.filter((t) => first.includes(t))
+      return [...known, ...(start.length ? start : usual)].slice(0, 3).map((theme) => ({ theme, why: AREAS[a.area].label }))
+    })
+    return out.length ? out : first.map((theme) => ({ theme, why: 'A good place to start' }))
+  }
+
+  session(mode: SessionMode, area?: Area): SessionItem[] {
+    const { studied } = this.look()
+    const own = this.mistakes(studied).filter((m) => !area || m.slip.area === area)
+    if (mode === 'mistakes') return own.slice(0, 10)
+    const items: SessionItem[] = []
+    const used = new Set<string>()
+    const add = (p: Puzzle | null, why: string, review: boolean) => { if (p && !used.has(p.id)) { used.add(p.id); items.push({ kind: 'puzzle', puzzle: p, why, review }) } }
+    if (mode === 'daily') {
+      items.push(...own.slice(0, 3))
+      for (const p of this.store.duePuzzles(this.puzzles()).slice(0, 3)) add(p, 'You missed this one before', true)
+    }
+    const themes = this.weakThemes(studied, area)
+    for (let i = 0; items.length < 10 && i < 40; i++) {
+      // The weakest theme comes up most often.
+      const t = themes[Math.min(Math.floor(this.random() ** 1.6 * themes.length), themes.length - 1)]
+      add(this.store.nextPuzzle(this.puzzles().filter((p) => !used.has(p.id)), { theme: t.theme }, this.random), t.why, false)
+    }
+    return items
+  }
+
+  /** Puzzles that start easy and get harder, for solving against the clock. */
+  rush(): Puzzle[] {
+    const all = this.puzzles()
+    const low = Math.max(400, Math.min(1000, this.store.puzzleRating() - 400))
+    const used = new Set<string>()
+    const out: Puzzle[] = []
+    for (let i = 0; i < 100; i++) {
+      const target = low + i * 25
+      const near = all.filter((p) => !used.has(p.id) && Math.abs(p.rating - target) <= 60)
+      const pool = near.length ? near : all.filter((p) => !used.has(p.id) && p.rating >= 1900)
+      if (!pool.length) break
+      const p = pool[Math.floor(this.random() * pool.length)]
+      used.add(p.id)
+      out.push(p)
+    }
+    return out
+  }
+
+  record(a: { kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }): void {
+    this.store.addAttempt({ kind: a.kind, ref: a.ref, themes: a.themes, ok: a.ok, rating: a.rating ?? null, mine: a.rating === undefined ? null : this.store.puzzleRating() })
+    if (a.kind === 'mistake' || a.kind === 'opening') this.store.recordCard(a.ref, a.ok)
+  }
+}

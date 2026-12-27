@@ -61,5 +61,5 @@ function practiceFor(before: string, after: string, was: Evaluation, now: Evalua
   return undefined
 }
 
-export const accuracyOf = (moves: ReviewedMove[]) =>
+export const accuracyOf = (moves: Pick<ReviewedMove, 'loss'>[]) =>
   moves.length ? Math.round(moves.reduce((a, m) => a + Math.max(0, 103.1668 * Math.exp(-0.04354 * m.loss) - 3.1669), 0) / moves.length) : null

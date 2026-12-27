@@ -14,7 +14,7 @@ ChessLab is free software under the GNU General Public License, version 3 or lat
 | react-chessboard, dnd-kit, React, React Router, zod | MIT | https://www.npmjs.com |
 | chess.js | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | Lucide icons, yaml | ISC | https://www.npmjs.com |
-| Source Serif 4, JetBrains Mono | SIL Open Font License 1.1, texts in src/renderer/src/styles/fonts | https://github.com/adobe-fonts/source-serif and https://github.com/JetBrains/JetBrainsMono |
+| Figtree | SIL Open Font License 1.1, text in src/renderer/src/styles/fonts | https://github.com/erikdkennedy/figtree |
 | Electron | MIT, with Chromium's notices beside the program | https://www.electronjs.org |
 
 The chess pieces and the app icon are original and are drawn by `scripts/draw-pieces.mjs`.

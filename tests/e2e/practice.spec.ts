@@ -1,0 +1,142 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { Chess } from 'chess.js'
+
+let app: ElectronApplication
+let page: Page
+let profile: string
+const problems: string[] = []
+const shots = process.env.CHESSLAB_SHOTS
+const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8')) as Array<{ fen: string; moves: string[] }>
+const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
+const move = async (from: string, to: string) => { await page.locator(`[data-square="${from}"]`).click(); await page.locator(`[data-square="${to}"]`).click() }
+const fen = () => page.getByTestId('board').getAttribute('data-fen')
+
+test.beforeAll(async () => {
+  profile = mkdtempSync(join(tmpdir(), 'chesslab-practice-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  app = await _electron.launch({ args: ['.'], env })
+  page = await app.firstWindow()
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
+  page.on('pageerror', (e) => problems.push(e.message))
+  // A lost game that Stockfish has not seen: White hangs the queen on move three.
+  await page.evaluate((startFen) => (window as any).chesslab.invoke('games:save', {
+    id: 'seed', createdAt: '2026-12-27T10:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
+    moves: ['e2e4', 'e7e5', 'd1g4', 'g8f6', 'g4d7', 'b8d7', 'a2a3', 'f8c5'], result: '0-1', ending: 'You resigned', clock: null, timeLeft: null, assisted: false, evals: null
+  }), new Chess().fen())
+  await page.reload()
+})
+test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: true, force: true }) })
+
+test('Practice studies a game by itself and names the weak spot', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await expect(page.getByTestId('focus').first()).toContainText('Keeping pieces safe', { timeout: 30000 })
+  await expect(page.getByText('Where you lose ground')).toBeVisible()
+  await shot('practice')
+})
+
+test('a mistake from the game can be fixed, and is then done for the day', async () => {
+  await page.getByRole('link', { name: 'Try them again' }).click()
+  await expect(page.getByText(/You played Qxd7/)).toBeVisible()
+  await move('g4', 'd7')
+  await expect(page.getByText('That is not it.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  await expect(page.getByText(/was the strongest move/)).toBeVisible()
+  await shot('practice-mistake')
+})
+
+test('a daily session runs puzzles after the mistakes', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Start', exact: true }).click()
+  await expect(page.getByText('1 of 10')).toBeVisible()
+  // The game's other mistakes may come first.
+  while (!(await page.getByText(/^Chosen for/).isVisible())) {
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByText(/^Chosen for|^From your game/)).toBeVisible()
+  }
+  let p: (typeof puzzles)[number] | undefined
+  await expect.poll(async () => { const now = await fen(); p = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === now }); return !!p }).toBe(true)
+  for (let i = 1; i < p!.moves.length; i += 2) {
+    const g = new Chess(p!.fen)
+    p!.moves.slice(0, i).forEach((m) => g.move(m))
+    await expect.poll(fen).toBe(g.fen())
+    await move(p!.moves[i].slice(0, 2), p!.moves[i].slice(2, 4))
+    if (p!.moves[i].length === 5) await page.getByRole('button', { name: 'Queen' }).click()
+  }
+  await expect(page.getByText('On the first try.')).toBeVisible()
+  await shot('practice-puzzle')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText(/^[2-9] of 10/)).toBeVisible()
+  await page.getByRole('button', { name: 'Show solution' }).click()
+  await expect(page.getByText(/will come back tomorrow/)).toBeVisible()
+})
+
+test('an endgame can be played to checkmate, and is marked done', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Endgames' }).click()
+  await page.getByRole('button', { name: /^King and queen against king/ }).click()
+  await shot('positions')
+  await page.getByRole('button', { name: 'Win it', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'King and queen against king' })).toBeVisible()
+  const done = page.locator('.note[role=status]')
+  // The test takes its moves from Stockfish, standing in for a player who knows this endgame.
+  for (let i = 0; i < 40 && !(await done.isVisible()); i++) {
+    const now = (await fen())!
+    const best = (await page.evaluate((f) => (window as any).chesslab.invoke('engine:hint', f), now)).best as string
+    await move(best.slice(0, 2), best.slice(2, 4))
+    await expect.poll(async () => (await done.isVisible()) || ((await fen()) !== now && (await fen())!.split(' ')[1] === 'w'), { timeout: 15000 }).toBe(true)
+  }
+  await expect(done).toContainText('Goal reached')
+  await expect(done).not.toContainText('rating')
+  await shot('position-won')
+  await page.getByRole('link', { name: 'More to practice' }).click()
+  await expect(page.getByRole('button', { name: /^King and queen against king/ })).toContainText('Done')
+})
+
+test('a held draw ends after twenty moves', async () => {
+  test.setTimeout(120000)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Endgames' }).click()
+  await page.getByRole('button', { name: /^Hold a rook endgame/ }).click()
+  await page.getByRole('button', { name: 'Hold the draw', exact: true }).click()
+  const done = page.locator('.note[role=status]')
+  for (let i = 0; i < 30 && !(await done.isVisible()); i++) {
+    const now = (await fen())!
+    const best = (await page.evaluate((f) => (window as any).chesslab.invoke('engine:hint', f), now)).best as string
+    if (await done.isVisible()) break
+    await move(best.slice(0, 2), best.slice(2, 4))
+    await expect.poll(async () => (await done.isVisible()) || ((await fen()) !== now && (await fen())!.split(' ')[1] === 'b'), { timeout: 15000 }).toBe(true)
+  }
+  await expect(done).toContainText('Goal reached')
+})
+
+test('an opening can be learned, played from memory and played on', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: /Meeting 1. e4 with e5/ }).click()
+  const run = async () => {
+    for (const [i, from, to] of [[1, 'e7', 'e5'], [3, 'b8', 'c6'], [5, 'g7', 'g6'], [7, 'g8', 'f6']] as const) {
+      await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(i)
+      await move(from, to)
+    }
+  }
+  await run()
+  await page.getByRole('button', { name: 'Play it from memory' }).click()
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(1)
+  await move('d7', 'd5')
+  await expect(page.getByText('This line plays e5')).toBeVisible()
+  await expect.poll(fen).toContain('pppppppp/8/8/4P3')
+  await shot('opening')
+  await run()
+  await expect(page.getByText('Finished, with 1 miss')).toBeVisible()
+  await page.getByRole('button', { name: 'Play on against a bot' }).click()
+  await expect(page.getByText('Practice positions are never rated.')).toBeVisible()
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(9, { timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Take back' })).toBeDisabled()
+})
+
+test('nothing was logged as an error', () => expect(problems).toEqual([]))

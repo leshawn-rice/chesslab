@@ -1,0 +1,285 @@
+id: tactics-patterns
+title: "Tactics: The Next Patterns"
+kind: interactive
+order: 7
+level: 1100 to 1600
+area: tactics
+rating: [1100, 1600]
+summary: Combine the basics. Lure pieces away, drag them in, and use every line on the board.
+lessons:
+  - id: tp-deflection
+    title: Lure the defender away
+    summary: Deflection and overloaded pieces.
+    minutes: 10
+    practice: deflection
+    themes: [overload, sacrifice]
+    steps:
+      - type: text
+        title: Give the guard another job
+        md: |
+          When you want to take something but it is protected, look at the protector. If you can force it to move, the target falls.
+
+          A piece with two jobs is **overloaded**. Ask it to do one, and it fails at the other.
+      - type: move
+        prompt: White's king and queen hold e3. Force the king away first.
+        fen: 2k3r1/2p2pq1/p3p3/3p4/1PnP1P2/P1N1P3/4QKP1/R5R1 b - - 8 32
+        line: [Qg3+, Kf1, Nxe3+, Qxe3, Qxe3]
+        only: true
+        notes: ["The king has left e3 behind. Take with check."]
+        hint: Your rook on g8 protects the square g3.
+        explain: With the king gone, only the queen guarded e3. She had to take the knight, and you took her.
+      - type: move
+        prompt: White's queen is guarded by the rook on e1. Break that connection.
+        fen: 8/p4q1k/1p1bQ3/1P3rpp/3P4/6P1/1B5P/4R1K1 b - - 3 30
+        line: [Rf1+, Rxf1, Qxe6]
+        only: true
+        notes: ["The rook left the e-file. Collect."]
+        hint: Offer your rook on the back row with check.
+        explain: The king could not take the rook, because your queen protected it down the f-file. The white rook had to leave the queen.
+      - type: move
+        prompt: One white rook guards e1 and f2 at the same time. Make it choose.
+        fen: 4rr1k/6pp/Q7/1pp5/3p3q/P2P4/1PP1RPPP/4R1K1 b - - 4 25
+        line: [Qxf2+, Rxf2, Rxe1+, Rf1, Rexf1#]
+        only: true
+        notes: ["The rook took the queen and stopped guarding e1."]
+        hint: Which of the two squares can you capture on with check?
+        explain: The rook on e2 was overloaded. After it took on f2, the back row collapsed.
+      - type: move
+        prompt: The black king is the only guard of the pawn on h6. Pull it away.
+        fen: 8/8/2R4p/6nk/3b3B/7P/3r1PP1/6K1 w - - 6 58
+        line: [g4+, Kxh4, Rxh6#]
+        only: true
+        notes: ["The king had only one move, and it was the wrong one."]
+        hint: A pawn check that gives up the bishop.
+        explain: Deflection works on kings too. On h4 the king has nowhere left to go.
+  - id: tp-attraction
+    title: Drag a piece in
+    summary: Sacrifice to put the target where you want it.
+    minutes: 10
+    practice: attraction
+    themes: [sacrifice, fork]
+    steps:
+      - type: text
+        title: The opposite of deflection
+        md: In a deflection you do not care where the piece goes. In an **attraction** you do. You pull a piece, often the king, onto a square where a fork or a mate is waiting. When you see a fork that almost works, ask how to put the target on the right square.
+      - type: move
+        prompt: A knight fork on e4 almost works. Put the king on the right square.
+        fen: 5k2/ppp2qp1/8/3p2B1/3P4/2P3nP/PP3QP1/6K1 b - - 4 25
+        line: [Qxf2+, Kxf2, Ne4+, Kf3, Nxg5+]
+        only: true
+        notes: ["The king is on f2, and the bishop on g5 is loose. Fork them."]
+        hint: Trade queens so that the king ends up on f2.
+        explain: An ordinary trade became an attraction. You won a whole bishop.
+      - type: move
+        prompt: Prepare a fork on d7 with a rook sacrifice.
+        fen: 6k1/1p4pp/pqp5/3pN1p1/1P1Pn1P1/4P2P/7B/5RK1 w - - 1 32
+        line: [Rf8+, Kxf8, Nd7+, Ke7, Nxb6]
+        only: true
+        notes: ["The king took. Now fork king and queen."]
+        hint: Where must the king stand for a knight on d7 to give check?
+        explain: You gave a rook and won a queen.
+      - type: move
+        prompt: This time the target square is c7. Win the bishop on c1.
+        fen: 1k2r3/1pn4p/3pN3/3P4/1P6/P4RP1/6KP/2b5 w - - 1 38
+        line: [Nxc7, Kxc7, Rc3+, Kd8, Rxc1]
+        only: true
+        notes: ["King and bishop now stand on the same file."]
+        hint: A trade puts the king on the c-file.
+        explain: The rook checked the king and attacked the bishop behind your own lines.
+      - type: move
+        prompt: Pull the king onto the back row and mate it.
+        fen: 2r5/2r3k1/1p2Qp1p/p2p2p1/3P4/4P1P1/PPq2P1R/KR6 b - - 0 30
+        line: [Qxb1+, Kxb1, Rc1#]
+        only: true
+        notes: ["Two rooks on one file are waiting."]
+        hint: Give the most valuable piece you have.
+        explain: The rook on c1 is protected by its twin on c8. On b1 the king had no way out.
+  - id: tp-discovered
+    title: Discovered attacks with a sting
+    summary: Move one piece with check and win with another.
+    minutes: 9
+    practice: discoveredAttack
+    steps:
+      - type: text
+        title: Two threats from one move
+        md: Look for your own pieces that stand in the way of your queen, rook or bishop. If the piece in front can move **with check**, the opponent has no time to save what the piece behind it attacks.
+      - type: move
+        prompt: Your rook stands between two queens. Move it with force.
+        fen: r1r3k1/pq2pp1p/6p1/3RNn2/5P2/5Q2/5P1P/4R1K1 w - - 13 33
+        line: [Rd8+, Rxd8, Qxb7]
+        only: true
+        notes: ["Black had to deal with the check. Take the queen."]
+        hint: Which rook move is a check?
+        explain: The queen on f3 was looking at b7 all along.
+      - type: move
+        prompt: The queens face each other on the d-file, with your bishop in between.
+        fen: 1kr5/1p1q1pp1/p2bN2p/8/8/3QP3/PP1B1PPP/3R2K1 b - - 0 24
+        line: [Bxh2+, Kxh2, Qxd3]
+        only: true
+        notes: ["The king took the bishop, and the white queen is loose."]
+        hint: The bishop can leave with check.
+        explain: White had no time to save the queen, because a check has to be answered first.
+      - type: move
+        prompt: Your rook on d8 is aimed at the white king. Uncover it and hit something else.
+        fen: 2br3k/p3R1pp/1bp5/4B3/2BnP3/2N5/P2K2PP/8 b - - 6 27
+        line: [Nf5+, Kc2, Nxe7]
+        only: true
+        notes: ["The king moved. Take the rook."]
+        hint: Which knight move attacks the rook on e7?
+        explain: A discovered check lets the front piece do almost anything it likes for free.
+      - type: move
+        prompt: The black queen on f6 faces your rook through your own knight. Win her.
+        fen: 2r2rk1/1b3ppp/p2p1qn1/1p3N2/4P3/3Qp3/PPP3PP/R4R1K w - - 0 21
+        line: [Nh6+, gxh6, Rxf6]
+        only: true
+        notes: ["The file is open."]
+        hint: The knight needs a check. It does not matter if it gets captured.
+        explain: A queen for a knight.
+  - id: tp-pin
+    title: Use the pin
+    summary: A pinned piece is a poor defender.
+    minutes: 10
+    practice: pin
+    themes: [sacrifice]
+    steps:
+      - type: text
+        title: Three ways to use a pin
+        md: |
+          1. Attack the pinned piece again.
+          2. Go where the pinned piece only **pretends** to guard.
+          3. Create a new pin by dragging a piece onto a line with its king.
+      - type: move
+        prompt: The queen on f2 will soon be pinned. Chase the king and then pin her.
+        fen: 4r1k1/1p3pp1/p5r1/2P4p/4P3/P2P1Nq1/5Q2/R3RK2 b - - 3 32
+        line: [Qh3+, Ke2, Rg2, Ke3, Rxf2]
+        only: true
+        notes: ["King and queen are side by side on the second row. Pin.", "Take her."]
+        hint: Start with a check from h3.
+        explain: The queen could not leave the row without exposing the king.
+      - type: move
+        prompt: White's pawn on g2 is pinned. Use the square it only pretends to guard.
+        fen: 8/pp4Q1/3R3p/7k/2P4n/4P2P/5qPK/8 b - - 0 37
+        line: [Nf3+, Kh1, Qe1#]
+        only: true
+        notes: ["The pawn could not take. Now the back row."]
+        hint: Your queen pins the g-pawn to the king on h2.
+        explain: A pinned pawn guards nothing.
+      - type: move
+        prompt: Create a pin. The white king is on the diagonal from c5 to g1.
+        fen: 3qk2r/3nbppp/p3p3/1p1r4/3B1P2/2N5/PPP3PP/R2Q1RK1 b k - 3 17
+        line: [Rxd4, Qxd4, Bc5, Qxc5, Nxc5]
+        only: true
+        notes: ["The queen now stands in front of her king. Pin her."]
+        hint: Give the rook for the bishop so that the queen has to come to d4.
+        explain: Attraction plus pin. You gave a rook and a bishop and received a bishop and a queen.
+      - type: move
+        prompt: Black attacks your pieces, but the b7 pawn is pinned by your queen. Ignore the threat and take something.
+        fen: 1kr4r/pp6/B1b4p/4p3/3pP3/1Q6/PP1q1PP1/2R3K1 w - - 0 31
+        line: [Rxc6, Qc1+, Rxc1]
+        only: true
+        notes: ["Black has only a desperate check. Take."]
+        hint: Which black piece does the b7 pawn seem to protect?
+        explain: The pawn could not take back, and Black also had to stop mate on b7.
+  - id: tp-trap
+    title: Trap a piece
+    summary: Count its escape squares, then close them.
+    minutes: 8
+    practice: trappedPiece
+    themes: [openingTrap]
+    steps:
+      - type: text
+        title: No way home
+        md: A piece deep in enemy territory often has few squares. Before you attack it, count where it can go. If the answer is zero, attack it with something cheaper. If it is one, take that square first.
+      - type: move
+        prompt: The white queen has gone too far. Close the net.
+        fen: Q1b2rk1/2q2p1p/1p2pbp1/pP6/2P5/P2B1N2/5PPP/3R1RK1 b - - 0 20
+        line: [Bb7, Qa7, Ra8, Qxa8+, Bxa8]
+        only: true
+        notes: ["She has one square left, and it is not safe either."]
+        hint: Attack the queen with a move that also clears the back row.
+        explain: White gets only a rook for the queen. A queen should have a way back before she goes hunting.
+      - type: move
+        prompt: The black queen looks active on f6. Is she?
+        fen: r1b1k1nr/ppp2pbp/3p1qp1/4p3/2BnP3/N2P2QP/PPP2PP1/R1B1K2R w KQkq - 0 10
+        line: [Bg5]
+        only: true
+        hint: Attack her with a protected piece.
+        explain: Every square she could reach is covered or occupied by her own army.
+      - type: move
+        prompt: White's bishop on b3 is short of squares. Take them away with pawns.
+        fen: 5r1k/2r3p1/pp5p/2p4n/4Np2/1B3P1P/PPP4B/R5K1 b - - 3 28
+        line: [c4, Ba4, b5, Bxb5, axb5]
+        only: true
+        notes: ["One more pawn move finishes the job."]
+        hint: You know this idea from the Noah's Ark trap.
+        explain: The bishop took a pawn on the way out, but you are a clear piece better off.
+  - id: tp-between
+    title: The in-between move
+    summary: Do not recapture on autopilot.
+    minutes: 9
+    rating: [1300, 1900]
+    practice: deflection
+    themes: [intermezzo, calculation]
+    steps:
+      - type: text
+        title: Wait one move
+        md: When pieces are being traded, most players take back at once. First check whether you have a stronger move **in between**, usually a check or a bigger threat. Your opponent can do the same to you, so look for it before you start a trade.
+      - type: move
+        prompt: White threatens mate on b7. You can win a rook, and stop the mate, with one move.
+        fen: 1k1r3r/2p2pp1/Qp2p1n1/7p/Pq1N2nP/6P1/5PB1/R1B1R1K1 b - - 0 20
+        line: [Qxe1+, Qf1, Qxf1+]
+        only: true
+        notes: ["The queen had to come home. The danger is over, so trade."]
+        hint: Take something with check.
+        explain: The check gave White no time for the mate, and you kept the extra rook.
+      - type: move
+        prompt: The queens are about to come off. See what else that trade does.
+        fen: 2rk1bnr/Q1q1pBpp/1n6/8/3P4/4PP2/3N1P1P/R1B1K2R b KQ - 0 14
+        line: [Qxa7, Rxa7, Rxc1+, Ke2, Rxh1]
+        only: true
+        notes: ["The rook left a1. What was it protecting?"]
+        hint: White's rook will have to leave the back row to take your queen.
+        explain: You did not hurry to look at a7. The check on c1 came first, and it won both the bishop and the other rook.
+      - type: move
+        prompt: "A famous one. Reshevsky played this as Black against the young Fischer. You are White: win the queen."
+        after: 1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 g6 5. Nc3 Bg7 6. Be3 Nf6 7. Bc4 O-O 8. Bb3 Na5 9. e5 Ne8
+        line: [Bxf7+, Kxf7, Ne6, dxe6, Qxd8]
+        only: true
+        notes: ["The guard of e6 has been removed. Use the square."]
+        hint: Pull a defender away from e6.
+        explain: The bishop sacrifice removed the guard of e6. The queen on d8 was trapped by her own pieces.
+  - id: tp-promotion
+    title: Tactics that make a queen
+    summary: A pawn on the seventh row changes everything.
+    minutes: 8
+    rating: [1200, 1800]
+    practice: promotion
+    themes: [passedPawn, deflection, attraction]
+    steps:
+      - type: text
+        title: The strongest pawn
+        md: A pawn one step from promoting ties down enemy pieces. Look at who guards the last square, then deflect, block or trade that piece. Losing a rook to get a queen is a good deal.
+      - type: move
+        prompt: Black's bishop guards a8. Send it elsewhere.
+        fen: 4B3/P4p1p/6p1/2pb4/2p5/2K3kP/8/8 w - - 1 43
+        line: [Bxf7, Bxf7, a8=Q]
+        only: true
+        notes: ["The guard has left the long diagonal."]
+        hint: Offer your bishop on a square where Black's bishop has to respond.
+        explain: If Black does not take, your bishop takes on d5 and the pawn still promotes.
+      - type: move
+        prompt: Clear the way for the d-pawn.
+        fen: 6rq/pp1Pk3/2p3R1/2P1Pp2/4p3/8/PP4PP/3R2K1 w - - 1 35
+        line: [Rxg8, Qxg8, d8=Q+, Qxd8, Rxd8]
+        only: true
+        notes: ["The rook that guarded d8 is gone. Promote with check."]
+        hint: Which black piece guards d8? Trade it.
+        explain: You end up a whole rook ahead.
+      - type: move
+        prompt: Two sacrifices and a new queen, with mate.
+        fen: 3k4/pp4p1/2P5/1B1bp3/6P1/BPR2P2/P5K1/3r3r w - - 1 29
+        line: [c7+, Kc8, Bd7+, Kxd7, c8=Q#]
+        only: true
+        notes: ["The king blocks the pawn. Drag it off."]
+        hint: Push first. Then remove the king from c8.
+        explain: The king was attracted to d7, where the new queen, the rook and the bishop on a3 cover every exit.

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import { checkCourse, CourseSchema, type Course } from '@shared/content'
 import type { Puzzle } from '@shared/api'
+import { OpeningSchema, PositionSchema, type PracticeContent } from '@shared/practice'
 
 /** Loads every course. A broken file is reported and skipped, never fatal. */
 export function loadCourses(dir: string): { courses: Course[]; errors: string[] } {
@@ -21,6 +22,11 @@ export function loadCourses(dir: string): { courses: Course[]; errors: string[] 
   const ids = courses.flatMap((c) => c.lessons.map((l) => l.id))
   for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) errors.push(`lesson id used twice: ${id}`)
   return { courses: courses.sort((a, b) => a.order - b.order), errors }
+}
+
+export function loadPractice(dir: string): PracticeContent {
+  const read = (f: string) => parse(readFileSync(join(dir, 'practice', f), 'utf8'))
+  return { openings: OpeningSchema.array().parse(read('openings.yaml')), positions: PositionSchema.array().parse(read('positions.yaml')) }
 }
 
 export const loadPuzzles = (dir: string): Puzzle[] => JSON.parse(readFileSync(join(dir, 'puzzles.json'), 'utf8'))

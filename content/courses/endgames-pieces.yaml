@@ -1,0 +1,145 @@
+id: endgames-pieces
+title: Bishop, Knight and Queen Endgames
+kind: interactive
+order: 13
+level: 1300 to 2000
+area: endgames
+rating: [1300, 2000]
+summary: Which extra pawns win, which do not, and how to finish the job.
+lessons:
+  - id: em-wrong-bishop
+    title: The wrong bishop
+    summary: A bishop and a pawn ahead, and still a draw.
+    minutes: 8
+    rating: [1200, 1800]
+    practice: endgame
+    themes: [defense, fortress]
+    playOut: wrong-bishop
+    steps:
+      - type: text
+        title: Look at the corner
+        fen: 6k1/8/8/6KP/4B3/8/8/8 b - - 0 1
+        view: white
+        highlight: [h8]
+        md: |
+          White has a rook pawn, which would promote on **h8**. That is a dark square, and the bishop moves on light squares.
+
+          If the black king reaches the corner, the bishop can never drive it out. The result is a draw, no matter how long White tries.
+      - type: move
+        prompt: You are Black. Head for the drawing corner.
+        fen: 6k1/8/8/6KP/4B3/8/8/8 b - - 0 1
+        line: [Kg7]
+        accept: [Kh8]
+        hint: Stay next to h8.
+        explain: Shuffle between g8, g7 and h8. White can only stalemate you.
+      - type: choice
+        prompt: White has a pawn on the a-file, which promotes on a8. Which bishop does White need to win?
+        options: ["A light-squared bishop, because a8 is light", "A dark-squared bishop, because a8 is dark", Either one]
+        answer: 0
+        explain: The bishop has to control the promotion square. Think of this before you decide which bishop to trade.
+  - id: em-opposite
+    title: Opposite-colored bishops
+    summary: A drawing weapon in the endgame, an attacking one before it.
+    minutes: 8
+    rating: [1400, 2000]
+    practice: endgame
+    themes: [blockade, defense, fortress]
+    playOut: opposite-bishops
+    steps:
+      - type: text
+        title: They never meet
+        fen: 8/5pk1/4b1p1/3p4/1P1B4/6P1/5PK1/8 b - - 0 1
+        md: |
+          When one bishop runs on light squares and the other on dark ones, neither can challenge the other.
+
+          - **In the endgame**, the defender can often block pawns on the color the enemy bishop does not control. Even two extra pawns may not win.
+          - **With queens or rooks on**, the attacker effectively has an extra piece on that color.
+      - type: choice
+        prompt: You are a pawn down with opposite-colored bishops. What do you want?
+        options: [To trade rooks and queens, To keep the queens on, To open the position around both kings]
+        answer: 0
+        explain: With only the bishops left, you have the best chance to build a wall.
+      - type: choice
+        prompt: You have two extra pawns in such an endgame. What gives the best winning chances?
+        options: [Passed pawns far apart, Passed pawns side by side and blocked, Doubled pawns]
+        answer: 0
+        explain: The defending king and bishop cannot be everywhere. The further apart the pawns are, the harder it is.
+  - id: em-knights
+    title: Knights against passed pawns
+    summary: A knight hates the edge of the board.
+    minutes: 8
+    rating: [1500, 2000]
+    practice: promotion
+    themes: [passedPawn, deflection]
+    steps:
+      - type: text
+        title: Slow, but clever
+        md: The knight is a great blocker, but it needs time to change sides. Passed pawns near the edge are the worst for it, because there it has only half of its squares. In knight endgames, a far-advanced passed pawn is often worth more than a piece.
+      - type: move
+        prompt: Black's knight has just taken a pawn. Do not worry about material. Run.
+        fen: 8/8/3N4/5pk1/1PpP4/2n2K2/8/8 w - - 0 57
+        line: [b5, Nd5, Nxc4, Nc7, b6]
+        only: true
+        notes: ["The black knight has to come back. Now take the dangerous pawn.", "The pawn is attacked. Keep running."]
+        hint: Which of your pawns is furthest from the black king?
+        explain: The knight was chased by the pawn and never got in front of it in time.
+      - type: choice
+        prompt: There are pawns on both sides of the board. Which piece is usually better?
+        options: [The bishop, The knight]
+        answer: 0
+        explain: A bishop attacks on one wing and defends on the other at the same time. With pawns on one side only, the knight is often as good or better.
+  - id: em-queen-pawn
+    title: Queen against a pawn on the seventh
+    summary: A win against most pawns, a draw against four.
+    minutes: 10
+    rating: [1400, 2000]
+    practice: endgame
+    themes: [promotion, stalemate]
+    playOut: queen-pawn
+    steps:
+      - type: text
+        title: Bring the king closer
+        fen: 7Q/8/8/8/6K1/8/4p3/3k4 w - - 0 1
+        md: |
+          Your queen alone cannot stop the pawn forever. The method is a staircase.
+
+          1. Give checks until the black king has to step **in front of** its pawn.
+          2. Use that free moment to bring your king one step closer.
+          3. Repeat.
+      - type: move
+        prompt: Force the king in front of the pawn, then use the time.
+        fen: 7Q/8/8/8/6K1/8/4p3/3k4 w - - 0 1
+        line: [Qd4+, Kc2, Qe3, Kd1, Qd3+, Ke1, Kf3]
+        notes: ["Pin down the pawn.", "Check, so that the king has to go to e1.", "The pawn is blocked. Use the moment."]
+        hint: Start with a check on the d-file.
+        explain: Black's king stood in the pawn's way for one move, and that was enough. Now the pawn falls or you mate.
+      - type: choice
+        prompt: Against which pawns on the seventh row can the defender usually draw?
+        options: ["Pawns on the a-, c-, f- and h-files", "Pawns on the b-, d-, e- and g-files", All of them]
+        answer: 0
+        explain: With those pawns the king can go to the corner, and taking or winning the pawn leaves stalemate. Your king has to be very close to win.
+  - id: em-two-bishops
+    title: Mate with two bishops
+    summary: Drive the king to a corner as a team.
+    minutes: 9
+    rating: [1300, 2000]
+    practice: mateIn2
+    themes: [checkmate]
+    playOut: two-bishops
+    steps:
+      - type: text
+        title: A wall of diagonals
+        fen: 8/8/4k3/8/3BB3/8/8/4K3 w - - 0 1
+        md: |
+          Two bishops side by side control neighboring diagonals, and the king cannot cross them.
+
+          - Place them next to each other in the center.
+          - Bring your own king up. It has to help.
+          - Push the enemy king to the edge and then into a **corner**.
+      - type: move
+        prompt: The king is almost in the corner. Finish with two checks.
+        fen: 1k6/8/1K6/5B2/3B4/8/8/8 w - - 0 1
+        line: [Be5+, Ka8, Be4#]
+        notes: ["The corner. Now the other bishop."]
+        hint: Your light-squared bishop already guards c8. Check with the other one.
+        explain: Your king covers a7 and b7, and the bishops do the rest.

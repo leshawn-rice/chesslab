@@ -4,7 +4,7 @@ import { LLAMA_CPP, type CustomBot } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
 import { ModelPicker } from '../components/ModelPicker'
-import { Badge } from '../components/ui'
+import { Badge, PageHeader } from '../components/ui'
 
 const newId = () => `custom-${crypto.randomUUID()}`
 const blank = {
@@ -20,22 +20,19 @@ export function Bots() {
   const [removing, setRemoving] = useState('')
   return (
     <div className="page">
-      <div className="stack">
-        <h1>My bots</h1>
-        <p className="muted">Play against your own engines and models. ChessLab checks every move they make against the rules.</p>
-      </div>
+      <PageHeader title="My bots" sub="Play against your own engines and models. ChessLab checks every move they make against the rules." />
       {mine.map((b) => (
         <div key={b.id} className="card row">
           <Badge bot={b} />
           <span className="grow"><b>{b.name}</b><br /><span className="small muted">{b.kind === 'uci' ? b.command : b.baseUrl === LLAMA_CPP ? `${b.model}, run by ChessLab` : `${b.model} at ${b.baseUrl}`}</span></span>
-          {removing === b.id ? <><button className="btn sm" onClick={async () => { setBots(await api('bots:delete', b.id)); setDraft(null) }}>Yes, remove</button><button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
-            : <><Link className="btn sm" to={`/play?bot=${b.id}`}>Play</Link><button className="btn sm" onClick={() => setDraft(b)}>Edit</button><button className="btn sm quiet" onClick={() => setRemoving(b.id)}>Remove</button></>}
+          {removing === b.id ? <><button className="btn sm danger" onClick={async () => { setBots(await api('bots:delete', b.id)); setDraft(null) }}>Yes, remove</button><button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
+            : <><Link className="btn sm primary" to={`/play?bot=${b.id}`}>Play</Link><button className="btn sm" onClick={() => setDraft(b)}>Edit</button><button className="btn sm quiet" onClick={() => setRemoving(b.id)}>Remove</button></>}
         </div>
       ))}
       {draft ? <Editor key={draft.id} initial={draft} onClose={() => setDraft(null)} /> : (
-        <div className="grid">
-          <button className="card stack" onClick={() => setDraft(blank.uci())}><h3>Add a chess engine</h3><p className="muted">Any program that speaks UCI, the standard engine protocol: Leela Chess Zero, Maia weights through Leela, Stockfish builds and hundreds more.</p></button>
-          <button className="card stack" onClick={() => setDraft(blank.llm())}><h3>Add a language model</h3><p className="muted">A model file that ChessLab runs for you with llama.cpp, a local server such as Ollama or LM Studio, or an online service with an API key. Most of these play weakly, in their own strange way.</p></button>
+        <div className="courses">
+          <button className="card stack" onClick={() => setDraft(blank.uci())}><span className="row"><Badge bot={{ kind: 'uci' }} /><h3>Add a chess engine</h3></span><p className="muted">Any program that speaks UCI, the standard engine protocol: Leela Chess Zero, Maia weights through Leela, Stockfish builds and hundreds more.</p></button>
+          <button className="card stack" onClick={() => setDraft(blank.llm())}><span className="row"><Badge bot={{ kind: 'llm' }} /><h3>Add a language model</h3></span><p className="muted">A model file that ChessLab runs for you with llama.cpp, a local server such as Ollama or LM Studio, or an online service with an API key. Most of these play weakly, in their own strange way.</p></button>
         </div>
       )}
     </div>
@@ -64,8 +61,8 @@ function Editor({ initial, onClose }: { initial: CustomBot; onClose(): void }) {
   }
   const missing = !bot.name.trim() || (bot.kind === 'uci' ? !bot.command : !bot.model)
   return (
-    <div className="card stack">
-      <h3>{bot.kind === 'uci' ? 'Chess engine' : 'Language model'}</h3>
+    <div className="card stack" style={{ gap: 16, maxWidth: 720, padding: 24 }}>
+      <h2>{bot.kind === 'uci' ? 'Chess engine' : 'Language model'}</h2>
       <label className="field">Name<input value={bot.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} /></label>
       {bot.kind === 'uci' ? (
         <>

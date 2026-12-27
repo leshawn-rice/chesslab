@@ -7,6 +7,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Bots**: five of our own from about 250 to 1450, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
+- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes.
 - **Game review** with Stockfish, and an optional coach from a language model.
 
 ## Run it
@@ -62,6 +63,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | Folder | Contents |
 | --- | --- |
 | `content/courses` | Courses, one YAML file each. Tests check that every position and move is legal |
+| `content/practice` | Opening lines and positions to practice. `scripts/check-practice.mjs` checks them with Stockfish |
 | `content/puzzles.json` | Built by `scripts/fetch-puzzles.mjs` |
 | `vendor/llama`, `local-ai` | llama.cpp and model files, from `scripts/fetch-local-ai.mjs`. Not kept in git |
 | `models/voice` | The coach voices, from `scripts/fetch-voice.mjs`. Not kept in git |

@@ -5,6 +5,8 @@ import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
 import { ModelPicker } from '../components/ModelPicker'
+import { PIECES } from '../components/pieces'
+import { PageHeader, Segmented } from '../components/ui'
 
 export function SettingsPage() {
   const { settings, setSetting } = useApp()
@@ -32,21 +34,26 @@ export function SettingsPage() {
     } finally { setBusy(false) }
   }
   return (
-    <div className="page" style={{ maxWidth: 760 }}>
-      <h1>Settings</h1>
-      <div className="card stack">
-        <h3>Appearance</h3>
-        <div className="seg">{[['dark', 'Dark'], ['light', 'Light']].map(([v, l]) => <button key={v} className={`btn ${theme === v ? 'on' : ''}`} aria-pressed={theme === v} onClick={() => setSetting('theme', v)}>{l}</button>)}</div>
-        <span className="eyebrow">Board</span>
-        <div className="seg">{Object.entries(BOARD_COLORS).map(([k, b]) => (
-          <button key={k} className={`btn ${board === k ? 'on' : ''}`} aria-pressed={board === k} onClick={() => setSetting('board', k)}>
-            <span aria-hidden style={{ width: 28, height: 14, background: `linear-gradient(90deg, ${b.light} 50%, ${b.dark} 50%)`, borderRadius: 3 }} />{b.name}
-          </button>
-        ))}</div>
-      </div>
+    <div className="page narrow">
+      <PageHeader title="Settings" />
+      <section className="card">
+        <h2 style={{ marginBottom: 4 }}>Appearance</h2>
+        <div className="setting">
+          <div><b>Theme</b><p className="small muted">Changes the whole app.</p></div>
+          <Segmented label="Theme" value={theme} onChange={(v) => void setSetting('theme', v)} options={[['dark', 'Dark'], ['light', 'Light']]} />
+        </div>
+        <div className="setting">
+          <div><b>Board</b><p className="small muted">Used in lessons, games and puzzles.</p></div>
+          <div className="swatches" role="group" aria-label="Board">{Object.entries(BOARD_COLORS).map(([k, b]) => (
+            <button key={k} className={`swatch ${board === k ? 'on' : ''}`} aria-pressed={board === k} onClick={() => setSetting('board', k)}>
+              <i aria-hidden>{[b.light, b.dark, b.dark, b.light].map((c, i) => <span key={i} style={{ background: c }}>{i === 1 && PIECES.wN()}{i === 0 && PIECES.bP()}</span>)}</i>{b.name}
+            </button>
+          ))}</div>
+        </div>
+      </section>
       <AudioSettings />
-      <div className="card stack">
-        <div className="row"><h3 className="grow">Coach</h3><span className={`tag ${on ? 'good' : ''}`}>{on ? 'On' : 'Off'}</span></div>
+      <section className="card stack" style={{ gap: 14 }}>
+        <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${on ? 'good' : ''}`}>{on ? 'On' : 'Off'}</span></div>
         <p className="muted">A language model can put the engine's findings into words when you review a game. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <ModelPicker url={coach.url} model={coach.model} onChange={setCoach} />
         {status && <div className={`note ${status.kind}`} role="status">{status.text}</div>}
@@ -54,7 +61,7 @@ export function SettingsPage() {
           <button className="btn primary" disabled={busy || !coach.model} onClick={turnOn}>{busy ? 'Testing…' : on ? 'Save and test' : 'Turn on and test'}</button>
           {on && <button className="btn quiet" onClick={() => { void setSetting('coachModel', ''); setStatus(null) }}>Turn the coach off</button>}
         </div>
-      </div>
+      </section>
       <p className="small faint">ChessLab is free software under the GNU GPL, version 3 or later. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database. Your games and progress stay on this computer.</p>
     </div>
   )

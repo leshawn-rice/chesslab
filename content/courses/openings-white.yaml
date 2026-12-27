@@ -1,0 +1,229 @@
+id: openings-white
+title: Openings for White
+kind: interactive
+order: 5
+level: 1000 to 1800
+area: openings
+rating: [1000, 1800]
+summary: Main lines you can play right away, with the plan behind each one.
+lessons:
+  - id: ow-italian
+    title: The Italian Game
+    summary: Quick development and a slow squeeze.
+    minutes: 10
+    practice: fork
+    themes: [italianGame, e4e5]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4
+        view: white
+        arrows: [c4f7]
+        md: |
+          The bishop on c4 looks at f7, and you can castle next move.
+
+          The modern plan is patient. Play **c3** and **d3**, castle, bring a rook to e1, and prepare **d4** for the right moment.
+      - type: move
+        prompt: Play the Italian against Black's most common replies.
+        after: 1. e4 e5
+        line: [Nf3, Nc6, Bc4, Bc5, c3, Nf6, d3]
+        notes: ["Black protects the pawn. Bring out the bishop.", "Black copies you. Now prepare the push d4 with a pawn.", "Black attacks e4. Protect it quietly."]
+        hint: "Knight, bishop, then the two small pawn moves."
+        explain: This is called the Giuoco Pianissimo, the very quiet game. Next come castling, Re1, and often the knight trip b1-d2-f1-g3.
+      - type: choice
+        prompt: Why does White play c3 so early?
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3
+        view: white
+        options: [To prepare d4 and give the bishop a retreat on c2, To protect b2, To make room for the queen on c2 only]
+        answer: 0
+        explain: The pawn supports d4. It also lets the bishop go to b3 and c2, so Black cannot easily trade it with Na5.
+      - type: move
+        prompt: Now you are Black. White has played the natural knight to c3. Use the fork trick to win back a piece with a good center.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3
+        line: [Nxe4, Nxe4, d5]
+        accept: [Bc5, Bb4]
+        notes: ["White took back. Now fork two pieces with a pawn."]
+        hint: Take on e4 first. Then look for a pawn move that attacks two pieces.
+        explain: The pawn attacks the bishop and the knight, so you regain the piece and own the center. Watch for this trick when you play White.
+  - id: ow-ruy
+    title: The Ruy Lopez
+    summary: Pressure that lasts all game.
+    minutes: 12
+    rating: [1200, 2000]
+    practice: trappedPiece
+    themes: [ruyLopez, e4e5]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bb5
+        view: white
+        arrows: [b5c6, f3e5]
+        md: |
+          The bishop leans on the knight that protects e5. White does not win a pawn yet, but the pressure never quite goes away.
+
+          White's dream is the same as in the Italian, which is **c3** and **d4** with a full center.
+      - type: move
+        prompt: Play the main line of the Ruy Lopez.
+        after: 1. e4 e5 2. Nf3 Nc6
+        line: [Bb5, a6, Ba4, Nf6, O-O, Be7, Re1, b5, Bb3, d6, c3]
+        notes: ["Black asks the bishop a question. Keep it, but step back.", "Black attacks e4. You can castle, because taking there is risky for Black.", "Now e4 does need protection.", "The bishop is attacked again. One more step.", "Black supports e5. Prepare d4, and give the bishop a home."]
+        hint: Bishop to b5, back to a4, then castle.
+        explain: This position has been played for more than a century. White will play h3 and d4.
+      - type: move
+        prompt: You are Black. White has taken on c6 and then on e5, thinking a pawn was won. Win it back.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nxe5
+        line: [Qd4, Nf3, Qxe4+]
+        accept: [Qg5]
+        notes: ["The knight retreats and attacks you, but there is something to take with check."]
+        hint: Find a queen move that attacks both the knight and the pawn on e4.
+        explain: This is why White cannot simply win a pawn on move four.
+      - type: move
+        prompt: The Noah's Ark trap. You are Black, and White has just taken on d4 with the queen. Trap the bishop on b3.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. d4 b5 6. Bb3 Nxd4 7. Nxd4 exd4 8. Qxd4
+        line: [c5, Qd5, Be6, Qc6+, Bd7, Qd5, c4]
+        notes: ["White threatens mate on f7 and the rook on a8. Block and hit the queen.", "A check. Block it and hit the queen once more.", "The checks are over. Close the door."]
+        hint: Push the c-pawn with an attack on the queen.
+        explain: The bishop has no way out. White should not take on d4 with the queen here.
+  - id: ow-queens-gambit
+    title: The Queen's Gambit
+    summary: Offer a pawn that Black cannot keep.
+    minutes: 11
+    practice: fork
+    themes: [queensGambit, d4d5]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. d4 d5 2. c4
+        view: white
+        arrows: [c4d5]
+        md: |
+          White attacks d5 from the side. If Black takes on c4, the center pawn is gone and White plays e4 or e3 and takes the pawn back.
+
+          If Black holds with e6 or c6, White keeps the pressure and more space.
+      - type: move
+        prompt: Play the main line against the Queen's Gambit Declined.
+        after: 1. d4 d5 2. c4 e6
+        line: [Nc3, Nf6, Bg5, Be7, e3, O-O, Nf3]
+        accept: [Nf3]
+        notes: ["Black protects d5 again. Pin the defender.", "Black breaks the pin. Open the way for your other bishop.", "Black has castled. Finish with the last knight."]
+        hint: Add pressure to d5, first with the knight and then by pinning Black's knight.
+        explain: White has easy development. The next moves are Rc1, Bd3 and castling, with pressure on d5 and the c-file.
+      - type: move
+        prompt: Black took the pawn and tried to hold on to it. Punish that.
+        after: 1. d4 d5 2. c4 dxc4 3. e3 b5 4. a4 c6 5. axb5 cxb5
+        line: [Qf3]
+        hint: The long diagonal to a8 has just opened.
+        explain: The rook on a8 cannot be saved without giving up a piece. Black should let the pawn on c4 go.
+      - type: move
+        prompt: Now you are Black, in the Elephant Trap. White has taken a pawn on d5, trusting the pin on your knight. Prove the pin is false.
+        after: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5
+        line: [Nxd5, Bxd8, Bb4+, Qd2, Bxd2+, Kxd2, Kxd8]
+        notes: ["White took the queen. You have a check that wins her back.", "White had only one way to block. Take with check.", "Now collect the bishop."]
+        hint: Take the knight, even though it leaves your queen hanging.
+        explain: You come out a full piece ahead. A piece pinned to the queen can still move if the threat is big enough.
+  - id: ow-london
+    title: The London System
+    summary: One setup against almost everything.
+    minutes: 9
+    rating: [900, 1700]
+    themes: [londonSystem, d4d5]
+    steps:
+      - type: text
+        title: The pyramid
+        after: 1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Bd6 5. Bg3 O-O 6. Bd3 c5 7. c3 Nc6 8. Nbd2
+        view: white
+        highlight: [d4, c3, e3]
+        md: |
+          Pawns go to d4, e3 and c3. The dark-squared bishop comes out **before** e3, so it is not locked in.
+
+          You can use this setup against nearly any Black defense, so it needs little memorizing.
+      - type: move
+        prompt: Build the London.
+        after: 1. d4 d5
+        line: [Bf4, Nf6, e3, c5, c3, Nc6, Nd2, e6, Ngf3]
+        accept: [Nf3, c4]
+        notes: ["The bishop is out. Now you may close the door behind it.", "Black attacks d4. Support the pyramid.", "Develop the queen's knight, but do not block the c3 pawn.", "And the other knight."]
+        hint: Bishop first, then the small pawn moves.
+        explain: Next come Bd3 and castling. A knight on e5, backed by the pawn on f4 or by the bishop, is the start of an attack on the king.
+      - type: choice
+        prompt: Black plays Bd6 and offers to trade bishops. What is a solid answer?
+        after: 1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Bd6
+        options: ["Bg3, letting Black take if they want", "Bg5, moving the bishop again", "Bxd6, always"]
+        answer: 0
+        explain: If Black takes on g3, you take back with the h-pawn, and your rook on h1 gets an open file toward the king.
+  - id: ow-sicilian
+    title: Facing the Sicilian
+    summary: Open the center and use your lead in development.
+    minutes: 11
+    rating: [1200, 2000]
+    practice: pin
+    themes: [sicilianDefense]
+    steps:
+      - type: text
+        title: The idea
+        after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4
+        view: white
+        md: |
+          In the **Open Sicilian**, White trades a center pawn for a side pawn. In return White gets quick development and space.
+
+          Black gets the half-open c-file and an extra center pawn for later. So White usually has to act first.
+      - type: move
+        prompt: Open the Sicilian.
+        after: 1. e4 c5
+        line: [Nf3, d6, d4, cxd4, Nxd4, Nf6, Nc3]
+        accept: [Nc3, c3]
+        notes: ["Now strike in the center.", "Take back with the knight.", "Black attacks e4. Protect it and develop."]
+        hint: Bring out the knight, then push the queen pawn two squares.
+        explain: Nearly every main line starts here. Your plans include castling queenside and pushing the g- and h-pawns.
+      - type: move
+        prompt: In the Dragon, Black has jumped to g4 to chase your bishop. That is a mistake. Win material.
+        after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Ng4
+        line: [Bb5+, Bd7, Qxg4]
+        notes: ["The bishop blocked, but it was guarding something, and now it is pinned."]
+        hint: Start with a check on the diagonal to e8.
+        explain: The bishop on d7 is pinned to the king, so it cannot take your queen. You have won a knight.
+      - type: choice
+        prompt: You do not want to learn a lot of theory. Which second move leads to calmer games against the Sicilian?
+        options: ["c3, preparing d4", "Qh5, aiming at f7", "f3, protecting e4"]
+        answer: 0
+        explain: The move c3 is the Alapin. If Black takes on d4, you take back with a pawn and get the big center.
+  - id: ow-french-caro
+    title: Facing the French and Caro-Kann
+    summary: Take space with e5, then look after d4.
+    minutes: 11
+    rating: [1100, 1900]
+    practice: discoveredAttack
+    themes: [frenchDefense, caroKann]
+    steps:
+      - type: text
+        title: The pawn chain
+        after: 1. e4 e6 2. d4 d5 3. e5
+        view: white
+        highlight: [d4, e5]
+        md: |
+          In the **Advance Variation** White gains space and Black's pieces are short of room.
+
+          Attack a pawn chain at its base. Black will hit **d4**, so White's first job is to hold it.
+      - type: move
+        prompt: Play the Advance against the French.
+        after: 1. e4 e6 2. d4 d5
+        line: [e5, c5, c3, Nc6, Nf3]
+        accept: [Nc3, Nd2]
+        notes: ["Black hits the base of the chain. Support it.", "Another attacker on d4. Add a defender."]
+        hint: Push the king pawn past Black's pawn.
+        explain: Your center holds. You will look for play on the kingside, where your pawn on e5 points.
+      - type: move
+        prompt: Black thought your d4 pawn was free. Win the queen.
+        after: 1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Bd3 cxd4 7. cxd4 Nxd4 8. Nxd4 Qxd4
+        line: [Bb5+, Bd7, Qxd4]
+        notes: ["Black blocks the check. The way to the queen is open."]
+        hint: Move the bishop with check. What stands behind it?
+        explain: A discovered attack. Your bishop left the d-file with check, and your queen took theirs.
+      - type: move
+        prompt: Against the Caro-Kann, take space as well and develop quietly.
+        after: 1. e4 c6 2. d4 d5
+        line: [e5, Bf5, Nf3, e6, Be2]
+        accept: [Nc3, exd5, Nd2]
+        notes: ["Black's bishop gets out, unlike in the French. Develop.", "Prepare to castle."]
+        hint: The same push as against the French.
+        explain: This is the Short Variation. White castles and keeps a small, lasting space advantage.
