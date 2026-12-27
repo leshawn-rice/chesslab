@@ -106,7 +106,7 @@ export function ReviewPage() {
               : <button className="btn sm" style={{ alignSelf: 'start' }} onClick={explain}>Explain this</button>)}
           </>
         )}
-        <MoveList sans={positions.sans} ply={ply} onSelect={setPly} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
+        <MoveList sans={positions.sans} ply={ply} onSelect={setPly} blackFirst={!firstWhite} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
       </div>
     </div>
   )

@@ -75,4 +75,68 @@ test('a daily session runs puzzles after the mistakes', async () => {
   await expect(page.getByText(/will come back tomorrow/)).toBeVisible()
 })
 
+test('an endgame can be played to checkmate, and is marked done', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Endgames' }).click()
+  await page.getByRole('button', { name: /^King and queen against king/ }).click()
+  await shot('positions')
+  await page.getByRole('button', { name: 'Win it', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'King and queen against king' })).toBeVisible()
+  const done = page.locator('.note[role=status]')
+  // The test takes its moves from Stockfish, standing in for a player who knows this endgame.
+  for (let i = 0; i < 40 && !(await done.isVisible()); i++) {
+    const now = (await fen())!
+    const best = (await page.evaluate((f) => (window as any).chesslab.invoke('engine:hint', f), now)).best as string
+    await move(best.slice(0, 2), best.slice(2, 4))
+    await expect.poll(async () => (await done.isVisible()) || ((await fen()) !== now && (await fen())!.split(' ')[1] === 'w'), { timeout: 15000 }).toBe(true)
+  }
+  await expect(done).toContainText('Goal reached')
+  await expect(done).not.toContainText('rating')
+  await shot('position-won')
+  await page.getByRole('link', { name: 'More to practice' }).click()
+  await expect(page.getByRole('button', { name: /^King and queen against king/ })).toContainText('Done')
+})
+
+test('a held draw ends after twenty moves', async () => {
+  test.setTimeout(120000)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Endgames' }).click()
+  await page.getByRole('button', { name: /^Hold a rook endgame/ }).click()
+  await page.getByRole('button', { name: 'Hold the draw', exact: true }).click()
+  const done = page.locator('.note[role=status]')
+  for (let i = 0; i < 30 && !(await done.isVisible()); i++) {
+    const now = (await fen())!
+    const best = (await page.evaluate((f) => (window as any).chesslab.invoke('engine:hint', f), now)).best as string
+    if (await done.isVisible()) break
+    await move(best.slice(0, 2), best.slice(2, 4))
+    await expect.poll(async () => (await done.isVisible()) || ((await fen()) !== now && (await fen())!.split(' ')[1] === 'b'), { timeout: 15000 }).toBe(true)
+  }
+  await expect(done).toContainText('Goal reached')
+})
+
+test('an opening can be learned, played from memory and played on', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: /Meeting 1. e4 with e5/ }).click()
+  const run = async () => {
+    for (const [i, from, to] of [[1, 'e7', 'e5'], [3, 'b8', 'c6'], [5, 'g7', 'g6'], [7, 'g8', 'f6']] as const) {
+      await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(i)
+      await move(from, to)
+    }
+  }
+  await run()
+  await page.getByRole('button', { name: 'Play it from memory' }).click()
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(1)
+  await move('d7', 'd5')
+  await expect(page.getByText('This line plays e5')).toBeVisible()
+  await expect.poll(fen).toContain('pppppppp/8/8/4P3')
+  await shot('opening')
+  await run()
+  await expect(page.getByText('Finished, with 1 miss')).toBeVisible()
+  await page.getByRole('button', { name: 'Play on against a bot' }).click()
+  await expect(page.getByText('Practice positions are never rated.')).toBeVisible()
+  await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(9, { timeout: 20000 })
+  await expect(page.getByRole('button', { name: 'Take back' })).toBeDisabled()
+})
+
 test('nothing was logged as an error', () => expect(problems).toEqual([]))

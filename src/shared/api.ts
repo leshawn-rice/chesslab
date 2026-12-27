@@ -37,6 +37,7 @@ export interface PracticeReport {
   unstudied: string[]
   mistakesDue: number
   openingsDue: string[]
+  openingsSeen: string[]
   today: number
   streak: number
   best: Record<string, number>

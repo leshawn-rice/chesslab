@@ -10,6 +10,8 @@ import { GamePage } from './pages/Game'
 import { Puzzles } from './pages/Puzzles'
 import { Practice } from './pages/Practice'
 import { PracticeSession } from './pages/PracticeSession'
+import { Positions } from './pages/Positions'
+import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { Bots } from './pages/Bots'
@@ -46,6 +48,9 @@ export function App() {
           <Route path="/game/:id" element={<GamePage />} />
           <Route path="/puzzles" element={<Puzzles />} />
           <Route path="/practice" element={<Practice />} />
+          <Route path="/practice/positions" element={<Positions />} />
+          <Route path="/practice/openings" element={<Openings />} />
+          <Route path="/practice/openings/:id" element={<OpeningPage />} />
           <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/games" element={<Games />} />
           <Route path="/review/:id" element={<ReviewPage />} />

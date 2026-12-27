@@ -63,6 +63,16 @@ export function Practice() {
           <p className="muted">{report.mistakesDue ? `${report.mistakesDue} ${report.mistakesDue === 1 ? 'position' : 'positions'} from your games where you had a much better move.` : 'Nothing is due. Big mistakes from your games appear here, and come back until you know them.'}</p>
           {report.mistakesDue > 0 && <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/session?mode=mistakes">Try them again</Link>}
         </div>
+        <div className="card stack">
+          <h3>Play out a position</h3>
+          <p className="muted">Endgames to win or hold against Stockfish, and middlegames to play against a bot near your level.</p>
+          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/positions?kind=endgame">Endgames</Link><Link className="btn" to="/practice/positions?kind=middlegame">Middlegames</Link></div>
+        </div>
+        <div className="card stack">
+          <h3>Opening trainer</h3>
+          <p className="muted">{report.openingsDue.length ? `${report.openingsDue.length} ${report.openingsDue.length === 1 ? 'line is' : 'lines are'} due for another try.` : 'Learn your first moves with either color, and why they are played.'}</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/openings">Choose an opening</Link>
+        </div>
       </div>
 
       {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
@@ -135,6 +145,8 @@ function Focus({ report, rating }: { report: AreaReport; rating: number }) {
       <p className="small muted">{info.about}</p>
       <div className="row wrap">
         {info.themes.length > 0 && <Link className="btn sm" to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
+        {area === 'opening' && <Link className="btn sm" to="/practice/openings">Opening trainer</Link>}
+        {(area === 'middlegame' || area === 'endgame') && <Link className="btn sm" to={`/practice/positions?kind=${area}`}>Play out positions</Link>}
         {report.slips > 0 && <Link className="btn sm" to={`/practice/session?mode=mistakes&area=${area}`}>See your mistakes</Link>}
         {lesson && <Link className="btn sm" to={`/lesson/${lesson.id}`}>Lesson: {lesson.title}</Link>}
       </div>

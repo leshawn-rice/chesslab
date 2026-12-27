@@ -1,0 +1,144 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Chess } from 'chess.js'
+import { Link, useParams } from 'react-router-dom'
+import type { PracticeReport } from '@shared/api'
+import { cardId, readLine, type OpeningCourse } from '@shared/practice'
+import { api } from '../api'
+import { botNear, useDrill } from '../drill'
+import { useApp } from '../state'
+import { Board } from '../components/Board'
+import { MoveList } from '../components/MoveList'
+
+type Cards = Pick<PracticeReport, 'openingsDue' | 'openingsSeen'>
+
+function useOpenings() {
+  const [data, setData] = useState<{ openings: OpeningCourse[]; cards: Cards } | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => { Promise.all([api('practice:content'), api('practice:report')]).then(([c, cards]) => setData({ openings: c.openings, cards })).catch((e) => setError(e.message)) }, [])
+  return { data, error }
+}
+
+export function Openings() {
+  const { data, error } = useOpenings()
+  if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  return (
+    <div className="page">
+      <div className="stack">
+        <Link to="/practice" className="small">Practice</Link>
+        <h1>Opening trainer</h1>
+        <p className="muted">Learn a line move by move, then play it from memory. Each line comes back later, so that you keep it.</p>
+      </div>
+      {(['white', 'black'] as const).map((side) => (
+        <div key={side} className="stack">
+          <h2>With {side === 'white' ? 'White' : 'Black'}</h2>
+          <div className="grid">
+            {data.openings.filter((o) => o.side === side).sort((a, b) => a.level - b.level).map((o) => {
+              const ids = o.lines.map((_, i) => cardId.opening(o.id, i))
+              const seen = ids.filter((x) => data.cards.openingsSeen.includes(x)).length
+              const due = ids.filter((x) => data.cards.openingsDue.includes(x)).length
+              return (
+                <Link key={o.id} to={`/practice/openings/${o.id}`} className="card stack">
+                  <h3>{o.name}</h3>
+                  <p className="muted">{o.idea}</p>
+                  <p className="small faint" style={{ marginTop: 'auto' }}>From about {o.level} · {seen} of {ids.length} lines practiced {due > 0 && <span className="tag warn">{due} due</span>}</p>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function OpeningPage() {
+  const { id } = useParams()
+  const { data, error } = useOpenings()
+  const opening = data?.openings.find((o) => o.id === id)
+  const [picked, setPicked] = useState<number | null>(null)
+  if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!opening) return <div className="page">That opening does not exist.</div>
+  // Due lines first, then new ones.
+  const ids = opening.lines.map((_, i) => cardId.opening(opening.id, i))
+  const first = [ids.findIndex((x) => data.cards.openingsDue.includes(x)), ids.findIndex((x) => !data.cards.openingsSeen.includes(x)), 0].find((i) => i >= 0)!
+  const line = picked ?? first
+  return <LineTrainer key={line} opening={opening} line={line} known={data.cards.openingsSeen.includes(ids[line])} onLine={setPicked} />
+}
+
+function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse; line: number; known: boolean; onLine: (i: number) => void }) {
+  const { bots } = useApp()
+  const { start, myRating } = useDrill()
+  const moves = useMemo(() => readLine(opening.lines[line].pgn), [opening, line])
+  const [memory, setMemory] = useState(known)
+  const [ply, setPly] = useState(0)
+  const [wrong, setWrong] = useState<string | null>(null)
+  const [helped, setHelped] = useState(false)
+  const [misses, setMisses] = useState(0)
+  const [error, setError] = useState('')
+  const color = opening.side === 'white' ? 'w' : 'b'
+  const over = ply >= moves.length
+  const next = moves[ply]
+  const myTurn = !over && (ply % 2 === 0) === (color === 'w')
+  const fen = ply ? moves[ply - 1].after : moves[0].before
+
+  useEffect(() => {
+    if (over || myTurn) return
+    const t = setTimeout(() => setPly(ply + 1), 600)
+    return () => clearTimeout(t)
+  }, [ply, over, myTurn, memory])
+  useEffect(() => {
+    if (!wrong) return
+    const t = setTimeout(() => setWrong(null), 800)
+    return () => clearTimeout(t)
+  }, [wrong])
+
+  const save = (ok: boolean) => { api('practice:record', { kind: 'opening', ref: cardId.opening(opening.id, line), themes: ['opening'], ok }).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
+  const onMove = (uci: string) => {
+    if (uci !== next.uci) { setWrong(uci); if (!helped) setMisses(misses + 1); return setHelped(true) }
+    setHelped(false); setPly(ply + 1)
+    // Only playing from memory shows whether the line is known.
+    if (memory && ply + 1 >= moves.length) save(misses === 0)
+  }
+  const again = (fromMemory: boolean) => { setMemory(fromMemory); setPly(0); setMisses(0); setHelped(false); setWrong(null); setError('') }
+  const playOn = () => start({
+    startFen: moves[0].before, moves: moves.map((m) => m.uci), color, ...botNear(bots, myRating),
+    drill: { id: `opening-${opening.id}`, title: `${opening.name}: ${opening.lines[line].name}`, goal: 'play', area: 'opening', brief: 'The opening is over. Now use your position.', plan: [opening.idea] }
+  }).catch((e) => setError(e.message))
+
+  const show = !memory || helped
+  const mine = moves.slice(0, ply).findLast((_, i) => (i % 2 === 0) === (color === 'w'))
+  let shown = fen
+  if (wrong) { const g = new Chess(fen); g.move(wrong); shown = g.fen() }
+  return (
+    <div className="table">
+      <div><Board fen={shown} orientation={opening.side} movable={myTurn && !wrong ? color : null} onMove={onMove} lastMove={wrong ?? moves[ply - 1]?.uci} arrows={myTurn && show && !wrong ? [{ from: next.uci.slice(0, 2), to: next.uci.slice(2, 4) }] : []} /></div>
+      <div className="side">
+        <div><Link to="/practice/openings" className="small">Opening trainer</Link><h2>{opening.name}</h2></div>
+        <label className="field">Line
+          <select value={line} onChange={(e) => onLine(Number(e.target.value))}>{opening.lines.map((l, i) => <option key={l.name} value={i}>{l.name}</option>)}</select>
+        </label>
+        <div className="seg">
+          <button className={`btn sm ${memory ? '' : 'on'}`} aria-pressed={!memory} onClick={() => again(false)}>Learn it</button>
+          <button className={`btn sm ${memory ? 'on' : ''}`} aria-pressed={memory} onClick={() => again(true)}>From memory</button>
+        </div>
+        <div aria-live="polite" className="stack">
+          {ply < 2 && !helped && <p className="prose">{opening.idea}</p>}
+          {mine && !helped && <div className="note"><b>{mine.san}</b>{mine.note ?? 'Part of the main plan.'}</div>}
+          {helped && <div className="note bad"><b>This line plays {next.san}</b>{next.note ?? 'Other moves may be fine, but this is the one to learn here.'}</div>}
+          {over && <div className="note good"><b>{memory ? (misses ? `Finished, with ${misses} ${misses === 1 ? 'miss' : 'misses'}` : 'You know this line') : 'That is the whole line'}</b>{memory ? (misses ? 'It will come back tomorrow.' : 'It will come back after a longer break.') : 'Now try it from memory.'}</div>}
+          {!over && myTurn && !helped && <p className="small faint">{memory ? 'Your move.' : 'Play the move the arrow shows.'}</p>}
+        </div>
+        {error && <div className="note bad">{error}</div>}
+        {over && (
+          <div className="row wrap">
+            {!memory && <button className="btn primary" onClick={() => again(true)}>Play it from memory</button>}
+            {memory && misses > 0 && <button className="btn primary" onClick={() => again(true)}>Try again</button>}
+            {memory && !misses && line + 1 < opening.lines.length && <button className="btn primary" onClick={() => onLine(line + 1)}>Next line</button>}
+            <button className="btn" onClick={playOn}>Play on against a bot</button>
+          </div>
+        )}
+        <MoveList sans={moves.slice(0, ply).map((m) => m.san)} ply={ply} onSelect={() => {}} />
+      </div>
+    </div>
+  )
+}

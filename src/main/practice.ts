@@ -56,6 +56,7 @@ export class Trainer {
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
       mistakesDue: this.mistakes(studied).length,
       openingsDue: [...this.store.cards()].filter(([id, c]) => id.startsWith('opening:') && c.due !== null && c.due <= now).map(([id]) => id),
+      openingsSeen: [...this.store.cards().keys()].filter((id) => id.startsWith('opening:')),
       today: stamps.filter((s) => s >= start.toISOString()).length,
       streak: dayStreak(stamps, this.now()),
       best: this.store.bestScores(),
