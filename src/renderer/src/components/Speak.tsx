@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Square, Volume2 } from 'lucide-react'
-import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
+import { audioSettings, isSpeaking, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
 import { useApp } from '../state'
 
 /**
@@ -16,7 +16,7 @@ export function Speak({ text, label = 'Listen', auto = true }: { text: string; l
   useEffect(() => {
     if (!voiceOn || !text) return
     if (auto && voiceAuto) void say(text)
-    return stopSpeaking
+    return () => { if (isSpeaking(text)) stopSpeaking() }
   }, [text, voiceOn, voiceAuto, auto])
   if (!voiceOn || !text) return null
   return (

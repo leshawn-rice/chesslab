@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { cardId, readLine, type OpeningCourse } from '@shared/practice'
 import { api } from '../api'
+import { playSound } from '../audio'
+import { Speak } from '../components/Speak'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board } from '../components/Board'
@@ -93,10 +95,11 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
     const t = setTimeout(() => setWrong(null), 800)
     return () => clearTimeout(t)
   }, [wrong])
+  useEffect(() => { if (over) playSound('correct', 0.15) }, [over])
 
   const save = (ok: boolean) => { api('practice:record', { kind: 'opening', ref: cardId.opening(opening.id, line), themes: ['opening'], ok }).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
   const onMove = (uci: string) => {
-    if (uci !== next.uci) { setWrong(uci); if (!helped) setMisses(misses + 1); return setHelped(true) }
+    if (uci !== next.uci) { playSound('wrong', 0.15); setWrong(uci); if (!helped) setMisses(misses + 1); return setHelped(true) }
     setHelped(false); setPly(ply + 1)
     // Only playing from memory shows whether the line is known.
     if (memory && ply + 1 >= moves.length) save(misses === 0)
@@ -109,6 +112,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
 
   const show = !memory || helped
   const mine = moves.slice(0, ply).findLast((_, i) => (i % 2 === 0) === (color === 'w'))
+  const spoken = helped ? `This line plays ${next.san}. ${next.note ?? ''}` : over ? 'That is the whole line.' : mine ? `${mine.san}. ${mine.note ?? ''}` : opening.idea
   let shown = fen
   if (wrong) { const g = new Chess(fen); g.move(wrong); shown = g.fen() }
   return (
@@ -130,6 +134,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
           {over && <div className="note good"><b>{memory ? (misses ? `Finished, with ${misses} ${misses === 1 ? 'miss' : 'misses'}` : 'You know this line') : 'That is the whole line'}</b>{memory ? (misses ? 'It will come back tomorrow.' : 'It will come back after a longer break.') : 'Now try it from memory.'}</div>}
           {!over && myTurn && !helped && <p className="small faint">{memory ? 'Your move.' : 'Play the move the arrow shows.'}</p>}
         </div>
+        <Speak text={spoken} />
         {error && <div className="note bad">{error}</div>}
         <MoveList sans={moves.slice(0, ply).map((m) => m.san)} ply={ply} onSelect={() => {}} />
         </div>

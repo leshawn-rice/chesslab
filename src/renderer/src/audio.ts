@@ -54,7 +54,8 @@ export function applyAudioSettings(s: Settings): void {
 
 const KNOCKS = new Set<SoundName>(['move', 'capture', 'castle'])
 const buffers = new Map<SoundName, AudioBuffer>()
-export function playSound(name: SoundName): void {
+/** `delay` in seconds leaves room for the knock of the move that caused the sound. */
+export function playSound(name: SoundName, delay = 0): void {
   if (!now.sound || !now.soundVolume) return
   const c = context()
   let b = buffers.get(name)
@@ -69,7 +70,7 @@ export function playSound(name: SoundName): void {
   // No two real knocks are quite the same.
   if (KNOCKS.has(name)) n.playbackRate.value = 0.96 + Math.random() * 0.08
   n.connect(soundGain)
-  n.start()
+  n.start(c.currentTime + delay)
 }
 
 export interface Speaking { text: string; state: 'loading' | 'playing' }
@@ -81,6 +82,7 @@ const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((l) => l())
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 export const useSpeaking = () => useSyncExternalStore(subscribe, () => speaking)
+export const isSpeaking = (text: string) => speaking?.text === text
 export const useSpeechError = () => useSyncExternalStore(subscribe, () => error)
 
 export function stopSpeaking(): void {

@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { useSearchParams } from 'react-router-dom'
 import type { Puzzle } from '@shared/api'
 import { api } from '../api'
+import { playSound } from '../audio'
 import { useApp } from '../state'
 import { Board } from '../components/Board'
 import { Empty, THEMES } from '../components/ui'
@@ -51,6 +52,7 @@ export function Puzzles() {
     g.move(uci)
     if (uci !== puzzle.moves[ply] && !g.isCheckmate()) {
       miss()
+      playSound('wrong', 0.15)
       setMessage('That is not it. Look again at checks, captures and threats.')
       const [f, l] = [fen, last]
       setFen(g.fen()); setLast(uci)
@@ -60,6 +62,7 @@ export function Puzzles() {
     setFen(g.fen()); setLast(uci); setMessage('')
     if (g.isCheckmate() || ply + 1 >= puzzle.moves.length) {
       setState('solved')
+      playSound('correct', 0.15)
       if (!failed.current) void record(true)
       return
     }

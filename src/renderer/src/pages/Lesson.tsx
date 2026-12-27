@@ -4,8 +4,10 @@ import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { api } from '../api'
+import { playSound } from '../audio'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
+import { Speak } from '../components/Speak'
 import { Back, Empty, Prose, THEMES } from '../components/ui'
 
 type StepOf<T extends Step['type']> = Extract<Step, { type: T }>
@@ -34,7 +36,7 @@ export function LessonPage() {
 
   const go = async (n: number) => {
     const done = n >= lesson.steps.length
-    if (done) setFinished(true)
+    if (done) { setFinished(true); playSound('complete') }
     else setStep(n)
     setProgress(await api('lesson:save', { id: lesson.id, step: done ? 0 : n, done }))
   }
@@ -106,6 +108,7 @@ function TextStep({ step, head, footer }: StepProps<'text'>) {
     <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
       {step.title && <h3>{step.title}</h3>}
       <Prose md={step.md} />
+      <Speak text={step.title ? `${step.title.replace(/[.:]$/, '')}${/[?!]$/.test(step.title) ? '' : '.'}\n\n${step.md}` : step.md} />
     </Layout>
   )
 }
@@ -137,7 +140,7 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
 function ChoiceStep({ step, onReady, onAnswer, head, footer }: StepProps<'choice'>) {
   const [picked, setPicked] = useState<number[]>([])
   const solved = picked.includes(step.answer)
-  const pick = (i: number) => { if (!picked.length) onAnswer(i === step.answer); setPicked((p) => [...p, i]); if (i === step.answer) onReady() }
+  const pick = (i: number) => { playSound(i === step.answer ? 'correct' : 'wrong'); if (!picked.length) onAnswer(i === step.answer); setPicked((p) => [...p, i]); if (i === step.answer) onReady() }
   return (
     <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
       <p className="prose">{step.prompt}</p>
@@ -147,6 +150,7 @@ function ChoiceStep({ step, onReady, onAnswer, head, footer }: StepProps<'choice
       <div aria-live="polite">
         {solved ? <div className="note good"><b>Correct.</b>{step.explain}</div> : picked.length > 0 && <div className="note bad">Not quite. Try another answer.</div>}
       </div>
+      <Speak text={solved ? `Correct. ${step.explain}` : picked.length ? 'Not quite. Try another answer.' : [step.prompt, ...step.options].join('\n')} />
     </Layout>
   )
 }
@@ -171,12 +175,14 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
     setFen(g.fen())
     setLast(uci)
     if (!right) {
+      playSound('wrong', 0.15)
       setNote({ kind: 'bad', text: (ply === 0 && step.wrong[m.san]) || `${m.san} is legal, but it is not the move we are looking for.` })
       const [backFen, backLast] = [fen, last]
       timer.current = window.setTimeout(() => { setFen(backFen); setLast(backLast) }, 900)
       return
     }
     if (alternative || g.isCheckmate() || ply + 1 >= step.line.length) {
+      playSound('correct', 0.15)
       setDone(true)
       setNote({ kind: 'good', text: step.explain })
       onReady()
@@ -196,6 +202,7 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
       <p className="prose">{step.prompt}</p>
       <p className="row small muted turn" style={{ fontSize: 'var(--fs-sm)', fontWeight: 500 }}><i className={mine} aria-hidden /><span>You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</span></p>
       <div aria-live="polite">{note && <div className={`note ${note.kind}`}>{done && <b>Correct.</b>}{note.text}</div>}</div>
+      <Speak text={note ? `${done ? 'Correct. ' : ''}${note.text}` : step.prompt} />
       {!done && <button className="btn sm start" onClick={() => setNote({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}
     </Layout>
   )
@@ -207,6 +214,7 @@ function PlayStep({ step, onReady, head, footer }: StepProps<'play'>) {
   const [status, setStatus] = useState<{ kind: 'good' | 'bad' | 'info'; text: string } | null>(null)
   const over = status?.kind === 'good' || status?.kind === 'bad'
   const run = useRef(0)
+  useEffect(() => { if (over) playSound(status.kind === 'good' ? 'correct' : 'wrong', 0.15) }, [over])
   useEffect(() => () => { run.current++ }, [])
   const fen = useMemo(() => { const g = new Chess(step.fen); moves.forEach((m) => g.move(m)); return g.fen() }, [moves, step.fen])
 
@@ -248,6 +256,7 @@ function PlayStep({ step, onReady, head, footer }: StepProps<'play'>) {
       <p className="prose">{step.prompt}</p>
       <p className="small faint">{Math.ceil(moves.length / 2)} moves played{step.goal === 'draw' && `. Hold for ${step.moves}.`}</p>
       <div aria-live="polite">{status && <div className={`note ${status.kind}`}><b>{status.kind === 'good' ? 'Done.' : status.kind === 'bad' ? 'Try again.' : ''}</b>{status.text}</div>}</div>
+      <Speak text={status?.text ?? step.prompt} />
       <div className="row">
         <button className="btn sm" onClick={restart}><RotateCcw size={15} /> Start over</button>
         {!over && <button className="btn sm" onClick={() => setStatus({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}

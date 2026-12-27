@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { Link, useParams } from 'react-router-dom'
 import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { api } from '../api'
+import { Speak } from '../components/Speak'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { LineChart } from '../components/LineChart'
@@ -105,7 +106,7 @@ export function ReviewPage() {
                   {mistakes.length > 0 && <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>{mistakes.slice(0, 8).map((m) => <button key={m.ply} className="btn sm" onClick={() => setPly(m.ply + 1)}>{label(m)}</button>)}</div>}
                 </div>
               )}
-              {weak && coach?.ply === ply && <div className={`note ${coach.error ? 'bad' : ''}`} aria-live="polite"><b>Coach</b>{coach.error ?? coach.text ?? 'Thinking…'}</div>}
+              {weak && coach?.ply === ply && <div className={`note ${coach.error ? 'bad' : ''}`} aria-live="polite"><b>Coach</b>{coach.error ?? coach.text ?? 'Thinking…'}{coach.text && <div style={{ marginTop: 8 }}><Speak text={coach.text} /></div>}</div>}
               <LineChart values={evals.map(winChance)} min={0} max={100} height={76} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />

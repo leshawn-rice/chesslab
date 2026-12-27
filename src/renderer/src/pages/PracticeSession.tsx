@@ -6,8 +6,10 @@ import { AREAS, type Area } from '@shared/insights'
 import { cardId } from '@shared/practice'
 import { winChance } from '@shared/review'
 import { api } from '../api'
+import { playSound } from '../audio'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
+import { Speak } from '../components/Speak'
 import { Back, Empty, THEMES } from '../components/ui'
 
 const TITLES: Record<SessionMode, string> = { daily: "Today's practice", mistakes: 'Fix your mistakes', weak: 'Weak spots' }
@@ -94,10 +96,10 @@ function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: I
   const onMove = (uci: string) => {
     const g = new Chess(real)
     g.move(uci)
-    if (g.isCheckmate() && uci !== puzzle.moves[ply]) { mate.current = uci; setWrong(uci); setState('solved'); return settle(true) }
-    if (uci !== puzzle.moves[ply]) { settle(false); setWrong(uci); return later(() => setWrong(null), 700) }
+    if (g.isCheckmate() && uci !== puzzle.moves[ply]) { mate.current = uci; setWrong(uci); setState('solved'); playSound('correct', 0.15); return settle(true) }
+    if (uci !== puzzle.moves[ply]) { settle(false); setWrong(uci); playSound('wrong', 0.15); return later(() => setWrong(null), 700) }
     setPly(ply + 1)
-    if (ply + 1 >= puzzle.moves.length) { setState('solved'); return settle(true) }
+    if (ply + 1 >= puzzle.moves.length) { setState('solved'); playSound('correct', 0.15); return settle(true) }
     later(() => setPly(ply + 2), 500)
   }
   const show = () => {
@@ -161,6 +163,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
       setThinking(false)
     }
     settle(good)
+    playSound(good ? 'correct' : 'wrong', 0.15)
     if (good) setState('solved')
     else later(() => setTried(null), 900)
   }
@@ -178,6 +181,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} wrong={!!tried} />}
         {error && <div className="note bad">{error}</div>}
         {over && <div className="note"><b>{slip.bestSan} was the strongest move.</b>{slip.what}</div>}
+        {over && <Speak text={`${slip.bestSan} was the strongest move. ${slip.what}`} />}
         </div>
         <div className="panel-foot">
           {over ? <><button className="btn primary lg block" onClick={onNext}>Next</button><Link className="btn quiet" to={`/review/${gameId}`}>See the whole game</Link></> : <button className="btn block" disabled={!!tried} onClick={show}>Show answer</button>}

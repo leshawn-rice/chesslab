@@ -7,6 +7,7 @@ import { reachedGoal } from '@shared/insights'
 import { openingName } from '@shared/openings'
 import { ratingHistory } from '@shared/rating'
 import { api } from '../api'
+import { playSound } from '../audio'
 import { useApp } from '../state'
 import { useDrill } from '../drill'
 import { Board, type Arrow } from '../components/Board'
@@ -66,6 +67,7 @@ function Table({ saved }: { saved: GameRecord }) {
   const ticking = live && !!game.clock && game.moves.length >= 2
 
   const update = useCallback((g: GameRecord) => {
+    if (latest.current.result === '*' && g.result !== '*') playSound(g.result === '1/2-1/2' ? 'draw' : g.result === wins(g.playerColor) ? 'win' : 'loss', 0.3)
     const next = { ...g, updatedAt: new Date().toISOString() }
     latest.current = next
     setGame(next)
@@ -149,6 +151,10 @@ function Table({ saved }: { saved: GameRecord }) {
     }, 200)
     return () => clearInterval(timer)
   }, [ticking, update])
+
+  const hurry = ticking && left(me) < 20000
+  useEffect(() => { if (hurry) playSound('lowTime') }, [hurry])
+  useEffect(() => { if (live && !saved.moves.length) playSound('start') }, [])
 
   const takeBack = () => {
     token.current++
