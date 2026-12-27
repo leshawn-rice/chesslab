@@ -137,6 +137,9 @@ export class Store {
   addAttempt(a: Omit<Attempt, 'at'>): void {
     this.db.prepare('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)').run(this.now().toISOString(), a.kind, a.ref, JSON.stringify(a.themes), a.ok ? 1 : 0, a.rating, a.mine)
   }
+  hasAttempt(kind: Attempt['kind'], ref: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM attempts WHERE kind = ? AND ref = ? LIMIT 1').get(kind, ref)
+  }
   /** The latest answers, newest first. */
   attempts(limit = 600): Attempt[] {
     return (this.db.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT ?').all(limit) as { at: string; kind: Attempt['kind']; ref: string; themes: string; ok: number; rating: number | null; mine: number | null }[])
@@ -150,12 +153,16 @@ export class Store {
   cards(): Map<string, { due: string | null }> {
     return new Map((this.db.prepare('SELECT id, due_at FROM cards').all() as { id: string; due_at: string | null }[]).map((r) => [r.id, { due: r.due_at }]))
   }
-  recordCard(id: string, ok: boolean): void {
-    const old = this.db.prepare('SELECT streak FROM cards WHERE id = ?').get(id) as { streak: number } | undefined
+  /** Returns when the card comes back, or null once it is learned. */
+  recordCard(id: string, ok: boolean): string | null {
+    const old = this.db.prepare('SELECT streak, due_at FROM cards WHERE id = ?').get(id) as { streak: number; due_at: string | null } | undefined
+    // Repeating a card early is welcome, but only a success after the break shows that it stuck.
+    if (ok && old && (old.due_at === null || old.due_at > this.now().toISOString())) return old.due_at
     const streak = ok ? (old?.streak ?? 0) + 1 : 0
     const days = streak < REVIEW_DAYS.length ? REVIEW_DAYS[streak] : null
     const due = days === null ? null : new Date(this.now().getTime() + days * 86400000).toISOString()
     this.db.prepare('INSERT INTO cards VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET streak = excluded.streak, due_at = excluded.due_at, seen_at = excluded.seen_at').run(id, streak, due, this.now().toISOString())
+    return due
   }
 
   bestScores(): Record<string, number> {

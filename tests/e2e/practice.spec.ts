@@ -27,6 +27,11 @@ test.beforeAll(async () => {
     id: 'seed', createdAt: '2026-12-27T10:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
     moves: ['e2e4', 'e7e5', 'd1g4', 'g8f6', 'g4d7', 'b8d7', 'a2a3', 'f8c5'], result: '0-1', ending: 'You resigned', clock: null, timeLeft: null, assisted: false, evals: null
   }), new Chess().fen())
+  // A newer game with a move that is not legal cannot be checked, and must not hold up the other one.
+  await page.evaluate((startFen) => (window as any).chesslab.invoke('games:save', {
+    id: 'broken', createdAt: '2026-12-27T11:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
+    moves: ['e2e4', 'e7e5', 'e4e5', 'a7a6', 'a2a3', 'a6a5'], result: '0-1', ending: 'You resigned', clock: null, timeLeft: null, assisted: true, evals: null
+  }), new Chess().fen())
   await page.reload()
 })
 test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: true, force: true }) })
@@ -34,7 +39,9 @@ test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: tru
 test('Practice studies a game by itself and names the weak spot', async () => {
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
   await expect(page.getByTestId('focus').first()).toContainText('Keeping pieces safe', { timeout: 30000 })
+  await expect(page.getByText('Some games could not be checked.', { exact: false })).toBeVisible()
   await expect(page.getByText('Where you lose ground')).toBeVisible()
+  await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'broken'))
   await shot('practice')
 })
 

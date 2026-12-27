@@ -15,6 +15,12 @@ import { Back, Bar, Empty, PageHeader, Segmented } from '../components/ui'
 
 type Cards = Pick<PracticeReport, 'openingsDue' | 'openingsSeen'>
 
+function comesBack(due: string | null): string {
+  if (!due) return 'You have learned it, so it will not come back.'
+  const days = Math.max(1, Math.round((Date.parse(due) - Date.now()) / 86400000))
+  return days === 1 ? 'It will come back tomorrow.' : `It will come back in ${days} days.`
+}
+
 function useOpenings() {
   const [data, setData] = useState<{ openings: OpeningCourse[]; cards: Cards } | null>(null)
   const [error, setError] = useState('')
@@ -78,6 +84,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
   const [wrong, setWrong] = useState<string | null>(null)
   const [helped, setHelped] = useState(false)
   const [misses, setMisses] = useState(0)
+  const [back, setBack] = useState<string | null>(null)
   const [error, setError] = useState('')
   const color = opening.side === 'white' ? 'w' : 'b'
   const over = ply >= moves.length
@@ -97,7 +104,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
   }, [wrong])
   useEffect(() => { if (over) playSound('correct', 0.15) }, [over])
 
-  const save = (ok: boolean) => { api('practice:record', { kind: 'opening', ref: cardId.opening(opening.id, line), themes: ['opening'], ok }).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
+  const save = (ok: boolean) => { setBack(null); api('practice:record', { kind: 'opening', ref: cardId.opening(opening.id, line), themes: ['opening'], ok }).then(({ due }) => setBack(comesBack(due))).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
   const onMove = (uci: string) => {
     if (uci !== next.uci) { playSound('wrong', 0.15); setWrong(uci); if (!helped) setMisses(misses + 1); return setHelped(true) }
     setHelped(false); setPly(ply + 1)
@@ -131,7 +138,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
           {ply < 2 && !helped && <p className="prose">{opening.idea}</p>}
           {mine && !helped && <div className="note"><b>{mine.san}</b>{mine.note ?? 'Part of the main plan.'}</div>}
           {helped && <div className="note bad"><b>This line plays {next.san}</b>{next.note ?? 'Other moves may be fine, but this is the one to learn here.'}</div>}
-          {over && <div className="note good"><b>{memory ? (misses ? `Finished, with ${misses} ${misses === 1 ? 'miss' : 'misses'}` : 'You know this line') : 'That is the whole line'}</b>{memory ? (misses ? 'It will come back tomorrow.' : 'It will come back after a longer break.') : 'Now try it from memory.'}</div>}
+          {over && <div className="note good"><b>{memory ? (misses ? `Finished, with ${misses} ${misses === 1 ? 'miss' : 'misses'}` : 'You know this line') : 'That is the whole line'}</b>{memory ? back : 'Now try it from memory.'}</div>}
           {!over && myTurn && !helped && <p className="small faint">{memory ? 'Your move.' : 'Play the move the arrow shows.'}</p>}
         </div>
         <Speak text={spoken} />

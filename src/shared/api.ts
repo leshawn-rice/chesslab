@@ -36,6 +36,8 @@ export interface PracticeReport {
   /** Finished games of the player's that Stockfish has not looked at yet, newest first. */
   unstudied: string[]
   mistakesDue: number
+  /** Mistakes ready to try again in each area. */
+  dueByArea: Partial<Record<Area, number>>
   openingsDue: string[]
   openingsSeen: string[]
   today: number
@@ -88,7 +90,7 @@ export interface ApiMap {
   'practice:session': [[{ mode: SessionMode; area?: Area }], SessionItem[]]
   'practice:rush': [[], Puzzle[]]
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
-  'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }], void]
+  'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }], { due: string | null }]
   'progress:get': [[], Progress]
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]

@@ -25,14 +25,18 @@ export class Trainer {
       return color && (game.result !== '*' || game.botId === 'imported') && game.moves.length - (game.drill?.from ?? 0) >= 6 ? [{ game, color }] : []
     })
     const recent = [...finished.filter((x) => !x.game.drill).slice(0, RECENT), ...finished.filter((x) => x.game.drill).slice(0, RECENT)]
-    const studied: Studied[] = recent.filter((x) => x.game.evals?.length === x.game.moves.length + 1).map((x) => {
+    return { all, name, recent, studied: this.study(recent), everything: this.study(finished) }
+  }
+
+  private study(games: Omit<Studied, 'found'>[]): Studied[] {
+    return games.filter((x) => x.game.evals?.length === x.game.moves.length + 1).map((x) => {
       const key = `${x.game.id}${x.color}`
       const found = this.studied.get(key) ?? this.studied.set(key, studyGame(x.game, x.color)).get(key)!
       return { ...x, found }
     })
-    return { all, name, recent, studied }
   }
 
+  /** Big mistakes ready to try, worst first. Pass every game, because old ones come back too. */
   private mistakes(studied: Studied[]): Extract<SessionItem, { kind: 'mistake' }>[] {
     const cards = this.store.cards()
     const now = this.now().toISOString()
@@ -44,7 +48,10 @@ export class Trainer {
   }
 
   report(): PracticeReport {
-    const { all, name, recent, studied } = this.look()
+    const { all, name, recent, studied, everything } = this.look()
+    const due = this.mistakes(everything)
+    const dueByArea: PracticeReport['dueByArea'] = {}
+    for (const { slip } of due) dueByArea[slip.area] = (dueByArea[slip.area] ?? 0) + 1
     const now = this.now().toISOString()
     const stamps = this.store.practiceDays()
     const start = this.now()
@@ -54,7 +61,8 @@ export class Trainer {
     return {
       insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
-      mistakesDue: this.mistakes(studied).length,
+      mistakesDue: due.length,
+      dueByArea,
       openingsDue: [...this.store.cards()].filter(([id, c]) => id.startsWith('opening:') && c.due !== null && c.due <= now).map(([id]) => id),
       openingsSeen: [...this.store.cards().keys()].filter((id) => id.startsWith('opening:')),
       today: stamps.filter((s) => s >= start.toISOString()).length,
@@ -80,8 +88,8 @@ export class Trainer {
   }
 
   session(mode: SessionMode, area?: Area): SessionItem[] {
-    const { studied } = this.look()
-    const own = this.mistakes(studied).filter((m) => !area || m.slip.area === area)
+    const { studied, everything } = this.look()
+    const own = this.mistakes(everything).filter((m) => !area || m.slip.area === area)
     if (mode === 'mistakes') return own.slice(0, 10)
     const items: SessionItem[] = []
     const used = new Set<string>()
@@ -117,8 +125,10 @@ export class Trainer {
     return out
   }
 
-  record(a: { kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }): void {
+  record(a: { kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }): { due: string | null } {
+    // Going back or taking a lesson again is not a first try.
+    if (a.kind === 'lesson' && this.store.hasAttempt('lesson', a.ref)) return { due: null }
     this.store.addAttempt({ kind: a.kind, ref: a.ref, themes: a.themes, ok: a.ok, rating: a.rating ?? null, mine: a.rating === undefined ? null : this.store.puzzleRating() })
-    if (a.kind === 'mistake' || a.kind === 'opening') this.store.recordCard(a.ref, a.ok)
+    return { due: a.kind === 'mistake' || a.kind === 'opening' ? this.store.recordCard(a.ref, a.ok) : null }
   }
 }

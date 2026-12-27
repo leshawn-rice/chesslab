@@ -24,17 +24,21 @@ export function Practice() {
     try {
       let r = await api('practice:report')
       const tried = new Set<string>()
+      let failed = ''
       for (;;) {
         if (!here.current) return
         setReport(r)
         const id = r.unstudied.find((x) => !tried.has(x))
         if (!id) break
+        const left = r.unstudied.filter((x) => !tried.has(x)).length
         tried.add(id)
-        setChecking({ left: r.unstudied.length, done: 0, total: 1 })
-        const off = window.chesslab.onReviewProgress((game, done, total) => { if (game === id) setChecking({ left: r.unstudied.length, done, total }) })
-        try { await api('engine:review', id) } finally { off() }
+        setChecking({ left, done: 0, total: 1 })
+        const off = window.chesslab.onReviewProgress((game, done, total) => { if (game === id) setChecking({ left, done, total }) })
+        // One game that cannot be checked must not hold up the rest.
+        try { await api('engine:review', id) } catch (e) { failed = (e as Error).message } finally { off() }
         r = await api('practice:report')
       }
+      if (failed && here.current) setError(`Some games could not be checked. ${failed}`)
       if (tried.size) await reloadGames()
     } catch (e) { if (here.current) setError((e as Error).message) }
     if (here.current) setChecking(null)
@@ -91,7 +95,7 @@ export function Practice() {
       <h2>What to work on</h2>
       {!enough && <Empty title="Nothing to show yet"><p>Finish a game or solve a few puzzles, and your weak spots will show up here.</p><Link className="btn" to="/play">Play a game</Link></Empty>}
       {enough && !focus.length && <div className="card"><p className="muted">No clear weak spot yet. Keep playing, and check back after a few more games.</p></div>}
-      {focus.map((a) => <Focus key={a.area} report={a} rating={progress.puzzleRating} />)}
+      {focus.map((a) => <Focus key={a.area} report={a} due={report.dueByArea[a.area] ?? 0} rating={progress.puzzleRating} />)}
       {insights.habits.map((h) => <div key={h} className="note info">{h}</div>)}
 
       {insights.gamesStudied > 0 && (
@@ -129,7 +133,7 @@ export function Practice() {
   )
 }
 
-function Focus({ report, rating }: { report: AreaReport; rating: number }) {
+function Focus({ report, due, rating }: { report: AreaReport; due: number; rating: number }) {
   const { courses, progress } = useApp()
   const { area } = report
   const info = AREAS[area]
@@ -150,7 +154,7 @@ function Focus({ report, rating }: { report: AreaReport; rating: number }) {
         {info.themes.length > 0 && <Link className="btn sm primary" to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
         {area === 'opening' && <Link className="btn sm" to="/practice/openings">Opening trainer</Link>}
         {(area === 'middlegame' || area === 'endgame') && <Link className="btn sm" to={`/practice/positions?kind=${area}`}>Play out positions</Link>}
-        {report.slips > 0 && <Link className="btn sm" to={`/practice/session?mode=mistakes&area=${area}`}>See your mistakes</Link>}
+        {due > 0 && <Link className="btn sm" to={`/practice/session?mode=mistakes&area=${area}`}>Fix your mistakes</Link>}
         {lesson && <Link className="btn sm" to={`/lesson/${lesson.id}`}>Lesson: {lesson.title}</Link>}
       </div>
     </div>
