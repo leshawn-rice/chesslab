@@ -1,154 +1,135 @@
-/* Design tokens, shared in spirit with MathLab: slate and chalk in the dark theme, paper and
- * ink in the light one. Components use these variables only. */
+/* Design tokens. Components use these variables only, so both themes stay in step.
+ * Graphite surfaces and one gold accent; the board is the most colorful thing on screen. */
 
-/* =====================================================================
- * Dark theme (default): academic slate. Neutrals carry a faint green-grey cast,
- * like a slate board under classroom light. Accent is chalk yellow.
- * ===================================================================== */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
   /* Surfaces, darkest to lightest. */
-  --bg: #111518;        /* window background, reading canvas */
-  --bg-elev: #161b1f;   /* sidebar, toolbars, inputs, drawers */
-  --surface: #1b2126;   /* cards, callouts, problems */
-  --surface-2: #222a30; /* hover, pressed, nested chips, popovers */
-  --overlay: rgba(4, 6, 8, 0.62);
+  --bg: #16181b;        /* window background */
+  --bg-elev: #1c1f23;   /* sidebar, inputs, trays */
+  --surface: #22262b;   /* cards and panels */
+  --surface-2: #2c3138; /* hover, pressed, nested chips */
+  --overlay: rgba(8, 9, 11, 0.66);
 
-  --border: #2e373e;        /* dividers and card edges (decorative) */
-  --border-mid: #3d4851;    /* button edges, hover outlines */
-  --border-strong: #6b7882; /* input outlines; 3:1 on every surface */
+  --border: #30353c;        /* dividers and card edges (decorative) */
+  --border-mid: #434a53;    /* button edges, hover outlines */
+  --border-strong: #78828d; /* input outlines; 3:1 on every surface */
 
-  --text: #e9e6dc;   /* chalk white */
-  --text-2: #b6b3a8; /* secondary text */
-  --text-3: #8f938f; /* tertiary text: meta, captions. Smallest allowed contrast */
+  --text: #f2f3f4;
+  --text-2: #bcc2c9; /* secondary text */
+  --text-3: #969ea7; /* meta and captions. Smallest allowed contrast */
 
-  --accent: #f2c94c; /* chalk yellow: primary actions, current location */
-  --accent-ink: #1a1a12; /* text on --accent */
-  --accent-soft: rgba(242, 201, 76, 0.12);
-  --accent-text: #f2c94c; /* accent used as text (links in nav, tab labels) */
+  --accent: #f0bf4c;       /* gold: primary actions, current location */
+  --accent-hover: #f7cd68;
+  --accent-ink: #221a06;   /* text on --accent */
+  --accent-soft: rgba(240, 191, 76, 0.13);
+  --accent-text: #f0bf4c;
 
-  /* Chalk hues. Each has a -soft tint for backgrounds. */
-  --teal: #74c7b8;
-  --teal-soft: rgba(116, 199, 184, 0.12);
-  --blue: #8db4f0;
-  --blue-soft: rgba(141, 180, 240, 0.12);
-  --pink: #e7a1c4;
-  --pink-soft: rgba(231, 161, 196, 0.12);
-  --green: #84cc8f;
-  --green-soft: rgba(132, 204, 143, 0.13);
-  --red: #ef8a7a;
-  --red-soft: rgba(239, 138, 122, 0.13);
-  --orange: #f0a868;
-  --orange-soft: rgba(240, 168, 104, 0.13);
+  /* Hues. Each has a -soft tint for backgrounds. */
+  --teal: #6fcab9;
+  --teal-soft: rgba(111, 202, 185, 0.14);
+  --blue: #86b3f5;
+  --blue-soft: rgba(134, 179, 245, 0.13);
+  --pink: #e79bc4;
+  --pink-soft: rgba(231, 155, 196, 0.14);
+  --green: #7fce8b;
+  --green-soft: rgba(127, 206, 139, 0.14);
+  --red: #f28b7d;
+  --red-soft: rgba(242, 139, 125, 0.14);
+  --orange: #f2a766;
+  --orange-soft: rgba(242, 167, 102, 0.14);
 
   --link: var(--blue);
   --focus-color: var(--accent);
   --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-color);
+  --plot-bg: #1c1f23;
 
-
-  --plot-bg: #0c0e10;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
 
-  --selection: rgba(141, 180, 240, 0.28);
-
-  --scrollbar: #323c43;
-  --scrollbar-hover: #46525a;
+  --selection: rgba(134, 179, 245, 0.3);
+  --scrollbar: #3b424a;
+  --scrollbar-hover: #525b65;
 }
 
-/* =====================================================================
- * Light theme: paper and ink. Warm off-white paper, near-black ink. The accent
- * darkens from chalk yellow to ochre so it still carries white text.
- * ===================================================================== */
 [data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f4f1ea;
-  --bg-elev: #faf8f3;
+  --bg: #f2f3f1;
+  --bg-elev: #f9faf8;
   --surface: #ffffff;
-  --surface-2: #f1eee6;
-  --overlay: rgba(34, 30, 20, 0.36);
+  --surface-2: #ecefeb;
+  --overlay: rgba(28, 32, 30, 0.42);
 
-  --border: #e0dbd0;
-  --border-mid: #c9c2b4;
-  --border-strong: #8e877a;
+  --border: #dfe2dd;
+  --border-mid: #c5cac3;
+  --border-strong: #848c84;
 
-  --text: #22252a;
-  --text-2: #4c5058;
-  --text-3: #63666b;
+  --text: #1c2023;
+  --text-2: #495057;
+  --text-3: #636a70;
 
-  --accent: #8a6408;     /* ochre; white text 5.2:1 */
+  --accent: #8a6200;     /* gold darkens so it still carries white text */
+  --accent-hover: #755300;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(184, 134, 11, 0.11);
-  --accent-text: #7c5a06;
+  --accent-soft: rgba(176, 128, 8, 0.12);
+  --accent-text: #7a5700;
 
-  --teal: #1d6e60;
-  --teal-soft: rgba(33, 122, 107, 0.09);
-  --blue: #2f5ea8;
-  --blue-soft: rgba(47, 94, 168, 0.08);
-  --pink: #a3407a;
-  --pink-soft: rgba(163, 64, 122, 0.08);
-  --green: #2a7138;
-  --green-soft: rgba(46, 125, 61, 0.09);
-  --red: #b23a2a;
-  --red-soft: rgba(178, 58, 42, 0.08);
-  --orange: #9a5210;
-  --orange-soft: rgba(168, 90, 18, 0.09);
+  --teal: #17705f;
+  --teal-soft: rgba(23, 112, 95, 0.1);
+  --blue: #2a5fb0;
+  --blue-soft: rgba(42, 95, 176, 0.09);
+  --pink: #a03a76;
+  --pink-soft: rgba(160, 58, 118, 0.1);
+  --green: #24733a;
+  --green-soft: rgba(36, 115, 58, 0.1);
+  --red: #b53628;
+  --red-soft: rgba(181, 54, 40, 0.09);
+  --orange: #97500c;
+  --orange-soft: rgba(168, 90, 18, 0.1);
 
   --link: var(--blue);
   --focus-color: var(--blue);
+  --plot-bg: #f9faf8;
 
+  --shadow-sm: 0 1px 2px rgba(24, 32, 28, 0.06);
+  --shadow: 0 6px 20px rgba(24, 32, 28, 0.08);
+  --shadow-lg: 0 18px 48px rgba(24, 32, 28, 0.16);
 
-  --plot-bg: #fbfaf6;
-
-  --shadow-sm: 0 1px 2px rgba(40, 30, 10, 0.08);
-  --shadow: 0 6px 24px rgba(40, 30, 10, 0.1);
-  --shadow-lg: 0 18px 48px rgba(40, 30, 10, 0.16);
-
-  --selection: rgba(47, 94, 168, 0.18);
-
-  --scrollbar: #d4cec2;
-  --scrollbar-hover: #b3ac9e;
+  --selection: rgba(42, 95, 176, 0.18);
+  --scrollbar: #cbd0c9;
+  --scrollbar-hover: #a6ada4;
 }
 
-/* =====================================================================
- * Scale tokens (theme independent).
- * ===================================================================== */
+/* Scale tokens, the same in both themes. */
 :root {
-  /* Type families. Segoe UI Variable is the Windows 11 UI face (Segoe UI on
-     Windows 10). Reading and mono faces are bundled (styles/fonts, SIL OFL). */
-  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  --font-read: 'Source Serif 4', 'Cambria', 'Georgia', serif;
-  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+  /* Figtree is bundled (SIL OFL), so the app looks the same on Windows 10 and 11. */
+  --font-ui: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-read: var(--font-ui);
+  --font-mono: 'Cascadia Mono', 'Consolas', monospace;
 
-  /* Settings → Appearance → Reading size. Scales lesson prose and problems. */
   --reading-scale: 1;
 
-  /* UI type scale (px; Windows display scaling multiplies these for high DPI). */
-  --fs-2xs: 11px;  /* kbd, nav labels */
-  --fs-xs: 12px;   /* tags, table heads */
-  --fs-sm: 13px;   /* secondary UI, captions */
-  --fs-md: 14.5px; /* body UI */
-  --fs-lg: 16px;   /* card titles */
-  --fs-xl: 19px;   /* section titles */
-  --fs-2xl: 23px;  /* lesson section titles */
+  --fs-2xs: 11px;  /* nav group labels */
+  --fs-xs: 12px;   /* tags, captions */
+  --fs-sm: 13.5px; /* secondary text */
+  --fs-md: 15px;   /* body */
+  --fs-lg: 17px;   /* card titles */
+  --fs-xl: 20px;   /* panel titles */
+  --fs-2xl: 24px;  /* hero titles */
   --fs-3xl: 30px;  /* page titles */
-  --fs-4xl: 34px;  /* lesson titles */
-  /* Reading scale: prose 17.5px / 1.68, comfortable for long study sessions. */
-  --fs-read: calc(17.5px * var(--reading-scale));
-  --fs-read-sm: calc(16.5px * var(--reading-scale));
-  --lh-tight: 1.2;
+  --fs-4xl: 36px;
+  --fs-read: calc(17px * var(--reading-scale));
+  --fs-read-sm: calc(16px * var(--reading-scale));
+  --lh-tight: 1.25;
   --lh-ui: 1.5;
-  --lh-read: 1.68;
+  --lh-read: 1.6;
 
-  /* Measure. 760px of Source Serif 4 at 17.5px is about 70 characters. */
-  --measure: 760px;
-  --page-max: 1180px;
+  --measure: 720px;
+  --page-max: 1120px;
 
   /* 4px spacing grid. */
   --sp-1: 4px;
@@ -162,18 +143,16 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  --radius-sm: 5px;
-  --radius: 8px;
-  --radius-lg: 12px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
   --radius-pill: 999px;
 
-  --sidebar-w: 232px;
-  --sidebar-w-collapsed: 60px;
-  --toc-w: 250px;
-  --toolbar-h: 44px;
-  --split-handle-w: 7px;
-  --control-h: 34px;
-  --control-h-sm: 28px;
+  --titlebar-h: 36px; /* matches titleBarOverlay in src/main/index.ts */
+  --sidebar-w: 216px;
+  --panel-w: 400px;
+  --control-h: 38px;
+  --control-h-sm: 32px;
 
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
@@ -186,17 +165,12 @@
   --z-toast: 1000;
   --z-tooltip: 1100;
 }
-
-/* Reduced motion: OS preference, or Settings (data-reduce-motion on <html>). */
-[data-reduce-motion]:not([data-reduce-motion='false']) {
-  --dur-fast: 0ms;
-  --dur: 0ms;
-  --dur-slow: 0ms;
+@media (max-width: 1080px) {
+  :root { --sidebar-w: 64px; --panel-w: 340px; }
 }
+
+/* Reduced motion: OS preference, or data-reduce-motion on <html>. */
+[data-reduce-motion]:not([data-reduce-motion='false']) { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-fast: 0ms;
-    --dur: 0ms;
-    --dur-slow: 0ms;
-  }
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
 }

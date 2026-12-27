@@ -38,7 +38,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setBots = useCallback((bots: Bot[]) => patch({ bots }), [patch])
   const setProgress = useCallback((progress: Progress) => patch({ progress }), [patch])
 
-  if (error) return <div className="page"><div className="note bad"><b>ChessLab could not load your data.</b>{error}</div></div>
-  if (!data) return <div className="page faint">Loading…</div>
+  if (error) return <div className="page narrow" style={{ paddingTop: 64 }}><div className="note bad" role="alert"><b>ChessLab could not load your data.</b>{error}</div></div>
+  if (!data) return <div className="page faint" style={{ paddingTop: 64 }} aria-busy>Loading…</div>
   return <Ctx.Provider value={{ ...data, setBots, setProgress, reloadGames, setSetting }}>{children}</Ctx.Provider>
 }

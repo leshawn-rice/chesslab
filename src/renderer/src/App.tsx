@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Video } from 'lucide-react'
+import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Video, type LucideIcon } from 'lucide-react'
 import { useApp } from './state'
+import { PIECES } from './components/pieces'
 import { Home } from './pages/Home'
 import { Learn, CoursePage } from './pages/Learn'
 import { LessonPage } from './pages/Lesson'
@@ -13,26 +14,41 @@ import { ReviewPage } from './pages/Review'
 import { Bots } from './pages/Bots'
 import { SettingsPage } from './pages/Settings'
 
+interface Item { to: string; name: string; icon: LucideIcon }
+/** The sidebar. A new screen needs one line here and a route below. */
+const NAV: Array<{ label: string; items: Item[] }> = [
+  { label: '', items: [{ to: '/', name: 'Home', icon: HomeIcon }] },
+  { label: 'Play', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/games', name: 'My games', icon: Library }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
+  { label: 'Learn', items: [{ to: '/learn', name: 'Lessons', icon: BookOpen }, { to: '/videos', name: 'Video courses', icon: Video }] },
+  { label: 'Train', items: [{ to: '/puzzles', name: 'Puzzles', icon: Puzzle }] }
+]
+function NavItem({ to, name, icon: Icon, count = 0 }: Item & { count?: number }) {
+  return (
+    <NavLink to={to} end={to === '/'} className="nav-item" title={name}>
+      <Icon size={19} aria-hidden /><span>{name}</span>
+      {count > 0 && <span className="tag gold count" title="Missed puzzles due for review">{count}</span>}
+    </NavLink>
+  )
+}
+
 export function App() {
   const { progress } = useApp()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   useEffect(() => { main.current?.scrollTo(0, 0) }, [pathname])
-  const items = [
-    ['/', 'Home', HomeIcon], ['/learn', 'Lessons', BookOpen], ['/videos', 'Video courses', Video], ['/play', 'Play', Swords],
-    ['/puzzles', 'Puzzles', Puzzle], ['/games', 'My games', Library], ['/bots', 'My bots', BotIcon], ['/settings', 'Settings', SettingsIcon]
-  ] as const
   return (
     <div className="app">
       <nav className="sidebar" aria-label="Main">
-        <div className="brand"><span aria-hidden>♞</span><span>ChessLab</span></div>
-        {items.map(([to, label, Icon]) => (
-          <NavLink key={to} to={to} end={to === '/'} className="nav-item" title={label}>
-            <Icon size={18} aria-hidden /><span>{label}</span>
-            {to === '/puzzles' && progress.puzzlesDue > 0 && <span className="tag count" title="Missed puzzles due for review">{progress.puzzlesDue}</span>}
-          </NavLink>
+        <div className="brand"><span className="brand-mark" aria-hidden>{PIECES.wN()}</span><span>ChessLab</span></div>
+        {NAV.map(({ label, items }) => (
+          <div key={label} className="nav-group">
+            {label && <span className="nav-label">{label}</span>}
+            {items.map((i) => <NavItem key={i.to} {...i} count={i.to === '/puzzles' ? progress.puzzlesDue : 0} />)}
+          </div>
         ))}
+        <div className="nav-foot"><NavItem to="/settings" name="Settings" icon={SettingsIcon} /></div>
       </nav>
+      <div className="titlebar" />
       <main ref={main}>
         <Routes>
           <Route path="/" element={<Home />} />

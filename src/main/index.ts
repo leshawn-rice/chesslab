@@ -182,7 +182,9 @@ const handlers: Handlers = {
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'coachUrl', 'coachModel'].includes(k)) throw new Error('That setting cannot be changed here.')
-    return store.setSetting(k, v)
+    const saved = store.setSetting(k, v)
+    if (k === 'theme') win?.setTitleBarOverlay(titleBar())
+    return saved
   }
 }
 
@@ -213,10 +215,14 @@ function secureSession(): void {
   s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen'))
 }
 
+/** The window buttons, drawn over the app's own background. */
+const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: 36 } : { color: '#16181b', symbolColor: '#f2f3f4', height: 36 })
+
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
   win = new BrowserWindow({
-    width: 1360, height: 880, minWidth: 940, minHeight: 640, show: false, backgroundColor: '#111518', title: 'ChessLab', autoHideMenuBar: true,
+    width: 1360, height: 880, minWidth: 940, minHeight: 640, show: false, backgroundColor: titleBar().color, title: 'ChessLab', autoHideMenuBar: true,
+    titleBarStyle: 'hidden', titleBarOverlay: titleBar(),
     icon: existsSync(icon) ? icon : undefined,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   })
