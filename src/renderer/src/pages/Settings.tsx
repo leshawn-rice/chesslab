@@ -3,6 +3,7 @@ import { LLAMA_CPP } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
+import { AudioSettings } from '../components/AudioSettings'
 import { ModelPicker } from '../components/ModelPicker'
 import { PIECES } from '../components/pieces'
 import { PageHeader, Segmented } from '../components/ui'
@@ -50,6 +51,7 @@ export function SettingsPage() {
           ))}</div>
         </div>
       </section>
+      <AudioSettings />
       <section className="card stack" style={{ gap: 14 }}>
         <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${on ? 'good' : ''}`}>{on ? 'On' : 'Off'}</span></div>
         <p className="muted">A language model can put the engine's findings into words when you review a game. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>

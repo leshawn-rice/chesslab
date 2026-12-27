@@ -1,0 +1,64 @@
+// Turns lesson and coach text into words that a voice can read well.
+// Squares and chess terms are wrapped in ‹ ›. The voice engine gives those an exact pronunciation (see phonemes.ts).
+
+export interface Voice { id: string; name: string; about: string }
+export const VOICES: Voice[] = [
+  { id: 'af_heart', name: 'Heart', about: 'American' },
+  { id: 'af_bella', name: 'Bella', about: 'American' },
+  { id: 'am_michael', name: 'Michael', about: 'American' },
+  { id: 'am_fenrir', name: 'Fenrir', about: 'American' },
+  { id: 'am_puck', name: 'Puck', about: 'American' },
+  { id: 'bf_emma', name: 'Emma', about: 'British' },
+  { id: 'bm_george', name: 'George', about: 'British' }
+]
+export const DEFAULT_VOICE = VOICES[0].id
+
+const PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', '♔': 'king', '♕': 'queen', '♖': 'rook', '♗': 'bishop', '♘': 'knight', '♚': 'king', '♛': 'queen', '♜': 'rook', '♝': 'bishop', '♞': 'knight' }
+const P = '[KQRBN♔♕♖♗♘♚♛♜♝♞]'
+const SAN = new RegExp(`(?<![\\w‹])(?:(O-O-O|0-0-0)|(O-O|0-0)|(${P})([a-h]?[1-8]?)([x×]?)([a-h][1-8])|([a-h])[x×]([a-h][1-8])(?:=?([QRBN]))?|([a-h][1-8])=?([QRBN])|([a-h][1-8]))([+#])?([!?]{1,2}(?=\\s+[a-z(]|[,;:.)]))?(?![\\w›])`, 'g')
+
+function sayMove(...m: (string | undefined)[]): string {
+  const [, long, short, piece, from, takes, to, pawnFrom, pawnTo, pawnPromo, promoSquare, promo, square, mark] = m
+  const words = long ? 'castles queenside' : short ? 'castles kingside'
+    : piece ? [PIECES[piece], from && `‹${from}›`, takes && 'takes', `‹${to}›`].filter(Boolean).join(' ')
+    : pawnFrom ? `‹${pawnFrom}› takes ‹${pawnTo}›${pawnPromo ? `, promoting to a ${PIECES[pawnPromo]}` : ''}`
+    : promoSquare ? `‹${promoSquare}›, promoting to a ${PIECES[promo!]}`
+    : `‹${square}›`
+  return words + (mark === '+' ? ', check' : mark === '#' ? ', checkmate' : '')
+}
+
+/** Rewrites chess notation and formatting as plain spoken words. */
+export function speakable(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*(?:[-*]|#+)\s+/gm, '')
+    .replace(/\*+|`|_{2,}/g, '')
+    .replace(/([^.!?:;,\s])[ \t]*\n+/g, '$1.\n').replace(/\s+/g, ' ')
+    .replace(/(?<!\S)1-0(?![\w-])/g, 'White wins').replace(/(?<!\S)0-1(?![\w-])/g, 'Black wins').replace(/(?:1\/2-1\/2|½-½)/g, 'a draw')
+    // Move numbers are for the eye: "1. e4 e5 2. Nf3" is spoken without them.
+    .replace(new RegExp(`(?<![\\w.])\\d{1,3}\\s?(?:\\.{1,3}|…)\\s*(?=${P}?[a-h]?[1-8]?[x×]?[a-h][1-8x×]|O-O|0-0)`, 'g'), '')
+    .replace(/\b([a-h][1-8])\s?[-–→]\s?([a-h][1-8])\b/g, '$1 to $2')
+    .replace(/\b([a-h][1-8])([a-h][1-8])([qrbn])?\b/g, (_m, a, b, p) => `${a} to ${b}${p ? `, promoting to a ${PIECES[p.toUpperCase()]}` : ''}`)
+    .replace(SAN, (...m) => sayMove(...(m as string[])))
+    .replace(/(?<![\w‹])([a-h])([- ])(file|pawn|rook)(s?)\b/g, (m, f, gap, w, s) => (f === 'a' && gap === ' ' ? m : `‹${f}› ${w}${s}`))
+    .replace(/(?<![\w.])\+(\d+(?:\.\d+)?)/g, 'plus $1').replace(/(?<![\w.)])[-−](\d+(?:\.\d+)?)/g, 'minus $1')
+    .replace(/(\d)\s?[-–]\s?(?=\d)/g, '$1 to ')
+    .replace(/(\d)\.(?=\d)/g, '$1 point ')
+    // Ratings are said in pairs: 1850 is "eighteen fifty".
+    .replace(/(?<![\w.])(1[1-9]|2[1-9])(\d\d)(?![\w])/g, (_m, a, b) => `${a} ${b === '00' ? 'hundred' : b[0] === '0' ? `oh ${b[1]}` : b}`)
+    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/\s+/g, ' ').trim()
+}
+
+/** Cuts spoken text into pieces a voice handles well. The first is short, so speech starts quickly. */
+export function sentences(spoken: string): string[] {
+  const parts = spoken.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]*["'”’)]*\s*/g) ?? []
+  const out: string[] = []
+  for (const part of parts.flatMap((p) => (p.length > 260 ? p.match(/.{1,200}(?:[,;:]\s|\s|$)|\S+/g)! : [p]))) {
+    const last = out.at(-1)
+    // Very short pieces sound clipped on their own.
+    if (last !== undefined && (last.length < 40 || (out.length > 1 && last.length + part.length < 180))) out[out.length - 1] = last + part
+    else out.push(part)
+  }
+  return out.map((s) => s.trim()).filter((s) => /[\p{L}\p{N}]/u.test(s))
+}

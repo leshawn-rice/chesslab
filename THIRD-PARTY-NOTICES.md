@@ -7,6 +7,8 @@ ChessLab is free software under the GNU General Public License, version 3 or lat
 | Stockfish, as WebAssembly (Stockfish.js 19.0.2, lite, single-threaded) | GPL-3.0 | https://github.com/nmrugg/stockfish.js/tree/v19.0.2 and https://github.com/official-stockfish/Stockfish |
 | Maia-2 rapid network, converted to ONNX | MIT, text in models/MAIA2-LICENSE.txt | https://github.com/CSSLab/maia2 |
 | llama.cpp b13735, Vulkan build, with LLVM's OpenMP library | MIT, and Apache-2.0 with LLVM exceptions (texts beside the program) | https://github.com/ggml-org/llama.cpp |
+| Kokoro-82M voice model and voices, as ONNX | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M and https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX |
+| phonemizer.js, with eSpeak NG | Apache-2.0, and GPL-3.0 for eSpeak NG | https://github.com/xenova/phonemizer.js |
 | ONNX Runtime | MIT | https://github.com/microsoft/onnxruntime |
 | Puzzles | CC0 1.0 | https://database.lichess.org/#puzzles |
 | react-chessboard, dnd-kit, React, React Router, zod | MIT | https://www.npmjs.com |

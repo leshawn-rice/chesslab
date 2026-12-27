@@ -14,6 +14,7 @@ import { LlamaServer } from './llama'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { Store } from './store'
+import { VoiceEngine } from './voice'
 
 // Tests run against their own profile.
 if (process.env.CHESSLAB_USER_DATA) app.setPath('userData', process.env.CHESSLAB_USER_DATA)
@@ -24,6 +25,7 @@ let store: Store
 let bots: BotManager
 let llama: LlamaServer
 let trainer: Trainer
+let voice: VoiceEngine
 const reviews = new Map<string, Promise<Evaluation[]>>()
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
@@ -146,6 +148,7 @@ const handlers: Handlers = {
     const reply = await chat(coachUrl, coachModel, coachPrompt(q), 0.3)
     return reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() || 'The model gave an empty answer. Try again, or pick another model.'
   },
+  'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
   'games:list': () => store.games(),
   'games:save': (g) => store.saveGame(g),
   'games:delete': (id) => store.deleteGame(id),
@@ -189,7 +192,7 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'theme') win?.setTitleBarOverlay(titleBar())
     return saved
@@ -254,6 +257,7 @@ else {
       maiaModel: resource('models', 'maia2-rapid.onnx'),
       houseWorker: join(__dirname, 'house-worker.js')
     })
+    voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'))
     llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
     llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
     llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
@@ -271,5 +275,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { bots?.close(); llama?.stop(); voice?.close(); store?.close() })
 }

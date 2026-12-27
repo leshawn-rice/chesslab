@@ -3,6 +3,7 @@ import type { GameRecord, Progress, Settings } from '@shared/api'
 import type { Bot } from '@shared/bots'
 import type { Course } from '@shared/content'
 import { api } from './api'
+import { applyAudioSettings } from './audio'
 
 interface State {
   courses: Course[]
@@ -31,6 +32,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
   const theme = data?.settings.theme ?? 'dark'
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+
+  const settings = data?.settings
+  useEffect(() => { if (settings) applyAudioSettings(settings) }, [settings])
 
   const patch = useCallback((p: Partial<State>) => setData((d) => d && { ...d, ...p }), [])
   const reloadGames = useCallback(async () => patch({ games: await api('games:list') }), [patch])
