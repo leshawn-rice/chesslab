@@ -52,6 +52,7 @@ export function applyAudioSettings(s: Settings): void {
   if (!now.voiceOn) stopSpeaking()
 }
 
+const KNOCKS = new Set<SoundName>(['move', 'capture', 'castle'])
 const buffers = new Map<SoundName, AudioBuffer>()
 export function playSound(name: SoundName): void {
   if (!now.sound || !now.soundVolume) return
@@ -65,6 +66,8 @@ export function playSound(name: SoundName): void {
   }
   const n = c.createBufferSource()
   n.buffer = b
+  // No two real knocks are quite the same.
+  if (KNOCKS.has(name)) n.playbackRate.value = 0.96 + Math.random() * 0.08
   n.connect(soundGain)
   n.start()
 }
