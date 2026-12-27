@@ -74,7 +74,7 @@ lessons:
         accept: [c5]
         hint: Bishop first, e6 second.
         wrong:
-          e6: Playable, but the bishop on c8 is now stuck behind your own pawns. That is the whole point of the Caro-Kann lost.
+          e6: Playable, but the bishop on c8 is now stuck behind your own pawns. Getting that bishop out is the main reason to play the Caro-Kann.
         explain: Then play e6, and attack the base of White's chain with c5.
   - id: ob-french
     title: The French Defense
