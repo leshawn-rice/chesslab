@@ -21,7 +21,6 @@
   --text-3: #969ea7; /* meta and captions. Smallest allowed contrast */
 
   --accent: #f0bf4c;       /* gold: primary actions, current location */
-  --accent-hover: #f7cd68;
   --accent-ink: #221a06;   /* text on --accent */
   --accent-soft: rgba(240, 191, 76, 0.13);
   --accent-text: #f0bf4c;
@@ -72,7 +71,6 @@
   --text-3: #636a70;
 
   --accent: #8a6200;     /* gold darkens so it still carries white text */
-  --accent-hover: #755300;
   --accent-ink: #ffffff;
   --accent-soft: rgba(176, 128, 8, 0.12);
   --accent-text: #7a5700;
@@ -142,6 +140,11 @@
   --sp-10: 40px;
   --sp-12: 48px;
   --sp-16: 64px;
+
+  /* Main buttons and the logo stay gold in both themes. */
+  --primary: #f0bf4c;
+  --primary-hover: #f7cd68;
+  --primary-ink: #221a06;
 
   --radius-sm: 6px;
   --radius: 10px;
