@@ -1,5 +1,7 @@
 import type { Bot, CustomBot } from './bots'
 import type { Course } from './content'
+import type { Area, Insights, Slip } from './insights'
+import type { PracticeContent } from './practice'
 import type { Evaluation } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
@@ -22,6 +24,25 @@ export interface GameRecord {
   /** Hints or takebacks were used, so the game does not count toward the rating. */
   assisted: boolean
   evals: Evaluation[] | null
+  /** Set when the game started from a practice position. Such games are never rated. */
+  drill?: { id: string; title: string; goal: 'win' | 'draw' | 'play'; area: Area; brief: string; plan: string[]; /** Moves already on the board at the start. */ from: number }
+}
+export type SessionItem =
+  | { kind: 'puzzle'; puzzle: Puzzle; why: string; review: boolean }
+  | { kind: 'mistake'; slip: Slip; gameId: string; opponent: string; date: string; color: 'w' | 'b' }
+export type SessionMode = 'daily' | 'mistakes' | 'weak'
+export interface PracticeReport {
+  insights: Insights
+  /** Finished games of the player's that Stockfish has not looked at yet, newest first. */
+  unstudied: string[]
+  mistakesDue: number
+  openingsDue: string[]
+  today: number
+  streak: number
+  best: Record<string, number>
+  /** The player's name in imported games, and the names to choose from while it is unknown. */
+  name: string | null
+  names: string[]
 }
 export interface Progress {
   lessons: Record<string, { step: number; done: boolean }>
@@ -30,7 +51,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -59,6 +80,12 @@ export interface ApiMap {
   'puzzles:next': [[{ theme?: string; review?: boolean; skip?: string }], Puzzle | null]
   'puzzles:record': [[{ id: string; solved: boolean }], Progress]
   'lesson:save': [[{ id: string; step: number; done: boolean }], Progress]
+  'practice:content': [[], PracticeContent]
+  'practice:report': [[], PracticeReport]
+  'practice:session': [[{ mode: SessionMode; area?: Area }], SessionItem[]]
+  'practice:rush': [[], Puzzle[]]
+  'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
+  'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }], void]
   'progress:get': [[], Progress]
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]
@@ -67,7 +94,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'coach:explain', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

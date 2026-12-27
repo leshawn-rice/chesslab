@@ -1,0 +1,68 @@
+import { Chess } from 'chess.js'
+import { z } from 'zod'
+
+const id = z.string().regex(/^[a-z0-9-]+$/)
+const sideName = z.enum(['white', 'black'])
+export const OpeningSchema = z.object({
+  id, name: z.string(), side: sideName,
+  /** Playing rating the opening suits from. */
+  level: z.number().int(),
+  idea: z.string(),
+  /** Moves in SAN, each optionally followed by a {note}. */
+  lines: z.array(z.object({ name: z.string(), pgn: z.string() })).min(1)
+})
+export const PositionSchema = z.object({
+  id, title: z.string(), kind: z.enum(['endgame', 'middlegame']), side: sideName, level: z.number().int(),
+  goal: z.enum(['win', 'draw', 'play']),
+  brief: z.string(),
+  /** Shown on request, while playing. */
+  plan: z.array(z.string()).min(1),
+  fen: z.string().optional(),
+  /** Moves from the usual starting position, in SAN, in place of a FEN. */
+  moves: z.string().optional()
+}).refine((p) => !!p.fen !== !!p.moves, 'give either fen or moves')
+export type OpeningCourse = z.infer<typeof OpeningSchema>
+export type PracticePosition = z.infer<typeof PositionSchema>
+export interface PracticeContent { openings: OpeningCourse[]; positions: PracticePosition[] }
+
+export interface LineMove { san: string; uci: string; before: string; after: string; note?: string }
+/** Reads a line's moves and notes. Throws on an illegal move. */
+export function readLine(pgn: string): LineMove[] {
+  const game = new Chess()
+  const out: LineMove[] = []
+  for (const [token] of pgn.matchAll(/\{[^}]*\}|[^\s{}]+/g)) {
+    if (token.startsWith('{')) { out[out.length - 1].note = token.slice(1, -1).trim(); continue }
+    const m = game.move(token)
+    out.push({ san: m.san, uci: m.lan, before: m.before, after: m.after })
+  }
+  return out
+}
+
+/** Where a practice position starts: a FEN, and the moves already played from it. */
+export function setUp(p: Pick<PracticePosition, 'fen' | 'moves'>): { startFen: string; moves: string[]; fen: string } {
+  const game = new Chess(p.fen)
+  const startFen = game.fen()
+  const moves = p.moves ? p.moves.split(/\s+/).filter(Boolean).map((m) => game.move(m).lan) : []
+  return { startFen, moves, fen: game.fen() }
+}
+
+/** Chess mistakes in the practice files. Empty when they are sound. */
+export function checkPractice(c: PracticeContent): string[] {
+  const errors: string[] = []
+  const all = [...c.openings, ...c.positions].map((x) => x.id)
+  for (const x of new Set(all.filter((v, i) => all.indexOf(v) !== i))) errors.push(`practice id used twice: ${x}`)
+  for (const o of c.openings)
+    for (const l of o.lines)
+      try {
+        const n = readLine(l.pgn).length
+        if ((n % 2 === 1) !== (o.side === 'white')) errors.push(`${o.id}/${l.name}: must end with the learner's move`)
+      } catch (e) { errors.push(`${o.id}/${l.name}: ${(e as Error).message}`) }
+  for (const p of c.positions)
+    try { if (new Chess(setUp(p).fen).isGameOver()) errors.push(`${p.id}: the game is already over`) } catch (e) { errors.push(`${p.id}: ${(e as Error).message}`) }
+  return errors
+}
+
+export const cardId = {
+  mistake: (gameId: string, ply: number) => `game:${gameId}:${ply}`,
+  opening: (openingId: string, line: number) => `opening:${openingId}:${line}`
+}

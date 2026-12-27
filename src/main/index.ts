@@ -9,8 +9,9 @@ import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from 
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import type { Evaluation } from '@shared/review'
 import { BotManager } from './bot-manager'
-import { loadCourses, loadPuzzles } from './content'
+import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
+import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { Store } from './store'
 
@@ -22,6 +23,7 @@ let win: BrowserWindow | null = null
 let store: Store
 let bots: BotManager
 let llama: LlamaServer
+let trainer: Trainer
 const reviews = new Map<string, Promise<Evaluation[]>>()
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
@@ -178,10 +180,16 @@ const handlers: Handlers = {
     store.saveLesson(p)
     return store.progress()
   },
+  'practice:content': () => loadPractice(resource('content')),
+  'practice:report': () => trainer.report(),
+  'practice:session': ({ mode, area }) => trainer.session(mode, area),
+  'practice:rush': () => trainer.rush(),
+  'practice:score': ({ mode, score }) => store.saveScore(mode, score),
+  'practice:record': (a) => trainer.record(a),
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'coachUrl', 'coachModel'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName'].includes(k)) throw new Error('That setting cannot be changed here.')
     return store.setSetting(k, v)
   }
 }
@@ -233,6 +241,7 @@ else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
+    trainer = new Trainer(store, allPuzzles)
     bots = new BotManager({
       // Stockfish runs as its own program: this executable, acting as plain Node.
       stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
