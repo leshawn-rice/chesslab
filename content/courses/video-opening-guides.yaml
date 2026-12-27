@@ -1,0 +1,131 @@
+id: video-opening-guides
+title: Openings, One by One
+kind: video
+order: 13.5
+level: 1000 to 1800
+area: openings
+rating: [1000, 1800]
+summary: A video for each major opening, to go with the interactive lessons.
+lessons:
+  - id: vg-italian
+    title: "The Italian Game"
+    summary: "Fast development and pressure on f7."
+    minutes: 7
+    rating: [1000, 1600]
+    practice: fork
+    themes: [italianGame, e4e5]
+    steps:
+      - type: video
+        title: "Chess Openings: Learn to Play the Italian Game!"
+        creator: "The Chess Giant"
+        url: https://www.youtube.com/watch?v=cpOn-G3hxdY
+        description: "An overview of the Italian Game for White."
+        watchFor: ["What does White gain by playing c3?"]
+        verified: "2026-12-27"
+  - id: vg-ruy
+    title: "The Ruy Lopez"
+    summary: "Long-term pressure on the e5 pawn."
+    minutes: 14
+    rating: [1200, 1800]
+    themes: [ruyLopez, e4e5]
+    steps:
+      - type: video
+        title: "Chess Openings: How to Play the Ruy Lopez!"
+        creator: "Chess.com"
+        url: https://www.youtube.com/watch?v=w5oq0uxLOIU
+        description: "The main ideas in under three minutes."
+        watchFor: ["Why does the bishop go to b5 and not c4?"]
+        verified: "2026-12-27"
+      - type: video
+        title: "How to Play the Spanish (Ruy Lopez) — Chess Openings Explained"
+        creator: "ChessImprover"
+        url: https://www.youtube.com/watch?v=obBbD1zgrrk
+        description: "A longer look at the same opening."
+        watchFor: ["Which pawn break is White preparing?"]
+        verified: "2026-12-27"
+  - id: vg-qg
+    title: "The Queen's Gambit"
+    summary: "Fight for the center with c4."
+    minutes: 9
+    rating: [1000, 1800]
+    themes: [queensGambit, d4d5]
+    steps:
+      - type: video
+        title: "Chess Openings: The Queen's Gambit"
+        creator: "thechesswebsite"
+        url: https://www.youtube.com/watch?v=HdHWAuQRG7E
+        description: "How the gambit works and how Black can respond."
+        watchFor: ["What happens if Black tries to keep the pawn?"]
+        verified: "2026-12-27"
+  - id: vg-london
+    title: "The London System"
+    summary: "One solid setup for White."
+    minutes: 16
+    rating: [900, 1600]
+    themes: [londonSystem, d4d5]
+    steps:
+      - type: video
+        title: "Chess Openings: London System"
+        creator: "thechesswebsite"
+        url: https://www.youtube.com/watch?v=WtBMFWuwv1E
+        description: "The setup and the plans behind it."
+        watchFor: ["Why does the bishop come out before White plays e3?"]
+        verified: "2026-12-27"
+  - id: vg-sicilian
+    title: "The Sicilian Defense"
+    summary: "Black's sharpest answer to e4."
+    minutes: 13
+    rating: [1200, 2000]
+    practice: pin
+    themes: [sicilianDefense]
+    steps:
+      - type: video
+        title: "The Sicilian Defense | Chess Opening Tutorial"
+        creator: "GM Huschenbeth"
+        url: https://www.youtube.com/watch?v=4Xpk9VIHX0s
+        description: "A grandmaster introduces the Sicilian."
+        watchFor: ["What does Black get in return for White's lead in development?"]
+        verified: "2026-12-27"
+  - id: vg-caro
+    title: "The Caro-Kann"
+    summary: "Solid, with an active bishop."
+    minutes: 10
+    rating: [1000, 1800]
+    themes: [caroKann]
+    steps:
+      - type: video
+        title: "Chess Openings: Caro Kann"
+        creator: "thechesswebsite"
+        url: https://www.youtube.com/watch?v=uLfrt7Atldo
+        description: "The main ideas for Black."
+        watchFor: ["When does the bishop leave c8?"]
+        verified: "2026-12-27"
+  - id: vg-french
+    title: "The French Defense"
+    summary: "Counterattack against a big center."
+    minutes: 10
+    rating: [1100, 1800]
+    themes: [frenchDefense, pawnBreak]
+    steps:
+      - type: video
+        title: "Chess Openings- French Defense Part 1"
+        creator: "thechesswebsite"
+        url: https://www.youtube.com/watch?v=rTNN7-Wwpzs
+        description: "The first part of a look at the French."
+        watchFor: ["How does Black attack White's center?"]
+        verified: "2026-12-27"
+  - id: vg-kid
+    title: "The King's Indian Defense"
+    summary: "Give up the center, then strike back."
+    minutes: 11
+    rating: [1300, 2000]
+    practice: discoveredAttack
+    themes: [kingsIndian, pawnBreak]
+    steps:
+      - type: video
+        title: "Chess Openings: Kings Indian Defense"
+        creator: "thechesswebsite"
+        url: https://www.youtube.com/watch?v=ZtGLHip7yk4
+        description: "The setup for Black and how the play develops."
+        watchFor: ["Which pawn break does Black aim for?"]
+        verified: "2026-12-27"

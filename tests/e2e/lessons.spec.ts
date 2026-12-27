@@ -1,0 +1,58 @@
+// Plays every lesson the unit tests can only read: each move, reply and answer, in the real app.
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron, expect, test } from '@playwright/test'
+import { Chess } from 'chess.js'
+import { parse } from 'yaml'
+import { CourseSchema } from '../../src/shared/content'
+
+const courses = readdirSync('content/courses').filter((f) => f.endsWith('.yaml') && !f.startsWith('video-')).map((f) => CourseSchema.parse(parse(readFileSync(`content/courses/${f}`, 'utf8'))))
+test.describe.configure({ mode: 'parallel' })
+
+for (const course of courses)
+  test(`every lesson in ${course.title} can be finished`, async () => {
+    test.setTimeout(240000)
+    const profile = mkdtempSync(join(tmpdir(), 'chesslab-lessons-'))
+    const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+    delete env.ELECTRON_RUN_AS_NODE
+    const app = await _electron.launch({ args: ['.'], env })
+    try {
+      const page = await app.firstWindow()
+      const problems: string[] = []
+      page.on('pageerror', (e) => problems.push(e.message))
+      const fen = () => page.getByTestId('board').getAttribute('data-fen')
+      const click = (s: string) => page.locator(`[data-square="${s}"]`).click()
+      for (const lesson of course.lessons)
+        await test.step(lesson.id, async () => {
+          await page.evaluate((id) => { location.hash = `/lesson/${id}` }, lesson.id)
+          await expect(page.getByRole('heading', { name: lesson.title, exact: true, level: 2 })).toBeVisible()
+          for (const [i, s] of lesson.steps.entries()) {
+            const at = `${lesson.id} step ${i + 1}`
+            if (s.type === 'choice') await page.getByRole('button', { name: s.options[s.answer], exact: true }).click()
+            if (s.type === 'move') {
+              const g = new Chess(s.fen)
+              for (const [ply, san] of s.line.entries()) {
+                await expect.poll(fen, { message: `${at} before ${san}` }).toBe(g.fen())
+                const m = g.move(san)
+                if (ply % 2) continue
+                await click(m.from)
+                await click(m.to)
+                if (m.promotion) await page.getByRole('button', { name: 'Queen' }).click()
+              }
+            }
+            if (s.type === 'choice' || s.type === 'move') await expect(page.getByText('Correct.'), at).toBeVisible()
+            await page.getByRole('button', { name: s.type === 'play' ? 'Skip' : i === lesson.steps.length - 1 ? 'Finish' : 'Continue' }).click()
+          }
+          await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible()
+          if (lesson.playOut) {
+            await page.getByRole('button', { name: 'Play it out' }).click()
+            await expect(page).toHaveURL(/game\//)
+          }
+        })
+      expect(problems).toEqual([])
+    } finally {
+      await app.close()
+      rmSync(profile, { recursive: true, force: true })
+    }
+  })
