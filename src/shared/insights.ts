@@ -138,7 +138,7 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     const slips = real.flatMap((s) => s.found.slips.filter((x) => x.area === area))
     const lostPerGame = n ? slips.reduce((a, s) => a + s.loss, 0) / n : 0
     const evidence: string[] = []
-    if (slips.length) evidence.push(`${times(slips.length, 'mistake')} in your last ${times(n, 'game')}, costing about ${Math.round(lostPerGame)}% of your winning chances per game.`)
+    if (slips.length) evidence.push(`${times(slips.length, 'mistake')} in your last ${n === 1 ? 'game' : `${n} games`}, costing about ${Math.round(lostPerGame)}% of your winning chances per game.`)
 
     const byTheme = new Map<string, { theme: string; tried: number; right: number; expected: number }>()
     let tried = 0, right = 0, expected = 0

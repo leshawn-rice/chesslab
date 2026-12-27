@@ -35,7 +35,7 @@ describe('weaknesses', () => {
   it('puts the area with the most trouble first and says why', () => {
     const r = buildInsights([{ game: game(), color: 'b', found: studyGame(game(), 'b') }], [], [])
     expect(r.areas[0]).toMatchObject({ area: 'threats', slips: 1 })
-    expect(r.areas[0].evidence[0]).toMatch(/1 mistake in your last 1 game/)
+    expect(r.areas[0].evidence[0]).toMatch(/1 mistake in your last game,/)
   })
   it('finds a weak puzzle theme, but not from a couple of misses', () => {
     const many = buildInsights([], [...Array(8)].map(() => answer('fork', false)), [])
