@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { LLAMA_CPP } from '@shared/bots'
 import { api } from '../api'
+import { readPlacement } from '@shared/placement'
+import { Link } from 'react-router-dom'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
@@ -49,6 +51,13 @@ export function SettingsPage() {
               <i aria-hidden>{[b.light, b.dark, b.dark, b.light].map((c, i) => <span key={i} style={{ background: c }}>{i === 1 && PIECES.wN()}{i === 0 && PIECES.bP()}</span>)}</i>{b.name}
             </button>
           ))}</div>
+        </div>
+      </section>
+      <section className="card">
+        <h2 style={{ marginBottom: 4 }}>Your level</h2>
+        <div className="setting">
+          <div><b>Placement</b><p className="small muted">{readPlacement(settings.placement)?.rating ? `Last time it gave you ${readPlacement(settings.placement)!.rating}. ` : ''}Taking it sets your playing and puzzle ratings again. Your games and lessons stay.</p></div>
+          <Link className="btn" to="/placement">{readPlacement(settings.placement)?.rating ? 'Take it again' : 'Find my level'}</Link>
         </div>
       </section>
       <AudioSettings />

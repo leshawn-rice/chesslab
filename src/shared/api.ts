@@ -1,6 +1,7 @@
 import type { Bot, CustomBot } from './bots'
 import type { Course } from './content'
 import type { Area, Insights, Slip } from './insights'
+import type { Placement } from './placement'
 import type { PracticeContent } from './practice'
 import type { Evaluation } from './review'
 
@@ -54,7 +55,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -85,6 +86,8 @@ export interface ApiMap {
   'puzzles:next': [[{ theme?: string; review?: boolean; skip?: string }], Puzzle | null]
   'puzzles:record': [[{ id: string; solved: boolean }], Progress]
   'lesson:save': [[{ id: string; step: number; done: boolean }], Progress]
+  'placement:puzzle': [[{ rating: number; skip: string[] }], Puzzle | null]
+  'placement:save': [[Placement], { settings: Settings; progress: Progress }]
   'practice:content': [[], PracticeContent]
   'practice:report': [[], PracticeReport]
   'practice:session': [[{ mode: SessionMode; area?: Area }], SessionItem[]]
@@ -99,7 +102,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'coach:explain', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

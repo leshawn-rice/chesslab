@@ -13,6 +13,7 @@ import { Practice } from './pages/Practice'
 import { PracticeSession } from './pages/PracticeSession'
 import { Positions } from './pages/Positions'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
+import { PlacementPage } from './pages/Placement'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { Bots } from './pages/Bots'
@@ -68,6 +69,7 @@ export function App() {
           <Route path="/practice/openings" element={<Openings />} />
           <Route path="/practice/openings/:id" element={<OpeningPage />} />
           <Route path="/practice/session" element={<PracticeSession />} />
+          <Route path="/placement" element={<PlacementPage />} />
           <Route path="/games" element={<Games />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/bots" element={<Bots />} />

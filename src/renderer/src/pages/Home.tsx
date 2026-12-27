@@ -1,7 +1,8 @@
 import { ArrowRight, ChevronRight, Puzzle, Search, Swords } from 'lucide-react'
 import { Chess } from 'chess.js'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
+import { knows, readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { useApp } from '../state'
 import { CourseArt } from '../components/CourseArt'
@@ -16,18 +17,22 @@ function position(g: GameRecord): string {
 }
 
 export function Home() {
-  const { bots, courses, games, progress } = useApp()
+  const { bots, courses, games, progress, settings } = useApp()
+  const placement = readPlacement(settings.placement)
   const interactive = courses.filter((c) => c.kind === 'interactive')
   const lessons = interactive.flatMap((course) => course.lessons.map((lesson) => ({ lesson, course })))
-  const next = lessons.find(({ lesson }) => !progress.lessons[lesson.id]?.done)
+  const undone = lessons.filter(({ lesson }) => !progress.lessons[lesson.id]?.done)
+  // Placement marks what can be skipped. Without anything else left, go back to those.
+  const next = undone.find(({ course, lesson }) => !knows(placement, course, lesson)) ?? undone[0]
   const done = lessons.filter(({ lesson }) => progress.lessons[lesson.id]?.done).length
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
-  const ratings = ratingHistory([...games].reverse())
+  const ratings = ratingHistory([...games].reverse(), placement)
   const finished = games.filter((g) => g.result !== '*' && g.moves.length > 3)
   const unreviewed = finished.find((g) => !g.evals)
   const low = Math.min(...ratings), high = Math.max(...ratings)
   const fresh = !games.length && !Object.keys(progress.lessons).length
   const courseDone = next ? next.course.lessons.filter((l) => progress.lessons[l.id]?.done).length : 0
+  if (fresh && !settings.placement && !progress.puzzlesSolved) return <Navigate to="/placement" replace />
   return (
     <div className="page">
       <PageHeader title={fresh ? 'Welcome to ChessLab' : 'Welcome back'} sub={fresh ? 'Learn by moving the pieces, then try what you learned against an opponent at your level.' : undefined} />
@@ -44,7 +49,7 @@ export function Home() {
               </div>
               <div className="row wrap">
                 <Link className="btn primary lg" to={`/lesson/${next.lesson.id}`}>{progress.lessons[next.lesson.id]?.step ? 'Continue lesson' : 'Start lesson'} <ArrowRight size={18} /></Link>
-                {fresh && <Link className="btn quiet lg" to="/learn">I already know the rules</Link>}
+                {fresh && !placement?.rating && <Link className="btn quiet lg" to="/placement">Find my level</Link>}
               </div>
             </div>
             <CourseArt course={next.course} lesson={next.lesson} />
@@ -87,7 +92,7 @@ export function Home() {
             </div>
             <div style={{ padding: '16px 20px', borderTop: '1px solid var(--border)' }}>
               {ratings.length > 2
-                ? <LineChart values={ratings} min={low - 10} max={high + 10} height={96} label={`Rating over ${ratings.length - 1} games, now ${ratings.at(-1)}`} describe={(i) => (i === 0 ? `Starting rating: ${ratings[0]}` : `After rated game ${i}: ${ratings[i]}`)} />
+                ? <LineChart values={ratings} min={low - 10} max={high + 10} height={96} label={`Rating over time, now ${ratings.at(-1)}`} describe={(i) => (i === 0 ? `Starting rating: ${ratings[0]}` : `Rating: ${ratings[i]}`)} />
                 : <p className="small muted">Your playing rating moves when you finish games without hints or takebacks.</p>}
             </div>
           </div>

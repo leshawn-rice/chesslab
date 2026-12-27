@@ -60,6 +60,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => { await app?.close(); server.close(); rmSync(profile, { recursive: true, force: true }) })
 
 test('a lesson can be worked through, and wrong moves are explained', async () => {
+  await page.getByRole('button', { name: 'Skip for now' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome to ChessLab' })).toBeVisible()
   await shot('01-home')
   await nav('Lessons')

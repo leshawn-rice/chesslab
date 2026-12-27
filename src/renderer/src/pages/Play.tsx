@@ -4,6 +4,8 @@ import { Chess } from 'chess.js'
 import type { GameRecord } from '@shared/api'
 import { botRating, type Bot } from '@shared/bots'
 import { api } from '../api'
+import { readPlacement } from '@shared/placement'
+import { botNear } from '../drill'
 import { useApp } from '../state'
 import { Badge, PageHeader, Segmented } from '../components/ui'
 
@@ -16,12 +18,14 @@ const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> 
 ]
 
 export function Play() {
-  const { bots, games, reloadGames } = useApp()
+  const { bots, games, settings, reloadGames } = useApp()
+  const level = readPlacement(settings.placement)?.rating
+  const near = botNear(bots, level ?? 0)
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const [botId, setBotId] = useState(params.get('bot') ?? games.find((g) => bots.some((b) => b.id === g.botId))?.botId ?? 'pip')
+  const [botId, setBotId] = useState(params.get('bot') ?? games.find((g) => bots.some((b) => b.id === g.botId))?.botId ?? near.bot.id)
   const bot = bots.find((b) => b.id === botId) ?? bots[0]
-  const [ratings, setRatings] = useState<Record<string, number>>({})
+  const [ratings, setRatings] = useState<Record<string, number>>(near.bot.range && near.rating ? { [near.bot.id]: near.rating } : {})
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w')
   const [clock, setClock] = useState(0)
   const [error, setError] = useState('')

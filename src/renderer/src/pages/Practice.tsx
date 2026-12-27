@@ -3,6 +3,7 @@ import { BookOpen, Crosshair, Flag, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
+import { knows, readPlacement } from '@shared/placement'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
 import { api } from '../api'
 import { useApp } from '../state'
@@ -134,7 +135,8 @@ export function Practice() {
 }
 
 function Focus({ report, due, rating }: { report: AreaReport; due: number; rating: number }) {
-  const { courses, progress } = useApp()
+  const { courses, progress, settings } = useApp()
+  const placement = readPlacement(settings.placement)
   const { area } = report
   const info = AREAS[area]
   const weak = report.themes.filter((t) => t.tried >= 3 && t.right < t.expected).slice(0, 2)
@@ -143,7 +145,7 @@ function Focus({ report, due, rating }: { report: AreaReport; due: number; ratin
   const lessons = courseArea
     ? recommendLessons(courses, { area: courseArea, rating }, done)
     : [...weak.map((t) => t.theme), ...info.themes].flatMap((theme) => recommendLessons(courses, { theme, rating }, done))
-  const lesson = lessons.find((l) => !done(l.lesson.id))?.lesson ?? lessons[0]?.lesson
+  const lesson = (lessons.find((l) => !done(l.lesson.id) && !knows(placement, l.course, l.lesson)) ?? lessons.find((l) => !done(l.lesson.id)))?.lesson ?? lessons[0]?.lesson
   return (
     <div className="card stack" data-testid="focus">
       <h3>{info.label}</h3>

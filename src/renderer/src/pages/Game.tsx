@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { reachedGoal } from '@shared/insights'
 import { openingName } from '@shared/openings'
+import { readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { api } from '../api'
 import { playSound } from '../audio'
@@ -42,7 +43,7 @@ export function GamePage() {
 }
 
 function Table({ saved }: { saved: GameRecord }) {
-  const { bots, games, reloadGames } = useApp()
+  const { bots, games, settings, reloadGames } = useApp()
   const { start } = useDrill()
   const [game, setGame] = useState(saved)
   const [ply, setPly] = useState(saved.moves.length)
@@ -186,9 +187,12 @@ function Table({ saved }: { saved: GameRecord }) {
     const order = [...games].reverse()
     const i = order.findIndex((g) => g.id === game.id)
     if (i < 0) return null
-    const before = ratingHistory(order.slice(0, i)), after = ratingHistory(order.slice(0, i + 1))
+    const p = readPlacement(settings.placement)
+    // A game from before the placement keeps the rating change it had then.
+    const placement = p && p.at <= game.createdAt ? p : null
+    const before = ratingHistory(order.slice(0, i), placement), after = ratingHistory(order.slice(0, i + 1), placement)
     return after.length > before.length && order[i].result !== '*' ? { to: after.at(-1)!, by: after.at(-1)! - before.at(-1)! } : null
-  }, [games, game.id, live])
+  }, [games, game.id, live, settings.placement])
 
   const player = (c: 'w' | 'b') => (
     <div className="player">

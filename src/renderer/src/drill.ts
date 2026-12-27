@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import type { Bot } from '@shared/bots'
 import { setUp, type PracticePosition } from '@shared/practice'
+import { readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { api } from './api'
 import { useApp } from './state'
@@ -18,9 +19,9 @@ export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number
 
 /** Starts games from set positions. They are saved like other games, but never rated. */
 export function useDrill() {
-  const { bots, games, reloadGames } = useApp()
+  const { bots, games, settings, reloadGames } = useApp()
   const navigate = useNavigate()
-  const myRating = ratingHistory([...games].reverse()).at(-1)!
+  const myRating = ratingHistory([...games].reverse(), readPlacement(settings.placement)).at(-1)!
   const start = async ({ startFen, moves, color, bot, rating, drill }: Start) => {
     const now = new Date().toISOString()
     const game: GameRecord = {

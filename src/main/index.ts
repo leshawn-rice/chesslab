@@ -6,6 +6,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
+import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import type { Evaluation } from '@shared/review'
 import { BotManager } from './bot-manager'
@@ -182,6 +183,12 @@ const handlers: Handlers = {
   'lesson:save': (p) => {
     store.saveLesson(p)
     return store.progress()
+  },
+  'placement:puzzle': ({ rating, skip }) => trainer.placementPuzzle(rating, skip),
+  'placement:save': (input) => {
+    const p = PlacementSchema.parse(input)
+    if (p.puzzleRating) store.setSetting('puzzleRating', String(p.puzzleRating))
+    return { settings: store.setSetting('placement', JSON.stringify(p)), progress: store.progress() }
   },
   'practice:content': () => loadPractice(resource('content')),
   'practice:report': () => trainer.report(),

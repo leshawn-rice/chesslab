@@ -107,6 +107,12 @@ export class Trainer {
     return items
   }
 
+  /** A short puzzle near a rating, for placing someone new. */
+  placementPuzzle(rating: number, skip: string[]): Puzzle | null {
+    const pool = this.puzzles().filter((p) => p.moves.length <= 6 && !skip.includes(p.id)).sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating)).slice(0, 15)
+    return pool.length ? pool[Math.floor(this.random() * pool.length)] : null
+  }
+
   /** Puzzles that start easy and get harder, for solving against the clock. */
   rush(): Puzzle[] {
     const all = this.puzzles()

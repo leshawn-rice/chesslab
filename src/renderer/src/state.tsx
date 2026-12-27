@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { GameRecord, Progress, Settings } from '@shared/api'
 import type { Bot } from '@shared/bots'
 import type { Course } from '@shared/content'
+import type { Placement } from '@shared/placement'
 import { api } from './api'
 import { applyAudioSettings } from './audio'
 
@@ -14,6 +15,8 @@ interface State {
   setBots(b: Bot[]): void
   setProgress(p: Progress): void
   reloadGames(): Promise<void>
+  /** Saves a placement, which also sets the ratings. */
+  place(p: Placement): Promise<void>
   setSetting(key: keyof Settings, value: string): Promise<void>
 }
 const Ctx = createContext<State | null>(null)
@@ -39,10 +42,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const patch = useCallback((p: Partial<State>) => setData((d) => d && { ...d, ...p }), [])
   const reloadGames = useCallback(async () => patch({ games: await api('games:list') }), [patch])
   const setSetting = useCallback(async (k: keyof Settings, v: string) => patch({ settings: await api('settings:set', k, v) }), [patch])
+  const place = useCallback(async (p: Placement) => patch(await api('placement:save', p)), [patch])
   const setBots = useCallback((bots: Bot[]) => patch({ bots }), [patch])
   const setProgress = useCallback((progress: Progress) => patch({ progress }), [patch])
 
   if (error) return <div className="page narrow" style={{ paddingTop: 64 }}><div className="note bad" role="alert"><b>ChessLab could not load your data.</b>{error}</div></div>
   if (!data) return <div className="page faint" style={{ paddingTop: 64 }} aria-busy>Loading…</div>
-  return <Ctx.Provider value={{ ...data, setBots, setProgress, reloadGames, setSetting }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ ...data, setBots, setProgress, reloadGames, place, setSetting }}>{children}</Ctx.Provider>
 }
