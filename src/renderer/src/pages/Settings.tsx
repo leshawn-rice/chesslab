@@ -21,7 +21,7 @@ export function SettingsPage() {
     try {
       await setSetting('coachUrl', coach.url)
       await setSetting('coachModel', coach.model)
-      const answer = await api('coach:explain', { fen: '4k3/8/2p5/3n4/8/8/8/3RK3 w - - 0 1', played: 'Rxd5', best: 'Rd4', evalBefore: '+1.0', evalAfter: '-3.0' })
+      const answer = await api('coach:explain', { fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', played: 'Nf6', best: 'g6', evalBefore: '+0.2', evalAfter: '+M1', reply: 'h5f7' })
       setStatus({ kind: 'good', text: `The coach is on. It said: “${answer}”` })
     } catch (e) {
       // Keep whatever worked before.
