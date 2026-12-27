@@ -10,10 +10,8 @@ const unpack = (base64: string): Float32Array => {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   return Float32Array.from(new Int16Array(bytes.buffer), (x) => x / 32768)
 }
-/** One stone piece set down, a piece dropped on wood, and a piece put down hard. */
-const HITS = { move: unpack(recorded.move), wood: unpack(recorded.wood), set: unpack(recorded.set) }
-/** What lands when a piece is taken. */
-export type Capture = 'double' | 'wood' | 'hard'
+/** A stone piece set down, and a piece dropped on wood. */
+const HITS = { move: unpack(recorded.move), wood: unpack(recorded.wood) }
 
 /** A soft mallet on a wooden bar. The overtones follow a real marimba's 1 : 4 : 10. */
 const mallet = (hz: number, length: number): Mode[] => [[hz, length, 0.8], [hz * 2, length * 0.45, 0.08], [hz * 3.98, length * 0.22, 0.2], [hz * 9.9, length * 0.06, 0.05]]
@@ -21,7 +19,7 @@ const mallet = (hz: number, length: number): Mode[] => [[hz, length, 0.8], [hz *
 const G4 = 392, C5 = 523.25, D5 = 587.33, E5 = 659.25, G5 = 783.99, C6 = 1046.5
 
 /** Makes one sound as mono samples between -1 and 1. */
-export function synthesize(name: SoundName, rate = 48000, capture: Capture = 'double'): Float32Array {
+export function synthesize(name: SoundName, rate = 48000): Float32Array {
   const out = new Float32Array(Math.ceil(rate * 4))
 
   const ring = (at: number, modes: Mode[], level: number, attack = 0.0006) => {
@@ -48,10 +46,9 @@ export function synthesize(name: SoundName, rate = 48000, capture: Capture = 'do
     case 'move': hit(0, 0.7); break
     case 'capture':
       // The taken piece is knocked, then the winner lands.
-      hit(0, capture === 'wood' ? 0.8 : 0.5, 1.22)
-      if (capture === 'wood') hit(0.05, 0.88, 1, 'wood')
-      else if (capture === 'hard') hit(0.05, 0.6, 1, 'set')
-      hit(0.05, { double: 0.85, wood: 0.64, hard: 0.4 }[capture], 0.92)
+      hit(0, 0.8, 1.22)
+      hit(0.05, 0.88, 1, 'wood')
+      hit(0.05, 0.64, 0.92)
       break
     case 'castle': hit(0, 0.6, 1.05); hit(0.13, 0.7, 0.96); break
     case 'check': hit(0, 0.7); note(0.05, E5, 0.17, 0.22); note(0.14, G5, 0.17, 0.28); break
