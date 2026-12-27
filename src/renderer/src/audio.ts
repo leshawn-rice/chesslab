@@ -68,7 +68,7 @@ export function playSound(name: SoundName, delay = 0): void {
   const n = c.createBufferSource()
   n.buffer = b
   // No two real knocks are quite the same.
-  if (KNOCKS.has(name)) n.playbackRate.value = 0.96 + Math.random() * 0.08
+  if (KNOCKS.has(name)) n.playbackRate.value = 0.98 + Math.random() * 0.04
   n.connect(soundGain)
   n.start(c.currentTime + delay)
 }

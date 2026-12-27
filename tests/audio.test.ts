@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { FEELS, moveSound, SOUNDS, synthesize } from '@shared/sounds'
+import { moveSound, SOUNDS, synthesize } from '@shared/sounds'
 import { fromEspeak, toPhonemes } from '@shared/phonemes'
 import { sentences, speakable } from '@shared/speech'
 
@@ -42,8 +42,8 @@ describe('spoken chess', () => {
 
 describe('sounds', () => {
   it.each(SOUNDS)('%s is short, audible and never clips', (name) => {
-    for (const feel of Object.values(FEELS)) {
-      const s = synthesize(name, 48000, feel)
+    for (const capture of ['double', 'wood', 'hard'] as const) {
+      const s = synthesize(name, 48000, capture)
       expect(s.every(Number.isFinite)).toBe(true)
       const peak = s.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
       expect(peak).toBeGreaterThan(0.1)

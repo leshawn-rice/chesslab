@@ -275,5 +275,13 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { bots?.close(); llama?.stop(); voice?.close(); store?.close() })
+  let closed = false
+  app.on('will-quit', (e) => {
+    if (closed) return
+    // The windows are gone by now. Quit for real once the voice has stopped safely.
+    e.preventDefault()
+    closed = true
+    bots?.close(); llama?.stop(); store?.close()
+    void (voice?.close() ?? Promise.resolve(true)).then((stopped) => (stopped ? app.quit() : process.kill(process.pid)))
+  })
 }
