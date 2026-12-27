@@ -1,0 +1,117 @@
+id: endgames-rooks
+title: Rook Endgames
+kind: interactive
+order: 12
+level: 1300 to 2000
+area: endgames
+rating: [1300, 2000]
+summary: The most common endgames of all, and two positions that decide most of them.
+lessons:
+  - id: er-active
+    title: Keep the rook active
+    summary: Activity is worth a pawn.
+    minutes: 9
+    practice: rookEndgame
+    themes: [pieceActivity, passedPawn]
+    playOut: rook-active
+    steps:
+      - type: text
+        title: Three rules
+        md: |
+          - Put rooks **behind** passed pawns, your own and your opponent's.
+          - Prefer an active rook with a pawn less to a passive one.
+          - Bring your king toward the center early.
+      - type: move
+        prompt: Your a-pawn is passed. Put the rook where it belongs.
+        fen: 6k1/5pp1/7p/P7/8/7P/2r2PP1/3R2K1 w - - 0 1
+        line: [Ra1]
+        hint: Which square is behind the pawn?
+        explain: From behind, your rook gains squares with every step of the pawn. A rook in front of it loses them.
+      - type: move
+        prompt: Use the open seventh row to hunt the king and win the other rook.
+        fen: 7r/1p2Rpk1/pP1p2p1/P2P4/3r4/2p5/2P5/2K2R2 w - - 0 39
+        line: [Rexf7+, Kh6, Rh1+, Kg5, Rxh8]
+        only: true
+        notes: ["The king is on the h-file, in front of the rook."]
+        hint: Take on f7 with the right rook. The other one is needed elsewhere.
+        explain: Two active rooks are dangerous even in an endgame.
+  - id: er-lucena
+    title: The Lucena position
+    summary: How to win with an extra pawn. Build a bridge.
+    minutes: 11
+    practice: rookEndgame
+    themes: [passedPawn, promotion]
+    playOut: lucena
+    steps:
+      - type: text
+        title: The winning setup
+        fen: 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1
+        md: |
+          Your king is on the promotion square and the pawn is one step away. The king wants to come out, but Black's rook will check it from behind.
+
+          The solution is to put your rook on the **fourth row**, where it can block the last check.
+      - type: move
+        prompt: Drive the king away, then build the bridge.
+        fen: 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1
+        line: [Rd1+, Ke7, Rd4, Ra1, Kc7, Rc1+, Kb6, Rb1+, Kc6, Rc1+, Kb5, Rb1+, Rb4]
+        notes: ["The black king is cut off. Now the key move.", "The bridge is ready. Bring out the king.", "Walk toward the checks.", "Keep the pawn protected.", "One more step down.", "The last check. Block it."]
+        hint: Check on the d-file first.
+        explain: No more checks, and the pawn promotes. This is the most important winning method in rook endgames.
+  - id: er-philidor
+    title: The Philidor position
+    summary: How to draw a pawn down.
+    minutes: 10
+    practice: rookEndgame
+    themes: [defense]
+    playOut: philidor
+    steps:
+      - type: text
+        title: The third row defense
+        fen: 4k3/7R/r7/3KP3/8/8/8/8 b - - 0 1
+        view: black
+        highlight: [b6, c6, d6, e6]
+        md: |
+          Your king stands in front of the pawn. Your rook guards the **sixth row**, so the white king cannot come forward.
+
+          White can make progress only by pushing the pawn. The moment it steps to the sixth row, your rook goes far behind and gives checks.
+      - type: move
+        prompt: You are Black. Set up the defense.
+        fen: 4k3/7R/8/3KP3/8/8/r7/8 b - - 0 1
+        line: [Ra6]
+        hint: Take away the sixth row from the white king.
+        explain: Now just wait, moving the rook along the sixth row.
+      - type: move
+        prompt: White has pushed the pawn. Switch to the second part of the plan.
+        fen: 4k3/7R/r3P3/3K4/8/8/8/8 b - - 0 1
+        line: [Ra1, Kd6, Rd1+, Ke5, Re1+]
+        accept: [Rb6]
+        notes: ["White threatens mate. Check from far away."]
+        hint: The pawn took the hiding place on e6 from its own king.
+        explain: The king has nowhere to hide from the checks, so the game is a draw.
+  - id: er-trades
+    title: When to trade rooks
+    summary: Calculate the pawn endgame first.
+    minutes: 9
+    rating: [1500, 2000]
+    practice: rookEndgame
+    themes: [calculation, pawnEndgame, promotion]
+    steps:
+      - type: text
+        title: There is no way back
+        md: A rook trade turns the game into a pawn endgame, which is usually a clear win or a clear draw. So this is the time to calculate exactly. Look at the kings, the passed pawns, and who runs out of moves.
+      - type: move
+        prompt: Should you trade? Your king is close to the center.
+        fen: 8/5p2/1k2p3/pp1rPp1p/5P1P/1P2K1P1/P2R4/8 w - - 0 33
+        line: [Rxd5, exd5, Kd4, Kc6, a3]
+        only: true
+        notes: ["Take the square in front of the pawn.", "Now make Black run out of moves."]
+        hint: After the trade, your king reaches d4 at once.
+        explain: Black's king has to guard d5 and cannot leave. The quiet pawn move puts Black in zugzwang.
+      - type: move
+        prompt: You are Black, one step from promoting. Force a rook trade.
+        fen: 6R1/8/8/2P5/1K6/3r4/PP3kp1/8 b - - 0 52
+        line: [Rg3, Rxg3, Kxg3, c6, g1=Q]
+        only: true
+        notes: ["Take back and keep the pawn supported.", "White is too slow."]
+        hint: Block the white rook's line to your pawn.
+        explain: White's rook could not stay on the file without being traded.
