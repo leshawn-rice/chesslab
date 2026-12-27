@@ -282,13 +282,20 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  let closed = false
-  app.on('will-quit', (e) => {
-    if (closed) return
-    // The windows are gone by now. Quit for real once the voice has stopped safely.
+  // A voice that is running needs a moment to stop safely. This has to happen before the windows are gone:
+  // holding up the quit any later sometimes left ChessLab open for good.
+  let stopping = false
+  app.on('before-quit', (e) => {
+    if (!voice?.running) return
     e.preventDefault()
-    closed = true
-    bots?.close(); llama?.stop(); store?.close()
-    void (voice?.close() ?? Promise.resolve(true)).then((stopped) => (stopped ? app.quit() : process.kill(process.pid)))
+    if (stopping) return
+    stopping = true
+    for (const w of BrowserWindow.getAllWindows()) w.hide()
+    void voice.close().then((stopped) => {
+      if (stopped) return app.quit()
+      bots?.close(); llama?.stop(); store?.close()
+      process.kill(process.pid)
+    })
   })
+  app.on('will-quit', () => { bots?.close(); llama?.stop(); store?.close() })
 }

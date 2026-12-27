@@ -19,6 +19,8 @@ export class VoiceEngine {
 
   constructor(private readonly dir: string, private readonly script: string) {}
 
+  get running(): boolean { return this.worker !== null }
+
   say(text: string, voice: string, speed: number): Promise<Float32Array> {
     if (this.closed) return Promise.reject(new Error('ChessLab is closing.'))
     if (!VOICES.some((v) => v.id === voice)) return Promise.reject(new Error('That voice does not exist.'))
