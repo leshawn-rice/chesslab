@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { api } from '../api'
 import { playSound } from '../audio'
+import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
@@ -52,6 +53,7 @@ export function LessonPage() {
           <div className="row wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
             {next ? <button className="btn primary lg" onClick={() => navigate(`/lesson/${next.id}`)}>Next: {next.title}</button> : <Link className="btn primary lg" to="/play">Play a game</Link>}
             {lesson.practice && <Link className="btn lg" to={`/puzzles?theme=${lesson.practice}`}>Practice: {THEMES[lesson.practice] ?? lesson.practice}</Link>}
+            {lesson.playOut && <PlayOut id={lesson.playOut} />}
           </div>
           <Link className="small" to={`/course/${course.id}`}>Back to {course.title}</Link>
         </div>
@@ -87,6 +89,18 @@ export function LessonPage() {
   if (current.type === 'play') return <PlayStep {...props} key={props.key} step={current} />
   if (current.type === 'choice') return <ChoiceStep {...props} key={props.key} step={current} />
   return <TextStep {...props} key={props.key} step={current} />
+}
+
+/** Starts the practice position that goes with a lesson, against the computer. */
+function PlayOut({ id }: { id: string }) {
+  const { startPosition } = useDrill()
+  const [error, setError] = useState('')
+  const start = async () => {
+    const position = (await api('practice:content')).positions.find((p) => p.id === id)
+    if (!position) throw new Error('That practice position does not exist.')
+    await startPosition(position)
+  }
+  return <button className="btn lg" onClick={() => start().catch((e) => setError(e.message))}>{error || 'Play it out'}</button>
 }
 
 interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; onAnswer(ok: boolean): void; head: React.ReactNode; footer: React.ReactNode }
