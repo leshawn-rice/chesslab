@@ -58,7 +58,12 @@ export function checkPractice(c: PracticeContent): string[] {
         if ((n % 2 === 1) !== (o.side === 'white')) errors.push(`${o.id}/${l.name}: must end with the learner's move`)
       } catch (e) { errors.push(`${o.id}/${l.name}: ${(e as Error).message}`) }
   for (const p of c.positions)
-    try { if (new Chess(setUp(p).fen).isGameOver()) errors.push(`${p.id}: the game is already over`) } catch (e) { errors.push(`${p.id}: ${(e as Error).message}`) }
+    try {
+      const g = new Chess(setUp(p).fen)
+      if (g.isGameOver()) errors.push(`${p.id}: the game is already over`)
+      const waiting = g.turn() === 'w' ? 'b' : 'w'
+      if (g.isAttacked(g.findPiece({ type: 'k', color: waiting })[0], g.turn())) errors.push(`${p.id}: the side not to move is in check`)
+    } catch (e) { errors.push(`${p.id}: ${(e as Error).message}`) }
   return errors
 }
 

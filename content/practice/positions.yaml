@@ -1,0 +1,271 @@
+# Positions to play out against the computer. Checked with Stockfish by scripts/check-practice.mjs.
+- id: queen-mate
+  title: King and queen against king
+  kind: endgame
+  side: white
+  level: 300
+  goal: win
+  brief: Force checkmate with only your queen and king.
+  plan: [Use the queen to shut the king into a smaller and smaller box., "Bring your own king up. The queen cannot mate alone.", "Watch for stalemate. Leave the lone king a move until you can mate."]
+  fen: 8/8/4k3/8/8/8/8/3QK3 w - - 0 1
+- id: rook-mate
+  title: King and rook against king
+  kind: endgame
+  side: white
+  level: 500
+  goal: win
+  brief: Force checkmate with a rook and king.
+  plan: [Cut the king off with the rook along a rank or file., "Walk your king up until the two kings face each other, then check from the side.", "If the king attacks your rook, move the rook far away along the same line."]
+  fen: 8/8/8/3k4/8/8/8/R3K3 w - - 0 1
+- id: pawn-king-ahead
+  title: The king leads the pawn
+  kind: endgame
+  side: white
+  level: 700
+  goal: win
+  brief: Your king is in front of its pawn. Turn the pawn into a queen.
+  plan: ["Lead with the king, not the pawn.", Take the opposition by facing the other king with one square between., Push the pawn once your king controls the squares ahead of it.]
+  fen: 4k3/8/4K3/8/4P3/8/8/8 w - - 0 1
+- id: pawn-hold
+  title: Hold against an extra pawn
+  kind: endgame
+  side: black
+  level: 900
+  goal: draw
+  brief: White has a pawn and you have only your king. Do not let it queen.
+  plan: [Stay in front of the pawn., "When you must step back, go straight back.", "When White's king steps forward, face it with one square between."]
+  fen: 4k3/8/8/4K3/4P3/8/8/8 b - - 0 1
+- id: extra-knight
+  title: Convert an extra knight
+  kind: endgame
+  side: white
+  level: 700
+  goal: win
+  brief: You are a knight ahead, with pawns on both sides. Win it.
+  plan: [Bring your king to the center first., Attack pawns that cannot be protected twice., "Trade pieces, not pawns."]
+  fen: 6k1/pp3ppp/8/8/3N4/8/PP3PPP/6K1 w - - 0 1
+- id: extra-rook
+  title: Convert an extra rook
+  kind: endgame
+  side: black
+  level: 500
+  goal: win
+  brief: You are a rook ahead. Win without giving anything back.
+  plan: [Put the rook on an open file and go for the pawns., "Before each move, check that your rook is safe.", Make a queen or use the rook to mate.]
+  fen: 3r2k1/ppp2ppp/8/8/8/4K3/PPP2PPP/8 b - - 0 1
+- id: two-bishops
+  title: Checkmate with two bishops
+  kind: endgame
+  side: white
+  level: 1300
+  goal: win
+  brief: Drive the king to a corner with your two bishops and king.
+  plan: [Keep the bishops side by side so that they make a wall., "Bring your king close. The bishops need it.", Finish in a corner.]
+  fen: 8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1
+- id: knight-bishop
+  title: Checkmate with bishop and knight
+  kind: endgame
+  side: white
+  level: 2000
+  goal: win
+  brief: The hardest basic checkmate. You have fifty moves.
+  plan: [Drive the king to the edge., "Mate is only possible in a corner of your bishop's color. Here, that is a light corner.", Use the knight to cover the squares the bishop cannot.]
+  fen: 8/8/8/4k3/8/8/8/4KBN1 w - - 0 1
+- id: breakthrough
+  title: Pawn breakthrough
+  kind: endgame
+  side: white
+  level: 1200
+  goal: win
+  brief: Three pawns face three pawns, and the kings are far away. Make a queen.
+  plan: [Your pawns are closer to queening than theirs., Give up one pawn to pull a defender aside., Then push the pawn that no longer has anyone in its way.]
+  fen: 8/ppp5/8/PPP5/8/7k/8/7K w - - 0 1
+- id: outside-passer
+  title: The outside passed pawn
+  kind: endgame
+  side: white
+  level: 1200
+  goal: win
+  brief: Use your far pawn to lure the king away.
+  plan: [Walk your king toward the center., Push the far pawn so that the other king has to go and stop it., "While it is away, take the pawns on the other side."]
+  fen: 8/5pk1/6p1/7p/P6P/5KP1/5P2/8 w - - 0 1
+- id: queen-pawn
+  title: Queen against a pawn about to promote
+  kind: endgame
+  side: white
+  level: 1500
+  goal: win
+  brief: The pawn is one step from queening. Stop it and win.
+  plan: [Give checks that bring your queen closer., Force the king in front of its own pawn., "Each time it is stuck there, bring your king one step nearer."]
+  fen: 3Q4/8/8/8/6K1/8/4p3/3k4 w - - 0 1
+- id: lucena
+  title: Build a bridge
+  kind: endgame
+  side: white
+  level: 1500
+  goal: win
+  brief: Your king stands in front of its pawn, one step from queening. Get it out.
+  plan: ["Give a check to push the other king one more file away.", Put your rook on the fourth rank., "Bring your king out, and use the rook to block the checks."]
+  fen: 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1
+- id: philidor
+  title: Hold a rook endgame
+  kind: endgame
+  side: black
+  level: 1500
+  goal: draw
+  brief: White has an extra pawn. Hold the draw with your rook.
+  plan: [Keep your rook on the sixth rank so that the king cannot come forward., "Once the pawn steps to that rank, go to the far end of the board.", Then check from behind until White gives up.]
+  fen: 4k3/7R/r7/3KP3/8/8/8/8 b - - 0 1
+- id: rook-active
+  title: Rook endgame, a pawn up
+  kind: endgame
+  side: white
+  level: 1600
+  goal: win
+  brief: You have an extra passed pawn on the queenside. Make it count.
+  plan: [Put your rook behind the passed pawn., Bring your king toward the pawn., "Keep some pawns on the kingside, so that you have a second target."]
+  fen: 6k1/5ppp/8/8/1P6/8/r4PPP/1R4K1 w - - 0 1
+- id: exchange-up
+  title: Rook against bishop
+  kind: endgame
+  side: white
+  level: 1300
+  goal: win
+  brief: You have a rook for a bishop, with pawns on both sides. Win it.
+  plan: [Use open files to reach the seventh rank., Attack pawns on the color the bishop cannot protect., Bring the king up before you force matters.]
+  fen: 6k1/pp3ppp/2p1b3/8/8/2P5/PP3PPP/3R2K1 w - - 0 1
+- id: wrong-bishop
+  title: The wrong bishop
+  kind: endgame
+  side: black
+  level: 1400
+  goal: draw
+  brief: White has a bishop and pawn, and you can still draw.
+  plan: ["The pawn queens on h8, a dark square, but the bishop runs on light squares.", "Stay in the corner, on h8, g8 and g7.", Never let White push you out of it.]
+  fen: 7k/8/5K2/7P/8/3B4/8/8 b - - 0 1
+- id: opposite-bishops
+  title: Opposite-colored bishops
+  kind: endgame
+  side: black
+  level: 1700
+  goal: draw
+  brief: White is a pawn up, but the bishops run on different colors. Hold on.
+  plan: [Stop the passed pawn on a square your bishop controls., Put your own pawns where their bishop cannot attack them., "Then wait. White has no way to make progress."]
+  fen: 8/5pk1/4b1p1/3p4/1P1B4/6P1/5PK1/8 b - - 0 1
+- id: queen-rook
+  title: Queen against rook
+  kind: endgame
+  side: white
+  level: 2000
+  goal: win
+  brief: Win with a queen against a rook. It takes patience.
+  plan: [Bring your king next to theirs., "Force the rook to leave its king, then win it with a fork.", Avoid stalemate tricks near the edge.]
+  fen: 8/8/8/3k4/4r3/8/1Q6/3K4 w - - 0 1
+- id: isolated-pawn-attack
+  title: Attack with an isolated queen pawn
+  kind: middlegame
+  side: white
+  level: 1300
+  goal: play
+  brief: Your d4 pawn stands alone, but your pieces are active. Attack before the pieces come off.
+  plan: [Use e5 as a home for a knight., "Aim a queen and bishop at h7, and bring a rook over.", "Avoid trades, because the pawn gets weaker as pieces leave.", Look for the d5 push.]
+  moves: d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O Nc6 Nc3 cxd4 exd4 Be7 Re1 O-O a3 b6
+- id: isolated-pawn-defense
+  title: Play against an isolated pawn
+  kind: middlegame
+  side: black
+  level: 1500
+  goal: play
+  brief: White's d4 pawn has no neighbors to protect it. Block it, then win it.
+  plan: [Put a knight on d5 in front of the pawn., Trade minor pieces to take the sting out of an attack., Line up rooks and queen against d4.]
+  moves: d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O Nc6 Nc3 cxd4 exd4 Be7 Re1 O-O a3 b6 Bg5
+- id: dragon-white
+  title: Race on opposite sides, as White
+  kind: middlegame
+  side: white
+  level: 1500
+  goal: play
+  brief: The kings are on opposite sides. Open lines to theirs before they reach yours.
+  plan: [Push the h-pawn to open the h-file., Trade the g7 bishop with Bh6., "Count moves. The faster attack wins."]
+  moves: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6 Bc4 Bd7 O-O-O Rc8 Bb3 Ne5
+- id: dragon-black
+  title: Race on opposite sides, as Black
+  kind: middlegame
+  side: black
+  level: 1600
+  goal: play
+  brief: White will push the h-pawn. Get to the white king first.
+  plan: [Use the open c-file with a rook., "Put a knight on c4, facing the queen.", Think about giving a rook for the knight on c3.]
+  moves: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O Qd2 Nc6 Bc4 Bd7 O-O-O Rc8 Bb3 Ne5 h4
+- id: minority-attack
+  title: The minority attack
+  kind: middlegame
+  side: white
+  level: 1700
+  goal: play
+  brief: Your two queenside pawns can weaken Black's three.
+  plan: [Prepare b4 with Rab1., "Push b5 and trade on c6, to leave a weak pawn there.", Then attack that pawn with rooks and knights.]
+  moves: d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 c6 e3 Be7 Bd3 Nbd7 Qc2 O-O Nf3 Re8 O-O Nf8
+- id: kings-indian-attack-black
+  title: Storm the kingside
+  kind: middlegame
+  side: black
+  level: 1700
+  goal: play
+  brief: The center is closed, White will play on the queenside, and the kingside is yours.
+  plan: [Move the knight on f6 away and push f5., Follow with f4 and g5 to gain space near the king., "Attack without fear. A closed center protects your own king."]
+  moves: d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7 Ne1
+- id: french-chain
+  title: Break down a pawn chain
+  kind: middlegame
+  side: black
+  level: 1200
+  goal: play
+  brief: White has more space. Attack the d4 pawn, which holds the chain together.
+  plan: [Put a knight on f5 and keep the queen on b6., Trade on d4 when it opens the c-file for you., Break with f6 once you have castled.]
+  moves: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Be2 Nge7 O-O cxd4 cxd4 Nf5 Nc3
+- id: italian-center
+  title: Build a center in the Italian Game
+  kind: middlegame
+  side: white
+  level: 700
+  goal: play
+  brief: Everyone is castled and nothing has been traded. Find a plan.
+  plan: [Bring the b1 knight to f1 and g3 by way of d2., Prepare d4 so that a pawn takes back., Ask what each Black move threatens before you go ahead.]
+  moves: e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6
+- id: london-attack
+  title: A kingside attack from the London
+  kind: middlegame
+  side: white
+  level: 900
+  goal: play
+  brief: Your pieces point at the king. Turn that into an attack.
+  plan: [Put a knight on e5 and support it with f4., Bring the queen to f3 and then h3., Look at h7 on every move.]
+  moves: d4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3 b6 Nbd2 Bb7 Ne5 c5 c3 Nc6
+- id: najdorf-hole
+  title: Use a hole in the center
+  kind: middlegame
+  side: white
+  level: 1500
+  goal: play
+  brief: Black's pawns can no longer guard d5. Make that square yours.
+  plan: [Trade pieces that can fight for d5., "Settle a knight there, where no pawn can chase it.", Press the backward pawn on d6.]
+  moves: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2 e5 Nb3 Be7 O-O O-O Be3 Be6
+- id: ruy-center
+  title: Space in the Ruy Lopez
+  kind: middlegame
+  side: white
+  level: 1600
+  goal: play
+  brief: You are ready for d4. Keep the tension and squeeze.
+  plan: ["Play d4 and leave the center tense, or close it with d5.", Bring the knight from b1 to g3., Keep the b3 bishop. It is your best piece.]
+  moves: e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Na5 Bc2 c5
+- id: caro-solid
+  title: Equalize from the Caro-Kann
+  kind: middlegame
+  side: black
+  level: 1100
+  goal: play
+  brief: Your position is solid. Finish developing and free your game.
+  plan: [Develop the knight to f6 and castle., Break with c5 when your pieces are ready., Trade pieces if you feel short of space.]
+  moves: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6 Bf4
