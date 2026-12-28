@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 
 let app: ElectronApplication
 let page: Page
@@ -22,7 +23,7 @@ test.beforeAll(async () => {
   profile = mkdtempSync(join(tmpdir(), 'chesslab-keys-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
-  app = await _electron.launch({ args: ['.'], env })
+  app = await launchApp(env)
   page = await app.firstWindow()
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))

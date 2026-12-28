@@ -16,6 +16,7 @@ import { MoveList } from '../components/MoveList'
 import { Speak } from '../components/Speak'
 import { Back, Empty, Segmented } from '../components/ui'
 import { botNear, useDrill } from '../drill'
+import { useEffort } from '../comes-back'
 import { useApp } from '../state'
 
 type Often = 'never' | 'some' | 'always'
@@ -129,7 +130,9 @@ function Line({ run, side, all, onAll, onNext, onStop }: { run: Run; side: Side;
   }, [ply, odd, over, myTurn])
   useEffect(() => { if (over) playSound('correct', 0.15) }, [over])
 
-  const record = (ref: string, ok: boolean) => { api('practice:record', { kind: 'opening', ref, themes: ['opening'], ok }).catch(fail) }
+  const effort = useEffort()
+  useEffect(() => effort.begin(), [ply, odd?.uci])
+  const record = (ref: string, ok: boolean) => { api('practice:record', { kind: 'opening', ref, themes: ['opening'], ok, ms: effort.ms(), steps: 1 }).catch(fail) }
   const miss = () => { if (missed.includes(ply)) return; setMissed([...missed, ply]); record(cardId.repertoire(side, next.key), false) }
 
   const answerOdd = async (uci: string) => {

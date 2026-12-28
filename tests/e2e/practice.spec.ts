@@ -2,7 +2,8 @@ import { knightRoute } from '../../src/shared/drills'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 import { Chess } from 'chess.js'
 
 let app: ElectronApplication
@@ -19,7 +20,7 @@ test.beforeAll(async () => {
   profile = mkdtempSync(join(tmpdir(), 'chesslab-practice-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
-  app = await _electron.launch({ args: ['.'], env })
+  app = await launchApp(env)
   page = await app.firstWindow()
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
@@ -241,6 +242,19 @@ test('a reviewed game can be played on from any position', async () => {
   await expect(page.locator('.note[role=status]')).not.toContainText('rating')
   await page.getByRole('link', { name: 'Back to the review' }).click()
   await expect(page.getByRole('heading', { name: 'Game with Pip', exact: true })).toBeVisible()
+})
+
+test('a hint points at the piece, and the puzzle comes back', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Puzzles' }).click()
+  await page.getByRole('button', { name: 'Hint' }).click({ timeout: 10000 })
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled()
+  await shot('puzzle-hint')
+  await page.getByRole('button', { name: 'Show solution' }).click()
+  await expect(page.getByText('Here is the solution. It will come back tomorrow.')).toBeVisible()
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await expect(page.getByTestId('memory')).toContainText('Recognized')
+  await page.getByTestId('memory').scrollIntoViewIfNeeded()
+  await shot('memory')
 })
 
 test('square names can be drilled from either side', async () => {

@@ -3,7 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 
 // Players, games and ratings here are made up, and a server on this computer stands in for the chess sites.
 let app: ElectronApplication
@@ -54,7 +55,7 @@ test.beforeAll(async () => {
   profile = mkdtempSync(join(tmpdir(), 'chesslab-import-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile, CHESSLAB_SITES: `http://127.0.0.1:${(server.address() as AddressInfo).port}` } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
-  app = await _electron.launch({ args: ['.'], env })
+  app = await launchApp(env)
   page = await app.firstWindow()
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
@@ -112,6 +113,7 @@ test('files can be chosen or dropped, with copies and broken games left out', as
 })
 
 test('games and ratings come from Chess.com and Lichess, only when asked', async () => {
+  test.skip(!!process.env.CHESSLAB_EXE, 'A finished ChessLab only talks to the real sites, which tests should leave alone.')
   expect(asked).toEqual([])
   await button('Chess.com').click()
   await page.getByLabel('Chess.com username').fill('nobody')
@@ -158,6 +160,7 @@ test('games and ratings come from Chess.com and Lichess, only when asked', async
 })
 
 test('a site rating can set the starting level, and games can be filtered by site', async () => {
+  test.skip(!!process.env.CHESSLAB_EXE, 'A finished ChessLab only talks to the real sites, which tests should leave alone.')
   await button('Start at 512').click()
   await expect(page.getByText('Your ChessLab rating now starts at 512.')).toBeVisible()
   await page.getByRole('link', { name: 'My games' }).first().click()

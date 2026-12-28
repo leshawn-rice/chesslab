@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import { goodUsername, PACES } from '@shared/sites'
-import type { CustomBot } from '@shared/bots'
+import { isLocal, type CustomBot } from '@shared/bots'
 import { refOf, repertoireProblem, RepMoveSchema } from '@shared/repertoire'
 import { lineProblem, OwnLineSchema } from '@shared/practice'
 
@@ -26,13 +26,17 @@ const Game = z.looseObject({
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()
 }).transform((g) => (g.evals && g.evals.length !== g.moves.length + 1 ? { ...g, evals: null } : g))
 
+/** Missing in backups from before reviews adapted. */
+const some = z.number().nonnegative().nullable().default(null)
+// A stability or difficulty outside the scheduler's range would break every later review.
+const adaptive = { stability: z.number().min(0.001).max(1e6).nullable().default(null), difficulty: z.number().min(1).max(10).nullable().default(null), reps: some, lapses: some }
 /** Rows as they are in the database, apart from games and bots, which are whole records. */
 export const DataSchema = z.object({
   settings: z.record(z.string(), text),
   bots: z.array(z.unknown()),
   games: z.array(Game),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
-  puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when })),
+  puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   /** Missing in backups from before people could add lines. */
   lines: z.array(OwnLineSchema.refine((l) => !lineProblem(l))).default([]),
   /** Missing in backups from before there was a repertoire. The lines are used then. */
@@ -42,13 +46,26 @@ export const DataSchema = z.object({
     ratings: z.array(z.object({ pace: z.enum(PACES), rating: z.number(), best: z.number().optional(), games: z.number().optional(), rough: z.boolean().optional() })),
     history: z.array(z.object({ pace: z.enum(PACES), points: z.array(z.tuple([when, z.number()])) }))
   })).default([]),
-  attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable() })),
-  cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when })),
+  attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable(), ms: some, hints: some, idea: flag.nullable().default(null), tries: some, shown: flag.nullable().default(null), gap: some })),
+  cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   scores: z.array(z.object({ mode: text, best: count }))
 })
 export type BackupData = Omit<z.infer<typeof DataSchema>, 'bots' | 'games'> & { bots: CustomBot[]; games: GameRecord[] }
 
 export const writeBackup = (data: BackupData, at: Date): string => JSON.stringify({ app: 'ChessLab', format: FORMAT, createdAt: at.toISOString(), data })
+
+/** Everything that decides what happens when an engine starts. The same program can do anything with other arguments. */
+export const startOf = (b: Extract<CustomBot, { kind: 'uci' }>): string => JSON.stringify([b.command, b.args, Object.entries(b.options).sort(([x], [y]) => (x < y ? -1 : 1))])
+/** The bots a backup may bring back: engines only if they start exactly as one that was set up here. */
+export const mayReturn = (saved: CustomBot[], trusted: ReadonlySet<string>): CustomBot[] => saved.filter((b) => b.kind !== 'uci' || trusted.has(startOf(b)))
+/** Model servers on other computers that are in a backup but not in use here, for the coach or for bots. */
+export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<BackupData, 'settings' | 'bots'>): string[] {
+  const forBots = (x: Pick<BackupData, 'bots'>) => x.bots.flatMap((b) => (b.kind === 'llm' ? [b.baseUrl] : []))
+  const coach = d.settings.coachUrl, known = new Set([now.settings.coachUrl, ...forBots(now)])
+  const found = [...(coach && coach !== now.settings.coachUrl ? [coach] : []), ...forBots(d).filter((u) => !known.has(u))].filter((u) => !isLocal(u))
+  // Without a name and password, which could make one server look like another.
+  return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
+}
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
@@ -61,7 +78,7 @@ export function cleared(d: BackupData, what: 'progress' | 'everything', now: Dat
 }
 
 /** Checks a whole backup before anything is touched. `isBot` decides whether a saved bot is well formed. */
-export function readBackup(file: string, isBot: (b: unknown) => boolean): { data: BackupData; summary: BackupSummary } {
+export function readBackup(file: string, isBot: (b: unknown) => boolean): { data: BackupData; summary: Omit<BackupSummary, 'servers'> } {
   let raw: { app?: unknown; format?: unknown; createdAt?: unknown; data?: unknown } | null
   try { raw = JSON.parse(file.replace(/^\uFEFF/, '')) } catch { raw = null }
   if (!raw || typeof raw !== 'object' || raw.app !== 'ChessLab') throw new Error('That file is not a ChessLab backup.')

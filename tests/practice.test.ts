@@ -97,10 +97,10 @@ describe('practice sessions', () => {
   it('only move a card on when it was due', () => {
     const { store, later } = setup()
     const day = (due: string | null) => due && due.slice(0, 10)
-    expect(day(store.recordCard('opening:x:0', false))).toBe('2026-12-28')
-    for (let i = 0; i < 5; i++) expect(day(store.recordCard('opening:x:0', true))).toBe('2026-12-28')
+    expect(day(store.recordCard('opening:x:0', { ok: false }))).toBe('2026-12-28')
+    for (let i = 0; i < 5; i++) expect(day(store.recordCard('opening:x:0', { ok: true }))).toBe('2026-12-28')
     later(1)
-    expect(day(store.recordCard('opening:x:0', true))).toBe('2026-12-31')
+    expect(store.recordCard('opening:x:0', { ok: true })! > '2026-12-29').toBe(true)
   })
   it('offer an area only when a session on it has something in it', () => {
     const { store, trainer } = setup()

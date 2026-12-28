@@ -23,7 +23,7 @@ export function BackupSettings() {
     const { copy, skipped } = await api('backup:restore')
     setFound(null)
     await reload()
-    setMessage({ kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run.` : ''} What you had before is saved in ${copy}.` })
+    setMessage({ kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''} What you had before is saved in ${copy}.` })
   })
   const undo = () => run(async () => { await api('backup:undo'); await reload(); setMessage({ kind: 'good', text: 'Everything is back to how it was.' }) })
   return (
@@ -41,6 +41,7 @@ export function BackupSettings() {
         <div className="note info" role="alertdialog" aria-label="Restore this backup?">
           <b>Replace everything with this backup?</b>
           It is from {new Date(found.createdAt).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' })} and has {some(found.games, 'game')}, {some(found.lessons, 'finished lesson')} and {some(found.puzzles, 'solved puzzle')}. ChessLab keeps a copy of what you have now.
+          {found.servers.length > 0 && <p style={{ marginTop: 10, overflowWrap: 'anywhere' }}><b>It also sends chess positions and your questions to {found.servers.length === 1 ? 'a server' : 'servers'} you do not use now:</b> {found.servers.join(', ')}. Only go on if you know {found.servers.length === 1 ? 'it' : 'them'}.</p>}
           <div className="row wrap" style={{ marginTop: 10 }}>
             <button className="btn sm primary" disabled={busy} onClick={() => void restore()}>Replace everything</button>
             <button className="btn sm" disabled={busy} onClick={() => setFound(null)}>Cancel</button>

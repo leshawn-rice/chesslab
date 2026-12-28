@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { cleared, readBackup, writeBackup } from '../src/main/backup'
+import { cleared, mayReturn, newServers, readBackup, startOf, writeBackup } from '../src/main/backup'
 import { Store } from '../src/main/store'
 
 const game: GameRecord = {
@@ -19,7 +19,7 @@ function filled(): Store {
   s.saveGame(game)
   s.saveLesson({ id: 'l', step: 2, done: true })
   s.recordPuzzle({ id: 'p', fen: '', moves: [], rating: 600, themes: ['fork'] }, false)
-  s.recordCard('c', true)
+  s.recordCard('c', { ok: true })
   s.saveScore('puzzles-180', 7)
   s.addLine({ id: 'x1', opening: 'Mine', side: 'white', name: 'Main line', pgn: 'e4 {Go} c5 Nf3' })
   s.saveAccount({ site: 'chesscom', username: 'QuietKnight', from: 1, through: 2, checkedAt: '2026-12-01T00:00:00.000Z', ratings: [{ pace: 'Rapid', rating: 500, games: 3 }], history: [{ pace: 'Rapid', points: [['2026-12-01', 500]] }] })
@@ -79,6 +79,21 @@ describe('backup', () => {
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
     expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'custom_bots', 'games', 'lesson_progress', 'own_lines', 'puzzle_state', 'repertoire', 'scores', 'settings', 'sites'])
+  })
+  it('brings an engine back only if it starts exactly as one that was set up here', () => {
+    const e = bot as Extract<CustomBot, { kind: 'uci' }>, two = { ...e, options: { Hash: '16', Threads: '1' } }
+    const trusted = new Set([startOf(two)])
+    expect(mayReturn([{ ...two, name: 'Other name', options: { Threads: '1', Hash: '16' } }], trusted)).toHaveLength(1)
+    for (const changed of [{ args: ['-e', 'x'] }, { options: { ...two.options, 'Debug Log File': 'x' } }, { options: {} }, { command: 'C:\\f.exe' }]) expect(mayReturn([{ ...two, ...changed }], trusted)).toEqual([])
+  })
+  it('names servers on other computers that are not in use yet', () => {
+    const model = (baseUrl: string) => ({ id: baseUrl, kind: 'llm', name: 'M', badge: '', blurb: '', baseUrl, model: 'm', temperature: 0 }) as CustomBot
+    const now = { settings: { coachUrl: 'http://localhost:11434/v1' }, bots: [model('https://a.example/v1')] }
+    expect(newServers(now, now)).toEqual([])
+    expect(newServers({ settings: { coachUrl: 'llama.cpp' }, bots: [model('http://127.0.0.1:1/v1')] }, now)).toEqual([])
+    // A server that only a bot uses is still new for the coach.
+    expect(newServers({ settings: { coachUrl: 'https://a.example/v1' }, bots: [] }, now)).toEqual(['https://a.example/v1'])
+    expect(newServers({ settings: {}, bots: [model('https://a.example@b.example/v1'), model('https://a.example/v1')] }, now)).toEqual(['https://b.example/v1'])
   })
   it('drops settings it does not know', () => {
     const file = JSON.parse(writeBackup(filled().dump(), at))

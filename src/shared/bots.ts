@@ -68,6 +68,8 @@ export const botRating = (bot: Bot, chosen?: number) => (bot.range ? chosen ?? b
 
 /** Stands in for a server address: the llama.cpp that ChessLab runs itself. */
 export const LLAMA_CPP = 'llama.cpp'
+/** Whether a model runs on this computer, so that nothing typed leaves it. */
+export const isLocal = (url: string): boolean => { if (url === LLAMA_CPP) return true; try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) } catch { return false } }
 
 const LEGALITY_TRIES = 3
 
