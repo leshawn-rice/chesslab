@@ -8,7 +8,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
-- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes.
+- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles.
 - **Game review** with Stockfish, and an optional coach from a language model.
 
 ## Run it

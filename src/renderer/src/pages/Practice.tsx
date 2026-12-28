@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Crosshair, Flag, Target } from 'lucide-react'
+import { BookOpen, Crosshair, Flag, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -80,6 +80,11 @@ export function Practice() {
           <div className="row"><span className="badge sm green" aria-hidden><BookOpen size={19} /></span><h3>Opening trainer</h3></div>
           <p className="muted">{report.openingsDue.length ? `${report.openingsDue.length} ${report.openingsDue.length === 1 ? 'line is' : 'lines are'} due for another try.` : 'Learn your first moves with either color, and why they are played.'}</p>
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/openings">Choose an opening</Link>
+        </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm orange" aria-hidden><Timer size={19} /></span><h3>Timed puzzles</h3></div>
+          <p className="muted">Solve as many as you can before the clock or three misses stop you.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/timed">Race the clock</Link>
         </div>
       </div>
 

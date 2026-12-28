@@ -146,4 +146,50 @@ test('an opening can be learned, played from memory and played on', async () => 
   await expect(page.getByRole('button', { name: 'Take back' })).toBeDisabled()
 })
 
+test('timed puzzles count solves, end after three misses and keep the best score', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Race the clock' }).click()
+  const start = new Chess().fen()
+  await expect.poll(fen).toBe(start)
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(page.getByRole('timer')).toHaveText(/^(3:00|2:5\d)$/)
+  /** Finds the puzzle on the board, which is shown after its first move. */
+  const current = async () => {
+    let found: (typeof puzzles)[number] | undefined
+    await expect.poll(async () => {
+      const now = await fen()
+      found = puzzles.find((p) => { if (p.fen.split(' ')[1] === now!.split(' ')[1]) return false; const g = new Chess(p.fen); g.move(p.moves[0]); return g.fen() === now })
+      return !!found
+    }).toBe(true)
+    return found!
+  }
+  const play = async (uci: string) => {
+    await move(uci.slice(0, 2), uci.slice(2, 4))
+    if (uci[4]) await page.getByRole('button', { name: { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[uci[4]]! }).click()
+  }
+  const p = await current()
+  const g = new Chess(p.fen)
+  g.move(p.moves[0])
+  for (const [i, m] of p.moves.slice(1).entries()) {
+    if (i % 2 === 0) { await expect.poll(fen).toBe(g.fen()); await play(m) }
+    g.move(m)
+  }
+  await expect(page.getByTestId('score')).toHaveText('1')
+  await shot('timed-puzzles')
+  for (let miss = 1; miss <= 3; miss++) {
+    const q = await current()
+    const b = new Chess(q.fen)
+    b.move(q.moves[0])
+    const bad = b.moves({ verbose: true }).find((m) => { if (m.lan === q.moves[1]) return false; const t = new Chess(b.fen()); t.move(m); return !t.isCheckmate() })!
+    await play(bad.lan)
+    if (miss < 3) await expect(page.getByText(`${miss} of 3 misses.`)).toBeVisible()
+  }
+  await expect(page.locator('.note[role=status]')).toContainText('You solved 1 puzzle.')
+  await expect(page.getByTestId('best')).toHaveText('1')
+  await page.getByRole('button', { name: 'Miss 2' }).click()
+  await shot('timed-puzzles-over')
+  await page.getByRole('button', { name: '5 min' }).click()
+  await expect(page.getByTestId('best')).toHaveText('0')
+})
+
 test('nothing was logged as an error', () => expect(problems).toEqual([]))
