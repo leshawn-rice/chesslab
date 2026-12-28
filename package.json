@@ -1,7 +1,7 @@
 {
   "name": "chesslab",
   "productName": "ChessLab",
-  "version": "0.4.4",
+  "version": "0.5.0",
   "description": "Learn and play chess on Windows: courses, videos, puzzles, and bots that run on your own computer.",
   "author": "Leshawn Rice",
   "license": "AGPL-3.0-or-later",
@@ -15,8 +15,8 @@
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test --trace off",
     "validate:content": "vitest run tests/content.test.ts",
-    "package": "node scripts/check-package.mjs && node scripts/third-party-licenses.mjs && npm run build && electron-builder --win --publish never",
-    "package:dir": "node scripts/check-package.mjs && node scripts/third-party-licenses.mjs && npm run build && electron-builder --win --dir --publish never"
+    "package": "node scripts/check-package.mjs && node scripts/third-party-licenses.mjs && npm run build && electron-builder --win --publish never && node scripts/check-package.mjs --built",
+    "package:dir": "node scripts/check-package.mjs && node scripts/third-party-licenses.mjs && npm run build && electron-builder --win --dir --publish never && node scripts/check-package.mjs --built"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -58,7 +58,8 @@
       "!node_modules/stockfish/bin/*",
       "node_modules/stockfish/bin/stockfish-19-lite-single.*",
       "!node_modules/onnxruntime-node/bin/napi-v*/{darwin,linux}/**",
-      "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**"
+      "!node_modules/onnxruntime-node/bin/napi-v*/win32/arm64/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/{DirectML,dxcompiler}.dll"
     ],
     "asarUnpack": [
       "node_modules/stockfish/**",

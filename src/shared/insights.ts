@@ -70,6 +70,15 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 }
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
+/** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
+export const STUDY = 1
+/** Changes when a game is analyzed again or its side changes. */
+export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
+  let h = 0
+  for (const e of g.evals!) h = Math.imul(h ^ (e.cp + (e.mate ?? 0) * 7919 + (e.line ? e.line.length + 1 : 0) * 104729 + (e.best ? (e.best.charCodeAt(2) * 8 + e.best.charCodeAt(3)) * 65537 : 0)), 16777619) + 1
+  return [STUDY, color, g.moves.length, g.drill?.from ?? 0, h].join(' ')
+}
+
 /** Studies one analyzed game from the player's side. */
 export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): GameFindings {
   const evals = g.evals!
@@ -96,7 +105,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     // Three positions in a row, so that a single engine blip does not count.
     if (winning >= 3) wasWinning = true
     const own = game.turn() === color && ply >= from
-    const m = game.move(uci)
+    const m = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
     const before = last
     last = { to: m.to, captured: !!m.captured }
     const by = phaseOf(m.after) === 'endgame' ? lead(m.after) * (color === 'w' ? 1 : -1) : 0

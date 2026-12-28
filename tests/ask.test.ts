@@ -51,6 +51,15 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     ['d4 d5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5 Qf3', 'should i castle', /^You cannot castle right now, because it is my move\.$/]
   ])('%s | %s', async (line, question, want) => expect(await ask(line, question)).toMatch(want))
 
+  it('finds a way to win a pawn back that takes more than one move', async () => {
+    const spanish = 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5'
+    expect(await ask(spanish, 'Can I win the pawn back?', 'b')).toMatch(/^Yes\. Qd4 is the way to do it\. .*Qxe4\+ takes my pawn\.$/)
+    expect(await ask(spanish, 'how do i get my pawn back', 'b')).toMatch(/^Qd4 is the way to do it\./)
+    expect(await ask('e4 e5 Nf3 Qf6 Nc3 Qg6 d4 Qxe4+ Nxe4', 'can I win my queen back?', 'b')).toMatch(/^No\. I do not see a way to win the queen back by force right now\./)
+  })
+  it('says so when it does not understand', async () => {
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'should i have castled earlier')).toMatch(/^I am not sure what you mean/)
+  })
   it('looks back at the right move', async () => {
     expect(await ask('e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5', 'should I have played Ng5 instead', 'w', false)).toMatch(/Ne5 was better than Ng5/)
     expect(await ask('d4 Nf6 c4 e6 Nc3 Bb4 e3', 'Should I give up my bishop for the knight', 'b', false)).toMatch(/Bxc3\+/)
