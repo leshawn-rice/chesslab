@@ -24,6 +24,8 @@ export function ReviewPage() {
   const [progress, setProgress] = useState<[number, number]>([0, 1])
   const [error, setError] = useState('')
   const [ply, setPly] = useState(0)
+  /** How the player last moved on, which tells the coach what to prepare. */
+  const [step, setStep] = useState<'move' | 'key' | null>(null)
   /** The move whose better alternative is on the board, if any. */
   const [better, setBetter] = useState(0)
   const [flipped, setFlipped] = useState(false)
@@ -80,7 +82,10 @@ export function ReviewPage() {
   }
   const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
   const chance = evals ? winChance(evals[ply]) : 50
-  const nextKey = mistakes.find((m) => m.ply + 1 > ply)
+  const nextKeys = mistakes.filter((m) => m.ply + 1 > ply).map((m) => m.ply + 1)
+  const nextKey = nextKeys[0]
+  const nextMoves = [ply + 1, ply + 2].filter((p) => p <= total)
+  const nextPlies = step === 'key' && nextKeys.length ? nextKeys.slice(0, 2) : step === 'move' || !nextKeys.length ? nextMoves : [...new Set([nextKeys[0], ...nextMoves])].slice(0, 2)
   const label = (m: ReviewedMove) => `${positions.numbers[m.ply]}${m.san}${MARKS[m.verdict]}`
   const tally = (v: ReviewedMove['verdict'], mine: boolean) => moves!.filter((m) => m.verdict === v && ((m.ply % 2 === 0) === (firstWhite === (game.playerColor === 'w'))) === mine).length
   return (
@@ -114,7 +119,7 @@ export function ReviewPage() {
                   {mistakes.length > 0 && <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>{mistakes.slice(0, 8).map((m) => <button key={m.ply} className="btn sm" onClick={() => setPly(m.ply + 1)}>{label(m)}</button>)}</div>}
                 </div>
               )}
-              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={imported ? null : game.playerColor} playing={false} />
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={imported ? null : game.playerColor} playing={false} evals={evals} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={76} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
@@ -130,8 +135,8 @@ export function ReviewPage() {
           <MoveList sans={positions.sans} ply={ply} onSelect={setPly} blackFirst={!firstWhite} marks={moves?.map((m) => ({ cls: m.verdict, mark: MARKS[m.verdict] }))} />
         </div>
         <div className="panel-foot">
-          <BoardNav ply={ply} total={total} onPly={setPly} onFlip={() => setFlipped(!flipped)} />
-          {mistakes.length > 0 && <button className="btn primary block" disabled={!nextKey} onClick={() => nextKey && setPly(nextKey.ply + 1)}>{nextKey ? 'Next key moment' : 'No more key moments'}</button>}
+          <BoardNav ply={ply} total={total} onPly={(p) => { setStep('move'); setPly(p) }} onFlip={() => setFlipped(!flipped)} />
+          {mistakes.length > 0 && <button className="btn primary block" disabled={!nextKey} onClick={() => { if (nextKey) { setStep('key'); setPly(nextKey) } }}>{nextKey ? 'Next key moment' : 'No more key moments'}</button>}
           <button className="btn block" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
         </div>
       </aside>

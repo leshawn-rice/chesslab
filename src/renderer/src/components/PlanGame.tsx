@@ -46,6 +46,7 @@ export function PlanGame() {
     try {
       const r = await api('coach:plan', request.trim())
       const matched = r && (r.broad || r.draft.opening || r.draft.position || r.draft.style || r.draft.level || r.draft.color || r.harder)
+      const without = r?.missing && `I do not have the ${r.missing.replace(/\b[a-z]/g, (c) => c.toUpperCase())}.`
       if (!matched) {
         setDraft(NOTHING)
         setOffers([ideas('opening', usual, null)[0], ideas('middlegame', usual, null)[0], ideas('endgame', usual, null)[0]])
@@ -55,14 +56,14 @@ export function PlanGame() {
       const level = r.draft.level ?? (r.harder ? Math.min(2200, Math.max(400, usual + r.harder * 300)) : null)
       if (!r.broad) {
         setDraft({ ...r.draft, level })
-        setRemark(r.exact ? '' : 'I do not have exactly that. This is the closest I can do.')
+        setRemark(without ? `${without} This is the closest I can do.` : r.exact ? '' : 'I do not have exactly that. This is the closest I can do.')
         return
       }
       const kind = r.broad === 'weakness' ? await weakest() : r.broad
       const [first, ...rest] = ideas(kind, level ?? usual, r.draft.color)
       setDraft({ ...r.draft, level, opening: first.opening, position: first.position })
       setMore(rest)
-      setRemark(r.broad === 'weakness' ? (kind === 'any' ? 'I have not seen enough of your games to know your weak spots yet, so I picked something for your level.' : `Your games say ${{ opening: 'openings', middlegame: 'middlegames', endgame: 'endgames', tactics: 'sharp positions' }[kind]} need the most work.`) : 'I picked something that suits your level.')
+      setRemark(without ? `${without} How about this instead?` : r.broad === 'weakness' ? (kind === 'any' ? 'I have not seen enough of your games to know your weak spots yet, so I picked something for your level.' : `Your games say ${{ opening: 'openings', middlegame: 'middlegames', endgame: 'endgames', tactics: 'sharp positions' }[kind]} need the most work.`) : 'I picked something that suits your level.')
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   const go = async () => {

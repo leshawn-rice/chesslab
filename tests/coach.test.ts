@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { coachOpponent } from '@shared/bots'
-import { commentPrompt, ideasOf, momentOf, plainComment, questionPrompt, standing, staysOnFacts, tidy, type CoachView } from '@shared/coach'
+import { afterLead, commentPrompt, ideasOf, leadOf, momentOf, plainRest, questionPrompt, standing, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
 import { ratingHistory } from '@shared/rating'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -25,10 +25,19 @@ describe('coach', () => {
   it('explains a blunder without a model', () => {
     const v = view(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5'])
     const m = momentOf(v, { cp: 20, best: 'f1c4' }, { cp: -800, best: 'c6e5' })
-    const text = plainComment(m, v)
+    const text = plainRest(m, v)
+    expect(STOCK_LINES).toContain(leadOf(m, v))
+    expect(commentPrompt(m, v, { cp: -800, best: null })[0].content).toContain(leadOf(m, v))
     expect(text).toContain('It allows Nxe5, taking the queen on e5.')
     expect(text).toContain('Bc4 was better')
     expect(m.verdict).toBe('blunder')
+  })
+
+  it('opens with a verdict and needs no model for checkmate', () => {
+    const v = view(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6', 'h5f7'])
+    const m = momentOf(v, { cp: 900, mate: 1, best: 'h5f7' }, { cp: 100000, best: null })
+    expect([leadOf(m, v), plainRest(m, v), m.over]).toEqual(["That's checkmate.", 'Well done!', true])
+    expect(new Set([1, 3, 5].map((n) => leadOf({ ...m, ideas: [], verdict: 'good' }, { ...v, moves: Array(n).fill('') }))).size).toBe(3)
   })
 
   it('keeps comments to the moves it was told about', () => {
@@ -39,6 +48,7 @@ describe('coach', () => {
     expect(commentPrompt(m, v, { cp: 30, best: null })[1].content).toContain('the position is about equal')
     expect(questionPrompt({ ...v, question: 'Why?', earlier: [] }, { cp: 30, best: 'e7e5' })[1].content).toContain('Question: Why?')
     expect(standing({ cp: 0, mate: -2, best: null })).toBe('Black can force checkmate')
+    expect(['That', "That's good. It wins", 'It wins'].map((t) => afterLead(t, "That's good."))).toEqual(['', 'It wins', 'It wins'])
     expect(tidy('<think>hm</think> **Good** move, *really*.')).toBe('Good move, really.')
   })
 

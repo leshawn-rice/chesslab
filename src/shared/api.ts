@@ -80,15 +80,17 @@ export interface ApiMap {
   'engine:hint': [[string], Evaluation]
   'engine:review': [[string], Evaluation[]]
   'coach:explain': [[CoachQuestion], string]
-  /** A comment on the last move, from Stockfish and the rules alone. */
-  'coach:comment': [[CoachView], { text: string; verdict: Verdict }]
-  /** The same comment in the language model's words. Null when it was replaced by a newer one or strayed from the facts. */
+  /** A comment on the last move: its opening line, the rest from Stockfish and the rules alone, and the rest in the model's words if that is already written. */
+  'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict }]
+  /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], string | null]
   'coach:ask': [[CoachQuestionAsked], string]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'coach:plan': [[string], PlanAnswer | null]
-  /** Loads the coach's model ahead of its first comment. */
-  'coach:warm': [[], void]
+  /** Prepares comments the player is likely to want next, in order. Replaces what was asked before, so an empty list stops it. */
+  'coach:ahead': [[CoachView[]], void]
+  /** Loads the coach's voice, and its model if asked, ahead of the first comment. */
+  'coach:warm': [[{ model: boolean }], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
   'voice:say': [[{ text: string; voice: string; speed: number }], Float32Array]
   'games:list': [[], GameRecord[]]
@@ -114,7 +116,7 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {

@@ -54,7 +54,7 @@ export function sentences(spoken: string): string[] {
   for (const part of parts.flatMap((p) => (p.length > 260 ? p.match(/.{1,200}(?:[,;:]\s|\s|$)|\S+/g)! : [p]))) {
     const last = out.at(-1)
     // Very short pieces sound clipped on their own.
-    if (last !== undefined && (last.length < 40 || (out.length > 1 && last.length + part.length < 180))) out[out.length - 1] = last + part
+    if (last !== undefined && (last.length < 28 || (out.length > 1 && last.length + part.length < 180))) out[out.length - 1] = last + part
     else out.push(part)
   }
   return out.map((s) => s.trim()).filter((s) => /[\p{L}\p{N}]/u.test(s))

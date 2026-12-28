@@ -45,9 +45,12 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
   const [selected, setSelected] = useState<string | null>(null)
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
+  /** Squares marked red with the right button. */
+  const [marked, setMarked] = useState<string[]>([])
   const game = useMemo(() => new Chess(fen), [fen])
   const active = !!movable && game.turn() === movable && !game.isGameOver()
   useEffect(() => { setSelected(null); setPromotion(null) }, [fen, active])
+  useEffect(() => setMarked([]), [fen])
 
   const targets = useMemo(() => (selected && active ? game.moves({ square: selected as Square, verbose: true }) : []), [selected, active, game])
 
@@ -71,6 +74,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   if (lastMove) for (const s of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) add(s, { backgroundColor: 'rgba(247, 209, 60, 0.52)' })
   for (const s of highlight) add(s, { boxShadow: 'inset 0 0 0 4px #e8891c' })
   if (selected) add(selected, { backgroundColor: 'rgba(247, 209, 60, 0.72)' })
+  for (const s of marked) add(s, { backgroundColor: 'rgba(226, 74, 58, 0.78)' })
   if (game.isCheck()) for (const s of game.findPiece({ type: 'k', color: game.turn() })) add(s, { backgroundImage: 'radial-gradient(circle, rgba(214, 60, 40, 0.95) 20%, rgba(214, 60, 40, 0) 75%)' })
   for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 30, 20, 0.28) 58%)' : 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)' })
 
@@ -95,6 +99,8 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#f0921e' })),
           canDragPiece: ({ piece }) => active && piece.pieceType[0] === movable,
           onPieceDrop: ({ sourceSquare, targetSquare }) => !!targetSquare && active && attempt(sourceSquare, targetSquare),
+          onSquareRightClick: ({ square }) => setMarked((all) => (all.includes(square) ? all.filter((s) => s !== square) : [...all, square])),
+          onSquareMouseDown: (_s, e) => { if (e.button === 0) setMarked((all) => (all.length ? [] : all)) },
           onSquareClick: ({ square }) => (onSquare ? onSquare(square) : click(square))
         }}
       />
