@@ -4,7 +4,7 @@ import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { factsOf, knownOf, NO_JUDGING, VOICE, type CoachQuestionAsked, type Message, type Moment } from './coach'
 import { boardFacts, capital, dangerFacts, knownMove, nameFor, other, owned, sansIn, squaresIn, standing, staysTrue, type Capture, type Known } from './facts'
-import { aboutChess } from './general'
+import { aboutChess, asksName } from './general'
 import type { Evaluation } from './review'
 
 type Topic = 'move' | 'danger' | 'next' | 'standing'
@@ -89,8 +89,8 @@ export interface Answer {
 export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment | null): Answer {
   const g = new Chess(q.startFen)
   const played: Move[] = q.moves.map((m) => g.move(m))
-  // "How long should I study?" has nothing to do with the next move.
-  const topics = aboutChess(q.question) && /^\W*how (long|often)\b/i.test(q.question) ? [] : topicsOf(q.question)
+  // "How long should I study?" and "why is it called a rook?" have nothing to do with the next move.
+  const topics = asksName(q.question) || (aboutChess(q.question) && /^\W*how (long|often)\b/i.test(q.question)) ? [] : topicsOf(q.question)
   const spots = squaresIn(q.question)
   if (!topics.length && !wordFor(q.question) && (spots.length || sansIn(q.question).length)) topics.push('move')
   if (!topics.length) return { start: wordFor(q.question) ?? '', danger: '', facts: [], general: true, about: null }
@@ -142,10 +142,10 @@ export function answerHolds(text: string, q: CoachQuestionAsked, a: Answer): boo
   return staysTrue(text, [...a.facts, a.start], q, a.about!)
 }
 
-/** The answer without a model's help. */
-export const plainAnswer = (a: Answer): string => a.general
-  ? a.start || 'I have no checked answer to that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
-  : [a.start, ...a.facts, a.danger].filter(Boolean).join(' ')
+
+const NO_ANSWER = 'I have no checked answer to that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
+/** The answer without a model's help. Never empty: before the first move, for example, there is nothing to say about the last one. */
+export const plainAnswer = (a: Answer): string => (a.general ? a.start : [a.start, ...a.facts, a.danger].filter(Boolean).join(' ')) || NO_ANSWER
 
 /** Whether there is nothing left for the model to say. */
 export const settled = (a: Answer): boolean => (a.general ? !!a.start : !a.facts.length)
