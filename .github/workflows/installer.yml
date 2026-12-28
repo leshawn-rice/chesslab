@@ -1,0 +1,56 @@
+# Builds the Windows installer, installs it on a clean computer, and runs the app tests on the installed copy.
+# The installer is not kept: it is larger than the free artifact storage, and it has no real Maia network (see below).
+name: Installer
+on:
+  push:
+    branches: [main, development]
+    # The version changes in package.json, so each new version is tried.
+    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, .github/workflows/installer.yml]
+  # GitHub offers manual starts only once this file is on the default branch.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # Both scripts compare what they download with a fixed checksum.
+      - run: node scripts/fetch-voice.mjs
+      - run: node scripts/fetch-local-ai.mjs
+      # Maia has to be converted by hand (scripts/export-maia.py), so a stand-in takes its place, and Maia is not tested here.
+      - name: Put a stand-in where the Maia network goes
+        run: Set-Content models/maia2-rapid.onnx 'stand-in'
+      - name: Build the installer
+        run: npm run package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install it
+        run: |
+          $setup = Get-Item release/ChessLab-Setup-*.exe
+          "$($setup.Name), $([math]::Round($setup.Length / 1MB)) MB" >> $env:GITHUB_STEP_SUMMARY
+          $p = Start-Process $setup.FullName '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "The installer ended with code $($p.ExitCode)." }
+          $exe = "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe"
+          if (!(Test-Path $exe)) { throw 'ChessLab was not installed where it should be.' }
+          "CHESSLAB_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Run the app tests on the installed copy
+        run: npx --no-install playwright test app --workers 1 --trace off --grep-invert Maia

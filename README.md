@@ -90,6 +90,14 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | `npm test` | Rules engine, bots, courses, puzzles, ratings and storage |
 | `npm run test:e2e` | The real app, clicked through. One test plays a YouTube video, so it needs the internet |
 
+GitHub runs three workflows from `.github/workflows`. None of them has write access or uses secrets.
+
+| Workflow | When | What it does |
+| --- | --- | --- |
+| Tests | Every push and pull request | Type check, unit tests and a build |
+| Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
+| Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there |
+
 ## Where things are
 
 | Folder | Contents |

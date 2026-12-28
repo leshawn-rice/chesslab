@@ -1,0 +1,43 @@
+# Looks for packages with known security problems, and checks that packages carry valid registry signatures.
+# It only reports. Updates are made by hand, so that every commit is the owner's own.
+name: Dependencies
+on:
+  push:
+    branches: ['**']
+    paths: [package.json, package-lock.json, .github/workflows/dependencies.yml]
+  pull_request:
+    paths: [package.json, package-lock.json, .github/workflows/dependencies.yml]
+  # GitHub runs schedules and manual starts only once this file is on the default branch.
+  schedule:
+    - cron: '17 15 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependencies-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Packages that ship with ChessLab have no known problems
+        run: npm audit --omit=dev
+      - name: Build and test tools have no serious known problems
+        if: ${{ !cancelled() }}
+        run: npm audit --audit-level=high
+      - name: Packages are signed by the registry
+        if: ${{ !cancelled() }}
+        run: npm audit signatures
