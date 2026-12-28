@@ -120,26 +120,26 @@
   title: "Two rooks on the seventh row"
   asks: [blind swine, two rook seventh, pig seventh]
   lesson: mp-rooks
-  says: "Two rooks on the seventh row are called the blind swine, because they eat everything in their way. They can give checkmate without help from any other piece."
+  says: "Two rooks on the seventh row are called the blind swine, because they eat everything in their way. They can give checkmate alone when the king is boxed in, for example by its own rook. Often they can at least force a draw by checking again and again."
 - id: queen-mates
   kind: mate
   title: "Mates with the queen"
   asks: [epaulette mate, dovetail mate, swallow tail]
   lesson: mp-queen
-  says: "A queen next to the king covers almost every square around it, except two. These mates work when the king's own pieces stand there. In the epaulette mate, they stand on both of its shoulders."
+  says: "A queen next to the king covers almost every square around it, except two. The dovetail and the swallow's tail work when the king's own pieces stand there. In the epaulette mate, the queen usually stands two squares in front of the king, and the king's own pieces block both sides."
 - id: fork
   kind: tactic
   title: "Fork"
   asks: [fork, double attack]
   not: [attack doubled]
   lesson: wm-fork
-  says: "A fork is one piece attacking two at the same time, and your opponent can save only one. Knights are the best at it, because they attack pieces that cannot attack them back."
+  says: "A fork is one piece attacking two at the same time, and your opponent can often save only one. Knights are the best at it, because every piece except another knight cannot attack them back."
 - id: pin
   kind: tactic
   title: "Pin"
   asks: [pin, pinned]
   lesson: wm-pin
-  says: "A pin holds a piece in place because something more valuable stands behind it. If that is the king, the pinned piece cannot leave the line at all. Attack a pinned piece again, because it cannot run away."
+  says: "A pin holds a piece in place because something more valuable stands behind it. Attack a pinned piece again. If the king is behind it, it cannot leave the line at all, so it cannot run away."
 - id: skewer
   kind: tactic
   title: "Skewer"
@@ -271,7 +271,7 @@
   title: "The weak square f7"
   asks: [weak f7, f7, f2, fried liver]
   lesson: op-f7
-  says: "The pawn on f7 is weak at the start, because only the king protects it. In the Fried Liver Attack, White's knight goes to g5 and attacks f7 together with the bishop. Black has to play d5 to block the bishop."
+  says: "The pawn on f7 is weak at the start, because only the king protects it. White's knight can go to g5 and attack f7 together with the bishop. Black's best answer is d5, which blocks the bishop. If Black later takes back on d5 with the knight, White can give up a knight on f7. That is the Fried Liver Attack."
 - id: greed
   kind: habit
   title: "Is a free pawn really free?"
@@ -406,7 +406,7 @@
   title: "Pawn breaks"
   asks: [pawn break, pawn lever, open the position, open up position]
   lesson: mg-breaks
-  says: "A pawn break offers a pawn trade that opens lines. Most plans in the middlegame are about preparing one break, or preventing one, so learn the break that belongs to your opening. In the King's Indian, for example, it is f5."
+  says: "A pawn break offers a pawn trade that opens lines. Most plans in the middlegame are about preparing one break, or preventing one, so learn the break that belongs to your opening. In the King's Indian, for example, it is f5 for Black."
 - id: isolated-pawn
   kind: concept
   title: "The isolated queen pawn"
@@ -455,7 +455,7 @@
   title: "Weak pawns"
   asks: [weak pawn, backward pawn, attack weak pawn, pawn weakness]
   lesson: st-weak-pawns
-  says: "Isolated, doubled and backward pawns are often weak, because no other pawn can protect them. A backward pawn has neighbors that moved ahead, and it cannot follow safely. Stop such a pawn first, then attack it, and add attackers until there are more of them than defenders."
+  says: "Isolated, doubled and backward pawns are often weak, because it is hard or impossible to protect them with another pawn. A backward pawn has neighbors that moved ahead, and it cannot follow safely. Stop such a pawn first, then attack it, and add attackers until there are more of them than defenders."
 - id: passed-pawn
   kind: concept
   title: "Passed pawns"
@@ -532,7 +532,7 @@
   title: "Bishops of opposite colors"
   asks: [opposite color bishop, opposite colored bishop, opposite bishop, bishop of opposite color]
   lesson: em-opposite
-  says: "Bishops of opposite colors can never challenge each other. In the endgame that helps the defender, and even two extra pawns may not win. With queens or rooks on the board it helps the attacker, who has an extra piece on that color."
+  says: "Bishops of opposite colors can never challenge each other. In the endgame that helps the defender, and even two extra pawns may not win. With queens or rooks on the board it helps the attacker, who has an extra piece on the color of their own bishop."
 - id: weak-color
   kind: concept
   title: "Weak squares of one color"
@@ -550,14 +550,14 @@
   title: "Answer a wing attack in the center"
   asks: [counterattack, attack on the wing, flank attack, wing attack, meet attack, counter in the center]
   lesson: pp-counterattack
-  says: "When your opponent attacks on the wing, look for a break in the center. Lines open, and the attackers have to run back. It only works if the center can be opened, or shut with gain of time."
+  says: "When your opponent attacks on the wing, look for a break in the center. Lines open, and the attackers have to run back. It only works if the center can be opened, or closed with a move that also attacks something."
 - id: closed-center
   kind: plan
   title: "Plans in a closed center"
   asks: [closed center, closed position, locked center, blocked position, locked pawn]
   lesson: pp-closed
   shows: [locked-center]
-  says: "When the center is locked, attacks on the wings are safe and there is time to prepare them. Play on the side where your pawn chain points, and keep the side closed where your opponent is stronger."
+  says: "When the center is locked, attacks on the wings are safer and there is time to prepare them. Play on the side where your pawn chain points, and keep the side closed where your opponent is stronger."
 - id: opposition
   kind: endgame
   title: "The opposition"
@@ -587,7 +587,7 @@
   title: "The rule of the square"
   asks: [rule square, catch pawn, king catch, square of the pawn]
   lesson: ep-square
-  says: "Draw a square from the pawn to the last row, and just as wide. If the defending king can step into that square on its move, it catches the pawn. If not, the pawn makes it alone."
+  says: "Draw a square from the pawn to the last row, and just as wide. If the defending king can step into that square on its move, it catches the pawn. If not, the pawn makes it alone. A pawn on its starting square can move two squares, so count from the row in front of it."
 - id: key-squares
   kind: endgame
   title: "Key squares"
@@ -671,7 +671,7 @@
   title: "The Vancura position"
   asks: [vancura, rook pawn rook ending]
   lesson: er-vancura
-  says: "In the Vancura position, the enemy rook stands in front of its own rook pawn, and your rook attacks that pawn from the side. If the enemy king protects the pawn, check from the side and then return. It is a draw."
+  says: "In the Vancura position, the enemy rook stands in front of its own rook pawn, and your rook attacks that pawn from the side. If the enemy king protects the pawn, check from the side and then return. It is a draw if your king stands on g7 or h7 against an a-pawn, and the pawn is not on the seventh row yet."
 - id: trade-rooks
   kind: endgame
   title: "When to trade rooks"
@@ -701,7 +701,7 @@
   title: "Knight endgames"
   asks: [knight ending, knight endgame]
   lesson: em-knights
-  says: "A knight blocks pawns well, but it needs time to change sides. Passed pawns near the edge are the worst for it. In knight endgames, a far-advanced passed pawn is often worth more than a piece."
+  says: "A knight blocks pawns well, but it needs time to change sides. Passed pawns near the edge are the worst for it. In knight endgames, a far-advanced passed pawn can be worth more than a knight."
 - id: knight-stops-pawn
   kind: endgame
   title: "Knight against a passed pawn"
@@ -713,19 +713,19 @@
   title: "Perpetual check"
   asks: [perpetual, perpetual check, endless check]
   lesson: eq-perpetual
-  says: "In a perpetual check, one side gives check again and again and the king cannot escape. The same position three times is enough for a draw. When you are behind, look for checks. When you are ahead, give your king shelter first."
+  says: "In a perpetual check, one side gives check again and again and the king cannot escape. When the same position comes up three times with the same side to move, ChessLab ends the game as a draw, and at a tournament you claim it. When you are behind, look for checks. When you are ahead, give your king shelter first."
 - id: queen-endgames
   kind: endgame
   title: "Queen endgames"
   asks: [queen ending, queen endgame, cross check, stop the checks]
   lesson: eq-cross-check
-  says: "In a queen ending, the side with the extra pawn has to get out of the checks. The best way is to block a check with a move that gives check itself, because then the queens come off."
+  says: "In a queen ending, the side with the extra pawn has to get out of the checks. The best way is to block a check with a move that gives check itself, because that often forces a queen trade."
 - id: queen-against-pawn
   kind: endgame
   title: "Queen against a pawn on the seventh row"
   asks: [queen against pawn, queen stop pawn, pawn on the seventh]
   lesson: em-queen-pawn
-  says: "Give checks until the enemy king has to step in front of its pawn. Use that free moment to bring your king one step closer, and repeat. This wins against most pawns, but not always when it is a rook pawn or a bishop pawn."
+  says: "Give checks until the enemy king has to step in front of its pawn. Use that free moment to bring your king one step closer, and repeat. This wins against most pawns. Against a rook pawn or a bishop pawn, it wins only if your own king is near enough."
 - id: queen-against-rook
   kind: endgame
   title: "Queen against rook"
@@ -785,7 +785,7 @@
   title: "How the king moves"
   asks: [how king move, king capture, king take protect piece, two king next]
   lesson: fm-check
-  says: "The king moves one square in any direction. It may capture, but it may never step onto a square that an enemy piece attacks."
+  says: "The king moves one square in any direction. It may capture, but it may never step onto a square that an enemy piece attacks. So the two kings can never stand next to each other."
 - id: piece-names
   kind: rule
   title: "Minor and major pieces"
@@ -803,7 +803,7 @@
   title: "Material"
   asks: [what material, material advantage, material mean, count material, good trade point]
   lesson: wm-value
-  says: "Material means the pieces and pawns on the board, counted in points. Before you trade, add up what you give and what you get. A bishop for a rook gains about two points, for example."
+  says: "Material means the pieces and pawns on the board, counted in points. Before you trade, add up what you give and what you get. Giving a bishop to win a rook, for example, gains about two points."
 - id: square-names
   kind: rule
   title: "The names of the squares"
@@ -851,7 +851,7 @@
   title: "How to deal with a pin"
   asks: [break pin, get rid pin, escape pin, out of a pin, against pin, pinned knight]
   lesson: op-king
-  says: "First check what stands behind the pinned piece. If it is the king, the piece can't move off the line. If it is the queen, it can move, and sometimes a surprise move wins at once. A check or a bigger threat is the usual way to break such a pin."
+  says: "First check what stands behind the pinned piece. If it is the king, the piece can't move off the line. The usual ways out are to put a piece in between, to chase the attacker with a pawn, or to move the valuable piece away. If the piece behind is the queen, look also for a surprise move with check."
 - id: double-check
   kind: tactic
   title: "Double check"
@@ -983,7 +983,7 @@
   title: "Defend against a pawn storm"
   asks: [defend against pawn storm, against pawn storm, stop pawn storm]
   lesson: pp-counterattack
-  says: "When pawns storm your king, look for a break in the center. The pawns have left home, so the enemy king is in danger too. If the center is locked, you need quick play on the other wing."
+  says: "When pawns storm your king, look for a break in the center. If the enemy king is behind those pawns or still in the center, it is in danger too. If the kings castled on opposite sides, or the center is locked, you need quick play on the other wing."
 - id: king-pawns
   kind: concept
   title: "The pawns in front of your king"

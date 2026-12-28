@@ -24,6 +24,8 @@ lessons:
           Draw a square from the pawn to the last row, and just as wide.
 
           If the defending king can step **into the square** on its move, it catches the pawn. If not, the pawn makes it alone. This saves you from counting every move.
+
+          A pawn on its starting square can move two squares, so draw the square from the row in front of it.
       - type: move
         prompt: You are Black. Step into the square and catch the pawn.
         fen: 8/8/8/5k2/P7/8/8/K7 b - - 0 1

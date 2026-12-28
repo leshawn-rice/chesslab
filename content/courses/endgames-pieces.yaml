@@ -185,7 +185,7 @@ lessons:
     steps:
       - type: text
         title: Slow, but clever
-        md: The knight is a great blocker, but it needs time to change sides. Passed pawns near the edge are the worst for it, because there it has only half of its squares. In knight endgames, a far-advanced passed pawn is often worth more than a piece.
+        md: The knight is a great blocker, but it needs time to change sides. Passed pawns near the edge are the worst for it, because there it has only half of its squares. In knight endgames, a far-advanced passed pawn can be worth more than a knight.
       - type: move
         prompt: Black's knight has just taken a pawn. Do not worry about material. Run.
         fen: 8/8/3N4/5pk1/1PpP4/2n2K2/8/8 w - - 0 57
