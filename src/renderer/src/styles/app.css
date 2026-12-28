@@ -323,7 +323,12 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
 }
 
 /* Importing games */
-.drop { transition: border-color .15s; }
-.drop.over { border-color: var(--accent); }
-.grid.sites { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start; }
-.sites .value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.dropzone { display: flex; align-items: center; gap: 16px; padding: 18px; border: 2px dashed var(--border-strong); border-radius: var(--radius); color: var(--text-2); }
+.dropzone p { flex: 1; } .dropzone b { color: var(--text); }
+.drop-cover { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--overlay); color: #fff; font-size: var(--fs-xl); font-weight: 650; pointer-events: none; }
+.bar.busy { background: linear-gradient(90deg, var(--border) 25%, var(--accent) 50%, var(--border) 75%) 0 / 200% 100%; animation: busy 1.4s linear infinite; }
+@keyframes busy { from { background-position: 200% 0; } }
+.import-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); max-height: 380px; overflow-y: auto; }
+.import-row { gap: 12px; } .import-row .me { font-weight: 700; }
+[id='import-title']:focus { box-shadow: none; }
+.ratings .value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
