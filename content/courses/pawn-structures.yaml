@@ -47,6 +47,7 @@ lessons:
         notes: ["Take back and keep the lines open."]
         hint: Which push opens the long diagonal toward g7?
         wrong:
+          Ne5: A good square for the knight, and a good move. But the push is stronger, because it opens the lines at once.
           Rc1: You protect c4, but your pawns stay where Black can attack them. Black gets time for Bf6.
         explain: The bishop on b2 now looks straight at Black's king. If Black takes on d5, White gives check with Bxh7+ and then takes on d5 with the rook. Kasparov won this way, with a second bishop sacrifice on g7.
       - type: move
@@ -68,7 +69,7 @@ lessons:
   - id: ps-chains
     title: Pawn chains
     summary: Attack the base, not the head.
-    objective: build a pawn chain, and break your opponent's chain at its base
+    objective: build a pawn chain, and break your opponent's chain at its base or its weakest link
     minutes: 11
     rating: [1300, 2000]
     practice: quietMove
@@ -124,7 +125,7 @@ lessons:
     objective: tell when doubled pawns are a weakness and when they help you
     minutes: 11
     rating: [1300, 2000]
-    practice: rookEndgame
+    practice: quietMove
     themes: [doubledPawns, openFile, outpost]
     steps:
       - type: text
@@ -176,25 +177,51 @@ lessons:
   - id: ps-majority
     title: Using a pawn majority
     summary: Two against one makes a passed pawn.
-    objective: turn a pawn majority into a passed pawn or a strong wedge
+    objective: turn a pawn majority into a passed pawn
     minutes: 10
     rating: [1300, 2000]
     practice: promotion
-    themes: [pawnMajority, passedPawn, planning]
+    themes: [pawnMajority, passedPawn, doubledPawns]
     steps:
       - type: text
         title: More pawns on one side
         md: |
-          You have a **majority** when you have more pawns than your opponent on one side of the board. With correct play, a majority gives you a **passed pawn**.
+          You have a **majority** when you have more pawns than your opponent on one side of the board. Its purpose is a **passed pawn**.
 
           - Start with the pawn that has no enemy pawn in front of it.
           - Put your rooks behind the pawns before you push, or push when it wins time.
-          - A passed pawn far away from the kings ties down a piece.
-        fen: 1nr4r/4k1pp/p3pp2/8/1P1N4/4P3/1P2P1KP/R2R4 w - - 3 27
-        highlight: [b2, b4, a6]
+          - Check that the pawns are healthy. **Doubled** pawns count as two, but they often do the work of one.
+
+          Here White has three pawns on the queenside against two.
+        fen: 8/p3r2p/1p2pk2/4R3/1PP5/P3RK2/2r3PP/8 w - - 9 36
+        highlight: [a3, b4, c4, a7, b6]
         shows: [majority white queenside]
       - type: move
-        prompt: Petrovs against Alekhine, 1938. You have two queenside pawns against one. Black's knight on b8 is tied to the pawn on a6.
+        prompt: Alekhine against Opocensky, 1943. You have three queenside pawns against two, and Black's rook attacks c4. Which pawn goes first?
+        fen: 8/p3r2p/1p2pk2/4R3/1PP5/P3RK2/2r3PP/8 w - - 9 36
+        line: [c5, bxc5, Rxc5, Rxc5, bxc5]
+        shows: [majority white queenside]
+        leads: [passed c5]
+        notes: ["Take back, and offer a trade of rooks.", "Now the pawn takes back, and nothing stands in its way."]
+        hint: Black has no pawn on the c-file.
+        wrong:
+          b5: Now Black's two pawns hold your three, and c4 falls.
+          a4: You help the wrong pawn. Black takes on c4.
+        explain: The pawn without an opponent went first, and one trade turned it into a passed pawn. Alekhine won the endgame.
+      - type: move
+        prompt: Carlsen against Praggnanandhaa, 2022. On the queenside you have two pawns against one, and Black's knight is far away. How do you get a passed pawn?
+        fen: 8/5pp1/6kp/pN1p3n/P7/1P3P2/2K4P/8 w - - 1 41
+        line: [b4, axb4, a5, Nf6, a6]
+        shows: [majority white queenside]
+        leads: [passed a6]
+        notes: ["You gave up a pawn, but nothing stops the other one now. Run.", "The knight hurries back. Keep running."]
+        hint: Offer a trade that clears the a-file.
+        wrong:
+          Kd3: Black's knight comes back with a check on f4, and the chance is gone.
+          Nd4: Good for White too, but Black's king gets closer. The knight on h5 will not stay far away forever.
+        explain: Two against one makes a passed pawn when the pawns meet. A knight is slow against a pawn on the edge, so time mattered more than the pawn on b4.
+      - type: move
+        prompt: Petrovs against Alekhine, 1938. Your majority is two pawns against one, but the two are doubled. They need help from the pieces. Black's knight on b8 is tied to the pawn on a6.
         fen: 1nr4r/4k1pp/p3pp2/8/1P1N4/4P3/1P2P1KP/R2R4 w - - 3 27
         line: [b5, Rc7, bxa6]
         shows: [majority white queenside]
@@ -204,25 +231,7 @@ lessons:
         wrong:
           Ra5: Black gets time for g6 and wakes up the other rook.
           Rd3: Too slow. Black gets the kingside in order.
-        explain: Black cannot take on b5, because the knight takes back and your rooks come in. Now the passed pawn on a6 keeps Black's pieces busy.
-      - type: move
-        prompt: Carlsen against Naiditsch, 2015. Your pawns on b5 and c5 have more room than Black's on c7 and d7. Use them against the bishop.
-        fen: 3r2k1/1bpp2pp/4p3/1PP1qp2/8/4P3/3QBPPP/5RK1 w - - 0 22
-        line: [c6]
-        hint: Which push attacks the bishop on b7?
-        wrong:
-          Qc1: You protect c5, but Black's bishop goes to d5 and stands perfectly.
-          Rc1: You protect c5, but Black offers a queen trade with Qd5, and the bishop gets that square.
-        explain: A majority can also win space. The wedge on c6 shuts the bishop out of the game, and Black's pawns have to stay where they are.
-      - type: move
-        prompt: Kasparov against Topalov, 1995. Your majority has already become a pair of passed pawns. Use them before Black's king and rook get organized.
-        fen: 8/3bkp2/6p1/2PB4/pKP2P2/R7/7r/8 w - - 0 39
-        line: [c6]
-        shows: [passed c5]
-        hint: Which push wins time by attacking a piece?
-        wrong:
-          Rxa4: Black's bishop takes the rook.
-        explain: The pawn drives the bishop back and makes room for your king on c5. From there the king helps the pawns forward and also attacks from behind.
+        explain: Doubled pawns cannot support each other, so this only works because your pieces are more active. Black cannot take on b5, because the knight takes back and your rooks come in. Now the passed pawn on a6 keeps Black's pieces busy.
       - type: choice
         prompt: You have pawns on a2, b2 and c2 against pawns on a7 and b7. Which pawn should usually go first?
         options: ["The c-pawn, because no enemy pawn stands in front of it", "The a-pawn, because it is far from the kings", "The b-pawn, because it stands in the middle"]
@@ -266,11 +275,12 @@ lessons:
         prompt: White to move. Carlsen against Fedoseev, 2021. Your pawn on e5 cramps Black. Which push brings the bishop on a2 into the game?
         fen: 3r1k1r/ppb1qpp1/4p2p/2p1Pb1P/3P4/P1B2Q2/BP4P1/R4RK1 w - - 0 27
         line: [d5]
+        accept: [Rf2]
         shows: [chain d4 e5]
         hint: The pawn on e6 is all that holds the diagonal from a2 to f7.
         wrong:
           g3: You stop a check on h2, but Black's queen comes out to g5.
-        explain: The pawn attacks e6 and opens lines for both bishops and the rook on f1, while Black's rook on h8 is still not in the game.
+        explain: The push to d5 attacks e6 and opens lines for both bishops and the rook on f1, while Black's rook on h8 is still not in the game. Moving the rook to f2 first is good too, as long as d5 comes next.
       - type: choice
         prompt: You don't see a plan in a quiet position. What is the best first question?
         options: ["Which pawn moves can change the structure, and whom would they help?", "Which piece can I trade?", "How do I give a check?"]

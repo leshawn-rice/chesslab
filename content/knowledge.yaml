@@ -436,7 +436,7 @@
   title: "When to trade queens"
   asks: [trade queen, when trade queen, exchange queen, queen trade, swap queen]
   lesson: pp-queens
-  says: "Judge the position after the trade. Ask whose rook or king becomes active first, which pawns lose their protector, and whose attack disappears. A queen trade is good when the endgame after it is good for you, even with equal material."
+  says: "Judge the position after the trade. Ask whose rook or king becomes active first, which pawns lose their protector, and whose attack disappears. A queen trade is good when the endgame after it is good for you, even with equal material. Keep the queens when you have the attack."
 - id: outpost
   kind: concept
   title: "Outposts and weak squares"
@@ -506,7 +506,7 @@
   asks: [majority, pawn majority, queenside majority]
   lesson: ps-majority
   shows: [majority white queenside]
-  says: "You have a majority when you have more pawns than your opponent on one side of the board. It can give you a passed pawn. Start with the pawn that has no enemy pawn in front of it, and let the others follow."
+  says: "You have a majority when you have more pawns than your opponent on one side of the board. It can give you a passed pawn. Start with the pawn that has no enemy pawn in front of it, and let the others follow. If the extra pawn is doubled, the majority is worth much less."
 - id: pawn-structure
   kind: plan
   title: "Read the pawn structure"
