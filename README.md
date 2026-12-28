@@ -6,7 +6,8 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Video courses** from strong teachers, with puzzles to match.
 - **Bots**: ten of our own, from about 100 to 2150 and each with its own habits, Maia (a neural network that learned from games between people, from about 1200 to 1600), and Stockfish.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
-- **Puzzles** that follow your rating and bring back the ones you miss.
+- **Puzzles**, about 18,000 from Lichess, that follow your rating and bring back the ones you miss. Choose them by theme, opening or difficulty, see why each solution works, and keep your own collections.
+- **Notebooks** for your own study: chapters with moves, side lines, notes, signs and arrows, made by hand or added from a game review, a lesson, a puzzle, your repertoire or the analysis board. They read and write PGN files.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
 - **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles, an exercise in comparing moves and their answers before choosing one, drills for spotting threats, seeing moves ahead, square names and knight routes, and an opening trainer that takes your own lines.
 - **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. ChessLab works out the facts of each move with Stockfish and checks what the model says against them. The coach can speak, with voices that run on your computer. It stays silent in games against other bots.
@@ -106,7 +107,7 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 | --- | --- |
 | `content/courses` | Courses, one YAML file each. Tests check that every position and move is legal, and that the positions show what each lesson claims. `scripts/check-lessons.mjs` asks Stockfish whether the answers are right |
 | `content/practice` | Opening lines and positions to practice. `scripts/check-practice.mjs` checks them with Stockfish, and with `--changed` only what differs from `development` |
-| `content/puzzles.json` | Built by `scripts/fetch-puzzles.mjs` |
+| `content/puzzles.csv` | Built by `scripts/fetch-puzzles.mjs` |
 | `vendor/llama`, `local-ai` | llama.cpp and model files, from `scripts/fetch-local-ai.mjs`. Not kept in git |
 | `models/voice` | The coach voices, from `scripts/fetch-voice.mjs`. Not kept in git |
 | `models` | The Maia networks, built by `scripts/export-maia3.py` and `scripts/export-maia.py`. The `.onnx` files are not kept in git, and the installer contains only Maia-3 |

@@ -4,6 +4,7 @@ import { parse } from 'yaml'
 import { checkCourse, CourseSchema, type Course } from '@shared/content'
 import { checkKnowledge, KnowledgeSchema, type Knowledge } from '@shared/knowledge'
 import type { Puzzle } from '@shared/api'
+import { readPuzzles } from '@shared/puzzles'
 import { OpeningSchema, PositionSchema, type PracticeContent } from '@shared/practice'
 
 /** Loads every course. A broken file is reported and skipped, never fatal. */
@@ -31,7 +32,7 @@ export function loadPractice(dir: string): PracticeContent {
   return { openings: OpeningSchema.array().parse((read('openings.yaml') as { id: string }[]).map((o) => ({ ...o, ideas: ideas.find((i) => i.id === o.id) }))), positions: PositionSchema.array().parse(read('positions.yaml')) }
 }
 
-export const loadPuzzles = (dir: string): Puzzle[] => JSON.parse(readFileSync(join(dir, 'puzzles.json'), 'utf8'))
+export const loadPuzzles = (dir: string): Puzzle[] => readPuzzles(readFileSync(join(dir, 'puzzles.csv'), 'utf8'))
 
 /** What the coach may say about chess in general. Entries that do not match their lesson are reported. */
 export function loadKnowledge(dir: string, courses: Course[]): { entries: Knowledge[]; errors: string[] } {

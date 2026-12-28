@@ -5,6 +5,7 @@ import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import { goodUsername, PACES } from '@shared/sites'
 import { isLocal, type CustomBot } from '@shared/bots'
 import { refOf, repertoireProblem, RepMoveSchema } from '@shared/repertoire'
+import { LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS } from '@shared/notebook'
 import { lineProblem, OwnLineSchema } from '@shared/practice'
 
 const FORMAT = 1
@@ -42,6 +43,13 @@ export const DataSchema = z.object({
   lines: z.array(OwnLineSchema.refine((l) => !lineProblem(l))).default([]),
   /** Missing in backups from before there was a repertoire. The lines are used then. */
   repertoire: z.array(RepMoveSchema).refine((all) => new Set(all.map(refOf)).size === all.length && !repertoireProblem(all, all)).optional(),
+  /** Missing in backups from before there were collections. */
+  collections: z.array(z.object({ id: z.string().min(1).max(60), name: z.string().min(1).max(60), puzzles: z.array(z.string().min(1).max(20)).max(50_000).refine((all) => new Set(all).size === all.length) })).refine((all) => new Set(all.map((c) => c.id)).size === all.length).default([]),
+  /** Missing in backups from before there were notebooks. A chapter that cannot be read says so when it is opened. */
+  notebooks: z.array(z.object({
+    id: z.string().min(1).max(60), name: z.string().min(1).max(LONGEST_NAME), changedAt: when,
+    chapters: z.array(z.object({ id: z.string().min(1).max(60), title: z.string().min(1).max(LONGEST_NAME), pgn: z.string().max(LONGEST_PGN), flipped: z.boolean(), link: z.string().regex(LINK) })).max(MOST_CHAPTERS)
+  })).refine((all) => [all.map((n) => n.id), all.flatMap((n) => n.chapters.map((c) => c.id))].every((ids) => new Set(ids).size === ids.length)).default([]),
   sites: z.array(z.object({
     site: z.enum(['chesscom', 'lichess']), username: z.string().refine(goodUsername), from: z.number().nullable(), through: z.number().nullable(), checkedAt: when.nullable(),
     ratings: z.array(z.object({ pace: z.enum(PACES), rating: z.number(), best: z.number().optional(), games: z.number().optional(), rough: z.boolean().optional() })),
@@ -91,7 +99,7 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
-  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [] }
+  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [] }
   if (what === 'everything') return { ...none, settings: {}, bots: [] }
   const { puzzleRating: _p, playerName: _n, placement, ...settings } = d.settings
   // Without its rating, the placement only says that the person has been asked before.

@@ -10,11 +10,12 @@ import { accuracyOf, winChance, withRepetition, type Evaluation } from './review
 
 export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
 export type Phase = 'opening' | 'middlegame' | 'endgame'
-export const AREAS: Record<Area, { label: string; about: string; themes: string[] }> = {
-  safety: { label: 'Keeping pieces safe', about: 'Before each move, check what your opponent could take.', themes: ['hangingPiece', 'trappedPiece'] },
-  tactics: { label: 'Spotting tactics', about: 'Look for checks, captures and threats, yours first.', themes: ['fork', 'pin', 'skewer', 'discoveredAttack', 'deflection', 'attraction', 'sacrifice', 'quietMove', 'capturingDefender', 'intermezzo', 'clearance', 'interference', 'xRayAttack', 'doubleCheck'] },
+/** `themes` are puzzles that train it. `lessons` are subjects of lessons that help too, though their puzzles train something else. */
+export const AREAS: Record<Area, { label: string; about: string; themes: string[]; lessons?: string[] }> = {
+  safety: { label: 'Keeping pieces safe', about: 'Before each move, check what your opponent could take.', themes: ['keepSafe'], lessons: ['hangingPiece', 'trappedPiece'] },
+  tactics: { label: 'Spotting tactics', about: 'Look for checks, captures and threats, yours first.', themes: ['hangingPiece', 'trappedPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'deflection', 'attraction', 'sacrifice', 'quietMove', 'capturingDefender', 'intermezzo', 'clearance', 'interference', 'xRayAttack', 'doubleCheck'] },
   mates: { label: 'Finding checkmate', about: 'When their king is short of squares, look at every check.', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'mateIn4', 'backRankMate', 'smotheredMate', 'operaMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'blindSwineMate', 'dovetailMate', 'swallowstailMate', 'epauletteMate', 'hookMate', 'morphysMate', 'pillsburysMate', 'doubleBishopMate'] },
-  threats: { label: 'Defending your king', about: 'After each of their moves, ask what it threatens.', themes: ['defensiveMove'] },
+  threats: { label: 'Defending your king', about: 'After each of their moves, ask what it threatens.', themes: ['defensiveMove', 'equality'] },
   opening: { label: 'Opening moves', about: 'Develop, castle early, and know the first ideas of your openings.', themes: [] },
   middlegame: { label: 'Middlegame plans', about: 'With no tactic on the board, improve your worst piece.', themes: [] },
   endgame: { label: 'Endgames', about: 'Bring the king out, and know the basic wins and draws.', themes: ['endgame', 'pawnEndgame', 'rookEndgame', 'bishopEndgame', 'knightEndgame', 'queenEndgame', 'queenRookEndgame', 'promotion', 'underPromotion', 'zugzwang'] }

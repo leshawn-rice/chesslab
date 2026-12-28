@@ -6,6 +6,7 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp } from './launch'
+import { startingAt, type LibraryPuzzle } from './library'
 import { Chess } from 'chess.js'
 
 let app: ElectronApplication
@@ -16,7 +17,6 @@ let url: string
 const problems: string[] = []
 const keys: (string | undefined)[] = []
 const shots = process.env.CHESSLAB_SHOTS
-const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8')) as Array<{ id: string; fen: string; moves: string[] }>
 
 async function launch() {
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
@@ -331,10 +331,10 @@ test('puzzles: a miss is scheduled, a solve raises the rating', async () => {
   const solve = async () => {
     await expect(page.getByText(/Find the best move/)).toBeVisible()
     let now = ''
-    let p: (typeof puzzles)[number] | undefined
+    let p: LibraryPuzzle | undefined
     await expect.poll(async () => {
       now = (await fen())!
-      p = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === now })
+      p = startingAt(now)
       return !!p
     }).toBe(true)
     for (let i = 1; i < p!.moves.length; i += 2) {
@@ -347,6 +347,12 @@ test('puzzles: a miss is scheduled, a solve raises the rating', async () => {
     await expect(page.getByText('Solved.')).toBeVisible()
   }
   await solve()
+  await expect(page.getByTestId('why')).toBeVisible()
+  // Keep it in a collection of one's own.
+  await page.getByRole('button', { name: 'Save to a collection' }).click()
+  await page.getByLabel('Name of a new collection').fill('Favorites')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByLabel(/Favorites/)).toBeChecked()
   await shot('14-puzzle')
   const up = Number(await page.getByTestId('puzzle-rating').innerText())
   expect(up).toBeGreaterThan(600)
@@ -354,8 +360,8 @@ test('puzzles: a miss is scheduled, a solve raises the rating', async () => {
   // A wrong try, then the solution at once, while the wrong move is still on the board.
   await expect(page.getByText(/Find the best move/)).toBeVisible()
   let start = ''
-  let next: (typeof puzzles)[number] | undefined
-  await expect.poll(async () => { start = (await fen())!; next = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === start }); return !!next }).toBe(true)
+  let next: LibraryPuzzle | undefined
+  await expect.poll(async () => { start = (await fen())!; next = startingAt(start); return !!next }).toBe(true)
   const wrong = new Chess(start).moves({ verbose: true }).find((m) => m.lan !== next!.moves[1] && !m.promotion && !new Chess(m.after).isCheckmate())!
   await move(wrong.from, wrong.to)
   await page.getByRole('button', { name: 'Show solution' }).click()
@@ -364,6 +370,63 @@ test('puzzles: a miss is scheduled, a solve raises the rating', async () => {
   next!.moves.forEach((m) => solved.move(m))
   await expect.poll(fen, { timeout: 15000 }).toBe(solved.fen())
   await expect.poll(async () => Number(await page.getByTestId('puzzle-rating').innerText())).toBeLessThan(up)
+})
+
+test('puzzles: filters, ready-made collections and own ones', async () => {
+  await nav('Puzzles')
+  await page.getByRole('link', { name: 'Collections' }).click()
+  await expect(page.getByTestId('collection')).toHaveCount(8)
+  await expect(page.getByTestId('own-collection')).toContainText('1 puzzle')
+  await shot('14c-collections')
+  await page.getByRole('link', { name: 'Start Protect your pieces' }).click()
+  const now = async () => { const f = await fen(); return startingAt(f) }
+  await expect.poll(async () => (await now())?.themes.includes('keepSafe')).toBe(true)
+  await page.getByLabel('Difficulty').selectOption('Harder')
+  await page.getByLabel('Opening').selectOption('French Defense')
+  await expect(page).toHaveURL(/theme=keepSafe.*level=harder.*opening=french/)
+  await page.goBack(); await page.goBack(); await page.goBack()
+  await page.getByRole('link', { name: 'French Defense' }).click()
+  await expect.poll(async () => (await now())?.opening).toBe('french')
+  await shot('14d-puzzle-filters')
+  await nav('Puzzles')
+  await page.getByRole('link', { name: 'Collections' }).click()
+  await page.getByRole('link', { name: 'Start Favorites' }).click()
+  await expect(page.getByText(/Find the best move/)).toBeVisible()
+  await page.getByRole('link', { name: 'Collections' }).click()
+  await page.getByRole('button', { name: 'Delete Favorites' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByText('You have none yet')).toBeVisible()
+})
+
+test('puzzles: another right answer counts, and a wrong one does not', async () => {
+  const collect = (id: string, puzzle: string) => page.evaluate(([i, p]) => (window as any).chesslab.invoke('collections:change', { do: 'create', id: i, name: i, puzzle: p }), [id, puzzle])
+  const start = async (id: string) => {
+    await nav('Puzzles')
+    await page.getByRole('link', { name: 'Collections' }).click()
+    await page.getByRole('link', { name: `Start ${id}` }).click()
+  }
+  // Checkmate with the other rook. The puzzle lists c8c1.
+  await collect('Mates', 'GNYgO')
+  await start('Mates')
+  await expect(page.getByText(/Find the best move/)).toBeVisible()
+  await turn('b')
+  await move('a1', 'c1')
+  await expect(page.getByText(/^Solved/).first()).toBeVisible()
+  // At the end only Kf4 wins. Kf2 draws, and at a quick look Stockfish sees no difference between them.
+  await collect('Endings', '7HCA9')
+  await start('Endings')
+  await turn('w')
+  await move('f2', 'g2')
+  await expect(page.getByText('That is not it.')).toBeVisible({ timeout: 20000 })
+  await expect.poll(async () => (await fen())!.split(' ')[1]).toBe('w')
+  await move('f2', 'e2'); await turn('w')
+  await move('e2', 'e3'); await turn('w')
+  await move('e3', 'f2')
+  await expect(page.getByText('That is not it.')).toBeVisible({ timeout: 20000 })
+  await turn('w')
+  await move('e3', 'f4')
+  await expect(page.getByText(/^Solved/).first()).toBeVisible()
+  await shot('14e-another-answer')
 })
 
 test('the light theme and a small window hold together', async () => {

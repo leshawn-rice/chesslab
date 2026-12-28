@@ -102,7 +102,7 @@ SPDX-FileComment = "From https://github.com/CSSLab/maia2"
 
 # Puzzles
 [[annotations]]
-path = "content/puzzles.json"
+path = "content/puzzles.csv"
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
 SPDX-FileComment = "Selected from https://database.lichess.org/#puzzles"

@@ -7,6 +7,8 @@ import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
 import { CoachPanel } from '../components/CoachPanel'
 import { openGame } from '../analysis'
+import { draftOfReview } from '@shared/notebook'
+import { AddToNotebook } from '../components/AddToNotebook'
 import { SaveLine } from '../components/SaveLine'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
@@ -99,9 +101,10 @@ export function ReviewPage() {
       })
     } catch (e) { setError((e as Error).message); setStarting(false) }
   }
+  const [White, Black] = imported ? game.botName.split(' vs. ') : game.playerColor === 'w' ? ['You', game.botName] : [game.botName, 'You']
+  const headers = { White, Black, Result: game.result, Date: game.createdAt.slice(0, 10).replace(/-/g, '.') }
   const analyze = () => {
-    const [White, Black] = imported ? game.botName.split(' vs. ') : game.playerColor === 'w' ? ['You', game.botName] : [game.botName, 'You']
-    openGame({ startFen: game.startFen, moves: game.moves, ply: fromPly, title: imported ? game.botName : gameTitle(game), back: { to: `/review/${game.id}`, label: 'Back to the review' }, flipped: view === 'black', headers: { White, Black, Result: game.result, Date: game.createdAt.slice(0, 10).replace(/-/g, '.') } })
+    openGame({ startFen: game.startFen, moves: game.moves, ply: fromPly, title: imported ? game.botName : gameTitle(game), back: { to: `/review/${game.id}`, label: 'Back to the review' }, flipped: view === 'black', headers })
     navigate('/analysis')
   }
   const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
@@ -171,6 +174,7 @@ export function ReviewPage() {
             <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
           </div>
           <SaveLine startFen={game.startFen} moves={positions.sans.slice(0, fromPly).map((san) => ({ san }))} side={view} />
+          {moves && evals && <AddToNotebook make={() => draftOfReview(game, moves, evals, { title: imported ? game.botName : gameTitle(game), flipped: view === 'black', headers })} />}
         </div>
       </aside>
     </div>

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, extname, join, sep } from 'node:path'
@@ -13,6 +14,8 @@ import { answerNow } from '@shared/ask'
 import { lessonOf, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
+import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
+import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
@@ -28,6 +31,7 @@ import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
+import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
@@ -42,6 +46,7 @@ const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 let win: BrowserWindow | null = null
 let store: Store
 let bots: BotManager
+let maia: MaiaProcess
 let llama: LlamaServer
 let trainer: Trainer
 let voice: VoiceEngine
@@ -453,6 +458,77 @@ const handlers: Handlers = {
     return store.accounts()
   },
   'puzzles:next': (want) => store.nextPuzzle(allPuzzles(), want),
+  'puzzles:check': async (q) => {
+    const { id, ply, uci } = z.object({ id: z.string(), ply: z.number().int().min(1), uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/) }).parse(q)
+    const p = allPuzzles().find((x) => x.id === id)
+    if (!p || ply >= p.moves.length) return false
+    const g = new Chess(p.fen)
+    for (const m of p.moves.slice(0, ply)) g.move(m)
+    const fen = g.fen(), then = (m: string) => new Chess(fen).move(m).after
+    const [solution, other] = await Promise.all([then(p.moves[ply]), then(uci)].map((f) => bots.look(f)))
+    return asGood(p, ply, solution, other)
+  },
+  'puzzles:library': () => {
+    const all = allPuzzles(), seen = store.seenPuzzles()
+    const count = (c: PuzzleChoice) => { const l = all.filter((p) => fits(p, c)); return { all: l.length, seen: l.filter((p) => seen.has(p.id)).length } }
+    return { all: all.length, collections: Object.fromEntries(COLLECTIONS.map((c) => [c.id, count(c.choice)])), openings: Object.fromEntries(Object.keys(PUZZLE_OPENINGS).map((o) => [o, count({ opening: o })])) }
+  },
+  'notebooks:list': () => store.notebooks(),
+  'notebooks:get': (id) => store.notebook(id),
+  'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:change': (c) => {
+    const id = z.string().min(1).max(60), name = z.string().trim().min(1, 'Give it a name.').max(LONGEST_NAME)
+    const pgn = z.string().max(LONGEST_PGN, 'This chapter is too long. Split it into two.')
+    const read = z.discriminatedUnion('do', [
+      z.object({ do: z.literal(['create', 'rename']), id, name }), z.object({ do: z.literal('delete'), id }),
+      z.object({ do: z.literal('add'), notebook: id, id, draft: z.object({ title: name, pgn, flipped: z.boolean(), link: z.string().regex(LINK).optional() }) }),
+      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional() }),
+      z.object({ do: z.literal('remove'), id }), z.object({ do: z.literal('move'), id, by: z.union([z.literal(1), z.literal(-1)]) })
+    ]).safeParse(c)
+    if (!read.success) throw new Error(read.error.issues[0].message)
+    store.changeNotebooks(read.data)
+  },
+  'notebooks:import': async ({ notebook, pgn }) => {
+    if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a notebook.')
+    const book = store.notebook(notebook)
+    if (!book) throw new Error('That notebook no longer exists.')
+    const games = splitPgn(pgn), room = MOST_CHAPTERS - book.chapters.length
+    if (games.length > room) throw new Error(`That has ${games.length} games, and ${room === MOST_CHAPTERS ? 'a notebook holds up to' : 'this notebook has room for'} ${room}. Split it up, or import it in My games.`)
+    const drafts: Array<Draft & { id: string }> = []
+    let skipped = 0
+    for (const [i, game] of games.entries()) {
+      try {
+        const d = chapterFromPgn(game, `Chapter ${book.chapters.length + i + 1}`)
+        if (d.pgn.length > LONGEST_PGN) throw new Error('Too long')
+        drafts.push({ ...d, id: randomUUID() })
+      } catch { skipped++ }
+      // Lets the window go on answering while many games are read.
+      await new Promise((r) => setImmediate(r))
+    }
+    if (!drafts.length) throw new Error('ChessLab could not find a game or a position it can read in that.')
+    store.addChapters(notebook, drafts)
+    return { added: drafts.length, skipped }
+  },
+  'notebooks:export': async ({ notebook, chapter }) => {
+    const book = store.notebook(notebook)
+    if (!book) throw new Error('That notebook no longer exists.')
+    const list = store.chapters(notebook).filter((c) => !chapter || c.id === chapter)
+    if (!list.length) throw new Error('There is nothing in it to save yet.')
+    const text = list.map((c) => chapterToPgn(book.name, c)).join('\n')
+    const name = (chapter ? list[0].title : book.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'notebook'
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-${name}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, text)
+    return basename(r.filePath)
+  },
+  'collections:list': () => store.collections(),
+  'collections:change': (c) => {
+    const id = z.string().min(1).max(60), puzzle = z.string().refine((p) => allPuzzles().some((x) => x.id === p))
+    return store.changeCollections(z.discriminatedUnion('do', [
+      z.object({ do: z.literal('create'), id, name: z.string().trim().min(1).max(60), puzzle: puzzle.optional() }),
+      z.object({ do: z.literal('delete'), id }), z.object({ do: z.literal('add'), id, puzzle }), z.object({ do: z.literal('remove'), id, puzzle })
+    ]).parse(c))
+  },
   'puzzles:record': ({ id, solved, ...how }) => {
     const p = allPuzzles().find((x) => x.id === id)
     const due = p ? store.recordPuzzle(p, solved, how) : null
@@ -665,11 +741,13 @@ else {
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
     trainer = new Trainer(store, allPuzzles)
+    maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
       // Stockfish runs as its own program: this executable, acting as plain Node.
       stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
-      houseWorker: join(__dirname, 'house-worker.js')
+      houseWorker: join(__dirname, 'house-worker.js'),
+      maiaMove: maia.move
     })
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
@@ -695,5 +773,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
 }

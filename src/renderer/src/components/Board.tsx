@@ -44,9 +44,15 @@ interface Props {
   labels?: boolean
   /** Hears every click on a square, whatever is on it. */
   onSquare?: (square: string) => void
+  /** Arrows and squares that stay, written as in TreeNode. */
+  marks?: string[]
+  /** Hears what was drawn with the right button. Without it, drawings last until the next move. */
+  onMark?: (mark: string) => void
 }
+/** The colors a PGN can give to arrows and squares. */
+const MARKS: Record<string, string> = { G: '#3f9a4c', R: '#d24a3c', Y: '#e8a21c', B: '#3d7fd6' }
 
-export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge, empty, labels = true, onSquare }: Props) {
+export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge, empty, labels = true, onSquare, marks = [], onMark }: Props) {
   const { settings } = useApp()
   const outside = useOutside()
   const pieces = usePieces()
@@ -60,6 +66,18 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const active = !!movable && game.turn() === movable && !game.isGameOver()
   useEffect(() => { setSelected(null); setPromotion(null) }, [fen, active])
   useEffect(() => setMarked([]), [fen])
+
+  /** An arrow being drawn. */
+  const [drawing, setDrawing] = useState<{ color: string; from: string; to: string } | null>(null)
+  const under = (e: { clientX: number; clientY: number }) => document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest<HTMLElement>('[data-square]')?.dataset.square).find(Boolean)
+  const draw = onMark && {
+    onPointerDown: (e: React.PointerEvent) => { const at = under(e); if (e.button === 2 && at) setDrawing({ color: e.shiftKey ? 'R' : e.altKey ? 'B' : e.ctrlKey ? 'Y' : 'G', from: at, to: at }) },
+    onPointerMove: (e: React.PointerEvent) => { const at = drawing && under(e); if (drawing && at && at !== drawing.to) setDrawing({ ...drawing, to: at }) },
+    onPointerUp: (e: React.PointerEvent) => { if (!drawing || e.button !== 2) return; onMark(drawing.color + drawing.from + (drawing.to === drawing.from ? '' : drawing.to)); setDrawing(null) },
+    onPointerLeave: () => setDrawing(null)
+  }
+  const shown = [...arrows, ...[...marks, ...(drawing && drawing.to !== drawing.from ? [drawing.color + drawing.from + drawing.to] : [])].filter((m) => m.length === 5).map((m) => ({ from: m.slice(1, 3), to: m.slice(3), color: MARKS[m[0]] }))]
+    .filter((a, i, all) => all.findIndex((b) => b.from === a.from && b.to === a.to) === i)
 
   const targets = useMemo(() => (selected && active ? game.moves({ square: selected as Square, verbose: true }) : []), [selected, active, game])
 
@@ -90,6 +108,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const add = (sq: string, s: CSSProperties) => (styles[sq] = { ...styles[sq], ...s })
   if (lastMove) for (const s of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) add(s, { backgroundColor: 'rgba(247, 209, 60, 0.52)' })
   for (const s of highlight) add(s, { boxShadow: 'inset 0 0 0 4px #e8891c' })
+  for (const m of marks) if (m.length === 3) add(m.slice(1), { boxShadow: `inset 0 0 0 5px ${MARKS[m[0]]}` })
   if (selected) add(selected, { backgroundColor: 'rgba(247, 209, 60, 0.72)' })
   for (const s of marked) add(s, { backgroundColor: 'rgba(226, 74, 58, 0.78)' })
   if (game.isCheck()) for (const s of game.findPiece({ type: 'k', color: game.turn() })) add(s, { backgroundImage: 'radial-gradient(circle, rgba(214, 60, 40, 0.95) 20%, rgba(214, 60, 40, 0) 75%)' })
@@ -97,7 +116,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
 
   return (
     <Coordinates orientation={orientation} shown={labels}>
-    <div className={`board-wrap ${active || onSquare ? '' : 'off'}`} data-testid="board" data-fen={fen} ref={wrap} {...keys.wrap}>
+    <div className={`board-wrap ${active || onSquare ? '' : 'off'}`} data-testid="board" data-fen={fen} ref={wrap} {...keys.wrap} {...draw}>
       <div className="pieces" aria-hidden><Chessboard
         options={{
           id: 'board',
@@ -106,7 +125,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           pieces,
           boardOrientation: orientation,
           allowDragging: active,
-          allowDrawingArrows: true,
+          allowDrawingArrows: !onMark,
           clearArrowsOnPositionChange: true,
           animationDurationInMs: lessMotion() ? 0 : 180,
           lightSquareStyle: { backgroundColor: colors.light },
@@ -114,10 +133,10 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           lightSquareNotationStyle: { color: colors.dark, fontWeight: 700 },
           darkSquareNotationStyle: { color: colors.light, fontWeight: 700 },
           squareStyles: styles,
-          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#f0921e' })),
+          arrows: shown.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#f0921e' })),
           canDragPiece: ({ piece }) => active && piece.pieceType[0] === movable,
           onPieceDrop: ({ sourceSquare, targetSquare }) => !!targetSquare && active && attempt(sourceSquare, targetSquare),
-          onSquareRightClick: ({ square }) => setMarked((all) => (all.includes(square) ? all.filter((s) => s !== square) : [...all, square])),
+          onSquareRightClick: ({ square }) => !onMark && setMarked((all) => (all.includes(square) ? all.filter((s) => s !== square) : [...all, square])),
           onSquareMouseDown: (_s, e) => { if (e.button === 0) setMarked((all) => (all.length ? [] : all)) },
           onSquareClick: ({ square }) => (onSquare ? onSquare(square) : click(square))
         }}

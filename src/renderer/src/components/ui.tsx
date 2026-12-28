@@ -78,8 +78,9 @@ export const THEME_GROUPS: Record<string, Record<string, string>> = {
   Tactics: {
     hangingPiece: 'Hanging pieces', fork: 'Forks', pin: 'Pins', skewer: 'Skewers', discoveredAttack: 'Discovered attacks', doubleCheck: 'Double checks', trappedPiece: 'Trapped pieces',
     capturingDefender: 'Removing the defender', deflection: 'Deflection', attraction: 'Attraction', sacrifice: 'Sacrifices', intermezzo: 'In-between moves', clearance: 'Clearing the way',
-    interference: 'Interference', xRayAttack: 'X-rays', quietMove: 'Quiet moves', defensiveMove: 'Defense'
+    interference: 'Interference', xRayAttack: 'X-rays', quietMove: 'Quiet moves'
   },
+  Defense: { keepSafe: 'Protect your pieces', defensiveMove: 'Defend with one move', equality: 'Save the game' },
   Checkmates: {
     mateIn1: 'Mate in one', mateIn2: 'Mate in two', mateIn3: 'Mate in three', mateIn4: 'Mate in four', backRankMate: 'Back-rank mates', smotheredMate: 'Smothered mates',
     operaMate: 'Opera mate', anastasiaMate: "Anastasia's mate", arabianMate: 'Arabian mate', bodenMate: "Boden's mate", blindSwineMate: 'Rooks on the seventh', dovetailMate: 'Dovetail mate',

@@ -4,13 +4,15 @@ import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { inTables, slip, type TableResult } from '@shared/tablebase'
-import { asGood } from '@shared/review'
+import { closeToBest } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, playSound, prepare } from '../audio'
 import { spokenReplies, spokenStep } from '../lesson-voice'
 import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
+import { draftOfStep } from '@shared/notebook'
+import { AddToNotebook } from '../components/AddToNotebook'
 import { Speak } from '../components/Speak'
 import { Turn } from '../components/Turn'
 import { Back, Empty, Prose, THEMES } from '../components/ui'
@@ -91,13 +93,15 @@ export function LessonPage() {
       </div>}
     </>
   )
+  const draft = () => draftOfStep(current, lesson.steps.length > 1 ? `${lesson.title}, step ${step + 1}` : lesson.title, lesson.id)
   // The first answer to each step helps find what to practice.
   const onAnswer = (ok: boolean, part?: number) => {
     const area = ({ openings: 'opening', middlegame: 'middlegame', strategy: 'middlegame', endgames: 'endgame' } as Partial<Record<string, string>>)[course.area]
     const themes = [...new Set([lesson.practice, ...lesson.themes, area].filter((t): t is string => !!t))]
     void api('practice:record', { kind: 'lesson', ref: `${lesson.id}:${step}${part === undefined ? '' : `.${part}`}`, themes, ok }).catch(console.error)
   }
-  const props = { onAnswer, key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
+  const foot = <>{footer}{(current.type === 'game' || ('fen' in current && current.fen)) && <AddToNotebook key={`${lesson.id}-${step}`} make={() => draft()!} />}</>
+  const props = { onAnswer, key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer: foot }
   if (current.type === 'video') return <VideoStep {...props} key={props.key} step={current} />
   if (current.type === 'game') return <GameStudy {...props} key={props.key} step={current} />
   if (current.type === 'move') return <MoveStep {...props} key={props.key} step={current} />
@@ -202,7 +206,7 @@ async function judge(before: string, after: string, san: string, mating: boolean
     if (said) return said
     if (mating) return null
     const [was, now] = [await api('engine:hint', before), await api('engine:hint', after)]
-    return asGood(was, now, before.split(' ')[1] as 'w' | 'b') ? { fine: true, text: `${san} is a good move too, but it is not the idea of this lesson. Look for another one.` } : { fine: false }
+    return closeToBest(was, now, before.split(' ')[1] as 'w' | 'b') ? { fine: true, text: `${san} is a good move too, but it is not the idea of this lesson. Look for another one.` } : { fine: false }
   } catch { return null }
 }
 

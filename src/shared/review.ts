@@ -52,7 +52,7 @@ const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CH
 /** Lichess's published conversion from engine score to winning chances. */
 export const winChance = (e: Evaluation) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, value(e))))) - 1)
 /** Whether a move that led to `after` was about as good as the best one, for a lesson that hoped for another. Missing a forced mate or a clear win of material is not. */
-export function asGood(before: Evaluation, after: Evaluation, turn: 'w' | 'b'): boolean {
+export function closeToBest(before: Evaluation, after: Evaluation, turn: 'w' | 'b'): boolean {
   const s = turn === 'w' ? 1 : -1
   return s * (winChance(before) - winChance(after)) < 6 && s * (value(before) - value(after)) < 150
 }
@@ -110,7 +110,7 @@ function practiceFor(before: string, after: string, was: Evaluation, now: Evalua
   if (was.mate !== undefined && was.mate * mine > 0) return was.mate * mine === 1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
   if (now.mate !== undefined && now.mate * mine < 0) return now.mate * mine === -1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
   if (now.draw) return undefined
-  if (now.best && new Chess(after).move(now.best).captured) return { theme: 'hangingPiece', label: 'Hanging pieces' }
+  if (now.best && new Chess(after).move(now.best).captured) return { theme: 'keepSafe', label: 'Protect your pieces' }
   if (before.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length <= 4) return { theme: 'endgame', label: 'Endgames' }
   return undefined
 }

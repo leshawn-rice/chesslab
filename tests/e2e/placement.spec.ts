@@ -1,8 +1,9 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp } from './launch'
+import { startingAt, type LibraryPuzzle } from './library'
 import { Chess } from 'chess.js'
 import { QUESTIONS } from '../../src/shared/placement'
 
@@ -11,7 +12,6 @@ let page: Page
 let profile: string
 const problems: string[] = []
 const shots = process.env.CHESSLAB_SHOTS
-const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8')) as Array<{ fen: string; moves: string[] }>
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
 const fen = () => page.getByTestId('board').getAttribute('data-fen')
 
@@ -39,8 +39,8 @@ test('a new person is placed by questions and puzzles', async () => {
   }
   for (let n = 1; n <= 6; n++) {
     await expect(page.getByRole('heading', { name: `Puzzle ${n} of 6` })).toBeVisible()
-    let p: (typeof puzzles)[number] | undefined
-    await expect.poll(async () => { const now = await fen(); p = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === now }); return !!p }).toBe(true)
+    let p: LibraryPuzzle | undefined
+    await expect.poll(async () => { const now = await fen(); p = startingAt(now); return !!p }).toBe(true)
     if (n === 2) { await page.getByRole('button', { name: 'I don’t see it' }).click(); continue }
     for (let i = 1; i < p!.moves.length; i += 2) {
       const g = new Chess(p!.fen)
