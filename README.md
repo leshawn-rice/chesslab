@@ -4,7 +4,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
-- **Bots**: nine of our own, from about 100 to 2100 and each with its own habits, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
+- **Bots**: ten of our own, from about 100 to 2100 and each with its own habits, Maia (a neural network that learned from games between people, from about 1200 to 1600), and Stockfish.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.

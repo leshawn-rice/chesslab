@@ -25,7 +25,7 @@ export function GameSummary({ sides, opening, turning, retries, onRetry, onPly }
         {sides.map((s, i) => { const a = accuracyOf(s.moves); return <div key={s.name}><span className="small muted">{s.name}</span><div className="value num" data-testid={i ? 'accuracy-other' : 'accuracy'}>{a === null ? 'No moves' : `${a}%`}</div><span className="small faint">accuracy</span>{s.rating !== null && <span className="small" data-testid={i ? 'game-rating-other' : 'game-rating'} style={{ display: 'block', marginTop: 4, whiteSpace: 'normal' }}>Played like about <b className="num">{s.rating}</b></span>}</div> })}
       </div>
       <p className="small faint" data-testid="game-rating-note">{sides.some((s) => s.rating !== null)
-        ? `“Played like” is a rough estimate from one game, and is often off by 300 points${sides.every((s) => s.rating !== null) ? '' : ', and one side made too few moves for it'}. It does not change your rating.`
+        ? `“Played like” is a rough estimate from one game. It is often 150 points away from the player's rating, or 350 when no rating is known${sides.every((s) => s.rating !== null) ? '' : '. One side made too few moves for it'}. It does not change your rating.`
         : 'This game has too few moves to estimate how strong the play was. Opening moves and moves in decided positions do not count.'}</p>
       <div className="counts" role="table" aria-label="Moves of each kind">
         <span role="row" style={{ display: 'contents' }}><span role="columnheader"><span className="sr">Kind</span></span>{sides.map((s) => <span key={s.name} role="columnheader" className="faint" title={s.name}>{s.name}</span>)}</span>

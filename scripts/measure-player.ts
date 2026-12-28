@@ -12,7 +12,9 @@ export interface Player { key: string; id: string; kind: 'house' | 'stockfish' |
 export const PLAYERS: Player[] = [
   ...BUILT_IN_BOTS.flatMap((b): Player[] => (b.kind === 'house' ? [{ key: `${b.id} ${JSON.stringify([b.level, b.openings])}`, id: b.id, kind: 'house', start: b.rating!, level: b.level, openings: b.openings }] : [])),
   ...[1320, 1450, 1600, 1750, 1900, 2050, 2200].map((elo): Player => ({ key: `stockfish-${elo}`, id: `stockfish-${elo}`, kind: 'stockfish', start: elo, anchor: true })),
-  ...[1000, 1500, 2000].map((r): Player => ({ key: `maia-${r}`, id: `maia-${r}`, kind: 'maia', start: r }))
+  ...[1000, 1500, 2000].map((r): Player => ({ key: `maia-${r}`, id: `maia-${r}`, kind: 'maia', start: r })),
+  // Levels to try out before a bot gets them: BOTS='[{"key":"try-1","id":"try-1","kind":"house","start":1500,"level":{…}}]'
+  ...(JSON.parse(process.env.BOTS ?? '[]') as Player[])
 ]
 const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
 const MAX_PLIES = 300

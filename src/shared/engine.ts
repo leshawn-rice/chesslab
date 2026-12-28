@@ -331,8 +331,8 @@ export interface HouseLevel {
 }
 
 /** pawns: pushes pawns. grab: takes things, or goes after them. attack: goes for the king. trade: swaps equal pieces. defend: keeps its king safe and its pieces protected.
- *  queen: brings the queen out. knights: moves its knights and keeps them. squeeze: leaves the other side fewer moves. active: gives its own pieces more moves. */
-export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend' | 'queen' | 'knights' | 'squeeze' | 'active'
+ *  queen: brings the queen out. knights: moves its knights and keeps them. bishops: gives its bishops long diagonals and keeps them. squeeze: leaves the other side fewer moves. active: gives its own pieces more moves. */
+export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend' | 'queen' | 'knights' | 'bishops' | 'squeeze' | 'active'
 
 const distance = (a: number, b: number) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)))
 const alike = (a: number, b: number) => a !== K && b !== K && Math.abs(VALUE[a] - VALUE[b]) <= 10
@@ -356,6 +356,18 @@ export function liking(b: Board, m: Move, style: Style, careful = false): number
   if (style === 'grab' && taken) return careful && greedy(b, m, kind) ? 0 : 0.6 + (0.4 * VALUE[taken]) / VALUE[Q]
   if (style === 'queen') return kind === Q ? 1 : 0
   if (style === 'knights') return kind === N ? (taken ? (taken === N ? 0 : -0.4) : 0.5 + 0.5 * Number(distance(m.to, b.kings[me === 1 ? 1 : 0]) < distance(m.from, b.kings[me === 1 ? 1 : 0]))) : 0
+  if (style === 'bishops') {
+    if (kind !== B) return 0
+    if (taken) return taken === B ? 0 : -0.4
+    const reach = (s: number) => b.pseudo(false, s, s).length
+    const before = reach(m.from)
+    const undo = b.make(m)
+    b.turn = me
+    const after = reach(m.to)
+    b.turn = -me
+    b.unmake(m, undo)
+    return Math.max(-1, Math.min(1, (after - before) / 6))
+  }
   const mine = style === 'active' ? b.pseudo().length : 0
   let theirs = 0
   if (style === 'squeeze') { b.turn = -me; theirs = b.pseudo().length; b.turn = me }
