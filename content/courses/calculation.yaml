@@ -1,0 +1,461 @@
+id: calculation
+title: Calculation Workshop
+kind: interactive
+order: 10.2
+level: 1500 to 2100
+area: tactics
+rating: [1500, 2100]
+summary: Real game positions where the obvious move is not enough. See the whole line first.
+lessons:
+  - id: cw-in-between
+    title: In-between moves
+    summary: Before you take back, look for something better.
+    minutes: 12
+    practice: intermezzo
+    themes: [calculation, intermezzo]
+    steps:
+      - type: text
+        title: Nobody forces you to recapture
+        md: |
+          When your opponent takes something, the hand wants to take back at once. An **in-between move** comes first. It is usually a check or a bigger threat, and the recapture is still there afterward.
+
+          At every capture in your calculation, ask, "Do I have to take back now?" Then ask the same for your opponent.
+      - type: move
+        prompt: White has just taken your queen. You can take back, or do something better first.
+        fen: r3k2r/p4ppp/1Np1pb2/3p4/3n4/4BQ1P/PPP2PP1/1R3RK1 b kq - 0 15
+        line: [Nxf3+, gxf3, axb6]
+        only: true
+        notes: ["You took a queen with check. Now the knight."]
+        hint: White's queen is in reach of your knight.
+        wrong:
+          axb6: You get a piece for the queen, and White's queen steps out of danger.
+        explain: The check gave you time for both. Each side lost a queen and a knight, and you are a pawn ahead.
+      - type: move
+        prompt: Black's queen has just taken yours on d1. Do not take back yet.
+        fen: r3kb1r/2p2pp1/p1p2n1p/8/2P1N1b1/5N2/PP3PPP/R1BqR1K1 w kq - 0 14
+        line: [Nxf6+, Kd8, Rxd1+]
+        only: true
+        notes: ["The king had to move. The queen is still there."]
+        hint: Your knight and rook are lined up against the king.
+        wrong:
+          Rxd1: Black takes your knight on e4, and you have only traded queens.
+        explain: A discovered check won a knight for nothing. The queen on d1 could not run, because Black had to answer the check.
+      - type: move
+        prompt: White has just taken your bishop on f8. Look for a capture that attacks something.
+        fen: rn2kBnr/p2q1ppp/bp2p3/3pP3/2pP4/1PPB1N2/P3NPPP/R2Q1RK1 b kq - 0 12
+        line: [cxd3, Nf4, Kxf8]
+        only: true
+        notes: ["White saved the knight. Now take the bishop."]
+        hint: Which of your pawns can take a piece?
+        wrong:
+          Kxf8: White moves the bishop from d3, and you have won nothing.
+        explain: White had two pieces hanging and could save only one.
+      - type: move
+        prompt: White's rook has just landed on b7. You have a rook attacked and also something to take.
+        fen: 1rr3k1/pR3ppp/5n2/3pq3/8/1P1B1P2/P2Q2PP/1NR3K1 b - - 0 21
+        line: [Rxc1+, Qxc1, Rxb7]
+        only: true
+        notes: ["White took back. The rook on b7 has no protection."]
+        hint: Take with check first.
+        wrong:
+          Rxb7: The rook is yours, but White's knight gets away. You can have both.
+        explain: The knight on c1 was a bonus that came with check.
+      - type: move
+        prompt: The queens face each other, and White's bishop is in reach. Follow three captures.
+        fen: 3r1nk1/pp3pp1/8/3qPP2/2r2BP1/2P2Q2/PP6/R4R1K b - - 4 24
+        line: [Rxf4, Qxd5, Rxf1+, Rxf1, Rxd5]
+        only: true
+        notes: ["White took your queen. Take a rook with check.", "And only now, take the queen back."]
+        hint: You can leave your own queen hanging for a moment.
+        wrong:
+          Qxf3+: A simple trade of queens leaves the bishop on f4 protected.
+        explain: The check on f1 came in between. You have won a bishop.
+      - type: choice
+        prompt: Which moves are the best candidates for an in-between move?
+        options: ["Checks and threats against the queen", "Quiet developing moves", "Pawn moves on the other side"]
+        answer: 0
+        explain: It must be more urgent than the recapture that your opponent expects.
+  - id: cw-clear-the-way
+    title: Clear the way, or block it
+    summary: Clearance and interference.
+    minutes: 13
+    practice: clearance
+    themes: [clearance, interference, calculation]
+    steps:
+      - type: text
+        title: Lines and squares
+        md: |
+          **Clearance:** one of your own pieces stands on the square or line that another piece needs. Move it away with so much force that your opponent has no time.
+
+          **Interference:** you put something between two enemy pieces, or make the enemy king step between them. The protection is cut.
+      - type: move
+        prompt: Your rook would mate on h4, if only the file were open.
+        fen: r6k/1p4pp/1qnrQp2/4p3/2R4N/b3P3/1pN2PPP/1R4K1 w - - 2 27
+        line: [Ng6+, hxg6, Rh4#]
+        only: true
+        notes: ["The pawn had to take, and the file is open."]
+        hint: Your knight stands in the way.
+        explain: The knight cleared h4 and opened the h-file in a single move.
+      - type: move
+        prompt: Queen and bishop would make a fine pair on the diagonal to h7.
+        fen: r1bqr1k1/pp2n1p1/3bp1Np/7Q/3P4/3BP3/PP4PP/R4RK1 w - - 1 17
+        line: [Nxe7+, Rxe7, Qg6]
+        only: true
+        notes: ["The square g6 is empty now."]
+        hint: Your own knight occupies the square that your queen wants.
+        wrong:
+          Qg4: The queen threatens something on g7, but Black has time to defend.
+        explain: The knight left with check. Black cannot stop the queen and bishop on this diagonal.
+      - type: move
+        prompt: Your queen needs one square to help the pawn on f6. Clear it by force.
+        fen: r4r2/5p1k/1qppbPp1/6Rp/4P2P/1PN5/2PQ4/2K4R w - - 3 27
+        line: [Rxh5+, gxh5, Qg5, Qe3+, Qxe3]
+        only: true
+        notes: ["The rook left g5 with check. Now the queen can use that square.", "Black gives up the queen to stop the mate. Take her."]
+        hint: Sacrifice on h5.
+        wrong:
+          Qg2: Black has time to protect g7.
+        explain: The threat was mate on g7. The rook opened the road for the queen.
+      - type: move
+        prompt: Black's queen on g7 protects the bishop on b7 from far away. Cut the line.
+        fen: 5k2/pb4q1/1p1pPp1p/2p5/2PnQP2/8/P5PP/4R1K1 w - - 4 27
+        line: [e7+, Ke8, Qxb7, Nf3+, Qxf3]
+        only: true
+        notes: ["The king moved, and the pawn stands between queen and bishop.", "Black tries a last fork with check. Your queen can take it from b7."]
+        hint: A pawn move with check does it.
+        wrong:
+          Qxb7: Black takes back. First cut the protection.
+        explain: The pawn on e7 blocks the seventh row. The bishop had only one guard.
+      - type: move
+        prompt: White's queen on c3 protects the rook on e1. Put something in between, with check.
+        fen: 1k1r4/2p5/p1b5/1p6/P1B2P1R/1PQ3P1/1K4P1/3qR3 b - - 1 36
+        line: [Rd2+, Ka3, Qxe1]
+        only: true
+        notes: ["The king moved. The line is still closed."]
+        hint: Which square lies between c3 and e1?
+        wrong:
+          Qxe1: The queen takes back, and you have only traded.
+        explain: Your rook on d2 interfered. If White's queen takes that rook, your queen takes her.
+      - type: move
+        prompt: Force the black king onto the line of its own rook.
+        fen: 5k2/2r3pQ/p3p3/1p2P2p/1q1P4/3B1p1P/b1P5/2K3R1 w - - 4 35
+        line: [Qh8+, Ke7, Rxg7#]
+        only: true
+        notes: ["Now the king stands between the rook on c7 and the pawn on g7."]
+        hint: Give the check that leaves only one square.
+        wrong:
+          Rxg7: The rook on c7 takes back.
+        explain: The king itself cut the protection. That is why this checkmate works.
+  - id: cw-remove-guard
+    title: Remove the guard
+    summary: Take the piece that holds everything together.
+    minutes: 11
+    practice: capturingDefender
+    themes: [capturingDefender, xRayAttack, trappedPiece, calculation]
+    steps:
+      - type: text
+        title: Find the piece with too much to do
+        md: |
+          Every loose target has a guard. Ask what each guard protects, and whether you can capture it, even with a more valuable piece. If the guard also shields the king, the sacrifice is often worth it.
+      - type: move
+        prompt: Black's queen guards the knight on g5, and she also has to stay near the king.
+        fen: 1r3b1k/4qp2/b2p2pN/3Pp1n1/2p1P3/2P1Q3/6PN/1B3RK1 w - - 0 39
+        line: [Qxg5, Qxg5, Nxf7+, Kg8, Nxg5]
+        only: true
+        notes: ["The queen took. You have a fork.", "Collect the queen."]
+        hint: Give your queen for the knight. What does your own knight do next?
+        explain: You come out a piece ahead. The queen was pulled to a square where your knight could fork her.
+      - type: move
+        prompt: White's queen holds the kingside together. Remove her.
+        fen: 5rk1/1p5p/p1p5/6p1/3BR1p1/1P2P1Pq/P4Q1P/4R1K1 b - - 0 27
+        line: [Rxf2, Kxf2, Qxh2+, Kf1, Qh1+, Ke2, Qxe4]
+        only: true
+        notes: ["The king took. Enter with check.", "Keep checking, and look at e4.", "A fork at the end of the row."]
+        hint: Your rook can take the most important defender.
+        wrong:
+          Qxh2+: The queen takes back. Take the queen first.
+        explain: You gave a rook for the queen, and the checks brought back a rook as well.
+      - type: move
+        prompt: Your bishop on h3 and Black's queen on d7 are on the same line. Something stands between.
+        fen: 4r1k1/3q1pp1/1np2nbp/p4N2/PpPbp2P/1P4PB/1B2QP2/4R1K1 w - - 0 28
+        line: [Nxh6+, gxh6, Bxd7, Nbxd7, Bxd4]
+        only: true
+        notes: ["The knight left with check. The line is open.", "The queen no longer guards d4."]
+        hint: Move the knight with a check.
+        wrong:
+          Nxd4: You win a pawn, but without a check the queen simply walks away.
+        explain: A discovered attack first, and then the pawn that the queen had protected.
+      - type: move
+        prompt: Your queen and rook look at d8, and Black protects it. Count attackers and defenders, including those that stand behind other pieces.
+        fen: 3rr1k1/p4ppp/5qb1/2p3B1/2B5/2p5/P2Q1PPP/3R2K1 w - - 0 23
+        line: [Qxd8, Rxd8, Rxd8+, Qxd8, Bxd8]
+        only: true
+        notes: ["Black took back. Again.", "Again."]
+        hint: Your bishop also looks at d8, through Black's queen.
+        wrong:
+          Bxf6: You take the queen, but Black's rook takes yours.
+        explain: You gave a queen and a rook and took two rooks and a queen. X-ray protection through other pieces is easy to miss.
+      - type: move
+        prompt: Black's queen went to b2 to take a pawn. Close the door.
+        fen: 3r1rk1/pp3pb1/2n1b1pp/4p3/4N1P1/2P1PB2/PqN1Q2P/R4RK1 w - - 0 18
+        line: [Rfb1, Qxb1+, Rxb1]
+        only: true
+        notes: ["Black gives up the queen for a rook. Take her."]
+        hint: The rook on a1 already guards a2. Attack her and keep that guard.
+        wrong:
+          Rab1: The wrong rook. The queen takes on a2 and gets away.
+        explain: Before you grab a pawn with the queen, find her way back.
+      - type: move
+        prompt: White's queen is deep in your camp, on g8. Do not chase her. Lock her in.
+        fen: r1bqknQ1/pp3p2/2n1pbp1/3p4/3P3P/2N5/PP2PPBP/R1BR2K1 b q - 5 15
+        line: [Ne7, Qxf8+, Kxf8]
+        only: true
+        notes: ["White must give her up. Take."]
+        hint: One knight move takes away her last squares.
+        explain: A quiet move by the knight won the queen.
+  - id: cw-long-mates
+    title: Four moves deep
+    summary: Forced mates that need a full look.
+    minutes: 13
+    rating: [1600, 2200]
+    practice: mateIn4
+    themes: [calculation, kingAttack, sacrifice]
+    steps:
+      - type: text
+        title: How to see four moves
+        md: |
+          Long lines are easier than they look when every move is a **check**. Your opponent has only one or two answers.
+
+          Say the moves in your head, such as "check, king there, check, takes". After each one, update the picture. What moved? Which lines are open now?
+      - type: move
+        prompt: Your pawn on h6 and your knight work together.
+        fen: 5rk1/5ppp/3p3P/3Np3/3nP3/5P2/P1qQ2P1/5K2 w - - 1 29
+        line: [Ne7+, Kh8, hxg7+, Kxg7, Qg5+, Kh8, Qf6#]
+        only: true
+        notes: ["The king went to the corner.", "The king took the pawn. Your queen has a clear road.", "Back to the corner. Finish on the diagonal."]
+        hint: The knight check comes first.
+        wrong:
+          Qg5: You threaten mate, but Black's queen has checks of her own.
+          hxg7: Your queen is attacked. Without a check, she is lost.
+        explain: The knight on e7 took away g8, and the queen did the rest.
+      - type: move
+        prompt: Pull the king into the corner, and let the queen and pawn finish.
+        fen: 8/1R4R1/p4p1k/P5p1/6qp/2P3B1/1PB2PK1/4r3 b - - 0 40
+        line: [h3+, Kh2, Rh1+, Kxh1, Qf3+, Kg1, Qg2#]
+        only: true
+        notes: ["Now a rook sacrifice.", "The queen enters with check."]
+        hint: Start with the pawn.
+        explain: The rook on e1 gave itself up so that the queen could come to f3 with check.
+      - type: move
+        prompt: Your queen is the key that opens the back row.
+        fen: 6rk/5p1p/R3pPpQ/1pp5/4P3/P5P1/1B3P1P/3q1bK1 w - - 0 33
+        line: [Qg7+, Rxg7, fxg7+, Kg8, Ra8+, Qd8, Rxd8#]
+        only: true
+        notes: ["The rook took. Take back with the pawn.", "The f6 pawn has opened a path for the bishop as well. Use the back row."]
+        hint: Sacrifice next to the king.
+        wrong:
+          Ra8: Black's rook takes yours. First pull it away from the back row.
+        explain: Black's queen could only step in the way for one move.
+      - type: move
+        prompt: The oldest smothered mate. You need the knight, the queen and a double check.
+        fen: 3r1rk1/pQp2ppp/8/2q2P2/4PB2/2Pn2P1/PP4BP/R3R2K b - - 2 21
+        line: [Nf2+, Kg1, Nh3+, Kh1, Qg1+, Rxg1, Nf2#]
+        only: true
+        notes: ["Now the double check. Only the king can move.", "And the queen sacrifice.", "No squares are left."]
+        hint: The knight goes to f2 first.
+        explain: This is Philidor's mate, known for more than three hundred years. Learn the order by heart. It appears again and again.
+      - type: choice
+        prompt: You see a line of four checks, but are not sure about the last position. What should you do?
+        options: ["Look for another candidate and compare before you sacrifice", "Play the first check and see", "Give up on the idea"]
+        answer: 0
+        explain: A check that you give too early can spoil the position. It takes less time to look again than to repair it.
+  - id: cw-defense
+    title: Only moves
+    summary: Find the one defense that holds.
+    minutes: 11
+    practice: defensiveMove
+    themes: [calculation, pawnEndgame, defense]
+    steps:
+      - type: text
+        title: Defense is calculation too
+        md: |
+          When most moves lose, the search is short. Go through your legal ideas one by one and cross out what fails. The move that is left is the answer, even if it looks strange.
+      - type: move
+        prompt: White's knight has given a check on c7, and the queen looks at g7. Which answer keeps your material?
+        fen: r1b1k1nr/ppN2ppp/3p4/2b1q3/3pP1Q1/3B4/PPPP1PPP/R1B1K2R b KQkq - 0 9
+        line: [Kd8, Qf3, Kxc7]
+        only: true
+        notes: ["White saved the queen. Your king can take the knight."]
+        hint: Your bishop on c8 attacks White's queen now. Which king move attacks the knight too?
+        explain: A king on d8 looks uncomfortable, but White has no pieces ready to use it.
+      - type: move
+        prompt: Black is about to push two pawns at once. Keep your king near them.
+        fen: 8/8/4k2p/p7/P1pp1P2/5K1P/2P5/8 w - - 3 44
+        line: [Ke4, d3, cxd3, c3, Ke3]
+        only: true
+        notes: ["Black breaks through. Take with the right piece.", "The pawn runs. Can you catch it?"]
+        hint: Go to the center.
+        wrong:
+          Kg4: The king walks away, and the pawns run through.
+        explain: The king stays inside the square of the c-pawn, and it stops the d-pawn as well.
+      - type: move
+        prompt: White's king and bishop want to push the b-pawn through. Which trade helps you?
+        fen: 3B4/1k6/8/KP3p2/5bp1/8/6P1/8 b - - 4 47
+        line: [Bc7+, Bxc7, Kxc7, Ka6, Kb8]
+        only: true
+        notes: ["White's king comes closer. Go in front of the pawn."]
+        hint: Without bishops, who controls the square in front of the pawn?
+        wrong:
+          Bg3: White's king escorts the pawn while your bishop watches.
+        explain: In the pawn ending your king stands in front of the b-pawn, and White has nothing else to push you away with.
+      - type: move
+        prompt: White will get a passed pawn in the center. Take what you can, and get back in time.
+        fen: 8/pp6/8/1P2P3/k7/5K2/8/8 b - - 0 39
+        line: [Kxb5, Ke4, Kc6, Kf5, Kd7, Kf6, Ke8]
+        only: true
+        notes: ["Now run back.", "Closer.", "Step in front of the pawn."]
+        hint: Take the pawn first, and count White's moves.
+        wrong:
+          b6: You save a pawn, but your king is too far away.
+        explain: You are in time by one move. In pawn endings, always count.
+      - type: choice
+        prompt: You are in a bad position with three possible defenses, and all look poor. How do you choose?
+        options: ["Take the one that sets your opponent the most problems", "Take the first one you saw", "Offer a trade of every piece"]
+        answer: 0
+        explain: Make your opponent find several good moves in a row. Many bad positions are saved like this.
+  - id: cw-endings
+    title: Calculate in pawn endings
+    summary: Few pieces, long lines, no excuses.
+    minutes: 12
+    practice: zugzwang
+    themes: [pawnEndgame, zugzwang, opposition, calculation]
+    steps:
+      - type: text
+        title: Every tempo counts
+        md: |
+          Pawn endings can be calculated to the end. Three things decide them:
+
+          - **Opposition:** the kings face each other, and the side that must move gives way.
+          - **Zugzwang:** any move makes the position worse.
+          - **The race:** count moves for both sides, and check who promotes with check.
+      - type: move
+        prompt: Your king can win the opposition. Which square?
+        fen: 8/4k3/7p/6pP/4K1P1/8/8/8 w - - 1 59
+        line: [Ke5, Kf7, Kf5]
+        only: true
+        notes: ["Face the king again."]
+        hint: Go next to the pawns, not away from them.
+        wrong:
+          Kf5: Black steps to f7 first, and now you have to give way.
+        explain: Black must step aside, and the pawn on h6 falls.
+      - type: move
+        prompt: Black's pawns are all blocked. Walk around the wall.
+        fen: 8/5p2/p1k1p1p1/Pp2P2p/5P1P/3K2P1/2P5/8 w - - 3 49
+        line: [Kd4, Kc7, Kc5, Kd7, Kb6]
+        only: true
+        notes: ["Take the opposition.", "Black has to step back again. Go in."]
+        hint: The way in is on the queenside.
+        wrong:
+          Ke3: You protect the pawns, but only an attack wins.
+        explain: Your king wins the pawn on a6, and your own a-pawn will run.
+      - type: move
+        prompt: A race. Your king has to leave the pawn on f6 alone and help your own.
+        fen: 8/5K2/5p2/8/5k1P/8/8/8 w - - 0 48
+        line: [Kg6, f5, h5, Kg4, h6]
+        only: true
+        notes: ["Black runs. So do you.", "One more step. Count who is first."]
+        hint: Your king must not stand in the way of the h-pawn.
+        wrong:
+          Kxf6: You win a pawn, but Black's king takes yours, and it is a draw.
+        explain: You promote first, while Black's pawn still needs two steps.
+      - type: move
+        prompt: Two pawns against a king that has gone wandering. Push in the right order.
+        fen: k7/2K2p2/P3p2p/3p2p1/8/4P1P1/5P1P/8 b - - 3 46
+        line: [e5, Kd6, d4, Kxe5, d3, Kd4, d2]
+        only: true
+        notes: ["White comes closer. Push past.", "Leave the e-pawn. The d-pawn is faster.", "One more step and White cannot stop it."]
+        hint: Use your pawns in the center, where the white king is not.
+        wrong:
+          h5: You wait, and White's king eats your pawns.
+        explain: You gave up one pawn to win time for the other.
+      - type: move
+        prompt: Trade first, or push first? Look for the move that leaves Black without a good move.
+        fen: 8/p7/1p2k3/P1p3p1/1PP1Kp1p/5P1P/6P1/8 w - - 0 39
+        line: [axb6, axb6, b5, Kf6, Kd5]
+        only: true
+        notes: ["Black took back. Fix the pawns.", "Black's king had to give way."]
+        hint: You want Black to run out of pawn moves.
+        wrong:
+          a6: You keep the pawn, but it can never be supported.
+        explain: Zugzwang. Every king move lets you into the position.
+      - type: choice
+        prompt: When should you trade the last pieces and go into a pawn ending?
+        options: ["When you have calculated it to a clear result", "When you are a pawn ahead", "whatever the position", "Whenever your opponent offers it"]
+        answer: 0
+        explain: One extra pawn can win or draw, depending on one tempo. It is the one trade that you cannot take back.
+  - id: cw-review
+    title: "Review: calculation"
+    summary: Mixed and unmarked. Take your time.
+    minutes: 13
+    rating: [1600, 2200]
+    practice: sacrifice
+    themes: [calculation, sacrifice, underPromotion]
+    steps:
+      - type: text
+        title: Test conditions
+        md: |
+          Six positions from real games. Write down or say your whole line before you move. If you only see the first move, keep looking.
+      - type: move
+        prompt: Your pawn can promote. What to?
+        fen: 4r3/3P2k1/p4pp1/5b2/3q4/7P/PrP2RP1/3R2K1 w - - 0 27
+        line: [dxe8=N+, Kf8, Rxd4]
+        only: true
+        notes: ["The king moved. Look at the d-file."]
+        hint: Black's queen is attacked by your rook. A check would win a move.
+        wrong:
+          dxe8=Q: A queen, but no check. Black takes your rook on d1 with check.
+        explain: The knight gave the check that a queen could not. This is called underpromotion.
+      - type: move
+        prompt: The black king has one free square. Close it.
+        fen: 5N2/1p2R1P1/2b4k/8/5K2/8/8/q5r1 w - - 0 60
+        line: [g8=N+, Rxg8, Rh7#]
+        only: true
+        notes: ["The rook had to take."]
+        hint: Which new piece would give a check from g8?
+        wrong:
+          g8=Q: There is no check, and Black's rook takes the queen.
+        explain: The knight pulled the rook to g8, and your other rook mates.
+      - type: move
+        prompt: Your bishop and knight stand near a king with no air.
+        fen: r7/1p4pk/2n2rNp/2qBp3/p1PpQP2/3P3P/8/1R2b1K1 w - - 0 30
+        line: [Nf8+, Kh8, Qh7#]
+        only: true
+        notes: ["A double check, so the king had to move."]
+        hint: Look for a move by the knight that opens the queen's line.
+        explain: In a double check, blocking and capturing do not help.
+      - type: move
+        prompt: White's back row looks protected. Look through the pieces.
+        fen: 5rk1/pp4bp/4Rp2/1q6/5NQ1/2P5/P5PP/1r2R2K b - - 6 24
+        line: [Qf1+, Rxf1, Rxf1#]
+        only: true
+        notes: ["White had to take. What stands behind?"]
+        hint: Your rook on b1 supports more than you think.
+        explain: The rook on b1 looked through White's rook on e1 and protected f1. That is an x-ray.
+      - type: move
+        prompt: The white king can be reached on the h-file. Count guards of h2.
+        fen: 8/1p3kpp/p2p3q/3Np1b1/4P3/5nP1/PPr2R1P/3R1Q1K b - - 1 25
+        line: [Qxh2+, Rxh2, Rxh2#]
+        only: true
+        notes: ["The rook took. Who guards h2 now?"]
+        hint: The knight on g3 and the rook on c2 help.
+        wrong:
+          Rxf2: You win material, but there is more.
+        explain: The rook on c2 looked through the rook on f2 all the way to h2.
+      - type: move
+        prompt: White's pieces crowd around your king, but it is your move and your pawn is free. Sacrifice.
+        fen: 4rr2/8/6k1/pp4p1/4BpP1/3Pp3/2P1R1K1/7R b - - 1 38
+        line: [Rxe4, dxe4, f3+, Kf1, fxe2+]
+        only: true
+        notes: ["Now a check from two pieces.", "Take the next one with check."]
+        hint: Your rook can take the bishop.
+        explain: The rook sacrifice opened the line, and the f-pawn did the rest.

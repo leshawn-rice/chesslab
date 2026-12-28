@@ -30,7 +30,7 @@ function engine() {
       }
       lines.on('line', on)
       send(`position fen ${fen}`)
-      send(`go depth ${depth}${only ? ` searchmoves ${only}` : ''}`)
+      send(`go depth ${depth} movetime 3000${only ? ` searchmoves ${only}` : ''}`)
     })
   }
 }
@@ -64,7 +64,7 @@ async function checkStep({ at, s }, evaluate) {
       const fen = g.fen()
       const best = await evaluate(fen)
       const uci = (x) => { const v = new Chess(fen).move(x); return v.from + v.to + (v.promotion ?? '') }
-      const lost = async (x) => { const r = await evaluate(fen, uci(x)); return { r, drop: chance(best.score) - chance(r.score) } }
+      const lost = async (x) => { if (best.pv.split(' ')[0] === uci(x)) return { r: best, drop: 0 }; const r = await evaluate(fen, uci(x)); return { r, drop: chance(best.score) - chance(r.score) } }
       const mine = await lost(m)
       // An opponent's reply may be a natural mistake, so only a real blunder there is worth a look.
       if (mine.drop > (ply % 2 ? 25 : 6)) flag(at, `${ply % 2 ? 'reply' : 'answer'} ${m} ${show(mine.r.score)}, best ${show(best.score)} ${san(fen, best.pv)}  ${fen}`)
@@ -82,7 +82,7 @@ async function checkStep({ at, s }, evaluate) {
 }
 
 const total = jobs.length
-await Promise.all(Array.from({ length: Math.max(1, Math.min(6, cpus().length >> 1)) }, async () => {
+await Promise.all(Array.from({ length: Math.max(1, Math.min(10, cpus().length >> 1)) }, async () => {
   const sf = engine()
   for (let job; (job = jobs.shift());) await checkStep(job, sf.evaluate)
   sf.quit()

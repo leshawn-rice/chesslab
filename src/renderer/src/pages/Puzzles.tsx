@@ -7,7 +7,7 @@ import { playSound } from '../audio'
 import { useApp } from '../state'
 import { Turn } from '../components/Turn'
 import { Board } from '../components/Board'
-import { Empty, THEMES } from '../components/ui'
+import { Empty, THEME_GROUPS, THEMES } from '../components/ui'
 
 export function Puzzles() {
   const { progress, setProgress } = useApp()
@@ -113,7 +113,7 @@ export function Puzzles() {
             <select value={review ? 'review' : theme} onChange={(e) => setParams(e.target.value === 'review' ? { review: '1' } : e.target.value ? { theme: e.target.value } : {})}>
               <option value="">A mix at your level</option>
               <option value="review">Missed puzzles to review ({progress.puzzlesDue})</option>
-              {Object.entries(THEMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(THEME_GROUPS).map(([group, themes]) => <optgroup key={group} label={group}>{Object.entries(themes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</optgroup>)}
             </select>
           </label>
         </div>

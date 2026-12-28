@@ -1,7 +1,7 @@
 // Cases raised by outside reviews of the house engine and the Maia code.
 import { describe, expect, it } from 'vitest'
 import { Chess, type Square } from 'chess.js'
-import { Board, chooseMove, evaluate, positionKey } from '@shared/engine'
+import { Board, chooseMove, evaluate, moveToUci, positionKey } from '@shared/engine'
 import { encodeBoard, MAIA_MOVES, mirrorFen, mirrorMove, movePolicy, samplePolicy } from '@shared/maia'
 import { bookMove, OPENINGS } from '@shared/openings'
 import { loadPuzzles } from '../src/main/content'
@@ -90,12 +90,11 @@ describe('board', () => {
 })
 
 describe('Maia', () => {
-  it('has every legal move of 3,543 puzzle positions in its move list, for both colors', () => {
+  it('has every legal move of every puzzle position in its move list, for both colors', () => {
     const known = new Set(MAIA_MOVES)
     for (const p of loadPuzzles('content')) {
-      const g = new Chess(p.fen)
-      const black = g.turn() === 'b'
-      for (const m of g.moves({ verbose: true })) if (!known.has(black ? mirrorMove(m.lan) : m.lan)) throw new Error(`${m.lan} in ${p.fen}`)
+      const b = new Board(p.fen)
+      for (const m of b.legal().map(moveToUci)) if (!known.has(b.turn === 1 ? m : mirrorMove(m))) throw new Error(`${m} in ${p.fen}`)
     }
   })
   it('covers castling, en passant and every promotion', () => {

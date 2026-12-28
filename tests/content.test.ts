@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { Chess } from 'chess.js'
+import { Board, moveToUci } from '@shared/engine'
 import { loadCourses, loadPuzzles } from '../src/main/content'
 
 const { courses, errors } = loadCourses('content')
@@ -23,8 +23,13 @@ describe('courses', () => {
 describe('puzzles', () => {
   it('are all playable to the end', () => {
     for (const p of puzzles) {
-      const g = new Chess(p.fen)
-      for (const m of p.moves) g.move(m)
+      // The app's own board, which other tests hold equal to chess.js, is much quicker.
+      const b = new Board(p.fen)
+      for (const uci of p.moves) {
+        const m = b.legal().find((x) => moveToUci(x) === uci)
+        if (!m) throw new Error(`${p.id}: ${uci} is not legal`)
+        b.make(m)
+      }
       expect(p.moves.length % 2, p.id).toBe(0)
     }
   })
