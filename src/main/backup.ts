@@ -10,7 +10,7 @@ const count = z.number().int().min(0)
 const flag = z.number().int().min(0).max(1)
 const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
 /** A new setting has to be listed here, or this does not compile. */
-const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true }
+const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, pieces: true, motion: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true }
 
 // Loose, so that fields added to games later are kept.
 const Game = z.looseObject({

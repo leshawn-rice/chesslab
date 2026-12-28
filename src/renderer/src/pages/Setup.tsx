@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUpDown, Eraser, Hand } from 'lucide-react'
 import { Chessboard, ChessboardProvider, SparePiece } from 'react-chessboard'
 import { useNavigate } from 'react-router-dom'
@@ -9,7 +9,8 @@ import { api } from '../api'
 import { freshBoard, keepBoard, keptBoard, openGame } from '../analysis'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
-import { PIECES } from '../components/pieces'
+import { usePieces } from '../components/pieces'
+import { useBoardKeys, useNoPieceStops } from '../components/useBoardKeys'
 import { PlayHere } from '../components/PlayHere'
 import { Back, Segmented } from '../components/ui'
 
@@ -22,14 +23,18 @@ export function SetupPage() {
   const { settings, reloadGames } = useApp()
   const navigate = useNavigate()
   const [setup, setSetup] = useState<Setup>(() => { const b = keptBoard(); return read(b ? b.tree.nodes[b.at].fen : START_FEN) })
-  const [tool, setTool] = useState('move')
+  const art = usePieces()
+  const [tool, setToolOnly] = useState('move')
+  /** The square of a piece that was clicked, waiting for the square to put it on. */
+  const [held, setHeld] = useState<string | null>(null)
+  const setTool = (t: string) => { setHeld(null); setToolOnly(t) }
   const [flipped, setFlipped] = useState(false)
   const [text, setText] = useState('')
   const [pasted, setPasted] = useState<string[]>([])
   const [message, setMessage] = useState<{ kind: string; text: string } | null>(null)
   const [playing, setPlaying] = useState(false)
 
-  const change = (p: Partial<Setup>) => { setPlaying(false); setMessage(null); setSetup((s) => ({ ...s, rest: '- 0 1', ...p })) }
+  const change = (p: Partial<Setup>) => { setPlaying(false); setHeld(null); setMessage(null); setSetup((s) => ({ ...s, rest: '- 0 1', ...p })) }
   const put = (square: string, piece: string | null, from?: string) => {
     const pieces = { ...setup.pieces }
     if (from) delete pieces[from]
@@ -47,6 +52,7 @@ export function SetupPage() {
 
   const load = () => {
     setPlaying(false)
+    setHeld(null)
     setPasted([])
     try {
       const got = readPasted(text)
@@ -70,25 +76,35 @@ export function SetupPage() {
     } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) }
   }
 
+  const click = (square: string) => {
+    if (tool !== 'move') put(square, tool === 'erase' || setup.pieces[square] === tool ? null : tool)
+    else if (held && held !== square) put(square, setup.pieces[held], held)
+    else setHeld(held || !setup.pieces[square] ? null : square)
+  }
+  const box = useRef<HTMLDivElement>(null)
+  useNoPieceStops(box)
+  const keys = useBoardKeys({ fen, orientation: flipped ? 'black' : 'white', active: false, editing: true, selected: held, targets: [], click, clear: () => setHeld(null), play: () => undefined })
+
   return (
     <ChessboardProvider options={{
-      id: 'setup', position: placement, pieces: PIECES, boardOrientation: flipped ? 'black' : 'white', allowDrawingArrows: false, animationDurationInMs: 0,
+      id: 'setup', position: placement, pieces: art, boardOrientation: flipped ? 'black' : 'white', allowDrawingArrows: false, animationDurationInMs: 0,
       lightSquareStyle: { backgroundColor: colors.light }, darkSquareStyle: { backgroundColor: colors.dark },
       lightSquareNotationStyle: { color: colors.dark, fontWeight: 700 }, darkSquareNotationStyle: { color: colors.light, fontWeight: 700 },
+      squareStyles: held ? { [held]: { background: 'rgba(214, 178, 26, 0.7)' } } : {},
       onPieceDrop: ({ piece, sourceSquare, targetSquare }) => {
         if (piece.isSparePiece) { if (targetSquare) put(targetSquare, piece.pieceType) }
         else if (!targetSquare) put(sourceSquare, null)
         else if (targetSquare !== sourceSquare) put(targetSquare, piece.pieceType, sourceSquare)
         return !!targetSquare
       },
-      onSquareClick: ({ square }) => { if (tool !== 'move') put(square, tool === 'erase' || setup.pieces[square] === tool ? null : tool) }
+      onSquareClick: ({ square }) => click(square)
     }}>
-      <div className="table">
-        <div className={`board-wrap setup-board ${tool}`} data-testid="board" data-fen={fen}><Chessboard /></div>
+      <div className="table" ref={box}>
+        <div className={`board-wrap setup-board ${tool}`} data-testid="board" data-fen={fen} {...keys.wrap}><div className="pieces" aria-hidden><Chessboard /></div>{keys.extras}</div>
         <aside className="side panel">
-          <div className="panel-head"><div><Back to="/analysis" label="Analysis" /><h2>Set up a position</h2><p className="small muted">Drag pieces, or pick one and click squares. Drag a piece off the board to remove it.</p></div></div>
+          <div className="panel-head"><div><Back to="/analysis" label="Analysis" /><h2>Set up a position</h2><p className="small muted">Drag a piece, or click it and then its square. Drag it off the board to remove it.</p></div></div>
           <div className="panel-body">
-            <div className="palette" role="group" aria-label="Pieces">
+            <div className="palette pieces" role="group" aria-label="Pieces" style={{ '--square': colors.light } as CSSProperties}>
               {['w', 'b'].flatMap((c) => Object.keys(NAMES).map((p) => c + p)).map((p) => (
                 <button key={p} className={`btn ${tool === p ? 'on' : ''}`} aria-pressed={tool === p} aria-label={`${p[0] === 'w' ? 'White' : 'Black'} ${NAMES[p[1]]}`} onClick={() => setTool(tool === p ? 'move' : p)}><SparePiece pieceType={p} /></button>
               ))}
@@ -96,9 +112,11 @@ export function SetupPage() {
             <div className="row wrap">
               <button className={`btn sm ${tool === 'move' ? 'on' : ''}`} aria-pressed={tool === 'move'} onClick={() => setTool('move')}><Hand size={15} /> Move</button>
               <button className={`btn sm ${tool === 'erase' ? 'on' : ''}`} aria-pressed={tool === 'erase'} onClick={() => setTool('erase')}><Eraser size={15} /> Erase</button>
-              <button className="btn sm" onClick={() => setSetup(read(START_FEN))}>Starting position</button>
-              <button className="btn sm" onClick={() => change({ pieces: {}, castling: '-', turn: 'w' })}>Clear</button>
               <button className="btn sm icon" aria-label="Flip the board" title="Flip the board" onClick={() => setFlipped(!flipped)}><ArrowUpDown size={15} /></button>
+            </div>
+            <div className="row wrap">
+              <button className="btn sm" onClick={() => { setHeld(null); setSetup(read(START_FEN)) }}>Starting position</button>
+              <button className="btn sm" onClick={() => change({ pieces: {}, castling: '-', turn: 'w' })}>Clear</button>
             </div>
             <div className="stack" style={{ gap: 6 }}><span className="eyebrow">To move</span><Segmented fill label="To move" value={setup.turn} onChange={(turn) => change({ turn })} options={[['w', 'White'], ['b', 'Black']]} /></div>
             <div className="stack" style={{ gap: 6 }}><span className="eyebrow">Castling still allowed</span>

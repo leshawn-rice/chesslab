@@ -65,3 +65,21 @@ function practiceFor(before: string, after: string, was: Evaluation, now: Evalua
 
 export const accuracyOf = (moves: Pick<ReviewedMove, 'loss'>[]) =>
   moves.length ? Math.round(moves.reduce((a, m) => a + Math.max(0, 103.1668 * Math.exp(-0.04354 * m.loss) - 3.1669), 0) / moves.length) : null
+
+/** The move that decided a game: whose it was, and their winning chances before and after it. */
+export interface Turning { ply: number; white: boolean; from: number; to: number }
+/** The last big slip that put the other side ahead for good, or else the most expensive one. Small slips count only when no big one was made. */
+export function turningPoint(moves: ReviewedMove[], evals: Evaluation[]): Turning | null {
+  const chances = evals.map(winChance)
+  const slips = moves.filter((m) => m.loss >= 10)
+  const forGood = (m: ReviewedMove) => {
+    const ahead = Math.sign(chances[m.ply + 1] - 50)
+    return ahead !== 0 && Math.sign(chances[m.ply] - 50) !== ahead && chances.slice(m.ply + 1).every((c) => Math.sign(c - 50) === ahead)
+  }
+  const big = slips.filter((m) => m.loss >= 20)
+  const m = big.filter(forGood).at(-1) ?? big.sort((a, b) => b.loss - a.loss)[0] ?? slips.filter(forGood).at(-1)
+  if (!m) return null
+  const white = m.fenBefore.split(' ')[1] === 'w'
+  const own = (c: number) => (white ? c : 100 - c)
+  return { ply: m.ply, white, from: own(chances[m.ply]), to: own(chances[m.ply + 1]) }
+}

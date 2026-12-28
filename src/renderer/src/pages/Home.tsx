@@ -6,6 +6,7 @@ import { knows, readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { useApp } from '../state'
 import { CourseArt } from '../components/CourseArt'
+import { GoalCards } from '../components/Goals'
 import { LineChart } from '../components/LineChart'
 import { MiniBoard } from '../components/MiniBoard'
 import { Badge, Bar, PageHeader } from '../components/ui'
@@ -80,6 +81,7 @@ export function Home() {
           <div className="row wrap push">{unreviewed && <Link className="btn" to={`/review/${unreviewed.id}`}>Review it</Link>}<Link className={`btn ${unreviewed ? 'quiet' : ''}`} to="/coach">Play the coach</Link></div>
         </section>
       </div>
+      {!fresh && <GoalCards />}
       {!fresh && (
         <section className="section">
           <h2>Your progress</h2>

@@ -215,7 +215,7 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
   return (
     <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side(step)} movable={done ? null : mine} onMove={onMove} lastMove={last} arrows={ply === 0 && !last ? toArrows(step.arrows) : []} highlight={step.highlight} />}>
       <p className="prose">{step.prompt}</p>
-      <Turn side={mine} small>You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</Turn>
+      <Turn side={mine} small>You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, click it and then its square, or type the move.</Turn>
       <div aria-live="polite">{note && <div className={`note ${note.kind}`}>{done && <b>Correct.</b>}{note.text}</div>}</div>
       <Speak text={note ? `${done ? 'Correct. ' : ''}${note.text}` : step.prompt} />
       {!done && <button className="btn sm start" onClick={() => setNote({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}

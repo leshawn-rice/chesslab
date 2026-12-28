@@ -366,6 +366,7 @@ const handlers: Handlers = {
   },
   'practice:content': practiceContent,
   'practice:report': () => trainer.report(),
+  'goals:get': (courses) => trainer.goals(courses),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),
   'practice:rush': () => trainer.rush(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
@@ -407,7 +408,7 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'theme') win?.setTitleBarOverlay(titleBar())
     return saved

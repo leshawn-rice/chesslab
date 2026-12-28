@@ -4,8 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import type { SessionItem, SessionMode } from '@shared/api'
 import { AREAS, type Area } from '@shared/insights'
 import { cardId } from '@shared/practice'
-import { winChance } from '@shared/review'
 import { api } from '../api'
+import { CLOSE_ENOUGH, lossOf } from '../better'
 import { playSound } from '../audio'
 import { useApp } from '../state'
 import { Turn } from '../components/Turn'
@@ -154,8 +154,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
       // Another move may be just as good, so ask Stockfish before calling it wrong.
       setThinking(true)
       try {
-        const swing = winChance(slip.before) - winChance(await api('engine:hint', g.fen()))
-        good = (color === 'w' ? swing : -swing) < 5
+        good = (await lossOf(slip.fen, uci, slip.before)) < CLOSE_ENOUGH
       } catch (e) {
         if (!gone.current) { setError((e as Error).message); setTried(null); setThinking(false) }
         return

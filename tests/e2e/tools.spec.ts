@@ -224,21 +224,25 @@ test('a custom clock is used, and bots answer draw offers', async () => {
   await expect(button('Draw')).toBeDisabled()
   await move('e2', 'e4')
   await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(2, { timeout: 15000 })
-  await button('Draw').click()
+  await button('Resign').click()
+  await button('Yes, resign').click()
+  // From set positions, because Pip's own first moves can be bad enough to want a draw at once.
+  const resume = async (id: string, createdAt: string, moves: string[]) => {
+    await page.evaluate((g) => (window as any).chesslab.invoke('games:save', {
+      ...g, updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      result: '*', ending: '', clock: null, timeLeft: null, assisted: false, evals: null
+    }), { id, createdAt, moves })
+    await page.reload()
+    await nav('My games')
+    await page.getByTestId('game-row').first().getByRole('link', { name: 'Resume' }).click()
+    await button('Draw').click()
+  }
+  await resume('losing', '2026-12-29T09:00:00Z', ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5', 'c6e5'])
   await expect(page.getByText('Pip wants to play on.', { exact: false })).toBeVisible({ timeout: 15000 })
   await expect(button('Draw')).toBeDisabled()
   await shot('draw-offer')
-  await button('Resign').click()
-  await button('Yes, resign').click()
   // A bot that is losing takes the draw.
-  await page.evaluate(() => (window as any).chesslab.invoke('games:save', {
-    id: 'winning', createdAt: '2026-12-29T10:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-    moves: ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5e6', 'f1e2', 'e6a2'], result: '*', ending: '', clock: null, timeLeft: null, assisted: false, evals: null
-  }))
-  await page.reload()
-  await nav('My games')
-  await page.getByTestId('game-row').first().getByRole('link', { name: 'Resume' }).click()
-  await button('Draw').click()
+  await resume('winning', '2026-12-29T10:00:00Z', ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5e6', 'f1e2', 'e6a2'])
   await expect(page.getByText('Pip accepted your draw offer.', { exact: false })).toBeVisible({ timeout: 15000 })
 })
 
