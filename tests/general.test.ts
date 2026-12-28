@@ -11,7 +11,7 @@ const dir = resolve('content'), { entries } = loadKnowledge(dir, loadCourses(dir
 
 describe('questions about chess in general', () => {
   it.each(['When should I castle?', 'What should I do against the London?', 'Is a bishop better than a knight?', 'How do I attack a castled king?', 'Where should my king go in the endgame?', 'Should I move my queen early?', 'What do I do when I’m ahead?',
-    'What is the Lucena position?', 'How do I meet the Queen’s Gambit?', 'What opening should I play as Black?', 'Can I castle through check?', 'how do i stop hanging my pieces', 'How do I checkmate with bishop and knight?'])('%s', (q) => expect(aboutChess(q)).toBe(true))
+    'What is the Lucena position?', 'How do I meet the Queen’s Gambit?', 'What opening should I play as Black?', 'What is the best opening for me?', 'Can I castle through check?', 'how do i stop hanging my pieces', 'How do I checkmate with bishop and knight?'])('%s', (q) => expect(aboutChess(q)).toBe(true))
   it.each(['Should I castle?', 'should I trade queens?', 'who is better', 'is trading queens good', 'what is the plan', 'what is my weakness', 'where should my knight go?', 'how do I attack the king', 'how can I win a piece', 'what opening is this', 'why is that a fork',
     'what is the best move', 'what are the best moves', 'how do I save my knight', 'what does Bb4 do', 'is a draw possible', 'what is under attack', 'how should I play this endgame', 'what is wrong with my position', 'what should I do'])('not %s', (q) => expect(aboutChess(q)).toBe(false))
   it('are answered from a lesson, and both halves of a comparison are explained', () => {
@@ -26,11 +26,11 @@ describe('questions about chess in general', () => {
     expect(aboutChess(q) || fitsLesson(q, entries)).toBe(true)
     expect(fromLessons(q, entries)!.text).toContain(entries.find((e) => e.id === id)!.says)
   })
-  it.each(['is the f7 pawn weak', 'is the pin on my knight dangerous', 'is the knight pinned', 'should i attack on the kingside', 'how do I get out of check', 'should I trade queens?', 'is my king safe', 'where should my knight go?', 'is this the italian', 'how did it end in a draw', 'how does black defend here'])('%s: about the game', (q) => expect(aboutChess(q) || fitsLesson(q, entries)).toBe(false))
+  it.each(['is a queen trade good for me', 'would a queen trade be good for me', 'is the f7 pawn weak', 'is the pin on my knight dangerous', 'is the knight pinned', 'should i attack on the kingside', 'how do I get out of check', 'should I trade queens?', 'is my king safe', 'where should my knight go?', 'is this the italian', 'how did it end in a draw', 'how does black defend here'])('%s: about the game', (q) => expect(aboutChess(q) || fitsLesson(q, entries)).toBe(false))
   it.each(['what is the benko gambit', 'who invented the ruy lopez', 'who came up with the sicilian', 'what is the nimzo larsen attack'])('%s: nothing checked', (q) => { expect(aboutChess(q)).toBe(true); expect(fromLessons(q, entries)).toBeNull() })
   it('do not get the meaning of a word that was not asked for', () => {
     const say = (question: string) => plainAnswer(answerFor({ startFen: new Chess().fen(), moves: [], color: 'w', playing: false, question, earlier: [] }, { cp: 0, best: null }, null))
-    for (const q of ['how do i checkmate with bishop and knight', 'how do chess clocks work', 'is there a fork', 'how long should i study each day', 'what is the benko gambit']) expect(say(q), q).toMatch(/no checked answer/)
+    for (const q of ['how do i checkmate with bishop and knight', 'how do chess clocks work', 'is there a fork', 'how long should i study each day', 'what is the benko gambit', 'why is it called a rook', 'why', 'why was that bad', 'what happened']) expect(say(q), q).toMatch(/no checked answer/)
     expect(say('what is checkmate')).toMatch(/^Checkmate is/)
   })
   it('do not get the best move of the game as an answer, also when no lesson knows', async () => {

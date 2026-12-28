@@ -4,7 +4,7 @@ import { findKnowledge, type Knowledge } from './knowledge'
 
 const PIECE = '(?:king|queen|rook|bishop|knight|pawn|piece|horse|castle)'
 /** Points at the game: "here", "this move", "am I", or anything that already happened. */
-const TIED = /\b(here|now|this|that|these|those|currently|today|just|next|last|again|still|instead|was|were|did|had|has|been|played|moved|won|lost|took|am i|are we|i am|i'm|we are|my opponent|the opponent|he|she|they|him|them|his|her|their|white|black|your?|yours|coach|current|move \d+)\b/
+const TIED = /\b(here|now|this|that|these|those|currently|today|just|next|last|again|still|instead|was|were|did|had|has|been|played|moved|won|lost|took|am i|are we|i am|i'm|we are|my opponent|the opponent|he|she|they|him|them|his|her|their|white|black|your?|yours|coach|current|(?<!openings? )for me|move \d+)\b/
 /** Words with which "you" means anyone. */
 const ANYONE = /\b(do|can|should|does|could|would|must|if|when|do for|get|gets|give|gives) you\b/
 /** Openings, which many people type without the apostrophe: "the kings indian". */
@@ -42,9 +42,9 @@ export function aboutChess(question: string): boolean {
 }
 
 /** History, which no lesson tells. */
-const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|came up with|thought of|named after|the history of|come from)\b/
+const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|why (is|are) .*\bcalled|came up with|thought of|named after|the history of|come from)\b/
 /** Words that point at the board even when a lesson fits well. */
-const POINTS = /\b(here|now|this|these|those|currently|still|again|instead|last|next|was|were|did|just|he|she|they|them|am i|are we|my opponent|the opponent|coach|current)\b|\b(is|are) there\b|\bdo (i|we) have\b|\b(should|can) (i|we) have\b/
+const POINTS = /\b(here|now|this|these|those|currently|still|again|instead|last|next|was|were|did|just|he|she|they|them|am i|are we|my opponent|the opponent|coach|current|(?<!openings? )for me)\b|\b(is|are) there\b|\bdo (i|we) have\b|\b(should|can) (i|we) have\b/
 /** Whether a lesson fits a question so well that it is about chess at large, however it is put. */
 export function fitsLesson(question: string, entries: Knowledge[]): boolean {
   const q = read(question).replace(ANYONE, '').replace(/\bwith (just|only)\b/g, 'with').replace(/\bwhen there (is|are)\b/g, 'when')
