@@ -37,8 +37,8 @@ interface Props {
   highlight?: string[]
   /** A verdict pinned to a square's corner. */
   badge?: { square: string; kind: Mark }
-  /** Shows no pieces. */
-  empty?: boolean
+  /** Shows no pieces, or only these. */
+  empty?: boolean | Record<string, { pieceType: string }>
   /** Whether the edge shows letters and numbers. */
   labels?: boolean
   /** Hears every click on a square, whatever is on it. */
@@ -80,7 +80,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const wrap = useRef<HTMLDivElement>(null)
   useNoPieceStops(wrap)
   const keys = useBoardKeys({
-    fen, orientation, active, empty, lastMove, selected, targets: targets.map((m) => m.to), click: onSquare ?? click, clear: () => setSelected(null),
+    fen, orientation, active, empty: !!empty, lastMove, selected, targets: targets.map((m) => m.to), click: onSquare ?? click, clear: () => setSelected(null),
     play: (from, to, piece) => { if (piece) onMove?.(from + to + piece); else attempt(from, to) }
   })
 
@@ -98,7 +98,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
       <div className="pieces" aria-hidden><Chessboard
         options={{
           id: 'board',
-          position: empty ? {} : fen,
+          position: typeof empty === 'object' ? empty : empty ? {} : fen,
           showNotation: labels,
           pieces,
           boardOrientation: orientation,

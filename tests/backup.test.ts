@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { readBackup, writeBackup } from '../src/main/backup'
+import { cleared, readBackup, writeBackup } from '../src/main/backup'
 import { Store } from '../src/main/store'
 
 const game: GameRecord = {
@@ -40,6 +40,29 @@ describe('backup', () => {
     to.load(data)
     expect(to.dump()).toEqual(from.dump())
     expect(to.keyOrigins()).toEqual(['https://mine.example'])
+  })
+  it('can clear progress and keep settings, bots and keys', () => {
+    const s = filled()
+    s.setSetting('puzzleRating', '900')
+    s.setSetting('playerName', 'Me')
+    s.setSetting('placement', JSON.stringify({ at: '2026-12-01', rating: 800, known: ['l'], missed: [] }))
+    s.load(cleared(s.dump(), 'progress', at))
+    const { settings, bots, ...rest } = s.dump()
+    expect(Object.values(rest).every((rows) => rows.length === 0)).toBe(true)
+    expect(settings).toEqual({ theme: 'light', placement: JSON.stringify({ at: at.toISOString(), known: [], missed: [] }) })
+    expect(bots).toEqual([bot])
+    expect(s.keyOrigins()).toEqual(['https://a.example'])
+    expect(s.puzzleRating()).toBe(new Store(':memory:').puzzleRating())
+  })
+  it('can clear everything, and be put back apart from keys', () => {
+    const s = filled()
+    const old = s.dump()
+    s.load(cleared(old, 'everything', at))
+    s.forgetKeys()
+    expect(s.dump()).toEqual(new Store(':memory:').dump())
+    expect(s.keyOrigins()).toEqual([])
+    s.load(old)
+    expect(s.dump()).toEqual(old)
   })
   it('refuses files that are not backups, are damaged, or are too new', () => {
     const good = JSON.parse(writeBackup(filled().dump(), at))

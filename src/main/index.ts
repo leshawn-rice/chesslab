@@ -14,7 +14,7 @@ import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
 import type { Evaluation } from '@shared/review'
-import { readBackup, writeBackup, type BackupData } from './backup'
+import { cleared, readBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
@@ -185,6 +185,16 @@ function findBot(id: string): Bot {
 let opened: BackupData | null = null
 let replaced: BackupData | null = null
 const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
+/** Saves what is there now before it is replaced or cleared. */
+function keepCopy(before: 'restore' | 'reset'): { old: BackupData; copy: string } {
+  const now = new Date()
+  const old = store.dump()
+  const dir = join(app.getPath('userData'), 'backups')
+  mkdirSync(dir, { recursive: true })
+  const copy = join(dir, `before-${before}-${now.toISOString().replace(/[:.]/g, '-')}.json`)
+  writeFileSync(copy, writeBackup(old, now))
+  return { old, copy }
+}
 /** Swaps all data for other data. Returns the engine bots left out, because a file must not name programs to run. */
 function swapData(d: BackupData): string[] {
   for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') picked.add(b.command) }
@@ -413,6 +423,7 @@ const handlers: Handlers = {
   'goals:get': (courses) => trainer.goals(courses),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),
   'practice:rush': () => trainer.rush(),
+  'practice:drill': () => trainer.drill(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
   'practice:record': (a) => trainer.record(a),
   'backup:save': async () => {
@@ -435,12 +446,7 @@ const handlers: Handlers = {
   },
   'backup:restore': () => {
     if (!opened) throw new Error('Choose a backup first.')
-    const now = new Date()
-    const old = store.dump()
-    const dir = join(app.getPath('userData'), 'backups')
-    mkdirSync(dir, { recursive: true })
-    const copy = join(dir, `before-restore-${now.toISOString().replace(/[:.]/g, '-')}.json`)
-    writeFileSync(copy, writeBackup(old, now))
+    const { old, copy } = keepCopy('restore')
     const skipped = swapData(opened)
     opened = null
     replaced = old
@@ -451,6 +457,15 @@ const handlers: Handlers = {
     swapData(replaced)
     replaced = null
   },
+  'data:reset': (what) => chessSites.once(async () => {
+    if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
+    const { old, copy } = keepCopy('reset')
+    swapData(cleared(old, what, new Date()))
+    if (what === 'everything') store.forgetKeys()
+    opened = null
+    replaced = old
+    return { copy }
+  }),
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {

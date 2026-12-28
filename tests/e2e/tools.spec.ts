@@ -287,4 +287,33 @@ test('own opening lines can be added, practiced and deleted', async () => {
   await expect(page.getByRole('link', { name: /Anti-Sicilian/ })).toContainText('1 of 1 lines')
 })
 
+test('progress or everything can be cleared, and brought back', async () => {
+  const get = (channel: string) => page.evaluate((c) => (window as any).chesslab.invoke(c), channel)
+  await nav('Settings')
+  await button('Light').click()
+  const before = (await get('games:list')).length
+  expect(before).toBeGreaterThan(0)
+  await button('Clear progress').click()
+  await page.getByRole('alertdialog').scrollIntoViewIfNeeded()
+  await shot('reset')
+  await button('Cancel').click()
+  expect(await get('games:list')).toHaveLength(before)
+  await button('Clear progress').click()
+  await button('Yes, clear my progress').click()
+  await expect(page.getByText('Your progress is cleared.', { exact: false })).toBeVisible()
+  expect(await get('games:list')).toEqual([])
+  await expect(button('Light')).toHaveAttribute('aria-pressed', 'true')
+  await button('Undo').click()
+  await expect(page.getByText('Everything is back', { exact: false })).toBeVisible()
+  expect(await get('games:list')).toHaveLength(before)
+
+  await button('Clear everything').click()
+  await button('Yes, clear everything').click()
+  await expect(page.getByText('ChessLab is like new.', { exact: false })).toBeVisible()
+  await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
+  expect(await get('games:list')).toEqual([])
+  await nav('Home')
+  await expect(page).toHaveURL(/#\/placement$/)
+})
+
 test('nothing went wrong in the window', () => { expect(problems).toEqual([]) })

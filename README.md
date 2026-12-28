@@ -4,11 +4,11 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
-- **Bots**: nine of our own, from about 250 to 2000 and each with its own habits, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
+- **Bots**: nine of our own, from about 100 to 2100 and each with its own habits, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
-- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles, a drill for square names, and an opening trainer that takes your own lines.
+- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles, drills for spotting threats, seeing moves ahead, square names and knight routes, and an opening trainer that takes your own lines.
 - **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. ChessLab works out the facts of each move with Stockfish and checks what the model says against them. The coach can speak, with voices that run on your computer. It stays silent in games against other bots.
 - **Game review** with Stockfish: a summary of each side, comments from the coach, and your mistakes to try again.
 - **Import** of your games from Chess.com and Lichess, or from any PGN file or text.
@@ -40,7 +40,7 @@ Open **My games** and choose **Import**. Type your username on Chess.com or Lich
 
 Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account.
 
-**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. Before restoring, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
+**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. To start over, choose **Clear progress** or **Clear everything** under **Reset ChessLab** in the same place. You can undo either one until you close ChessLab, but cleared API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
 
 ## Run it from the source
 
@@ -104,7 +104,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
 
-Bot ratings are estimates and have not been measured against rated players.
+Bot ratings are approximate. Those of our own bots come from 1,295 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
 
 ## License
 

@@ -115,6 +115,13 @@ export class Trainer {
     return pool.length ? pool[Math.floor(this.random() * pool.length)] : null
   }
 
+  /** Positions for the drills: short and long lines, nearest to the person's puzzle rating first. */
+  drill(): Puzzle[] {
+    const mine = this.store.puzzleRating()
+    const near = this.puzzles().filter((p) => p.fen.split(' ')[0].replace(/[^a-z]/gi, '').length > 6).sort((a, b) => Math.abs(a.rating - mine) - Math.abs(b.rating - mine))
+    return [...new Set([...near.slice(0, 600), ...near.filter((p) => p.moves.length >= 6).slice(0, 300), ...near.filter((p) => p.moves.length >= 8).slice(0, 300)])]
+  }
+
   /** Puzzles that start easy and get harder, for solving against the clock. */
   rush(): Puzzle[] {
     const all = this.puzzles()
