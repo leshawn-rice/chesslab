@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
+import { choicesIn, compareChoices } from '@shared/choices'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
@@ -318,8 +319,13 @@ const handlers: Handlers = {
     aim++
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
-    const now = await bots.look(g.fen())
     const asked = { ...q, question: q.question.slice(0, 500) }
+    const choices = choicesIn(asked)
+    if (choices) {
+      const tried = await Promise.all(choices.moves.map(async (m) => (await moment({ startFen: q.startFen, moves: [...choices.before, m.lan], color: q.color, playing: q.playing })).m))
+      return withVoice(compareChoices(choices, tried, asked))
+    }
+    const now = await bots.look(g.fen())
     const n = askedAbout(asked)
     // A review's own scores belong to its last move only.
     const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
