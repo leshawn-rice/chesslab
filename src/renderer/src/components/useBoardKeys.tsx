@@ -37,6 +37,8 @@ interface Args {
   empty?: boolean
   /** The board is being edited, so squares can be picked but there are no moves. */
   editing?: boolean
+  /** Only squares are chosen, and nobody is to move. */
+  choosing?: boolean
   lastMove?: string | null
   selected: string | null
   targets: string[]
@@ -52,7 +54,7 @@ interface Args {
  * and words for screen readers. The arrow keys only belong to the board when it was reached with the keyboard,
  * so that they still step through the moves after a click.
  */
-export function useBoardKeys({ fen, orientation, active, empty, editing, lastMove, selected, targets, click, clear, play }: Args): { wrap: HTMLAttributes<HTMLDivElement>; extras: ReactNode } {
+export function useBoardKeys({ fen, orientation, active, empty, editing, choosing, lastMove, selected, targets, click, clear, play }: Args): { wrap: HTMLAttributes<HTMLDivElement>; extras: ReactNode } {
   const [at, setAt] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
   const [ring, setRing] = useState(false)
@@ -69,7 +71,7 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, lastMov
     const words = moveSaid(before.current, fen, lastMove)
     before.current = fen
     if (words) setSaid(words)
-    else if (editing && at) setSaid(describe(at))
+    else if ((editing || choosing) && at) setSaid(describe(at))
   }, [fen, lastMove])
 
   // A letter that can start a move opens the box, wherever the focus is.
@@ -128,7 +130,7 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, lastMov
       tabIndex: 0,
       role: 'application',
       'aria-roledescription': 'chess board',
-      'aria-label': editing ? 'Position being set up. Use the arrow keys, and Enter to change a square.' : empty ? 'Empty board' : `${sideName(game.turn())} to move${game.isCheck() ? ', in check' : ''}. ${active ? 'Use the arrow keys and Enter, or type a move.' : 'Use the arrow keys to look around.'}`,
+      'aria-label': editing ? 'Position being set up. Use the arrow keys, and Enter to change a square.' : choosing ? 'Board. Use the arrow keys, and Enter to choose a square.' : empty ? 'Empty board' : `${sideName(game.turn())} to move${game.isCheck() ? ', in check' : ''}. ${active ? 'Use the arrow keys and Enter, or type a move.' : 'Use the arrow keys to look around.'}`,
       onKeyDown,
       onPointerDown: () => { keyboard.current = false; setRing(false); setAt(null) },
       onFocus: (e) => {

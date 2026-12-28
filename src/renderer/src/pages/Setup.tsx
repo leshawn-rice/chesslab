@@ -10,6 +10,7 @@ import { api } from '../api'
 import { freshBoard, keepBoard, keptBoard, openGame } from '../analysis'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
+import { useArrows } from '../components/useArrows'
 import { usePieces } from '../components/pieces'
 import { Coordinates, useOutside } from '../components/Coordinates'
 import { useBoardKeys, useNoPieceStops } from '../components/useBoardKeys'
@@ -83,6 +84,8 @@ export function SetupPage() {
     else setHeld(held || !setup.pieces[square] ? null : square)
   }
   const box = useRef<HTMLDivElement>(null)
+  const palette = useRef<HTMLDivElement>(null)
+  const choices = useArrows(palette)
   useNoPieceStops(box)
   const outside = useOutside()
   const keys = useBoardKeys({ fen, orientation: flipped ? 'black' : 'white', active: false, editing: true, selected: held, targets: [], click, clear: () => setHeld(null), play: () => undefined })
@@ -106,7 +109,7 @@ export function SetupPage() {
         <aside className="side panel">
           <div className="panel-head"><div><Back to="/analysis" label="Analysis" /><h1>Set up a position</h1><p className="small muted">Drag a piece, or click it and then its square. Drag it off the board to remove it.</p></div></div>
           <div className="panel-body">
-            <div className="palette pieces" role="group" aria-label="Pieces" style={{ '--square': colors.light } as CSSProperties}>
+            <div ref={palette} {...choices} className="palette pieces" role="group" aria-label="Pieces" style={{ '--square': colors.light } as CSSProperties}>
               {['w', 'b'].flatMap((c) => Object.keys(NAMES).map((p) => c + p)).map((p) => (
                 <button key={p} className={`btn ${tool === p ? 'on' : ''}`} aria-pressed={tool === p} aria-label={`${p[0] === 'w' ? 'White' : 'Black'} ${NAMES[p[1]]}`} onClick={() => setTool(tool === p ? 'move' : p)}><SparePiece pieceType={p} /></button>
               ))}

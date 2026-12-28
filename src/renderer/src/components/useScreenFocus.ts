@@ -24,6 +24,29 @@ export function useScreenFocus(main: RefObject<HTMLElement | null>, path: string
     watch.observe(box, { childList: true, subtree: true })
     return () => watch.disconnect()
   }, [main])
+  // A button that is pressed and then goes away, such as Check or Start, hands the focus to what takes its place.
+  useEffect(() => {
+    const box = main.current!
+    let at: HTMLElement | null = null
+    let around: HTMLElement[] = []
+    const focused = (e: FocusEvent) => {
+      const el = e.target as HTMLElement
+      at = el.matches('button:focus-visible') ? el : null
+      around = []
+      for (let up = at?.parentElement; up && up !== box && !up.matches('.page, .table'); up = up.parentElement) around.push(up)
+    }
+    const watch = new MutationObserver(() => {
+      if (!at || at.isConnected || document.activeElement !== document.body) return
+      const near = around.find((x) => x.isConnected)
+      at = null
+      const next = near?.querySelector<HTMLElement>('.btn.primary:enabled')
+        ?? (near?.matches('.side, .panel-foot') ? near.closest('.table')?.querySelector<HTMLElement>('.board-wrap') : near?.querySelector<HTMLElement>('.btn:enabled:not(.danger)'))
+      next?.focus({ preventScroll: true })
+    })
+    box.addEventListener('focusin', focused)
+    watch.observe(box, { childList: true, subtree: true })
+    return () => { box.removeEventListener('focusin', focused); watch.disconnect() }
+  }, [main])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'F6') return

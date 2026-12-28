@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { reachedGoal } from '@shared/insights'
 import { setUp, type PracticePosition } from '@shared/practice'
@@ -6,6 +6,7 @@ import { api } from '../api'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board } from '../components/Board'
+import { useArrows } from '../components/useArrows'
 import { Back, Segmented } from '../components/ui'
 
 const KINDS = { endgame: 'Endgames', middlegame: 'Middlegames' } as const
@@ -21,6 +22,8 @@ export function Positions() {
   const [id, setId] = useState('')
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
+  const picks = useRef<HTMLDivElement>(null)
+  const keys = useArrows(picks)
   useEffect(() => { api('practice:content').then((c) => setAll(c.positions)).catch((e) => setError(e.message)) }, [])
 
   const list = all.filter((p) => p.kind === kind).sort((a, b) => a.level - b.level)
@@ -50,7 +53,7 @@ export function Positions() {
             <button className="btn primary block" onClick={() => startPosition(pos, step).catch((e) => setError(e.message))}>{GOALS[pos.goal]}</button>
           </div>
         )}
-        <div className="picks">
+        <div ref={picks} {...keys} className="picks" role="group" aria-label="Positions">
           {list.map((p) => (
             <button key={p.id} className="lesson-row" aria-pressed={p === pos} onClick={() => setId(p.id)}>
               <span className="grow"><b>{p.title}</b><br /><span className="small muted">{GOALS[p.goal]}, from about {p.level}</span></span>

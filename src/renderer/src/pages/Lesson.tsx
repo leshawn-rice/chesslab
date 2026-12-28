@@ -168,7 +168,7 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
         />
       </div>}
       <div className="stack">
-        <h3>{step.title}</h3>
+        <h2 className="h3">{step.title}</h2>
         <p className="muted">{step.creator}. {step.description}</p>
         {step.watchFor.length > 0 && <div className="note"><b>Watch for</b><ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>{step.watchFor.map((w) => <li key={w}>{w}</li>)}</ul></div>}
         <p className="small faint">Streams from YouTube and needs an internet connection.</p>
