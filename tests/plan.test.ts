@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { coachOpponent } from '@shared/bots'
 import { leftOpening, momentOf, plainComment } from '@shared/coach'
-import { bookView, describePlan, openingChoices, planMove, planPrompt, readPlan, settleSide, sideFor, type PlanDraft } from '@shared/plan'
+import { bookView, describePlan, ideasFor, openingChoices, planMove, planPrompt, readPlan, settleSide, sideFor, SUGGESTED, type PlanDraft } from '@shared/plan'
 import { loadPractice } from '../src/main/content'
 
 const practice = loadPractice('content')
@@ -43,14 +43,30 @@ describe('coach game plans', () => {
 
   it('reads a model answer and drops whatever is not on offer', () => {
     const read = (o: object) => readPlan(`Sure!\n\`\`\`json\n${JSON.stringify(o)}\n\`\`\``, 'the request', choices, practice)
-    expect(read({ opening: 'italian game', position: null, color: 'white', style: null, level: 1234, exact: true })).toEqual({ draft: { ...none, opening: 'Italian Game', color: 'w', level: 1200 }, exact: true })
-    expect(read({ opening: 'Bongcloud', exact: true })).toEqual({ draft: none, exact: false })
+    expect(read({ opening: 'italian game', position: null, color: 'white', style: null, level: 1234, exact: true })).toEqual({ draft: { ...none, opening: 'Italian Game', color: 'w', level: 1200 }, exact: true, broad: null, harder: 0 })
+    expect(read({ opening: 'Bongcloud', exact: true })).toEqual({ draft: none, exact: false, broad: null, harder: 0 })
     expect(read({ position: 'rook-active', opening: 'Italian Game', style: 'dance', exact: true })?.draft).toEqual({ ...none, position: 'rook-active' })
     expect(readPlan('I would love to!', 'x', choices, practice)).toBeNull()
     const dragon = JSON.stringify({ opening: 'Sicilian Defense, Dragon', exact: false })
     expect(readPlan(dragon, 'play against the Sicilian Dragon', choices, practice)?.exact).toBe(true)
     expect(readPlan(dragon, 'the Hyperspeed Whatever', choices, practice)?.exact).toBe(false)
     expect(planPrompt('x', choices, practice)[1].content).toContain('Italian Game')
+  })
+
+  it('chooses for the player when the request is broad', () => {
+    expect(readPlan('{"broad":"opening","exact":false}', 'openings', choices, practice)).toMatchObject({ broad: 'opening', exact: true })
+    expect(readPlan('{"opening":null,"position":null,"exact":false}', 'I want to practice openings', choices, practice)).toMatchObject({ broad: 'opening', exact: true })
+    expect(readPlan('no idea', 'help with endgames', choices, practice)?.broad).toBe('endgame')
+    expect(readPlan('{"opening":"London System","broad":"opening","exact":true}', 'the London opening', choices, practice)?.broad).toBeNull()
+    expect(readPlan('{"exact":false}', 'what is the weather', choices, practice)?.broad).toBeNull()
+    expect(readPlan('<think>maybe {"opening": 1}?</think>{"opening":"Ruy Lopez","exact":true}', 'x', choices, practice)?.draft.opening).toBe('Ruy Lopez')
+    for (const s of SUGGESTED) expect(choices.some((c) => c.name === s.name), s.name).toBe(true)
+    const first = (kind: 'opening' | 'endgame' | 'tactics' | 'any', rating: number, recent: string[] = [], color: 'w' | 'b' | null = null) => ideasFor(kind, practice, choices, rating, recent, color)[0].title
+    expect(first('opening', 500)).toBe('London System')
+    expect(first('opening', 500, ['London System'])).toBe('Italian Game')
+    expect(first('opening', 900, [], 'b')).toBe('Caro-Kann Defense')
+    expect(SUGGESTED.find((s) => s.name === first('tactics', 1100))?.sharp).toBe(true)
+    expect(practice.positions.find((p) => p.title === first('endgame', 1500))?.level).toBe(1500)
   })
 
   it('can pick a side at random, except where only one works', () => {

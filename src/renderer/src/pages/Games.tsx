@@ -38,7 +38,7 @@ export function Games() {
                 <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} moves · {g.drill?.title ?? openingName(g.moves) ?? 'Other opening'}</span></span>
               {removing !== g.id && <span className={`tag ${cls}`} style={{ minWidth: 82, justifyContent: 'center' }}>{label}</span>}
               {removing === g.id
-                ? <><button className="btn sm danger" onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
+                ? <><button className="btn sm danger" onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && !g.drill && g.botId !== 'coach' && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
                 : <>
                     {playing ? <Link className="btn sm" to={`/game/${g.id}`}>Resume</Link> : g.moves.length > 0 && <Link className="btn sm" to={`/review/${g.id}`}>Review</Link>}
                     {g.moves.length > 0 && <button className="btn sm quiet icon" aria-label="Export" title="Export as PGN" onClick={() => run(async () => { const f = await api('games:export', g.id); if (f) setMessage({ kind: 'good', text: `Saved ${f}.` }) })}><Download size={17} /></button>}

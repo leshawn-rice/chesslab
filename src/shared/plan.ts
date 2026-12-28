@@ -93,6 +93,36 @@ export function bookView(choice: OpeningChoice, fenBefore: string, uci: string):
   return same.length ? { note: same.find((m) => m.note)?.note } : { left: [...new Set(known.map((m) => m.san))].slice(0, 2) }
 }
 
+/** A request that leaves the exact choice to the coach. */
+export type Broad = 'opening' | 'middlegame' | 'endgame' | 'tactics' | 'weakness' | 'any'
+export interface PlanAnswer { draft: PlanDraft; exact: boolean; broad: Broad | null; /** Compared with the player's own level. */ harder: -1 | 0 | 1 }
+
+/** Openings the coach suggests by itself, with the rating each suits from. Sharp ones are for people who ask for tactics. */
+export const SUGGESTED: Array<{ name: string; level: number; sharp?: boolean }> = [
+  { name: 'Italian Game', level: 400 }, { name: 'London System', level: 500 }, { name: 'Four Knights Game', level: 600 }, { name: 'Scotch Game', level: 700, sharp: true },
+  { name: 'Danish Gambit', level: 700, sharp: true }, { name: 'Scandinavian Defense', level: 800 }, { name: 'Italian Game, Evans Gambit', level: 900, sharp: true }, { name: 'Caro-Kann Defense', level: 900 },
+  { name: 'Vienna Game', level: 900 }, { name: "Queen's Gambit", level: 1000 }, { name: 'French Defense', level: 1000 }, { name: "King's Gambit", level: 1100, sharp: true },
+  { name: 'Ruy Lopez', level: 1200 }, { name: 'Sicilian Defense, Smith-Morra Gambit', level: 1200, sharp: true }, { name: 'Slav Defense', level: 1300 }, { name: 'English Opening', level: 1400 },
+  { name: "King's Indian Defense", level: 1500 }, { name: 'Sicilian Defense, Dragon', level: 1600, sharp: true }, { name: 'Nimzo-Indian Defense', level: 1700 }, { name: 'Sicilian Defense, Najdorf', level: 1800, sharp: true }
+]
+export interface Idea { opening: string | null; position: string | null; title: string }
+/** Things to practice of one kind, best first: near the player's level, and not practiced lately. `recent` holds opening names and position ids, newest first. */
+export function ideasFor(kind: Exclude<Broad, 'weakness'>, practice: PracticeContent, choices: OpeningChoice[], rating: number, recent: string[], color: PlanDraft['color'] = null): Idea[] {
+  const side = color === 'random' ? null : color
+  const openings = kind === 'middlegame' || kind === 'endgame' ? [] : SUGGESTED.filter((o) => kind !== 'tactics' || o.sharp)
+    .map((o) => ({ opening: o.name, position: null, title: o.name, level: o.level, side: choices.find((c) => c.name === o.name)?.side ?? 'w' }))
+  const positions = kind === 'opening' || kind === 'tactics' ? [] : practice.positions.filter((p) => kind === 'any' || p.kind === kind)
+    .map((p) => ({ opening: null, position: p.id, title: p.title, level: p.level, side: p.side === 'white' ? 'w' : 'b' }))
+  const score = (x: { opening: string | null; position: string | null; level: number }) => {
+    const at = recent.indexOf(x.opening ?? x.position!)
+    // Too hard counts for more than too easy, and something played lately waits its turn.
+    return (x.level > rating ? (x.level - rating) * 2 : rating - x.level) + (at < 0 ? 0 : 5000 / (at + 1))
+  }
+  const all = [...openings, ...positions]
+  const fits = all.filter((x) => !side || x.side === side)
+  return (fits.length ? fits : all).sort((a, b) => score(a) - score(b)).map(({ opening, position, title }) => ({ opening, position, title }))
+}
+
 const numbered = (sans: string[]) => sans.map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ')
 
 export const sideFor = (d: PlanDraft, choices: Pick<OpeningChoice, 'name' | 'side'>[], practice: PracticeContent): 'w' | 'b' | 'random' => {
@@ -119,19 +149,22 @@ const Reply = z.object({
   opening: z.string().nullish().catch(null), position: z.string().nullish().catch(null),
   color: z.enum(['white', 'black', 'random']).nullish().catch(null),
   style: z.enum(['attack', 'trade', 'defend', 'grab', 'pawns']).nullish().catch(null),
-  level: z.coerce.number().min(100).max(4000).nullish().catch(null), exact: z.boolean().catch(false)
+  level: z.number().min(100).max(4000).nullish().catch(null), exact: z.boolean().catch(false),
+  broad: z.enum(['opening', 'middlegame', 'endgame', 'tactics', 'weakness', 'any']).nullish().catch(null), difficulty: z.enum(['easier', 'harder']).nullish().catch(null)
 })
 
 export function planPrompt(request: string, choices: OpeningChoice[], practice: PracticeContent): Array<{ role: 'system' | 'user'; content: string }> {
   return [
     { role: 'system', content: `You turn a chess player's request for a practice game into settings. Answer with one JSON object and nothing else:
-{"opening": name or null, "position": id or null, "color": "white", "black", "random" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "exact": true or false}
+{"opening": name or null, "position": id or null, "color": "white", "black", "random" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "difficulty": "easier", "harder" or null, "broad": "opening", "middlegame", "endgame", "tactics", "weakness", "any" or null, "exact": true or false}
+- broad: use this when they name a kind of practice but nothing specific, and leave opening and position null. "openings" or "teach me an opening" is "opening"; "endgames" is "endgame"; "strategy" or "plans" is "middlegame"; "tactics", "sharp" or "gambits" is "tactics"; "what I am bad at" is "weakness"; "anything", "surprise me" or "something hard" is "any". A theme in the list, such as rook endgames, is specific, not broad.
 - opening: copy one name exactly from the list of openings. For "against the X", use X.
 - position: only for a request about an endgame or a middlegame theme. Copy one id exactly. Use either opening or position, not both.
 - color: the side the player will have. Null unless they say, or unless they want to play against a defense (white) or against a White opening (black). "random" only if they ask for a random side.
 - style: how the opponent should play, only if they ask. A player who wants to practice defending needs an opponent with "attack".
-- level: the opponent's rating, only if they ask. Beginner is 500, easy is 700, medium is 1200, hard is 1800, expert is 2200.
-- exact: false if the lists have nothing that fits, or only something related. Then choose the closest one, or null.` },
+- level: the opponent's rating, only if they give a number.
+- difficulty: only if they ask for something easy or hard, or for a weaker or stronger opponent.
+- exact: false if they want something specific that is not in the lists. Then choose the closest one. If the request is not about chess, leave everything null.` },
     { role: 'user', content: `Openings: ${choices.map((c) => c.name).join('; ')}\n\nPositions: ${practice.positions.map((p) => `${p.id} (${p.title}, ${p.kind}, player is ${p.side})`).join('; ')}\n\nRequest: ${request}` }
   ]
 }
@@ -140,19 +173,36 @@ const words = (s: string) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z
 /** Whether the request itself names the opening, whatever the model says about how well it fits. */
 const names = (request: string, opening: string) => { const asked = words(request); const own = words(opening.split(',').at(-1)!); return own.length > 0 && own.every((w) => asked.includes(w)) }
 
+/** The kind of practice a request mentions, for when the model does not say. */
+function broadWord(request: string): Broad | null {
+  const has = (r: RegExp) => r.test(request.toLowerCase())
+  if (has(/weak|bad at|struggl|improve|mistakes i/)) return 'weakness'
+  if (has(/end ?-?game|ending/)) return 'endgame'
+  if (has(/middle ?-?game|strateg|positional|plans?\b/)) return 'middlegame'
+  if (has(/tactic|gambit|sharp|combination|sacrific/)) return 'tactics'
+  if (has(/opening/)) return 'opening'
+  if (has(/anything|surprise|something|whatever|random game|you (pick|choose|decide)/)) return 'any'
+  return null
+}
+
 /** Reads the model's answer. Anything that is not really on offer is dropped. Null when it is not an answer at all. */
-export function readPlan(reply: string, request: string, choices: OpeningChoice[], practice: PracticeContent): { draft: PlanDraft; exact: boolean } | null {
-  const json = /\{[\s\S]*\}/.exec(reply)?.[0]
-  if (!json) return null
+export function readPlan(reply: string, request: string, choices: OpeningChoice[], practice: PracticeContent): PlanAnswer | null {
+  const word = broadWord(request)
+  const nothing: PlanAnswer | null = word && { draft: { opening: null, position: null, color: null, style: null, level: null }, exact: true, broad: word, harder: 0 }
+  // Thinking aloud may hold braces of its own.
+  const json = /\{[\s\S]*\}/.exec(reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, ''))?.[0]
+  if (!json) return nothing
   let raw: unknown
-  try { raw = JSON.parse(json) } catch { return null }
+  try { raw = JSON.parse(json) } catch { return nothing }
   const r = Reply.safeParse(raw)
-  if (!r.success) return null
+  if (!r.success) return nothing
   const a = r.data
   const position = practice.positions.find((p) => p.id === a.position)?.id ?? null
   const opening = position ? null : choices.find((c) => c.name.toLowerCase() === a.opening?.toLowerCase())?.name ?? null
   const dropped = (!!a.opening && !opening && !position) || (!!a.position && !position)
-  const fits = a.exact || (opening ? names(request, opening) : !position && !!(a.style || a.level))
+  const fits = a.exact || (opening ? names(request, opening) : !position && !!(a.style || a.level || a.difficulty))
   const level = a.level ? Math.min(2200, Math.max(400, Math.round(a.level / 100) * 100)) : null
-  return { draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : a.color ?? null, style: a.style ?? null, level }, exact: fits && !dropped }
+  // Something specific wins. Otherwise a style or a level alone is a normal game, and the rest is for the coach to choose.
+  const broad = opening || position || ((a.style || a.level) && (a.broad === 'any' || a.broad === 'weakness')) ? null : a.broad ?? (a.style || a.level || a.difficulty ? null : word)
+  return { broad, harder: a.difficulty === 'harder' ? 1 : a.difficulty === 'easier' ? -1 : 0, draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : a.color ?? null, style: a.style ?? null, level }, exact: !!broad || (fits && !dropped) }
 }

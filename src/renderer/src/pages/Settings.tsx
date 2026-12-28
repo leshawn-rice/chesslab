@@ -42,7 +42,7 @@ export function SettingsPage() {
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
-      <p className="small faint">ChessLab is free software under the GNU GPL, version 3 or later. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database. Your games and progress stay on this computer.</p>
+      <p className="small faint">ChessLab is free software under the GNU GPL, version 3 or later. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import type { Bot, CustomBot } from './bots'
 import type { CoachQuestionAsked, CoachView } from './coach'
 import type { Course } from './content'
 import type { Area, Insights, Slip } from './insights'
-import type { CoachPlan, PlanDraft } from './plan'
+import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
 import type { PracticeContent } from './practice'
 import type { Evaluation, Verdict } from './review'
@@ -86,7 +86,7 @@ export interface ApiMap {
   'coach:say': [[CoachView], string | null]
   'coach:ask': [[CoachQuestionAsked], string]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
-  'coach:plan': [[string], { draft: PlanDraft; exact: boolean } | null]
+  'coach:plan': [[string], PlanAnswer | null]
   /** Loads the coach's model ahead of its first comment. */
   'coach:warm': [[], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */

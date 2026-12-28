@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { GraduationCap, Send, Volume2, VolumeX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
+import { LLAMA_CPP } from '@shared/bots'
 import type { Verdict } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, stopSpeaking } from '../audio'
 import { useApp } from '../state'
 import { Speak } from './Speak'
 
-interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; text: string; writing: boolean }
+interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; text: string; writing: boolean; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -19,13 +20,16 @@ interface Props {
   playing: boolean
   /** A game in progress: the coach talks about the player's moves only, and the conversation stays on screen. */
   live?: boolean
+  /** The opponent is a model that ChessLab runs itself, and only one of those can work at a time. */
+  shared?: boolean
+  myTurn?: boolean
   /** The opening being practiced, and what the coach says before the first move. */
   opening?: string
   hello?: string
 }
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. Nothing here can hold up a move. */
-export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, opening, hello }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -35,6 +39,9 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const gone = useRef(false)
   const box = useRef<HTMLDivElement>(null)
   const on = !!settings.coachModel && !!settings.coachUrl
+  // The opponent's move comes first, so the coach then keeps to Stockfish's comments and answers only between moves.
+  const shared = sharedModel && settings.coachUrl === LLAMA_CPP
+  const talks = on && !shared
   const { voiceOn } = audioSettings(settings)
   const aloud = voiceOn && settings.coachVoice !== 'off'
   const here = moves.join(' ')
@@ -48,23 +55,28 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
   const view = (list: string[]) => ({ startFen, moves: list, color, playing, opening })
 
-  useEffect(() => { gone.current = false; if (on) void api('coach:warm').catch(() => undefined); return () => { gone.current = true } }, [on])
+  useEffect(() => { gone.current = false; if (talks) void api('coach:warm').catch(() => undefined); return () => { gone.current = true } }, [talks])
   useEffect(() => {
-    if (!at || lines.some((l) => l.at === at && !l.question)) return
+    // A comment left half written gets its words when the player comes back to it.
+    const before = lines.find((l) => l.at === at && !l.question)
+    if (!at || (before && (before.said || !talks))) return
     let stale = false
     // Someone clicking through a review only wants the comment where they stop.
     const timer = setTimeout(async () => {
-      const id = ++ids.current
+      const id = before?.id ?? ++ids.current
       try {
+        if (before) change(id, { writing: true })
+        else {
         const plain = await api('coach:comment', view(about))
         if (stale || gone.current) return
         const g = new Chess(startFen)
         for (const m of about) g.move(m)
-        setLines((all) => [...all, { id, at, label: g.history().at(-1)!, verdict: plain.verdict, text: plain.text, writing: on }])
-        if (!on) return
+        setLines((all) => [...all, { id, at, label: g.history().at(-1)!, verdict: plain.verdict, text: plain.text, writing: talks }])
+        }
+        if (!talks) return
         const said = await api('coach:say', view(about))
         setTrouble('')
-        change(id, { ...(said ? { text: said } : {}), writing: false })
+        change(id, { ...(said ? { text: said, said: true } : {}), writing: false })
       } catch (e) {
         change(id, { writing: false })
         if (!stale && !gone.current) setTrouble((e as Error).message)
@@ -73,9 +85,10 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     return () => { stale = true; clearTimeout(timer) }
   }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const waiting = shared && !myTurn
   const ask = async () => {
     const q = question.trim()
-    if (!q || asking) return
+    if (!q || asking || waiting) return
     const id = ++ids.current
     const earlier = lines.filter((l) => l.question && l.text).slice(-3).map((l) => ({ question: l.question!, answer: l.text }))
     setLines((all) => [...all, { id, at: here, label: '', question: q, text: '', writing: true }])
@@ -106,11 +119,12 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
         ))}
       </div>
       {last && !last.writing && last.text && <Speak key={last.id} text={last.text} always={aloud} auto={aloud} />}
+      {on && shared && <p className="small muted">Your opponent is using the model, so these comments come from Stockfish. You can ask questions on your turn.</p>}
       {trouble && <p className="small muted" role="status">The model did not answer, so these comments come from Stockfish alone. {trouble}</p>}
       {on ? (
         <form className="row" onSubmit={(e) => { e.preventDefault(); void ask() }}>
           <input className="grow" aria-label="Ask the coach" placeholder="Ask about this position" maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
-          <button className="btn icon" aria-label="Send question" disabled={asking || !question.trim()}><Send size={16} /></button>
+          <button className="btn icon" aria-label="Send question" title={waiting ? 'You can ask when it is your turn' : undefined} disabled={asking || waiting || !question.trim()}><Send size={16} /></button>
         </form>
       ) : <p className="small faint"><Link to="/coach">Set up a model</Link> to ask questions and get fuller comments.</p>}
     </section>

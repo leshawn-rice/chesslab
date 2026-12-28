@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { Flag, Lightbulb, RefreshCw, Undo2, User } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
+import { LLAMA_CPP } from '@shared/bots'
 import { reachedGoal } from '@shared/insights'
 import { openingName } from '@shared/openings'
 import { readPlacement } from '@shared/placement'
@@ -236,7 +237,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {problem && <div className="note bad" role="alert">{problem}</div>}
           {note && <div className="note info">{note}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
-          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} opening={game.plan?.opening} hello={game.plan?.says} live />}
+          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} live />}
           <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
           {live && !atEnd && <button className="btn sm" onClick={() => setPly(game.moves.length)}>Back to the current position</button>}
         </div>
