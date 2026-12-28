@@ -43,3 +43,10 @@
 .wdl .win { background: var(--green); }
 .wdl .draw { background: var(--faint, #8a93a6); }
 .wdl .loss { background: var(--red); }
+/* The exact result of an ending, and its moves by what they lead to. */
+.exact { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface-2); }
+.exact-moves { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.exact-moves > div { display: flex; flex-wrap: wrap; gap: 4px; max-height: 92px; overflow: auto; }
+.exact .chip { min-width: 0; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.exact .chip:hover { border-color: var(--accent); }
+progress { width: 100%; height: 8px; accent-color: var(--accent); }

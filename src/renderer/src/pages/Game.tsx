@@ -11,6 +11,7 @@ import { ratingHistory } from '@shared/rating'
 import { api } from '../api'
 import { playSound } from '../audio'
 import { useApp } from '../state'
+import { inTables, slip } from '@shared/tablebase'
 import { useDrill } from '../drill'
 import { Board, type Arrow } from '../components/Board'
 import { OpeningLine } from '../components/OpeningLine'
@@ -128,6 +129,23 @@ function Table({ saved }: { saved: GameRecord }) {
       if (mine > -150) update({ ...g, result: '1/2-1/2', ending: `You held on for ${Math.floor((at - from) / 2)} moves` })
     }).catch((e) => setProblem((e as Error).message))
   }, [holding, game.moves])
+
+  // In endgame practice, say when a move has given away the win or the draw. Playing on would teach nothing.
+  const [slipped, setSlipped] = useState<{ at: number; text: string } | null>(null)
+  const practiced = live && drill?.area === 'endgame' && drill.goal !== 'play'
+  useEffect(() => {
+    const at = game.moves.length
+    if (!practiced || myTurn || at <= from) return
+    const before = replay({ ...game, moves: game.moves.slice(0, -1) }), fen = before.fen()
+    if (!inTables(fen)) return
+    const san = before.move(game.moves[at - 1]).san
+    api('table:look', fen).then((t) => {
+      const m = t?.moves.find((x) => x.uci === game.moves[at - 1] || x.san === san)
+      const lost = t && m ? slip(t.wdl, m.wdl) : 'same'
+      if (lost !== 'same') setSlipped({ at, text: `${san} ${{ 'win to draw': 'gave away the win. With best play the game is now a draw.', 'win to loss': 'gave away the win, and the position is now lost.', 'draw to loss': 'gave away the draw. With best play you now lose.' }[lost]}` })
+    }).catch(console.error)
+  }, [practiced, myTurn, game.moves])
+  const slipNote = slipped && live && game.moves.length >= slipped.at ? slipped : null
 
   // Leaving the page refreshes the shared list, and keeps the time already spent on this move.
   const saveClock = useCallback(async () => {
@@ -255,6 +273,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {error && <div className="note bad" role="alert"><b>{game.botName} could not move</b>{error}<div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => setRetry(retry + 1)}><RefreshCw size={14} /> Try again</button></div></div>}
           {problem && <div className="note bad" role="alert">{problem}</div>}
           {note && <div className="note info">{note}</div>}
+          {slipNote && <div className="note bad" role="status"><b>That was the moment</b>{slipNote.text} {canTakeBack && slipNote.at >= game.moves.length - 1 ? 'Take it back and try another move.' : 'You can start over to try again.'}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
           {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from, names: game.botId === 'coach' ? undefined : sides(game) }} live />}
           <OpeningLine startFen={game.startFen} moves={game.moves.slice(0, ply)} />

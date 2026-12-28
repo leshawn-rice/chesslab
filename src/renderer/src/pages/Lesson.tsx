@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
+import { inTables, slip, type TableResult } from '@shared/tablebase'
 import { api } from '../api'
 import { audioSettings, playSound, prepare } from '../audio'
 import { spokenReplies, spokenStep } from '../lesson-voice'
@@ -182,6 +183,15 @@ function ChoiceStep({ step, onReady, onAnswer, head, footer }: StepProps<'choice
   )
 }
 
+/** What the endgame tables say about a move the lesson did not expect. `fine` when it keeps the result. */
+function tableSays(table: TableResult, san: string): { fine: boolean; text: string } | null {
+  const m = table.moves.find((x) => x.san === san)
+  if (!m) return null
+  const lost = slip(table.wdl, m.wdl)
+  if (lost === 'same') return { fine: true, text: `${san} ${table.wdl === 2 ? 'also wins' : table.wdl === -2 ? 'does not change the result' : 'also holds the draw'}. Look for the move this lesson is about.` }
+  return { fine: false, text: { 'win to draw': `${san} lets your opponent draw.`, 'win to loss': `${san} loses, and you were winning.`, 'draw to loss': `${san} loses, and you could hold a draw.` }[lost] }
+}
+
 function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) {
   const [fen, setFen] = useState(step.fen)
   const [ply, setPly] = useState(0)
@@ -190,7 +200,8 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
   const [done, setDone] = useState(false)
   const timer = useRef(0)
   const answered = useRef(false)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const moved = useRef(0)
+  useEffect(() => () => { clearTimeout(timer.current); moved.current++ }, [])
 
   const onMove = (uci: string) => {
     const g = new Chess(fen)
@@ -198,13 +209,21 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
     const alternative = ply === 0 && step.accept.includes(m.san)
     // Any checkmate is a right answer, even one the author did not list.
     const right = m.san === step.line[ply] || alternative || g.isCheckmate()
-    if (!answered.current) { answered.current = true; onAnswer(right) }
+    const answer = (ok: boolean) => { if (!answered.current) { answered.current = true; onAnswer(ok) } }
+    if (right) answer(true)
     setFen(g.fen())
     setLast(uci)
     if (!right) {
-      playSound('wrong', 0.15)
-      setNote({ kind: 'bad', text: (ply === 0 && step.wrong[m.san]) || `${m.san} is legal, but it is not the move we are looking for.` })
       const [backFen, backLast] = [fen, last]
+      const known = ply === 0 ? step.wrong[m.san] : undefined
+      const turn = ++moved.current
+      void (known || !inTables(fen) ? Promise.resolve(null) : api('table:look', fen).catch(() => null)).then((table) => {
+        if (turn !== moved.current) return
+        const said = table && tableSays(table, m.san)
+        if (!said?.fine) answer(false)
+        playSound(said?.fine ? 'move' : 'wrong', 0.15)
+        setNote({ kind: said?.fine ? 'info' : 'bad', text: known ?? said?.text ?? `${m.san} is legal, but it is not the move we are looking for.` })
+      })
       timer.current = window.setTimeout(() => { setFen(backFen); setLast(backLast) }, 900)
       return
     }

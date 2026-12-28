@@ -92,6 +92,13 @@ SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
 SPDX-FileComment = "Selected from https://database.lichess.org/#puzzles"
 
+# Endgame tablebases for up to 4 pieces, and the names, sizes and checksums of those for 5
+[[annotations]]
+path = ["content/tablebases/*", "src/main/tablebase-files.json"]
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "LicenseRef-Syzygy-Tables"
+SPDX-FileComment = "From https://tablebase.lichess.ovh, made with https://github.com/syzygy1/tb"
+
 # Opening names
 [[annotations]]
 path = "src/shared/opening-names.json"

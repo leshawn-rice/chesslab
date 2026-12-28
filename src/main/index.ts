@@ -4,6 +4,8 @@ import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, session } from 'electron'
 import { z } from 'zod'
+import { TableDownload } from './table-download'
+import { Tablebase } from './tablebase'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
@@ -57,6 +59,8 @@ const trusted = new Set<string>()
 const resource = (...p: string[]) => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), ...p)
 const unpacked = (...p: string[]) => join(app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked'), ...p)
 let practice: PracticeContent | null = null
+/** Made at first use. */
+function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(() => (it ??= make()), { reset: () => { it = null } }) }
 const practiceContent = () => (practice ??= loadPractice(resource('content')))
 let choices: OpeningChoice[] | null = null
 const openings = () => (choices ??= openingChoices(practiceContent()))
@@ -238,6 +242,10 @@ const LARGEST_IMPORT = 50_000_000
 // Tests answer for the chess sites themselves, and only when the app is not installed.
 const testHost = app.isPackaged ? undefined : process.env.CHESSLAB_SITES
 const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, init), testHost ? { chesscom: `${testHost}/chesscom`, lichess: `${testHost}/lichess` } : undefined)
+/** The tables for 5 pieces, which are downloaded only when asked for. */
+const tableFolder = () => join(app.getPath('userData'), 'tablebases')
+const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
+const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
 const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
@@ -468,6 +476,14 @@ const handlers: Handlers = {
     const best = await bots.among(fen, others)
     return { uci: best, san: san(best), share: null }
   },
+  'table:look': (fen) => tablebase().look(z.string().max(120).parse(fen)),
+  'table:status': () => tableDownload().status(),
+  'table:download': (what) => {
+    if (what === 'start') tableDownload().start()
+    else if (what === 'stop') tableDownload().stop()
+    else if (what === 'remove') { tableDownload().remove(); tablebase.reset() }
+    return tableDownload().status()
+  },
   'openings:judge': async (q) => {
     const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(400), color: z.enum(['w', 'b']) }).parse(q)
     const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
@@ -653,5 +669,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { voice?.close(); bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { tableDownload().stop(); voice?.close(); bots?.close(); llama?.stop(); store?.close() })
 }

@@ -5,6 +5,7 @@ import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
 import { BackupSettings } from '../components/BackupSettings'
+import { TableSettings } from '../components/TableSettings'
 import { ResetSettings } from '../components/ResetSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
@@ -79,6 +80,7 @@ export function SettingsPage() {
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
+      <TableSettings />
       <BackupSettings />
       <ResetSettings />
       <section className="card">
@@ -91,7 +93,7 @@ export function SettingsPage() {
           <dt><kbd>Esc</kbd></dt><dd>Put a piece down, or close what is open</dd>
         </dl>
       </section>
-      <p className="small faint">ChessLab is free software under the GNU AGPL, version 3 or later. Its source is at github.com/leshawn-rice/chesslab. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
+      <p className="small faint">ChessLab is free software under the GNU AGPL, version 3 or later. Its source is at github.com/leshawn-rice/chesslab. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database, and endgame tables made with Ronald de Man's generator. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
     </div>
   )
 }

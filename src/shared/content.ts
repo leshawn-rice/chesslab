@@ -213,7 +213,11 @@ export function checkCourse(course: Course): string[] {
         })
         return
       }
-      if (s.fen) attempt('position', () => new Chess(s.fen))
+      if (s.fen) attempt('position', () => {
+        const g = new Chess(s.fen), waiting = g.turn() === 'w' ? 'b' : 'w'
+        // Engines refuse such a position, and it cannot come up in a game.
+        if (g.isAttacked(g.findPiece({ type: 'k', color: waiting })[0], g.turn())) throw new Error('the side not to move is in check')
+      })
       if (s.type === 'choice' && s.answer >= s.options.length) errors.push(`${at}: answer is out of range`)
       if (s.type === 'move') {
         if (s.notes.length > (s.line.length - 1) / 2) errors.push(`${at}: more notes than moves`)

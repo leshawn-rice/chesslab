@@ -12,6 +12,8 @@ It includes or builds on the work below, which keeps its own licenses. The Sourc
 | Kokoro-82M voice model and voices, as ONNX | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M and https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX |
 | Misaki: how its symbols follow from eSpeak's, rewritten for ChessLab | Apache-2.0 | https://github.com/hexgrad/misaki |
 | phonemizer.js, with eSpeak NG | Apache-2.0, and GPL-3.0-or-later for eSpeak NG | https://github.com/xenova/phonemizer.js and https://github.com/espeak-ng/espeak-ng |
+| Endgame tablebases for up to 4 pieces, and those for 5 pieces that ChessLab can download. Made with Ronald de Man's generator, whose author says the files may be freely redistributed and are free of copyright | Free to redistribute, statement in LICENSES/LicenseRef-Syzygy-Tables.txt | https://tablebase.lichess.ovh and https://github.com/syzygy1/tb |
+| Fathom: how to read the tablebases, rewritten for ChessLab. Copyright (c) 2013-2018 Ronald de Man, 2015 basil00, 2016-2025 Jon Dart | MIT | https://github.com/jdart1/Fathom |
 | FSRS-6: the review schedule and its default weights, rewritten for ChessLab. Copyright (c) 2022 Open Spaced Repetition | MIT | https://github.com/open-spaced-repetition/py-fsrs |
 | Recorded piece sounds, trimmed: "chess_move_on_alabaster" by mh2o and "Chess Pieces Drop" by IENBA | CC0 1.0 | https://freesound.org/s/351518 and https://freesound.org/s/755250 |
 | ONNX Runtime. Copyright (c) Microsoft Corporation | MIT | https://github.com/microsoft/onnxruntime |
