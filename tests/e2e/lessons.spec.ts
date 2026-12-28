@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { launchApp } from './launch'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
-import { CourseSchema } from '../../src/shared/content'
+import { CourseSchema, readGame } from '../../src/shared/content'
 
 const courses = readdirSync('content/courses').filter((f) => f.endsWith('.yaml') && !f.startsWith('video-')).map((f) => CourseSchema.parse(parse(readFileSync(`content/courses/${f}`, 'utf8'))))
 test.describe.configure({ mode: 'parallel' })
@@ -30,6 +30,23 @@ for (const course of courses)
           await expect(page.getByRole('heading', { name: lesson.title, exact: true, level: 2 })).toBeVisible()
           for (const [i, s] of lesson.steps.entries()) {
             const at = `${lesson.id} step ${i + 1}`
+            if (s.type === 'game') {
+              const { moves, stops } = readGame(s)
+              const on = page.getByRole('button', { name: /^(Start the game|Play on)$/ })
+              const done = page.getByText(`You answered ${stops.length} of ${stops.length} questions at the first try.`)
+              for (const q of stops) {
+                const asks = page.getByText(q.prompt, { exact: true })
+                while (!(await asks.isVisible())) { if (await on.isVisible()) await on.click().catch(() => {}); await page.waitForTimeout(100) }
+                await expect.poll(fen, { message: `${at}, ${q.at}` }).toBe(q.ask === 'why' ? q.played.after : q.played.before)
+                if (q.ask === 'move') {
+                  await click(q.played.uci.slice(0, 2))
+                  await click(q.played.uci.slice(2, 4))
+                } else await page.getByRole('button', { name: q.options[q.answer], exact: true }).click()
+                await expect(page.getByText('Correct.'), `${at}, ${q.at}`).toBeVisible()
+              }
+              while (!(await done.isVisible())) { if (await on.isVisible()) await on.click().catch(() => {}); await page.waitForTimeout(100) }
+              await expect.poll(fen).toBe(moves.at(-1)!.after)
+            }
             if (s.type === 'choice') await page.getByRole('button', { name: s.options[s.answer], exact: true }).click()
             if (s.type === 'move') {
               const g = new Chess(s.fen)

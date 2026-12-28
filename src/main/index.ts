@@ -461,7 +461,7 @@ const handlers: Handlers = {
     return { uci: best, san: san(best), share: null }
   },
   'openings:judge': async (q) => {
-    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(80), color: z.enum(['w', 'b']) }).parse(q)
+    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(400), color: z.enum(['w', 'b']) }).parse(q)
     const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
     const { m } = await moment(view)
     const best = m.was.best ? new Chess(m.fenBefore).move(m.was.best) : null

@@ -12,6 +12,7 @@ import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
 import { Turn } from '../components/Turn'
 import { Back, Empty, Prose, THEMES } from '../components/ui'
+import { GameStudy } from './GameStudy'
 
 type StepOf<T extends Step['type']> = Extract<Step, { type: T }>
 const toArrows = (a: string[]): Arrow[] => a.map((x) => ({ from: x.slice(0, 2), to: x.slice(2) }))
@@ -89,13 +90,14 @@ export function LessonPage() {
     </>
   )
   // The first answer to each step helps find what to practice.
-  const onAnswer = (ok: boolean) => {
+  const onAnswer = (ok: boolean, part?: number) => {
     const area = ({ openings: 'opening', middlegame: 'middlegame', strategy: 'middlegame', endgames: 'endgame' } as Partial<Record<string, string>>)[course.area]
     const themes = [...new Set([lesson.practice, ...lesson.themes, area].filter((t): t is string => !!t))]
-    void api('practice:record', { kind: 'lesson', ref: `${lesson.id}:${step}`, themes, ok }).catch(console.error)
+    void api('practice:record', { kind: 'lesson', ref: `${lesson.id}:${step}${part === undefined ? '' : `.${part}`}`, themes, ok }).catch(console.error)
   }
   const props = { onAnswer, key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
   if (current.type === 'video') return <VideoStep {...props} key={props.key} step={current} />
+  if (current.type === 'game') return <GameStudy {...props} key={props.key} step={current} />
   if (current.type === 'move') return <MoveStep {...props} key={props.key} step={current} />
   if (current.type === 'play') return <PlayStep {...props} key={props.key} step={current} />
   if (current.type === 'choice') return <ChoiceStep {...props} key={props.key} step={current} />
@@ -116,7 +118,7 @@ function PlayOut({ id }: { id: string }) {
 
 interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; onAnswer(ok: boolean): void; head: React.ReactNode; footer: React.ReactNode }
 
-function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
+export function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
   const panel = (
     <>
       <div className="panel-head">{head}</div>
