@@ -262,7 +262,7 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'theme') win?.setTitleBarOverlay(titleBar())
     return saved

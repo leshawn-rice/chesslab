@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { useApp } from '../state'
-import { PIECES } from './pieces'
+import { usePieces } from './pieces'
 import { lessMotion } from '../motion'
 import { useBoardKeys } from './useBoardKeys'
 import { useMoveSound } from './useMoveSound'
@@ -12,7 +12,10 @@ export const BOARD_COLORS: Record<string, { name: string; light: string; dark: s
   green: { name: 'Green', light: '#ecedd4', dark: '#74965a' },
   wood: { name: 'Wood', light: '#edd9b7', dark: '#b28560' },
   blue: { name: 'Blue', light: '#e4eaf0', dark: '#7394b4' },
-  slate: { name: 'Slate', light: '#d3d7da', dark: '#79858d' }
+  slate: { name: 'Slate', light: '#d3d7da', dark: '#79858d' },
+  walnut: { name: 'Walnut', light: '#e3c69d', dark: '#9c6b45' },
+  purple: { name: 'Purple', light: '#ece6f3', dark: '#8f7bb8' },
+  contrast: { name: 'Contrast', light: '#ffffff', dark: '#6f8fa8' }
 }
 export type Arrow = { from: string; to: string; color?: string }
 
@@ -44,6 +47,7 @@ interface Props {
 
 export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge, empty, labels = true, onSquare }: Props) {
   const { settings } = useApp()
+  const pieces = usePieces()
   useMoveSound(fen, lastMove)
   const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
   const [selected, setSelected] = useState<string | null>(null)
@@ -98,7 +102,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           id: 'board',
           position: empty ? {} : fen,
           showNotation: labels,
-          pieces: PIECES,
+          pieces,
           boardOrientation: orientation,
           allowDragging: active,
           allowDrawingArrows: true,
@@ -122,7 +126,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           <div role="dialog" aria-label="Promote to" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPromotion(null); wrap.current?.focus({ preventScroll: true }) } }}>
             {(['q', 'r', 'b', 'n'] as const).map((p) => (
               <button key={p} className="btn" autoFocus={p === 'q'} aria-label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p]} onClick={() => onMove?.(promotion.from + promotion.to + p)}>
-                {PIECES[`${movable}${p.toUpperCase()}`]()}
+                {pieces[`${movable}${p.toUpperCase()}`]()}
               </button>
             ))}
           </div>

@@ -4,13 +4,19 @@ import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
 import { CoachSetup } from '../components/CoachSetup'
-import { PIECES } from '../components/pieces'
+import { MiniBoard } from '../components/MiniBoard'
+import { PIECE_SETS, SETS, type PieceSet } from '../components/pieces'
 import { PageHeader, Segmented } from '../components/ui'
+
+/** A position with every kind of piece on both colors of square. */
+const PREVIEW = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5'
 
 export function SettingsPage() {
   const { settings, setSetting } = useApp()
   const theme = settings.theme ?? 'dark'
   const board = settings.board ?? 'green'
+  const pieces = settings.pieces ?? 'rounded'
+  const colors = BOARD_COLORS[board] ?? BOARD_COLORS.green
   return (
     <div className="page narrow">
       <PageHeader title="Settings" />
@@ -20,13 +26,25 @@ export function SettingsPage() {
           <div><b>Theme</b><p className="small muted">Changes the whole app.</p></div>
           <Segmented label="Theme" value={theme} onChange={(v) => void setSetting('theme', v)} options={[['dark', 'Dark'], ['light', 'Light']]} />
         </div>
-        <div className="setting">
-          <div><b>Board</b><p className="small muted">Used in lessons, games and puzzles.</p></div>
-          <div className="swatches" role="group" aria-label="Board">{Object.entries(BOARD_COLORS).map(([k, b]) => (
-            <button key={k} className={`swatch ${board === k ? 'on' : ''}`} aria-pressed={board === k} onClick={() => setSetting('board', k)}>
-              <i aria-hidden>{[b.light, b.dark, b.dark, b.light].map((c, i) => <span key={i} style={{ background: c }}>{i === 1 && PIECES.wN()}{i === 0 && PIECES.bP()}</span>)}</i>{b.name}
-            </button>
-          ))}</div>
+        <div className="setting looks">
+          <div className="stack" style={{ gap: 18 }}>
+            <div><b>Board</b><p className="small muted">Used in lessons, games and puzzles.</p></div>
+            <div className="swatches" role="group" aria-label="Board">{Object.entries(BOARD_COLORS).map(([k, b]) => (
+              <button key={k} className={`swatch ${board === k ? 'on' : ''}`} aria-pressed={board === k} onClick={() => setSetting('board', k)}>
+                <i aria-hidden>{[b.light, b.dark, b.dark, b.light].map((c, n) => <span key={n} style={{ background: c }} />)}</i>{b.name}
+              </button>
+            ))}</div>
+            <b>Pieces</b>
+            <div className="swatches" role="group" aria-label="Pieces">{Object.entries(PIECE_SETS).map(([k, name]) => (
+              <button key={k} className={`swatch wide ${pieces === k ? 'on' : ''}`} aria-pressed={pieces === k} onClick={() => setSetting('pieces', k)}>
+                <i aria-hidden>{(['wN', 'bQ'] as const).map((p, n) => <span key={p} style={{ background: n ? colors.light : colors.dark }}>{SETS[k as PieceSet][p]()}</span>)}</i>{name}
+              </button>
+            ))}</div>
+          </div>
+          <figure>
+            <MiniBoard fen={PREVIEW} />
+            <figcaption className="small faint">Preview</figcaption>
+          </figure>
         </div>
         <div className="setting">
           <div><b>Motion</b><p className="small muted">Less motion turns off sliding pieces and other animations.</p></div>
