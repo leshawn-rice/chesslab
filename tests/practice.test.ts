@@ -7,6 +7,8 @@ import type { GameRecord, Puzzle } from '@shared/api'
 import { buildInsights, dayStreak, guessName, myColor, studyGame, type Attempt } from '@shared/insights'
 import { checkPractice } from '@shared/practice'
 
+import { withSide } from '@shared/imports'
+
 describe('practice content', () => {
   it('has only legal positions and moves', () => expect(checkPractice(loadPractice('content'))).toEqual([]))
 })
@@ -46,8 +48,8 @@ describe('weaknesses', () => {
   it('works out who the player is in imported games', () => {
     const games = ['Ann vs. Bob', 'Cy vs. Ann', 'Ann vs. Di'].map((botName, i) => game({ id: `${i}`, botId: 'imported', botName }))
     expect(guessName(games)).toBe('Ann')
-    expect(games.map((g) => myColor(g, 'Ann'))).toEqual(['w', 'b', 'w'])
-    expect(myColor(games[0], null)).toBeNull()
+    expect(games.map((g) => myColor(withSide(g, { general: ['Ann'], sites: {} })))).toEqual(['w', 'b', 'w'])
+    expect(myColor(games[0])).toBeNull()
   })
   it('counts days in a row, up to today or yesterday', () => {
     const day = (n: number) => new Date(2026, 11, n, 9).toISOString()

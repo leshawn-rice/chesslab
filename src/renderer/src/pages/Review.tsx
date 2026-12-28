@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { formatEval, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
+import { importedNames } from '@shared/insights'
+import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
 import { CoachPanel } from '../components/CoachPanel'
 import { openGame } from '../analysis'
+import { SaveLine } from '../components/SaveLine'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
@@ -15,7 +18,7 @@ import { RetryMove } from '../components/RetryMove'
 import { OpeningLine, openingOf } from '../components/OpeningLine'
 import { VerdictIcon } from '../components/VerdictIcon'
 import { BoardNav } from '../components/BoardNav'
-import { Back, Bar, Empty, gameTitle } from '../components/ui'
+import { Back, Bar, Empty, gameTitle, Segmented } from '../components/ui'
 
 export function ReviewPage() {
   const { id } = useParams()
@@ -61,12 +64,15 @@ export function ReviewPage() {
 
   const imported = game.botId === 'imported'
   const firstWhite = game.startFen.split(' ')[1] === 'w'
-  const isMine = (p: number) => imported || (p % 2 === 0) === (firstWhite === (game.playerColor === 'w'))
+  // In an imported game it may not be known which side was the person's. Both are reviewed then.
+  const own = imported ? game.side ?? null : game.playerColor
+  const isMine = (p: number) => !own || (p % 2 === 0) === (firstWhite === (own === 'w'))
   const current = ply > 0 ? moves?.[ply - 1] : undefined
   const weak = current && (current.verdict === 'inaccuracy' || current.verdict === 'mistake' || current.verdict === 'blunder')
   const mistakes = moves?.filter((m) => isMine(m.ply) && (m.verdict === 'mistake' || m.verdict === 'blunder') && m.bestUci) ?? []
   const sideOf = (m: ReviewedMove) => m.fenBefore.split(' ')[1]
-  const mySide = imported ? 'w' : game.playerColor
+  const mySide = own ?? 'w'
+  const players = importedNames(game)
   const turning = moves && evals ? turningPoint(moves, evals) : null
   const showBetter = !!weak && better === ply && !!current.bestUci
   const arrows: Arrow[] = showBetter && current.bestUci ? [{ from: current.bestUci.slice(0, 2), to: current.bestUci.slice(2, 4) }] : []
@@ -81,7 +87,7 @@ export function ReviewPage() {
     setStarting(true)
     try {
       await start({
-        startFen: game.startFen, moves: game.moves.slice(0, fromPly), color: imported ? here.turn() : game.playerColor,
+        startFen: game.startFen, moves: game.moves.slice(0, fromPly), color: own ?? here.turn(),
         ...(same ? { bot: same, rating: game.botRating } : botNear(bots, myRating)),
         drill: { id: `review:${game.id}`, title: `Replay: ${title.replace(/^Replay: /, '')}`, goal: 'play', area: pieces <= 6 ? 'endgame' : fromPly < 20 ? 'opening' : 'middlegame', brief: fromPly ? `From the position after ${positions.numbers[fromPly - 1]}${positions.sans[fromPly - 1]}.` : 'From the start.', plan: [] }
       })
@@ -113,9 +119,11 @@ export function ReviewPage() {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : gameTitle(game)}</h2><p className="small muted">{game.ending}</p></div>
+          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : gameTitle(game)}</h2><p className="small muted">{game.ending}{imported && ` · ${new Date(game.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}{game.imported && [SITE_NAMES[game.imported.site], game.imported.pace].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
+            {game.imported && (game.imported.whiteRating || game.imported.blackRating) && <p className="small faint num">White {game.imported.whiteRating ?? 'unrated'}, Black {game.imported.blackRating ?? 'unrated'}</p>}</div>
         </div>
         <div className="panel-body">
+          {imported && <div className="row"><span className="grow small muted">{own ? 'You played' : 'Which side were you?'}</span><Segmented label="Your side" value={own ?? ''} onChange={(side) => { if (side) void api('games:side', game.id, side).then(reloadGames).catch((e) => setError((e as Error).message)) }} options={[['w', 'White'], ['b', 'Black']] as const} /></div>}
           {error && <div className="note bad" role="alert"><b>The review stopped</b>{error}</div>}
           {!evals && !error && <div className="stack"><p className="muted">Stockfish is checking every move.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>}
           {evals && moves && (
@@ -131,11 +139,11 @@ export function ReviewPage() {
                   </div>}
                 </div>
               ) : (
-                <GameSummary sides={[{ name: imported ? 'White' : 'You', moves: moves.filter((m) => sideOf(m) === mySide) }, { name: imported ? 'Black' : game.botName, moves: moves.filter((m) => sideOf(m) !== mySide) }]}
+                <GameSummary sides={[{ name: own ? 'You' : 'White', moves: moves.filter((m) => sideOf(m) === mySide) }, { name: !own ? 'Black' : imported ? players[own === 'w' ? 1 : 0] : game.botName, moves: moves.filter((m) => sideOf(m) !== mySide) }]}
                   opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} retries={mistakes.length}
                   onRetry={() => setRetry({ ply: mistakes[0].ply, all: true })} onPly={setPly} />
               )}
-              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={imported ? null : game.playerColor} playing={false} evals={evals} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} evals={evals} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
@@ -151,6 +159,7 @@ export function ReviewPage() {
             <button className="btn" onClick={analyze}>Analyze</button>
             <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
           </div>
+          <SaveLine startFen={game.startFen} moves={positions.sans.slice(0, fromPly).map((san) => ({ san }))} side={view} />
         </div>
       </aside>
     </div>

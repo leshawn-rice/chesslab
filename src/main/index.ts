@@ -1,17 +1,16 @@
-import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Chess } from 'chess.js'
-import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, safeStorage, session } from 'electron'
 import { z } from 'zod'
-import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
+import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { afterLead, answerIsTrue, commentPrompt, leadOf, leftOpening, momentOf, plainRest, questionFacts, questionPrompt, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
-import type { PracticeContent } from '@shared/practice'
+import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
-import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
+import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
 import type { Evaluation } from '@shared/review'
 import { readBackup, writeBackup, type BackupData } from './backup'
@@ -20,6 +19,7 @@ import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
+import { ChessSites, importGames, undoImport } from './chess-sites'
 import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
@@ -198,6 +198,13 @@ function swapData(d: BackupData): string[] {
   return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
 }
 
+/** Characters, or bytes, read from files at a time. */
+const LARGEST_IMPORT = 50_000_000
+// Tests answer for the chess sites themselves, and only when the app is not installed.
+const testHost = app.isPackaged ? undefined : process.env.CHESSLAB_SITES
+const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, init), testHost ? { chesscom: `${testHost}/chesscom`, lichess: `${testHost}/lichess` } : undefined)
+const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
+
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
 const handlers: Handlers = {
   'content:get': () => loadCourses(resource('content')),
@@ -324,7 +331,7 @@ const handlers: Handlers = {
     if (model && coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
   },
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
-  'games:list': () => store.games(),
+  'games:list': () => store.ownGames(),
   'games:save': (g) => store.saveGame(g),
   'games:delete': (id) => store.deleteGame(id),
   'games:export': async (id) => {
@@ -335,18 +342,37 @@ const handlers: Handlers = {
     writeFileSync(r.filePath, toPgn(g))
     return basename(r.filePath)
   },
-  'games:import': async () => {
-    const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess game', extensions: ['pgn'] }], properties: ['openFile'] })
-    if (r.canceled || !r.filePaths[0]) return { games: [], skipped: 0 }
-    const stamp = new Date().toISOString()
-    const games: GameRecord[] = []
-    const failures: Error[] = []
-    for (const pgn of splitPgn(readFileSync(r.filePaths[0], 'utf8'))) {
-      try { games.push(fromPgn(pgn, { id: randomUUID(), stamp })) } catch (e) { failures.push(e as Error) }
+  'games:import': async (texts) => {
+    if (!texts) {
+      const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess games', extensions: ['pgn', 'txt'] }], properties: ['openFile', 'multiSelections'] })
+      if (r.canceled || !r.filePaths.length) return null
+      if (r.filePaths.reduce((n, f) => n + statSync(f).size, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
+      texts = r.filePaths.map((f) => readText(readFileSync(f)))
     }
-    if (!games.length) throw failures[0] ?? new Error('That file has no games in it.')
-    for (const g of games) store.saveGame(g)
-    return { games, skipped: failures.length }
+    const list = z.array(z.string()).min(1).max(200).parse(texts)
+    if (list.reduce((n, t) => n + t.length, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
+    return chessSites.once(() => importGames(store, list.flatMap(splitPgn), onImport))
+  },
+  'games:undoImport': (ids) => chessSites.once(async () => undoImport(store, z.array(z.string()).max(100_000).parse(ids))),
+  'games:side': (id, side) => {
+    const g = store.game(id)
+    if (g?.botId !== 'imported' || !['w', 'b'].includes(side)) throw new Error('Only imported games have a side to choose.')
+    store.saveGame({ ...g, imported: { ...(g.imported ?? { site: 'pgn', whiteRating: null, blackRating: null }), chosen: side } })
+  },
+  'games:me': (name) => {
+    const clean = z.string().trim().min(1).max(100).parse(name).replace(/\n/g, ' ')
+    const known = (store.settings().playerName ?? '').split('\n').filter(Boolean)
+    return store.setSetting('playerName', [...known.filter((n) => n.toLowerCase() !== clean.toLowerCase()), clean].join('\n'))
+  },
+  'sites:list': () => store.accounts(),
+  'sites:fetch': (want) => {
+    const { site, username, days } = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) }).parse(want)
+    return chessSites.once((signal) => chessSites.fetch(site, username.trim(), days, onImport, signal))
+  },
+  'sites:cancel': () => chessSites.cancel(),
+  'sites:forget': (site) => {
+    store.forgetAccount(site)
+    return store.accounts()
   },
   'puzzles:next': (want) => store.nextPuzzle(allPuzzles(), want),
   'puzzles:record': ({ id, solved }) => {
@@ -365,6 +391,20 @@ const handlers: Handlers = {
     return { settings: store.setSetting('placement', JSON.stringify(p)), progress: store.progress() }
   },
   'practice:content': practiceContent,
+  'lines:list': () => store.ownLines(),
+  'lines:add': (input) => {
+    const lines = OwnLineSchema.array().min(1).max(100).parse(input)
+    for (const l of lines) { const p = lineProblem(l); if (p) throw new Error(p) }
+    const plain = (l: { side: string; pgn: string }) => `${l.side} ${l.pgn.replace(/\s*\{[^}]*\}/g, '')}`
+    const known = new Set(store.ownLines().map(plain))
+    const fresh = lines.filter((l) => !known.has(plain(l)) && known.add(plain(l)))
+    for (const l of fresh) store.addLine(l)
+    return fresh.length
+  },
+  'lines:delete': (id) => {
+    store.deleteLine(id)
+    return store.ownLines()
+  },
   'practice:report': () => trainer.report(),
   'goals:get': (courses) => trainer.goals(courses),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),

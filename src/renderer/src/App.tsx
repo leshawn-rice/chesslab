@@ -17,6 +17,7 @@ import { TimedPuzzles } from './pages/TimedPuzzles'
 import { Positions } from './pages/Positions'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { PlacementPage } from './pages/Placement'
+import { ImportGames } from './pages/ImportGames'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
@@ -86,6 +87,7 @@ export function App() {
           <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/placement" element={<PlacementPage />} />
           <Route path="/games" element={<Games />} />
+          <Route path="/games/import" element={<ImportGames />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/analysis" element={<AnalysisPage />} />
           <Route path="/analysis/setup" element={<SetupPage />} />

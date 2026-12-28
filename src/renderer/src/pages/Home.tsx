@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { Link, Navigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
+import { myColor } from '@shared/insights'
 import { knows, readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { useApp } from '../state'
@@ -111,7 +112,7 @@ export function Home() {
                 <Link key={g.id} className="lesson-row" to={`/review/${g.id}`}>
                   <Badge size="sm" bot={bots.find((b) => b.id === g.botId) ?? { kind: 'uci' }} />
                   <span className="grow"><b>{g.botName}</b> <span className="small muted">{g.botRating ?? ''}</span><br /><span className="small muted">{g.ending || 'Imported'}</span></span>
-                  {g.botId !== 'imported' && <span className={`tag ${draw ? '' : won ? 'good' : 'bad'}`}>{draw ? 'Draw' : won ? 'Won' : 'Lost'}</span>}
+                  {myColor(g) && g.result !== '*' && <span className={`tag ${draw ? '' : won ? 'good' : 'bad'}`}>{draw ? 'Draw' : won ? 'Won' : 'Lost'}</span>}
                   <ChevronRight size={18} className="faint" aria-hidden />
                 </Link>
               )

@@ -2,9 +2,11 @@
 // house bots, which need to be weaker and more characterful than Stockfish allows.
 // Pieces are 1..6 (pawn, knight, bishop, rook, queen, king); negative means Black.
 
+import { deepSearch, Halt } from './strong'
+
 const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6
 const VALUE = [0, 100, 320, 330, 500, 900, 0]
-const MATE = 100000
+export const MATE = 100000
 const LETTERS = ' pnbrqk'
 
 const KNIGHT = [-33, -31, -18, -14, 14, 18, 31, 33]
@@ -12,10 +14,14 @@ const DIAG = [-17, -15, 15, 17]
 const ORTHO = [-16, -1, 1, 16]
 const ALL = [...DIAG, ...ORTHO]
 
+// Random numbers that identify a position: one for each piece on each square, and a few for the rest.
+const NUMBERS = (() => { let x = 0x9e3779b9; return Int32Array.from({ length: 2 * (13 * 128 + 144) }, () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return x }) })()
+const EXTRA = 13 * 128
+
 const enum Flag { None = 0, EnPassant = 1, Castle = 2, Double = 3 }
 
 export interface Move { from: number; to: number; promo: number; flag: Flag; captured: number }
-interface Undo { castling: number; ep: number; half: number }
+interface Undo { castling: number; ep: number; half: number; low: number; high: number }
 
 export const squareName = (s: number) => 'abcdefgh'[s & 7] + ((s >> 4) + 1)
 const parseSquare = (n: string) => n.charCodeAt(0) - 97 + (Number(n[1]) - 1) * 16
@@ -28,6 +34,9 @@ export class Board {
   ep = -1
   half = 0 // moves by either side since the last capture or pawn move
   kings = [0, 0] // [white, black]
+  /** Two halves of a number for the pieces on the board, kept up to date by make and unmake. */
+  low = 0
+  high = 0
 
   constructor(fen: string) {
     const [rows, turn, castling, ep, half] = fen.split(' ')
@@ -48,6 +57,35 @@ export class Board {
       if (this.sq[king] !== K * side || this.sq[rook] !== R * side) this.castling &= ~bit
     this.ep = ep && ep !== '-' ? parseSquare(ep) : -1
     this.half = Number(half) || 0
+    for (let s = 0; s < 128; s++) if (!(s & 0x88) && this.sq[s]) this.toggle(this.sq[s], s)
+  }
+
+  private toggle(piece: number, s: number): void {
+    const i = ((piece + 6) * 128 + s) * 2
+    this.low ^= NUMBERS[i]
+    this.high ^= NUMBERS[i + 1]
+  }
+  /** A number that is the same for the same position, whoever got there and how. */
+  key(): number {
+    const i = (EXTRA + (this.ep < 0 ? 0 : 1 + (this.ep & 7)) * 2 + (this.turn === 1 ? 0 : 1)) * 2
+    const j = (EXTRA + 32 + this.castling) * 2
+    return ((this.high ^ NUMBERS[i + 1] ^ NUMBERS[j + 1]) & 0x1fffff) * 4294967296 + ((this.low ^ NUMBERS[i] ^ NUMBERS[j]) >>> 0)
+  }
+  /** Whether a side has more than pawns and a king. */
+  officers(side: number): boolean {
+    for (let s = 0; s < 128; s++) if (!(s & 0x88) && this.sq[s] * side > P && this.sq[s] * side < K) return true
+    return false
+  }
+  /** Lets the other side move, for the search only. */
+  pass(): number {
+    const { ep } = this
+    this.ep = -1
+    this.turn = -this.turn
+    return ep
+  }
+  unpass(ep: number): void {
+    this.ep = ep
+    this.turn = -this.turn
   }
 
   attacked(s: number, by: number): boolean {
@@ -124,16 +162,21 @@ export class Board {
 
   make(m: Move): Undo {
     const { sq: b, turn: me } = this
-    const undo = { castling: this.castling, ep: this.ep, half: this.half }
+    const undo = { castling: this.castling, ep: this.ep, half: this.half, low: this.low, high: this.high }
     const piece = b[m.from]
     this.half = piece * me === P || m.captured ? 0 : this.half + 1
+    if (m.captured) this.toggle(m.captured, m.flag === Flag.EnPassant ? m.to - 16 * me : m.to)
     b[m.to] = m.promo ? m.promo * me : piece
     b[m.from] = 0
+    this.toggle(piece, m.from)
+    this.toggle(b[m.to], m.to)
     if (m.flag === Flag.EnPassant) b[m.to - 16 * me] = 0
     if (m.flag === Flag.Castle) {
       const kingside = m.to > m.from
       b[kingside ? m.to - 1 : m.to + 1] = R * me
       b[kingside ? m.to + 1 : m.to - 2] = 0
+      this.toggle(R * me, kingside ? m.to - 1 : m.to + 1)
+      this.toggle(R * me, kingside ? m.to + 1 : m.to - 2)
     }
     if (piece * me === K) {
       this.kings[me === 1 ? 0 : 1] = m.to
@@ -165,6 +208,8 @@ export class Board {
     this.castling = undo.castling
     this.ep = undo.ep
     this.half = undo.half
+    this.low = undo.low
+    this.high = undo.high
   }
 
   legal(): Move[] {
@@ -249,14 +294,17 @@ export interface HouseLevel {
   /** Chance of playing any legal move at all. */
   blunder: number
   timeMs: number
+  /** Uses the faster search and the better informed judgment. */
+  strong?: boolean
   /** What the bot likes to do when moves are about equally good. */
   style?: Style
   /** The most that liking can add to a move's score, in hundredths of a pawn. */
   taste?: number
 }
 
-/** pawns: pushes pawns. grab: takes things, or goes after them. attack: goes for the king. trade: swaps equal pieces. defend: keeps its king safe and its pieces protected. */
-export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend'
+/** pawns: pushes pawns. grab: takes things, or goes after them. attack: goes for the king. trade: swaps equal pieces. defend: keeps its king safe and its pieces protected.
+ *  queen: brings the queen out. knights: moves its knights and keeps them. squeeze: leaves the other side fewer moves. active: gives its own pieces more moves. */
+export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend' | 'queen' | 'knights' | 'squeeze' | 'active'
 
 const distance = (a: number, b: number) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)))
 const alike = (a: number, b: number) => a !== K && b !== K && Math.abs(VALUE[a] - VALUE[b]) <= 10
@@ -275,6 +323,11 @@ export function liking(b: Board, m: Move, style: Style): number {
   const taken = Math.abs(m.captured)
   if (style === 'pawns') return kind === P ? 1 : 0
   if (style === 'grab' && taken) return 0.6 + (0.4 * VALUE[taken]) / VALUE[Q]
+  if (style === 'queen') return kind === Q ? 1 : 0
+  if (style === 'knights') return kind === N ? (taken ? (taken === N ? 0 : -0.4) : 0.5 + 0.5 * Number(distance(m.to, b.kings[me === 1 ? 1 : 0]) < distance(m.from, b.kings[me === 1 ? 1 : 0]))) : 0
+  const mine = style === 'active' ? b.pseudo().length : 0
+  let theirs = 0
+  if (style === 'squeeze') { b.turn = -me; theirs = b.pseudo().length; b.turn = me }
   const looseBefore = style === 'defend' ? loose(b, me) : 0
   const king = b.kings[me === 1 ? 0 : 1]
   const foe = b.kings[me === 1 ? 1 : 0]
@@ -293,6 +346,13 @@ export function liking(b: Board, m: Move, style: Style): number {
       if (kind === K) return 0
       const near = distance(m.to, foe)
       return (distance(m.from, foe) - near) * 0.15 + (near <= 2 ? 0.3 : 0)
+    }
+    if (style === 'squeeze') return Math.max(-1, Math.min(1, (theirs - b.pseudo().length) / 8))
+    if (style === 'active') {
+      b.turn = me
+      const now = b.pseudo().length
+      b.turn = -me
+      return Math.max(-1, Math.min(1, (now - mine) / 8))
     }
     if (style === 'trade') {
       if (taken) return alike(kind, taken) ? 1 : 0
@@ -332,13 +392,13 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   // Playing a move and asking chess.js for the FEN would be slow, so compare boards instead.
   const past = new Set(seen.map((k) => boardKey(new Board(k))))
   const deadline = Date.now() + level.timeMs
-  let timed = false
+  const clock = { timed: false }
   let nodes = 0
   const order = (ms: Move[]) =>
     ms.sort((x, y) => Math.abs(y.captured) * 10 - Math.abs(b.sq[y.from]) + y.promo * 5 - (Math.abs(x.captured) * 10 - Math.abs(b.sq[x.from]) + x.promo * 5))
 
-  const search = (depth: number, alpha: number, beta: number, ply: number): number => {
-    if ((++nodes & 1023) === 0 && timed && Date.now() > deadline) throw new OutOfTime()
+  const plain = (depth: number, alpha: number, beta: number, ply: number): number => {
+    if ((++nodes & 1023) === 0 && clock.timed && Date.now() > deadline) throw new OutOfTime()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
     const quiet = depth <= 0 && !check
@@ -357,7 +417,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
       any = true
       let v: number
       try {
-        v = -search(depth - 1, -beta, -alpha, ply + 1)
+        v = -plain(depth - 1, -beta, -alpha, ply + 1)
       } finally {
         b.unmake(m, u)
       }
@@ -368,12 +428,14 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
     return alpha
   }
 
+  const search = level.strong ? deepSearch(b, deadline, clock) : plain
+
   let scores = root.map((m) => ({ m, v: 0 }))
   try {
     for (let d = 1; d <= level.depth; d++) {
       // The first look always finishes, so there is a real score for every move.
-      timed = d > 1
-      if (timed && Date.now() > deadline) break
+      clock.timed = d > 1
+      if (clock.timed && Date.now() > deadline) break
       const next: typeof scores = []
       let best = -Infinity
       for (const { m } of scores) {
@@ -392,7 +454,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
       if (Math.abs(scores[0].v) > MATE - 100) break
     }
   } catch (e) {
-    if (!(e instanceof OutOfTime)) throw e
+    if (!(e instanceof OutOfTime || e instanceof Halt)) throw e
   }
   const ranked = scores.map(({ m, v }) => ({ m, v: v + (Math.abs(v) > MATE - 100 ? 0 : (random() * 2 - 1) * level.noise + likes.get(m)!) + random() * 0.01 }))
   ranked.sort((x, y) => y.v - x.v)

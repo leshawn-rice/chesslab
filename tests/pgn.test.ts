@@ -11,7 +11,7 @@ describe('PGN import', () => {
     expect(games.map((g) => [g.botName, g.moves.length, g.result])).toEqual([['Ann vs. Bo', 7, '1-0'], ['Cy vs. Di', 2, '*']])
   })
   it('reads moves without headers', () => expect(splitPgn('1. e4 e5\n').map((p) => fromPgn(p, ids).moves)).toEqual([['e2e4', 'e7e5']]))
-  it('explains an illegal game in plain words', () => expect(() => fromPgn('[White "Ann"]\n\n1. e4 e4 *', ids)).toThrow(/Ann as White/))
+  it('explains an illegal game in plain words', () => expect(() => fromPgn('[White "Ann"]\n\n1. e4 e4 *', ids)).toThrow(/Ann vs\./))
 })
 
 describe('opening names', () => {

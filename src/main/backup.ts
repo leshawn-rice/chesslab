@@ -1,7 +1,9 @@
 // A backup is one JSON file with everything the person has done in ChessLab. API keys are never part of it.
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
+import { goodUsername, PACES } from '@shared/sites'
 import type { CustomBot } from '@shared/bots'
+import { lineProblem, OwnLineSchema } from '@shared/practice'
 
 const FORMAT = 1
 const text = z.string().max(100_000)
@@ -19,6 +21,7 @@ const Game = z.looseObject({
   clock: z.object({ minutes: z.number().positive(), increment: z.number().min(0) }).nullable(), timeLeft: z.tuple([z.number(), z.number()]).nullable(), assisted: z.boolean(),
   evals: z.array(z.object({ cp: z.number(), mate: z.number().optional(), best: move.nullable() })).nullable(),
   drill: z.looseObject({ id: text, title: text, goal: z.enum(['win', 'draw', 'play']), area: text, brief: text, plan: z.array(text), from: count }).optional(),
+  imported: z.looseObject({ site: z.enum(['chesscom', 'lichess', 'pgn']), whiteRating: z.number().nullable(), blackRating: z.number().nullable(), url: z.string().regex(/^https:\/\/(www\.chess\.com|lichess\.org)\//).optional(), pace: z.enum(PACES).optional(), chosen: z.enum(['w', 'b']).optional() }).optional(),
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()
 }).transform((g) => (g.evals && g.evals.length !== g.moves.length + 1 ? { ...g, evals: null } : g))
 
@@ -29,6 +32,13 @@ export const DataSchema = z.object({
   games: z.array(Game),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
   puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when })),
+  /** Missing in backups from before people could add lines. */
+  lines: z.array(OwnLineSchema.refine((l) => !lineProblem(l))).default([]),
+  sites: z.array(z.object({
+    site: z.enum(['chesscom', 'lichess']), username: z.string().refine(goodUsername), from: z.number().nullable(), through: z.number().nullable(), checkedAt: when.nullable(),
+    ratings: z.array(z.object({ pace: z.enum(PACES), rating: z.number(), best: z.number().optional(), games: z.number().optional(), rough: z.boolean().optional() })),
+    history: z.array(z.object({ pace: z.enum(PACES), points: z.array(z.tuple([when, z.number()])) }))
+  })).default([]),
   attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable() })),
   cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when })),
   scores: z.array(z.object({ mode: text, best: count }))
@@ -47,7 +57,7 @@ export function readBackup(file: string, isBot: (b: unknown) => boolean): { data
   if (raw.format !== FORMAT || !read.success || !when.safeParse(raw.createdAt).success || !read.data.bots.every(isBot)) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
   const unique = (ids: string[]) => new Set(ids).size === ids.length
   const d = read.data as BackupData
-  if (!unique(d.games.map((g) => g.id)) || !unique(d.lessons.map((l) => l.lesson_id)) || !unique(d.puzzles.map((p) => p.puzzle_id)) || !unique(d.cards.map((c) => c.id)) || !unique(d.scores.map((s) => s.mode)) || !unique(d.bots.map((b) => b.id))) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
+  if (!unique(d.games.map((g) => g.id)) || !unique(d.lessons.map((l) => l.lesson_id)) || !unique(d.puzzles.map((p) => p.puzzle_id)) || !unique(d.cards.map((c) => c.id)) || !unique(d.sites.map((s) => s.site)) || !unique(d.lines.map((l) => l.id)) || !unique(d.scores.map((s) => s.mode)) || !unique(d.bots.map((b) => b.id))) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
   const settings = Object.fromEntries(Object.entries(d.settings).filter(([k]) => k in SETTINGS))
   return {
     data: { ...d, settings },

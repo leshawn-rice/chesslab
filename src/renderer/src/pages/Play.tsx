@@ -67,7 +67,7 @@ export function Play() {
               </div>
             </section>
           ))}
-          <p className="small faint">Want to practice something? <Link to="/coach">Tell the coach what</Link>. Bot ratings are estimates. <Link to="/bots">Add your own engine or local model</Link></p>
+          <p className="small faint">Want to practice something? <Link to="/coach">Tell the coach what</Link>. Bot ratings are approximate: they come from games between bots, not against people. <Link to="/bots">Add your own engine or local model</Link></p>
         </div>
         <div className="card stack" style={{ gap: 18 }}>
           <div className="row" style={{ gap: 14 }}>

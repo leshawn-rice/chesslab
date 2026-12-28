@@ -23,9 +23,9 @@ export const keptBoard = () => kept
 export const keepBoard = (b: Board) => { kept = b }
 
 /** Puts a game on the analysis board. Go to /analysis afterwards. */
-export function openGame(g: { startFen: string; moves: string[]; ply?: number } & Pick<Board, 'title' | 'back' | 'headers'> & { flipped?: boolean }): void {
+export function openGame(g: { startFen: string; moves: string[]; ply?: number } & Pick<Board, 'title' | 'back' | 'headers'> & { flipped?: boolean; /** With variations, in place of the moves. */ tree?: Tree }): void {
   const at = g.ply ?? 0
-  kept = { tree: treeOf(g.startFen, g.moves), at, tip: at, flipped: !!g.flipped, title: g.title, back: g.back, headers: g.headers }
+  kept = { tree: g.tree ?? treeOf(g.startFen, g.moves), at, tip: at, flipped: !!g.flipped, title: g.title, back: g.back, headers: g.headers }
 }
 
 let asked = 0

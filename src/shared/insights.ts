@@ -92,12 +92,8 @@ export function guessName(games: GameRecord[]): string | null {
   const [top] = [...count].filter(([n]) => n !== '?').sort((a, b) => b[1] - a[1])
   return top && top[1] >= 3 && top[1] >= imported.length * 0.8 ? top[0] : null
 }
-/** The player's color, or null when an imported game does not say who they were. */
-export function myColor(g: GameRecord, name: string | null): 'w' | 'b' | null {
-  if (g.botId !== 'imported') return g.playerColor
-  const i = name ? importedNames(g).findIndex((n) => n.toLowerCase() === name.toLowerCase()) : -1
-  return i < 0 ? null : i === 0 ? 'w' : 'b'
-}
+/** The person's color, or null when an imported game does not say who they were. The store works out the side. */
+export const myColor = (g: GameRecord): 'w' | 'b' | null => (g.botId === 'imported' ? g.side ?? null : g.playerColor)
 export const points = (g: GameRecord, color: 'w' | 'b') => (g.result === '1/2-1/2' ? 0.5 : (g.result === '1-0') === (color === 'w') ? 1 : 0)
 export const reachedGoal = (g: GameRecord): boolean => points(g, g.playerColor) >= (g.drill?.goal === 'draw' ? 0.5 : 1)
 

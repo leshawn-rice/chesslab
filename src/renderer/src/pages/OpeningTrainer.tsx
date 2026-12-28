@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
-import { cardId, readLine, type OpeningCourse } from '@shared/practice'
+import { lineCard, ownCourses, readLine, type OpeningCourse } from '@shared/practice'
 import { api } from '../api'
 import { playSound } from '../audio'
+import { AddLines } from '../components/AddLines'
 import { Speak } from '../components/Speak'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
@@ -24,31 +25,33 @@ function comesBack(due: string | null): string {
 function useOpenings() {
   const [data, setData] = useState<{ openings: OpeningCourse[]; cards: Cards } | null>(null)
   const [error, setError] = useState('')
-  useEffect(() => { Promise.all([api('practice:content'), api('practice:report')]).then(([c, cards]) => setData({ openings: c.openings, cards })).catch((e) => setError(e.message)) }, [])
-  return { data, error }
+  const load = useCallback(() => { Promise.all([api('practice:content'), api('practice:report'), api('lines:list')]).then(([c, cards, own]) => setData({ openings: [...ownCourses(own), ...c.openings], cards })).catch((e) => setError(e.message)) }, [])
+  useEffect(load, [load])
+  return { data, error, load }
 }
 
 export function Openings() {
-  const { data, error } = useOpenings()
+  const { data, error, load } = useOpenings()
   if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
   return (
     <div className="page">
       <PageHeader title="Opening trainer" sub="Learn a line move by move, then play it from memory. Each line comes back later, so that you keep it." back={{ to: '/practice', label: 'Practice' }} />
+      <AddLines onAdded={load} />
       {(['white', 'black'] as const).map((side) => (
         <section key={side} className="section">
           <h2>With {side === 'white' ? 'White' : 'Black'}</h2>
           <div className="courses">
             {data.openings.filter((o) => o.side === side).sort((a, b) => a.level - b.level).map((o) => {
-              const ids = o.lines.map((_, i) => cardId.opening(o.id, i))
+              const ids = o.lines.map((_, i) => lineCard(o, i))
               const seen = ids.filter((x) => data.cards.openingsSeen.includes(x)).length
               const due = ids.filter((x) => data.cards.openingsDue.includes(x)).length
               return (
-                <Link key={o.id} to={`/practice/openings/${o.id}`} className="card course">
+                <Link key={o.id} to={`/practice/openings/${encodeURIComponent(o.id)}`} className="card course">
                   <MiniBoard fen={readLine(o.lines[0].pgn).at(-1)!.after} orientation={o.side} />
                   <div>
                     <div className="row"><h3 className="grow">{o.name}</h3>{due > 0 && <span className="tag gold">{due} due</span>}</div>
                     <p className="small muted">{o.idea}</p>
-                    <div className="push"><span className="small faint">From about {o.level}</span></div>
+                    <div className="push"><span className="small faint">{o.level ? `From about ${o.level}` : 'Your own'}</span></div>
                     <div className="row"><div className="grow"><Bar value={seen} max={ids.length} label={`${o.name} lines practiced`} /></div><span className="small faint num">{seen} of {ids.length} lines</span></div>
                   </div>
                 </Link>
@@ -63,19 +66,26 @@ export function Openings() {
 
 export function OpeningPage() {
   const { id } = useParams()
-  const { data, error } = useOpenings()
+  const navigate = useNavigate()
+  const { data, error, load } = useOpenings()
   const opening = data?.openings.find((o) => o.id === id)
   const [picked, setPicked] = useState<number | null>(null)
   if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
   if (!opening) return <div className="page"><Empty title="That opening does not exist"><Link className="btn" to="/practice/openings">All openings</Link></Empty></div>
   // Due lines first, then new ones.
-  const ids = opening.lines.map((_, i) => cardId.opening(opening.id, i))
+  const ids = opening.lines.map((_, i) => lineCard(opening, i))
   const first = [ids.findIndex((x) => data.cards.openingsDue.includes(x)), ids.findIndex((x) => !data.cards.openingsSeen.includes(x)), 0].find((i) => i >= 0)!
-  const line = picked ?? first
-  return <LineTrainer key={line} opening={opening} line={line} known={data.cards.openingsSeen.includes(ids[line])} onLine={setPicked} />
+  const line = Math.min(picked ?? first, opening.lines.length - 1)
+  const remove = async () => {
+    await api('lines:delete', opening.lines[line].id!)
+    if (opening.lines.length === 1) return navigate('/practice/openings')
+    setPicked(null)
+    load()
+  }
+  return <LineTrainer key={opening.lines[line].id ?? line} onRemove={opening.lines[line].id ? remove : undefined} opening={opening} line={line} known={data.cards.openingsSeen.includes(ids[line])} onLine={setPicked} />
 }
 
-function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse; line: number; known: boolean; onLine: (i: number) => void }) {
+function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: () => Promise<void>; opening: OpeningCourse; line: number; known: boolean; onLine: (i: number) => void }) {
   const { bots } = useApp()
   const { start, myRating } = useDrill()
   const moves = useMemo(() => readLine(opening.lines[line].pgn), [opening, line])
@@ -86,6 +96,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
   const [misses, setMisses] = useState(0)
   const [back, setBack] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [removing, setRemoving] = useState(false)
   const color = opening.side === 'white' ? 'w' : 'b'
   const over = ply >= moves.length
   const next = moves[ply]
@@ -104,7 +115,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
   }, [wrong])
   useEffect(() => { if (over) playSound('correct', 0.15) }, [over])
 
-  const save = (ok: boolean) => { setBack(null); api('practice:record', { kind: 'opening', ref: cardId.opening(opening.id, line), themes: ['opening'], ok }).then(({ due }) => setBack(comesBack(due))).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
+  const save = (ok: boolean) => { setBack(null); api('practice:record', { kind: 'opening', ref: lineCard(opening, line), themes: ['opening'], ok }).then(({ due }) => setBack(comesBack(due))).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
   const onMove = (uci: string) => {
     if (uci !== next.uci) { playSound('wrong', 0.15); setWrong(uci); if (!helped) setMisses(misses + 1); return setHelped(true) }
     setHelped(false); setPly(ply + 1)
@@ -114,7 +125,7 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
   const again = (fromMemory: boolean) => { setMemory(fromMemory); setPly(0); setMisses(0); setHelped(false); setWrong(null); setError('') }
   const playOn = () => start({
     startFen: moves[0].before, moves: moves.map((m) => m.uci), color, ...botNear(bots, myRating),
-    drill: { id: `opening-${opening.id}`, title: `${opening.name}: ${opening.lines[line].name}`, goal: 'play', area: 'opening', brief: 'The opening is over. Now use your position.', plan: [opening.idea] }
+    drill: { id: `opening-${opening.id}`.slice(0, 100), title: `${opening.name}: ${opening.lines[line].name}`, goal: 'play', area: 'opening', brief: 'The opening is over. Now use your position.', plan: [opening.idea] }
   }).catch((e) => setError(e.message))
 
   const show = !memory || helped
@@ -143,6 +154,9 @@ function LineTrainer({ opening, line, known, onLine }: { opening: OpeningCourse;
         </div>
         <Speak text={spoken} />
         {error && <div className="note bad">{error}</div>}
+        {onRemove && (removing
+          ? <div className="row"><span className="grow small muted">Delete this line?</span><button className="btn sm quiet" onClick={() => setRemoving(false)}>Keep</button><button className="btn sm danger" onClick={() => onRemove().catch((e) => setError((e as Error).message))}>Yes, delete</button></div>
+          : <button className="btn sm quiet start" onClick={() => setRemoving(true)}>Delete this line</button>)}
         <MoveList sans={moves.slice(0, ply).map((m) => m.san)} ply={ply} onSelect={() => {}} />
         </div>
         {over && (

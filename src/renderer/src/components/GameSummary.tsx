@@ -24,7 +24,7 @@ export function GameSummary({ sides, opening, turning, retries, onRetry, onPly }
         {sides.map((s, i) => { const a = accuracyOf(s.moves); return <div key={s.name}><span className="small muted">{s.name}</span><div className="value num" data-testid={i ? 'accuracy-other' : 'accuracy'}>{a === null ? 'No moves' : `${a}%`}</div><span className="small faint">accuracy</span></div> })}
       </div>
       <div className="counts" role="table" aria-label="Moves of each kind">
-        <span role="row" style={{ display: 'contents' }}><span role="columnheader"><span className="sr">Kind</span></span>{sides.map((s) => <span key={s.name} role="columnheader" className="faint">{s.name}</span>)}</span>
+        <span role="row" style={{ display: 'contents' }}><span role="columnheader"><span className="sr">Kind</span></span>{sides.map((s) => <span key={s.name} role="columnheader" className="faint" title={s.name}>{s.name}</span>)}</span>
         {(Object.keys(WORDS) as Verdict[]).map((v) => <Fragment key={v}><span role="row" style={{ display: 'contents' }}><span role="rowheader" className="row" style={{ gap: 8 }}><VerdictIcon kind={v} />{WORDS[v]}</span>{sides.map((s) => <span key={s.name} role="cell">{s.moves.filter((m) => m.verdict === v).length}</span>)}</span></Fragment>)}
       </div>
       <dl className="facts">
