@@ -403,11 +403,12 @@ const handlers: Handlers = {
     return store.accounts()
   },
   'puzzles:next': (want) => store.nextPuzzle(allPuzzles(), want),
-  'puzzles:record': ({ id, solved }) => {
+  'puzzles:record': ({ id, solved, ...how }) => {
     const p = allPuzzles().find((x) => x.id === id)
-    if (p) store.recordPuzzle(p, solved)
-    return store.progress()
+    const due = p ? store.recordPuzzle(p, solved, how) : null
+    return { progress: store.progress(), due }
   },
+  'practice:finish': ({ ref, ...end }) => store.finishAttempt(ref, end),
   'lesson:save': (p) => {
     store.saveLesson(p)
     return store.progress()

@@ -25,13 +25,17 @@ const Game = z.looseObject({
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()
 }).transform((g) => (g.evals && g.evals.length !== g.moves.length + 1 ? { ...g, evals: null } : g))
 
+/** Missing in backups from before reviews adapted. */
+const some = z.number().nonnegative().nullable().default(null)
+// A stability or difficulty outside the scheduler's range would break every later review.
+const adaptive = { stability: z.number().min(0.001).max(1e6).nullable().default(null), difficulty: z.number().min(1).max(10).nullable().default(null), reps: some, lapses: some }
 /** Rows as they are in the database, apart from games and bots, which are whole records. */
 export const DataSchema = z.object({
   settings: z.record(z.string(), text),
   bots: z.array(z.unknown()),
   games: z.array(Game),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
-  puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when })),
+  puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   /** Missing in backups from before people could add lines. */
   lines: z.array(OwnLineSchema.refine((l) => !lineProblem(l))).default([]),
   sites: z.array(z.object({
@@ -39,8 +43,8 @@ export const DataSchema = z.object({
     ratings: z.array(z.object({ pace: z.enum(PACES), rating: z.number(), best: z.number().optional(), games: z.number().optional(), rough: z.boolean().optional() })),
     history: z.array(z.object({ pace: z.enum(PACES), points: z.array(z.tuple([when, z.number()])) }))
   })).default([]),
-  attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable() })),
-  cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when })),
+  attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable(), ms: some, hints: some, idea: flag.nullable().default(null), tries: some, shown: flag.nullable().default(null), gap: some })),
+  cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   scores: z.array(z.object({ mode: text, best: count }))
 })
 export type BackupData = Omit<z.infer<typeof DataSchema>, 'bots' | 'games'> & { bots: CustomBot[]; games: GameRecord[] }

@@ -11,6 +11,7 @@ import { cardId, type OwnLine } from '@shared/practice'
 import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
 import type { BackupData } from './backup'
+import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type Memory } from '@shared/scheduler'
 import { START_RATING, updateRating } from '@shared/rating'
 
 /** Never edit a shipped migration; append a new one. */
@@ -41,10 +42,23 @@ const MIGRATIONS = [
   // Opening lines the person added.
   `CREATE TABLE own_lines (id TEXT PRIMARY KEY, opening TEXT NOT NULL, side TEXT NOT NULL, name TEXT NOT NULL, pgn TEXT NOT NULL);`,
   // Accounts on chess sites, one for each site.
-  `CREATE TABLE sites (site TEXT PRIMARY KEY, record TEXT NOT NULL);`
+  `CREATE TABLE sites (site TEXT PRIMARY KEY, record TEXT NOT NULL);`,
+  // Reviews that adapt. Cards from before keep a null stability until their next answer. Answers now say how they were given.
+  ['puzzle_state', 'cards'].map((t) => `ALTER TABLE ${t} ADD COLUMN stability REAL; ALTER TABLE ${t} ADD COLUMN difficulty REAL; ALTER TABLE ${t} ADD COLUMN reps INTEGER; ALTER TABLE ${t} ADD COLUMN lapses INTEGER;`).join(' ') +
+    ['ms INTEGER', 'hints INTEGER', 'idea INTEGER', 'tries INTEGER', 'shown INTEGER', 'gap REAL'].map((c) => ` ALTER TABLE attempts ADD COLUMN ${c};`).join('')
 ]
-/** Days until a missed puzzle returns, after each success in a row. */
-const REVIEW_DAYS = [1, 3, 7, 16, 35]
+interface CardRow { streak: number; due_at: string | null; seen_at: string; stability: number | null; difficulty: number | null; reps: number | null; lapses: number | null }
+const CARD = 'streak, due_at, seen_at, stability, difficulty, reps, lapses'
+const toCard = (r: CardRow): Card => {
+  const old = fromStreak(r.streak, r.due_at, r.seen_at)
+  return r.stability === null ? old : { ...old, stability: r.stability, difficulty: r.difficulty ?? old.difficulty, reps: r.reps ?? old.reps, lapses: r.lapses ?? 0 }
+}
+const cardValues = (c: Card) => [c.streak, c.due, c.seen, c.stability, c.difficulty, c.reps, c.lapses]
+const KEEP_CARD = CARD.split(', ').map((c) => `${c} = excluded.${c}`).join(', ')
+const ANSWER = 'at, kind, ref, themes, ok, rating, mine, ms, hints, idea, tries, shown, gap'
+/** A time or a count from the window, or null when it makes no sense. Someone who left the board alone for long was not thinking. */
+const sane = (n: number | undefined, most: number) => (typeof n === 'number' && n >= 0 && n <= most ? Math.round(n) : null)
+const LONGEST_THINK = 1800000
 
 export class Store {
   private readonly db: DatabaseSync
@@ -150,31 +164,46 @@ export class Store {
     return near.length ? near[Math.floor(random() * near.length)] : null
   }
 
-  recordPuzzle(p: Puzzle, solved: boolean): void {
-    const old = this.db.prepare('SELECT streak, due_at FROM puzzle_state WHERE puzzle_id = ?').get(p.id) as { streak: number; due_at: string | null } | undefined
-    this.addAttempt({ kind: old ? 'review' : 'puzzle', ref: p.id, themes: p.themes, ok: solved, rating: p.rating, mine: this.puzzleRating() })
+  /** Returns when the puzzle comes back, or null if it does not. A puzzle solved with a hint counts as missed, but does not cost rating. */
+  recordPuzzle(p: Puzzle, solved: boolean, how: Omit<Answer, 'ok'> = {}): string | null {
+    const old = this.db.prepare(`SELECT ${CARD} FROM puzzle_state WHERE puzzle_id = ?`).get(p.id) as unknown as CardRow | undefined
+    const answer = { steps: Math.floor(p.moves.length / 2), ...how, ok: solved && !how.hints }
+    this.addAttempt({ kind: old ? 'review' : 'puzzle', ref: p.id, themes: p.themes, ok: answer.ok, rating: p.rating, mine: this.puzzleRating() }, answer, old?.seen_at)
     // The rating moves on first tries only; seeing a puzzle again is practice.
-    if (!old) this.setSetting('puzzleRating', String(updateRating(this.puzzleRating(), p.rating, solved ? 1 : 0, 32)))
-    const reviewing = !solved || !!old?.due_at
-    const streak = solved ? (old?.streak ?? 0) + 1 : 0
-    const days = streak < REVIEW_DAYS.length ? REVIEW_DAYS[streak] : null
-    const due = reviewing && days !== null ? new Date(this.now().getTime() + days * 86400000).toISOString() : null
+    if (!old && !how.hints) this.setSetting('puzzleRating', String(updateRating(this.puzzleRating(), p.rating, solved ? 1 : 0, 32)))
+    const card = schedule(old ? toCard(old) : null, gradeOf(answer), this.now())
+    // A puzzle solved at the first meeting, or learned, does not come back.
+    if (answer.ok && !old?.due_at) card.due = null
     this.db.prepare(
-      `INSERT INTO puzzle_state VALUES (?, ?, ?, ?, ?) ON CONFLICT(puzzle_id) DO UPDATE SET
-       solved = MAX(solved, excluded.solved), streak = excluded.streak, due_at = excluded.due_at, seen_at = excluded.seen_at`
-    ).run(p.id, solved ? 1 : 0, streak, due, this.now().toISOString())
+      `INSERT INTO puzzle_state (puzzle_id, solved, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(puzzle_id) DO UPDATE SET solved = MAX(solved, excluded.solved), ${KEEP_CARD}`
+    ).run(p.id, answer.ok ? 1 : 0, ...cardValues(card))
+    return card.due
   }
 
-  addAttempt(a: Omit<Attempt, 'at'>): void {
-    this.db.prepare('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)').run(this.now().toISOString(), a.kind, a.ref, JSON.stringify(a.themes), a.ok ? 1 : 0, a.rating, a.mine)
+  /** `seen` is when the same thing was last answered. */
+  addAttempt(a: Pick<Attempt, 'kind' | 'ref' | 'themes' | 'ok' | 'rating' | 'mine'>, how: Omit<Answer, 'ok'> = {}, seen?: string): void {
+    const gap = seen ? Math.max(0, (this.now().getTime() - Date.parse(seen)) / 86400000) : null
+    this.db.prepare(`INSERT INTO attempts (${ANSWER}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)`)
+      .run(this.now().toISOString(), a.kind, a.ref, JSON.stringify(a.themes), a.ok ? 1 : 0, a.rating, a.mine, sane(how.ms, LONGEST_THINK), sane(how.hints, 20), how.idea === undefined ? null : Number(how.idea), gap)
+  }
+  /** Adds what is only known at the end to the latest answer: wrong tries, all the time taken, and whether the solution was shown. */
+  finishAttempt(ref: string, { tries, ms, shown }: { tries: number; ms: number; shown: boolean }): void {
+    this.db.prepare('UPDATE attempts SET tries = ?, ms = COALESCE(?, ms), shown = ? WHERE id = (SELECT MAX(id) FROM attempts WHERE ref = ?) AND tries IS NULL').run(sane(tries, 1000), sane(ms, LONGEST_THINK), shown ? 1 : 0, ref)
   }
   hasAttempt(kind: Attempt['kind'], ref: string): boolean {
     return !!this.db.prepare('SELECT 1 FROM attempts WHERE kind = ? AND ref = ? LIMIT 1').get(kind, ref)
   }
   /** The latest answers, newest first. */
   attempts(limit = 600): Attempt[] {
-    return (this.db.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT ?').all(limit) as { at: string; kind: Attempt['kind']; ref: string; themes: string; ok: number; rating: number | null; mine: number | null }[])
-      .map((r) => ({ at: r.at, kind: r.kind, ref: r.ref, themes: JSON.parse(r.themes), ok: !!r.ok, rating: r.rating, mine: r.mine }))
+    return (this.db.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT ?').all(limit) as { at: string; kind: Attempt['kind']; ref: string; themes: string; ok: number; rating: number | null; mine: number | null; ms: number | null; hints: number | null; idea: number | null; tries: number | null; shown: number | null; gap: number | null }[])
+      .map((r) => ({ at: r.at, kind: r.kind, ref: r.ref, themes: JSON.parse(r.themes), ok: !!r.ok, rating: r.rating, mine: r.mine, ms: r.ms, hints: r.hints, idea: r.idea === null ? null : !!r.idea, tries: r.tries, shown: r.shown === null ? null : !!r.shown, gap: r.gap }))
+  }
+  /** How well each puzzle, mistake and line is known, by its latest answer. Ones that were only met once and solved are left out. */
+  memory(): Record<Memory, number> {
+    const out = { missed: 0, recognized: 0, recalled: 0, retained: 0 }
+    const latest = this.db.prepare(`SELECT ok, idea, hints, gap FROM attempts WHERE id IN (SELECT MAX(id) FROM attempts WHERE kind IN ('puzzle', 'review', 'mistake', 'opening') GROUP BY ref HAVING COUNT(*) > 1 OR MIN(ok) = 0)`).all() as { ok: number; idea: number | null; hints: number | null; gap: number | null }[]
+    for (const a of latest) out[memoryOf({ ...a, ok: !!a.ok, idea: !!a.idea })]++
+    return out
   }
   /** When each answer was given and in which training mode, newest first. */
   answers(): { at: string; kind: string }[] {
@@ -189,15 +218,17 @@ export class Store {
     return new Map((this.db.prepare('SELECT id, due_at FROM cards').all() as { id: string; due_at: string | null }[]).map((r) => [r.id, { due: r.due_at }]))
   }
   /** Returns when the card comes back, or null once it is learned. */
-  recordCard(id: string, ok: boolean): string | null {
-    const old = this.db.prepare('SELECT streak, due_at FROM cards WHERE id = ?').get(id) as { streak: number; due_at: string | null } | undefined
+  recordCard(id: string, answer: Answer, learnedAfter?: number): string | null {
+    const old = this.card(id)
     // Repeating a card early is welcome, but only a success after the break shows that it stuck.
-    if (ok && old && (old.due_at === null || old.due_at > this.now().toISOString())) return old.due_at
-    const streak = ok ? (old?.streak ?? 0) + 1 : 0
-    const days = streak < REVIEW_DAYS.length ? REVIEW_DAYS[streak] : null
-    const due = days === null ? null : new Date(this.now().getTime() + days * 86400000).toISOString()
-    this.db.prepare('INSERT INTO cards VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET streak = excluded.streak, due_at = excluded.due_at, seen_at = excluded.seen_at').run(id, streak, due, this.now().toISOString())
-    return due
+    if (answer.ok && !answer.hints && old && (old.due === null || old.due > this.now().toISOString())) return old.due
+    const card = schedule(old, gradeOf(answer), this.now(), learnedAfter)
+    this.db.prepare(`INSERT INTO cards (id, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET ${KEEP_CARD}`).run(id, ...cardValues(card))
+    return card.due
+  }
+  card(id: string): Card | null {
+    const r = this.db.prepare(`SELECT ${CARD} FROM cards WHERE id = ?`).get(id) as unknown as CardRow | undefined
+    return r ? toCard(r) : null
   }
 
   ownLines(): OwnLine[] {
@@ -237,10 +268,10 @@ export class Store {
     const all = (sql: string) => this.db.prepare(sql).all() as never[]
     return {
       settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(),
-      lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all('SELECT puzzle_id, solved, streak, due_at, seen_at FROM puzzle_state'),
+      lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
       sites: this.accounts(),
-      attempts: all('SELECT at, kind, ref, themes, ok, rating, mine FROM attempts ORDER BY id'), cards: all('SELECT id, streak, due_at, seen_at FROM cards'), scores: all('SELECT mode, best FROM scores')
+      attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
   }
   /** Writes many things at once, which is much faster, and all of them or none. */
@@ -259,9 +290,10 @@ export class Store {
       for (const l of d.lines) this.addLine(l)
       for (const a of d.sites) this.saveAccount(a)
       put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
-      put('INSERT INTO puzzle_state VALUES (?, ?, ?, ?, ?)', d.puzzles.map((p) => [p.puzzle_id, p.solved, p.streak, p.due_at, p.seen_at]))
-      put('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)', d.attempts.map((a) => [a.at, a.kind, a.ref, a.themes, a.ok, a.rating, a.mine]))
-      put('INSERT INTO cards VALUES (?, ?, ?, ?)', d.cards.map((c) => [c.id, c.streak, c.due_at, c.seen_at]))
+      const card = (c: CardRow) => [c.streak, c.due_at, c.seen_at, c.stability, c.difficulty, c.reps, c.lapses]
+      put(`INSERT INTO puzzle_state (puzzle_id, solved, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.puzzles.map((p) => [p.puzzle_id, p.solved, ...card(p)]))
+      put(`INSERT INTO attempts (${ANSWER}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.attempts.map((a) => [a.at, a.kind, a.ref, a.themes, a.ok, a.rating, a.mine, a.ms, a.hints, a.idea, a.tries, a.shown, a.gap]))
+      put(`INSERT INTO cards (id, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, d.cards.map((c) => [c.id, ...card(c)]))
       put('INSERT INTO scores VALUES (?, ?)', d.scores.map((s) => [s.mode, s.best]))
     })
   }

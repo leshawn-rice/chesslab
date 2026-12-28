@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { lineCard, ownCourses, readLine, type OpeningCourse } from '@shared/practice'
 import { api } from '../api'
+import { comesBack, useEffort } from '../comes-back'
 import { playSound, prepare } from '../audio'
 import { AddLines } from '../components/AddLines'
 import { Speak } from '../components/Speak'
@@ -15,12 +16,6 @@ import { MoveList } from '../components/MoveList'
 import { Back, Bar, Empty, PageHeader, Segmented } from '../components/ui'
 
 type Cards = Pick<PracticeReport, 'openingsDue' | 'openingsSeen'>
-
-function comesBack(due: string | null): string {
-  if (!due) return 'You have learned it, so it will not come back.'
-  const days = Math.max(1, Math.round((Date.parse(due) - Date.now()) / 86400000))
-  return days === 1 ? 'It will come back tomorrow.' : `It will come back in ${days} days.`
-}
 
 function useOpenings() {
   const [data, setData] = useState<{ openings: OpeningCourse[]; cards: Cards } | null>(null)
@@ -97,6 +92,8 @@ function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: ()
   const [back, setBack] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [removing, setRemoving] = useState(false)
+  const effort = useEffort()
+  useEffect(() => effort.begin(), [memory])
   const color = opening.side === 'white' ? 'w' : 'b'
   const over = ply >= moves.length
   const next = moves[ply]
@@ -115,14 +112,14 @@ function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: ()
   }, [wrong])
   useEffect(() => { if (over) playSound('correct', 0.15) }, [over])
 
-  const save = (ok: boolean) => { setBack(null); api('practice:record', { kind: 'opening', ref: lineCard(opening, line), themes: ['opening'], ok }).then(({ due }) => setBack(comesBack(due))).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
+  const save = (ok: boolean) => { setBack(null); api('practice:record', { kind: 'opening', ref: lineCard(opening, line), themes: ['opening'], ok, ms: effort.ms(), steps: moves.filter((_, i) => (i % 2 === 0) === (color === 'w')).length }).then(({ due }) => setBack(comesBack(due))).catch((e) => setError(`This result could not be saved. ${e.message}`)) }
   const onMove = (uci: string) => {
     if (uci !== next.uci) { playSound('wrong', 0.15); setWrong(uci); if (!helped) setMisses(misses + 1); return setHelped(true) }
     setHelped(false); setPly(ply + 1)
     // Only playing from memory shows whether the line is known.
     if (memory && ply + 1 >= moves.length) save(misses === 0)
   }
-  const again = (fromMemory: boolean) => { setMemory(fromMemory); setPly(0); setMisses(0); setHelped(false); setWrong(null); setError('') }
+  const again = (fromMemory: boolean) => { effort.begin(); setMemory(fromMemory); setPly(0); setMisses(0); setHelped(false); setWrong(null); setError('') }
   const playOn = () => start({
     startFen: moves[0].before, moves: moves.map((m) => m.uci), color, ...botNear(bots, myRating),
     drill: { id: `opening-${opening.id}`.slice(0, 100), title: `${opening.name}: ${opening.lines[line].name}`, goal: 'play', area: 'opening', brief: 'The opening is over. Now use your position.', plan: [opening.idea] }

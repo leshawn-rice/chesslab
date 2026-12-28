@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
 import { knows, readPlacement } from '@shared/placement'
+import type { Memory } from '@shared/scheduler'
 import { myGameRating } from '@shared/game-rating'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
 import { SectionBadge } from '../components/sections'
@@ -15,6 +16,9 @@ import { Bar, Empty, PageHeader, THEMES } from '../components/ui'
 
 const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
 const COURSE_AREA: Partial<Record<Area, 'openings' | 'middlegame' | 'endgames'>> = { opening: 'openings', middlegame: 'middlegame', endgame: 'endgames' }
+
+/** Puzzles, own mistakes and opening lines that were missed or came back, by the latest answer. */
+const MEMORY: [Memory, string, string][] = [['missed', 'Not yet', 'Missed last time'], ['recognized', 'Recognized', 'Right idea, but with help or not to the end'], ['recalled', 'Recalled', 'Solved alone'], ['retained', 'Retained', 'Solved alone after three weeks or more']]
 
 export function Practice() {
   const { progress, games, settings, reloadGames } = useApp()
@@ -111,6 +115,14 @@ export function Practice() {
         </div>
       </div>
 
+      {Object.values(report.memory).some(Boolean) && (
+        <div className="card stack" data-testid="memory">
+          <h2>What you remember</h2>
+          <div className="accuracy" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
+            {MEMORY.map(([k, label, about]) => <div key={k}><span className="small muted">{label}</span><div className="value num">{report.memory[k]}</div><span className="small faint" style={{ whiteSpace: 'normal' }}>{about}</span></div>)}
+          </div>
+        </div>
+      )}
       {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
       {report.names.length > 0 && <WhichPlayer onDone={load} />}
 

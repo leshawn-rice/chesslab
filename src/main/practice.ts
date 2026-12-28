@@ -1,5 +1,5 @@
 // Turns stored games and answers into a report and practice sessions.
-import type { GameRecord, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
+import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
 import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
@@ -67,6 +67,7 @@ export class Trainer {
       today: stamps.filter((s) => s >= start.toISOString()).length,
       streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now()),
       best: this.store.bestScores(),
+      memory: this.store.memory(),
       names: unclaimedNames(all)
     }
   }
@@ -140,10 +141,10 @@ export class Trainer {
     return out
   }
 
-  record(a: { kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }): { due: string | null } {
+  record(a: { kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number } & How): { due: string | null } {
     // Going back or taking a lesson again is not a first try.
     if (a.kind === 'lesson' && this.store.hasAttempt('lesson', a.ref)) return { due: null }
-    this.store.addAttempt({ kind: a.kind, ref: a.ref, themes: a.themes, ok: a.ok, rating: a.rating ?? null, mine: a.rating === undefined ? null : this.store.puzzleRating() })
-    return { due: a.kind === 'mistake' || a.kind === 'opening' ? this.store.recordCard(a.ref, a.ok) : null }
+    this.store.addAttempt({ kind: a.kind, ref: a.ref, themes: a.themes, ok: a.ok, rating: a.rating ?? null, mine: a.rating === undefined ? null : this.store.puzzleRating() }, a, this.store.card(a.ref)?.seen)
+    return { due: a.kind === 'mistake' || a.kind === 'opening' ? this.store.recordCard(a.ref, a) : null }
   }
 }

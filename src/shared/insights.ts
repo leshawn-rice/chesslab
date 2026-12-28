@@ -19,7 +19,9 @@ export const AREAS: Record<Area, { label: string; about: string; themes: string[
 }
 
 /** One answer to a puzzle, lesson question or practice task. */
-export interface Attempt { at: string; kind: 'puzzle' | 'review' | 'rush' | 'lesson' | 'mistake' | 'opening'; ref: string; themes: string[]; ok: boolean; rating: number | null; mine: number | null }
+export interface Attempt { at: string; kind: 'puzzle' | 'review' | 'rush' | 'lesson' | 'mistake' | 'opening'; ref: string; themes: string[]; ok: boolean; rating: number | null; mine: number | null
+  /** How it was answered. Null for answers from before this was kept. `gap` is the days since it was last answered. */
+  ms?: number | null; hints?: number | null; idea?: boolean | null; tries?: number | null; shown?: boolean | null; gap?: number | null }
 
 /** A move in one of the player's games that gave away winning chances. */
 export interface Slip { ply: number; area: Area; phase: Phase; what: string; loss: number; fen: string; san: string; uci: string; bestSan: string; bestUci: string; before: Evaluation; previous: string | null }

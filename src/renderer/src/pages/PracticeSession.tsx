@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Link, useSearchParams } from 'react-router-dom'
-import type { SessionItem, SessionMode } from '@shared/api'
+import type { How, SessionItem, SessionMode } from '@shared/api'
 import { AREAS, type Area } from '@shared/insights'
 import { cardId } from '@shared/practice'
 import { api } from '../api'
+import { comesBack, useEffort } from '../comes-back'
 import { CLOSE_ENOUGH, lossOf } from '../better'
 import { playSound, prepare } from '../audio'
 import { useApp } from '../state'
@@ -38,7 +39,7 @@ export function PracticeSession() {
     return (
       <div className="page narrow" style={{ paddingTop: 40 }}>
         <Empty piece="wN" title={items.length ? 'Practice complete' : 'Nothing to practice here right now'}>
-          <p>{items.length ? `${right} of ${items.length} right on the first try.${right < items.length ? ' The ones you missed will come back tomorrow.' : ''}` : 'Mistakes come back a day after you miss them, then less and less often.'}</p>
+          <p>{items.length ? `${right} of ${items.length} right on the first try.${right < items.length ? ' The ones you missed will come back soon.' : ''}` : 'Mistakes come back soon after you miss them, then less often the better you remember them.'}</p>
           <div className="row wrap" style={{ justifyContent: 'center' }}>
             {items.length > 0 && mode !== 'mistakes' && <button className="btn primary" onClick={start}>Practice more</button>}
             <Link className="btn" to="/practice">Back to Practice</Link>
@@ -64,29 +65,38 @@ interface ItemProps<K extends SessionItem['kind']> { item: Extract<SessionItem, 
 type State = 'waiting' | 'solving' | 'solved' | 'shown'
 
 /** Reports only the first outcome of an item, and keeps timers from outliving it. */
-function useItem(save: (ok: boolean) => Promise<unknown>, onResult: (ok: boolean) => void) {
+function useItem(ref: string, save: (ok: boolean, how: How) => Promise<string | null>, onResult: (ok: boolean) => void) {
   const [error, setError] = useState('')
+  const [due, setDue] = useState<string | null>(null)
+  const effort = useEffort()
   const outcome = useRef<boolean | null>(null)
   const timer = useRef(0)
   const gone = useRef(false)
   useEffect(() => { gone.current = false; return () => { gone.current = true; clearTimeout(timer.current) } }, [])
-  const settle = (ok: boolean) => {
+  const settle = (ok: boolean, how: How = {}) => {
     if (outcome.current !== null) return
     outcome.current = ok
     onResult(ok)
-    save(ok).catch((e) => { if (!gone.current) setError(`This answer could not be saved. ${e.message}`) })
+    save(ok, { ms: effort.ms(), ...how }).then((d) => { if (!gone.current) setDue(d) }).catch((e) => { if (!gone.current) setError(`This answer could not be saved. ${e.message}`) })
   }
   const later = (fn: () => void, ms: number) => { clearTimeout(timer.current); timer.current = window.setTimeout(fn, ms) }
-  return { settle, later, gone, outcome, error, setError }
+  /** Once it is over: how many wrong tries it took, and whether the answer was shown. */
+  const finish = (shown: boolean) => { api('practice:finish', { ref, tries: effort.tries(), ms: effort.ms(), shown }).catch(() => {}) }
+  return { settle, later, gone, outcome, error, setError, due, effort, finish }
 }
 
 function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: ItemProps<'puzzle'>) {
   const { setProgress } = useApp()
-  const { settle, later, outcome, error } = useItem(async (solved) => setProgress(await api('puzzles:record', { id: puzzle.id, solved })), onResult)
+  const { settle, later, outcome, error, due, effort, finish } = useItem(puzzle.id, async (solved, how) => {
+    const r = await api('puzzles:record', { id: puzzle.id, solved, ...how })
+    setProgress(r.progress)
+    return r.due
+  }, onResult)
+  const [hinted, setHinted] = useState(false)
   const [ply, setPly] = useState(0)
   const [wrong, setWrong] = useState<string | null>(null)
   const [state, setState] = useState<State>('waiting')
-  useEffect(() => later(() => { setPly(1); setState('solving') }, 600), [])
+  useEffect(() => later(() => { setPly(1); setState('solving'); effort.begin() }, 600), [])
   const game = new Chess(puzzle.fen)
   puzzle.moves.slice(0, ply).forEach((m) => game.move(m))
   const real = game.fen()
@@ -97,48 +107,50 @@ function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: I
   const onMove = (uci: string) => {
     const g = new Chess(real)
     g.move(uci)
-    if (g.isCheckmate() && uci !== puzzle.moves[ply]) { mate.current = uci; setWrong(uci); setState('solved'); playSound('correct', 0.15); return settle(true) }
-    if (uci !== puzzle.moves[ply]) { settle(false); setWrong(uci); playSound('wrong', 0.15); return later(() => setWrong(null), 700) }
-    setPly(ply + 1)
-    if (ply + 1 >= puzzle.moves.length) { setState('solved'); playSound('correct', 0.15); return settle(true) }
+    if (g.isCheckmate() && uci !== puzzle.moves[ply]) { mate.current = uci; setWrong(uci); setState('solved'); playSound('correct', 0.15); settle(true); return finish(false) }
+    if (uci !== puzzle.moves[ply]) { effort.miss(); settle(false, { idea: ply > 1 }); setWrong(uci); playSound('wrong', 0.15); return later(() => setWrong(null), 700) }
+    setPly(ply + 1); setHinted(false)
+    if (ply + 1 >= puzzle.moves.length) { setState('solved'); playSound('correct', 0.15); settle(true); return finish(false) }
     later(() => setPly(ply + 2), 500)
   }
   const show = () => {
-    settle(false); setState('shown'); setWrong(null)
+    settle(false, { idea: ply > 1 }); finish(true); setState('shown'); setWrong(null)
     const step = (n: number) => { setPly(n); if (n < puzzle.moves.length) later(() => step(n + 1), 800) }
     step(ply + 1)
   }
   const over = state === 'solved' || state === 'shown'
   return (
     <div className="table">
-      <div><Board fen={game.fen()} orientation={mine === 'w' ? 'white' : 'black'} movable={state === 'solving' && !wrong && game.turn() === mine ? mine : null} onMove={onMove} lastMove={wrong ?? puzzle.moves[ply - 1]} /></div>
+      <div><Board fen={game.fen()} orientation={mine === 'w' ? 'white' : 'black'} movable={state === 'solving' && !wrong && game.turn() === mine ? mine : null} onMove={onMove} lastMove={wrong ?? puzzle.moves[ply - 1]} highlight={hinted && state === 'solving' && !wrong ? [puzzle.moves[ply].slice(0, 2)] : []} /></div>
       <aside className="side panel">
         {head}
         <div className="panel-body">
         <p className="small muted">{review ? why : `Chosen for: ${why}`}</p>
         {!over && <Turn side={mine}>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</Turn>}
-        <Feedback state={state} first={outcome.current === true} wrong={!!wrong && !mate.current} going={ply > 1} />
+        <Feedback state={state} first={outcome.current === true} due={due} wrong={!!wrong && !mate.current} going={ply > 1} />
         {error && <div className="note bad">{error}</div>}
         {over && <div className="row wrap" style={{ gap: 6 }}><span className="tag num">Rated {puzzle.rating}</span>{puzzle.themes.map((t) => THEMES[t]).filter(Boolean).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
         </div>
-        <div className="panel-foot">{over ? <button className="btn primary lg block" onClick={onNext}>Next</button> : <button className="btn block" disabled={state !== 'solving'} onClick={show}>Show solution</button>}</div>
+        <div className="panel-foot">{over ? <button className="btn primary lg block" onClick={onNext}>Next</button> : <><button className="btn" disabled={state !== 'solving' || hinted} onClick={() => { setHinted(true); settle(false, { hints: 1, idea: ply > 1 }) }}>Hint</button><button className="btn" disabled={state !== 'solving'} onClick={show}>Show solution</button></>}</div>
       </aside>
     </div>
   )
 }
 
-function Feedback({ state, first, wrong, going }: { state: State; first: boolean; wrong: boolean; going?: boolean }) {
+function Feedback({ state, first, wrong, going, due }: { state: State; first: boolean; due: string | null; wrong: boolean; going?: boolean }) {
   return (
     <div aria-live="polite">
-      {state === 'solved' && <div className="note good"><b>Correct.</b>{first ? 'On the first try.' : 'You missed it at first, so it will come back tomorrow.'}</div>}
-      {state === 'shown' && <div className="note info">Here is the answer. This one will come back tomorrow.</div>}
+      {state === 'solved' && <div className="note good"><b>Correct.</b>{first ? 'On the first try.' : `You needed another try or a hint. ${comesBack(due)}`}</div>}
+      {state === 'shown' && <div className="note info">Here is the answer. {comesBack(due)}</div>}
       {state === 'solving' && (wrong ? <div className="note bad">That is not it. Look again at checks, captures and threats.</div> : going && <div className="note info">Good. Keep going.</div>)}
     </div>
   )
 }
 
 function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onResult, onNext }: ItemProps<'mistake'>) {
-  const { settle, later, gone, outcome, error, setError } = useItem((ok) => api('practice:record', { kind: 'mistake', ref: cardId.mistake(gameId, slip.ply), themes: [slip.area], ok }), onResult)
+  const ref = cardId.mistake(gameId, slip.ply)
+  const { settle, later, gone, outcome, error, setError, due, effort, finish } = useItem(ref, async (ok, how) => (await api('practice:record', { kind: 'mistake', ref, themes: [slip.area], ok, ...how })).due, onResult)
+  useEffect(() => effort.begin(), [])
   const [tried, setTried] = useState<string | null>(null)
   const [state, setState] = useState<State>('solving')
   const [thinking, setThinking] = useState(false)
@@ -162,12 +174,13 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
       if (gone.current) return
       setThinking(false)
     }
+    if (!good) effort.miss()
     settle(good)
     playSound(good ? 'correct' : 'wrong', 0.15)
-    if (good) setState('solved')
+    if (good) { setState('solved'); finish(false) }
     else later(() => setTried(null), 900)
   }
-  const show = () => { settle(false); setTried(null); setState('shown') }
+  const show = () => { settle(false); finish(true); setTried(null); setState('shown') }
   const over = state !== 'solving'
   const spoken = `${slip.bestSan} was the strongest move. ${slip.what}`
   useEffect(() => prepare([spoken]), [spoken])
@@ -180,7 +193,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
         <div className="panel-body">
         <Turn side={color}>Find a better move for {color === 'w' ? 'White' : 'Black'}.</Turn>
         <p className="muted">From your game against {opponent} on {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. You played {slip.san}.</p>
-        {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} wrong={!!tried} />}
+        {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} due={due} wrong={!!tried} />}
         {error && <div className="note bad">{error}</div>}
         {over && <div className="note"><b>{slip.bestSan} was the strongest move.</b>{slip.what}</div>}
         {over && <Speak text={spoken} />}
