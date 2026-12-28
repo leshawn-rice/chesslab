@@ -19,7 +19,7 @@ const NAMING = new RegExp(`\\b(an?) (\\w+[ -]){0,3}\\w+|\\b(\\w+ )?${PIECE}s\\b|
 const RULES = /\bcastl(e|ing) .*\b(once|after|when|if) .*\b(moved|check|attacked)\b|\bhow (long|often|much|many \w+) (should|do|does|must) (i|we|one|you|a beginner|beginners)\b.*\b(study|practi[cs]e|train|learn)\b|\bchess (clocks?|sets?|boards?|books?|players?|tournaments?|ratings?)\b|\b(castle|castling) (through|out of|into|while in|in|after) (check|moving)\b|\b(check)?mate with (just |only )?(a |an |one |two |the )?(lone )?(king|queen|rook|bishop|knight|pawn)s?\b|\b(accept|offer|claim) (a |the )?draw\b|\bwhat openings? (should|can|do|would) (i|we|one|beginners)\b.*\b(play|learn|start|study|pick|choose)\b/
 
 /** Questions about practicing, which name "my games" or something that happened, and mean chess at large. */
-const PRACTICE = /\bmy rating\b|\btake back (a|my) move\b|\bpuzzles? .*\b(every|each|per|a) (day|week)\b|\b(review|analy[sz]e|go over|learn from) my (own )?(games|losses)\b|\b(run|running) out of time\b/
+const PRACTICE = /\bmy rating\b|\btake back (a|my) move\b|\bpuzzles? .*\b(every|each|per|a) (day|week)\b|\b(review|analy[sz]e|go over|learn from) my (own )?(games|losses)\b|\b(run|running) out of time\b|\b(keep|take|get|lose|have) the initiative\b/
 
 /** "Is the pin on my knight dangerous?" is about that knight, and "when does my knight belong on the edge?" about any. */
 const MINE = new RegExp(`^\\W*(is|are|was|were|can|should)\\b(?!.*\\b(when|if|once|after|castled)\\b).*\\bmy (\\w+ )?${PIECE}s?\\b`)

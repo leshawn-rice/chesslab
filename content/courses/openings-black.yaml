@@ -530,6 +530,81 @@ lessons:
         options: ["Time to build your own center", "A chance for an early queen attack", "Nothing at all"]
         answer: 0
         explain: Quiet openings let you reach any setup you like. Take the center and make White prove a plan.
+  - id: ob-more
+    title: "Dutch, Grünfeld and Modern Benoni"
+    summary: Three fighting answers to d4.
+    minutes: 14
+    rating: [1400, 2100]
+    practice: discoveredAttack
+    steps:
+      - type: text
+        title: "The Dutch"
+        after: 1. d4 f5
+        view: black
+        md: |
+          Black controls **e4** with the f-pawn and often plays for an attack on the king. There are three main setups:
+
+          - **Classical:** pawns on e6 and d6, bishop on e7
+          - **Stonewall:** pawns on d5, e6 and f5
+          - **Leningrad:** the bishop goes to g7
+
+          The price is a weaker king, so castle early.
+      - type: move
+        prompt: "White has offered a bishop. Look at your king before you decide."
+        after: 1. d4 f5 2. Bg5 h6 3. Bh4 g5 4. e4
+        line: [Bg7]
+        good: [Nf6]
+        hint: "Which white move would be a check on the diagonal to your king?"
+        wrong:
+          gxh4: "Now Qh5 is checkmate. No piece can block, and the king has no square."
+        explain: "Develop, and give your king the square f8. Black's early pawn moves were risky, so a quieter answer to Bg5, such as g6, is easier to play."
+      - type: move
+        prompt: "Build the Stonewall."
+        after: 1. d4 f5 2. g3 Nf6 3. Bg2 e6 4. Nf3
+        line: [d5, O-O, Bd6, c4, c6]
+        good: [Be7, b5, c5, b6]
+        notes: ["The wall stands. Now the active bishop.", "Give d5 more support."]
+        hint: "Put your pawns on light squares, and keep the good bishop outside."
+        explain: "The square e4 is yours. The price is the bishop on c8, which sits behind its own pawns."
+      - type: text
+        title: "The Grünfeld"
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 Bg7
+        view: black
+        md: |
+          Black lets White have the center on purpose. Then the bishop on **g7**, the pawn on **c5** and a knight on c6 all attack **d4**.
+
+          If White's center holds, White is better. If it falls, Black's pieces take over.
+      - type: move
+        prompt: "Start the attack on d4."
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 Bg7 7. Bc4
+        line: [c5, Ne2, Nc6]
+        good: [O-O]
+        notes: ["White protects the pawn once more. Add another attacker."]
+        hint: "Which pawn can attack d4?"
+        explain: "Bishop, pawn and knight work together against one square. Next you castle, and White has to keep protecting."
+      - type: move
+        prompt: "White has taken the pawn on c7. Get it back."
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. Bf4 Bg7 5. e3 O-O 6. cxd5 Nxd5 7. Nxd5 Qxd5 8. Bxc7
+        line: [Na6, Bxa6, Qxg2]
+        notes: ["White took the knight. Your queen has something better than taking back at once."]
+        hint: "Attack the bishop with a knight, even if White can take it."
+        explain: "White cannot hold everything. After the queen moves away from the rook, you take back on a6."
+      - type: text
+        title: "The Modern Benoni"
+        after: 1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6
+        view: black
+        md: |
+          White has more space, and Black has more pawns on the queenside. The bishop on **g7** has an open diagonal.
+
+          Black's plans are the push **b5** and pressure on **e4**. White plays for the push e5. The game is sharp, and the computer prefers White a little.
+      - type: move
+        prompt: "White took the pawn on b5. Get it back with a check."
+        after: 1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6 7. Nf3 Bg7 8. h3 O-O 9. Bd3 b5 10. Bxb5
+        line: [Nxe4, Nxe4, Qa5+, Nfd2, Qxb5]
+        only: true
+        notes: ["White took the knight. Now the check.", "White blocked. Take the bishop."]
+        hint: "The bishop on b5 has no protection. Can your queen attack it with check?"
+        explain: "You gave a knight and took a bishop. The center is open, and your bishop on g7 is happy."
   - id: ob-review
     title: "Review: openings for Black"
     summary: Traps, breaks and only moves, mixed together.

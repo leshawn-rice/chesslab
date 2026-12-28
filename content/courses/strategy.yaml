@@ -139,7 +139,7 @@ lessons:
         options: [Two, Three, Four]
         answer: 2
         shows: [isolated a7, isolated c7, isolated f7, isolated h7]
-        explain: The pawns on a7, c7, f7 and h7 all stand alone. White has the same files to look after with only two islands, so White's pawns are easier to protect.
+        explain: The pawns on a7, c7, f7 and h7 all stand alone. White has two pawns more, but only two islands, so they are easier to protect.
       - type: choice
         prompt: What is the first step against an isolated pawn?
         options: [Put a piece on the square in front of it, Attack it with your king, Trade your rooks]

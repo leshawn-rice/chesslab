@@ -377,3 +377,107 @@
       find: Nc6
       wrong: h6
       why: Chasing the knight fails to Nxf7. After you take it, Bg6+ uncovers the queen on d1 and wins yours. Develop, and you stay a pawn ahead.
+- id: evans-gambit
+  plans:
+    - "Play c3 and d4 at once. You paid a pawn for this center."
+    - "Put the queen on b3, behind the bishop on c4, and make Black worry about f7."
+    - "Bring the bishop to a3 if Black's king is still in the center. It can stop Black from castling."
+  theirs: "Black wants to give the pawn back at the right moment, trade pieces and castle."
+  spots:
+    - name: "Queen on the open line"
+      kind: idea
+      play: e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Be7 d4 d6 dxe5 Nxe5 Nxe5 dxe5
+      find: Qh5 g6 Qxe5
+      why: "The trades on e5 left f7 and e5 weak at the same time. You threaten mate on f7, and after g6 you take the pawn back and attack the rook on h8."
+    - name: "Too greedy"
+      kind: idea
+      play: e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O dxc3
+      find: Qb3
+      why: "Black has taken three pawns and developed almost nothing. The queen joins the bishop against f7, and e5 comes next. The computer calls it about level, but Black has to find many good moves."
+- id: four-knights
+  plans:
+    - "Castle early, and protect e4 with d3."
+    - "If Black copies your moves, look for the moment when moving first gives you a check or a threat."
+    - "In the Scotch line, use the open e-file and the pin on the f6 knight."
+  theirs: "Black wants the push d5, which frees all of Black's pieces."
+  spots:
+    - name: "The fork trick"
+      kind: idea
+      play: e4 e5 Nf3 Nc6 Nc3 Bc5
+      find: Nxe5 Nxe5 d4
+      why: "You give a knight for a moment. The pawn on d4 then attacks the bishop and the knight, so you get the piece back and own the center."
+    - name: "The copycat"
+      kind: trap
+      play: e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3 d6 Bg5 Bg4 Nd5 Nd4 Nxb4 Nxb5 Nd5 Nd4 Qd2 Qd7 Bxf6 Bxf3
+      find: Ne7+ Kh8 Bxg7+ Kxg7 Qg5+ Kh8 Qf6#
+      why: "Black has copied every move, and your attack comes first. A check has to be answered and cannot be copied."
+- id: catalan
+  plans:
+    - "Do not hurry to win back the pawn on c4. Black has to spend moves to keep it."
+    - "Push e4 when your pieces support it, so that the bishop on g2 gets an open diagonal."
+    - "Use the open c-file against the pawn on c7."
+  theirs: "Black wants to free the game with c5, or to find a good diagonal for the bishop on c8."
+  spots:
+    - name: "Two threats from g5"
+      kind: tactic
+      play: d4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O dxc4 Qc2 b5 a4 c6 axb5 cxb5
+      find: Ng5
+      why: "The knight opens the long diagonal. Your bishop attacks the rook on a8, and your queen threatens mate on h7."
+    - name: "Pull the chain apart"
+      kind: idea
+      play: d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 b5
+      find: a4
+      why: "Black wants to keep the extra pawn. Attack the chain at its base before it is well supported. If c6 protects it, the bishop on g2 looks at the pawns behind it."
+- id: dutch
+  plans:
+    - "Put a knight on e4 when you can protect it."
+    - "Prepare the push e5, or build the Stonewall with pawns on d5, e6 and f5."
+    - "Castle early. The move f5 opens a diagonal to your own king."
+  theirs: "White wants to open the center with e4, and to use the squares that f5 left behind."
+  spots:
+    - name: "The poisoned bishop"
+      kind: danger
+      play: d4 f5 Bg5 h6 Bh4 g5 e4
+      find: Bg7
+      wrong: gxh4
+      why: "If you take the bishop, Qh5 is checkmate at once. The pawns on f5, g5 and h6 have left your king open on that diagonal. Develop, and give the king a square on f8."
+    - name: "The knight finds a square"
+      kind: danger
+      play: d4 f5 e4 fxe4 Nc3 Nf6 Bg5 Nc6 d5
+      find: Ne5
+      wrong: Nb4
+      why: "On b4 the knight is chased to the edge with a3. In the center it can drop back to f7 and attack the bishop on g5."
+- id: grunfeld
+  plans:
+    - "Attack d4 with the bishop on g7, the pawn on c5 and a knight on c6."
+    - "Trade a pair of pawns on d4 and use the open c-file."
+    - "Use your extra pawn on the queenside in an endgame."
+  theirs: "White wants to push the center pawns, with d5 or e5, before you can break them up."
+  spots:
+    - name: "Is the pawn on c7 free?"
+      kind: idea
+      play: d4 Nf6 c4 g6 Nc3 d5 Bf4 Bg7 e3 O-O cxd5 Nxd5 Nxd5 Qxd5 Bxc7
+      find: Na6 Bxa6 Qxg2
+      why: "You attack the bishop on c7. If White takes your knight, your queen gets the g2 pawn, attacks the rook on h1, and you win the piece back on a6."
+    - name: "Hit the base"
+      kind: idea
+      play: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Bc4
+      find: c5
+      why: "White's center looks strong, and it needs a lot of protection. The pawn joins the bishop against d4 at once."
+- id: benoni
+  plans:
+    - "Prepare b5 with a6 or with a knight on c7. Your pawn majority is on the queenside."
+    - "Put a rook on e8 and make White protect e4."
+    - "Keep the bishop on g7. It is your best piece, and the long diagonal is open."
+  theirs: "White wants the push e5, and to put a knight on c4, where it attacks d6. The most dangerous try is f4 followed by a check on b5. Many players avoid it by playing e6 first, and c5 only after White's knight is on f3."
+  spots:
+    - name: "The pawn comes back with check"
+      kind: idea
+      play: d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 h3 O-O Bd3 b5 Bxb5
+      find: Nxe4 Nxe4 Qa5+ Nfd2 Qxb5
+      why: "White's bishop on b5 has no protection. You give the knight, and the check wins the bishop. White can take on d6 afterward, but your pieces come out quickly."
+    - name: "Ask the bishop"
+      kind: idea
+      play: d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 Bg5
+      find: h6 Bh4 a6
+      why: "First ask the bishop where it wants to go, because later you can chase it again with g5. Then a6 prepares b5."

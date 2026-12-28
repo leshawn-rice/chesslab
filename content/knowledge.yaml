@@ -1150,3 +1150,45 @@
   asks: [initiative]
   lesson: op-king
   says: "You have the initiative when you make threats and your opponent has to answer them. It often comes from a lead in development, and it does not last by itself. Keep it by bringing in new pieces with moves that also threaten something."
+- id: evans-gambit
+  kind: opening
+  title: "The Evans Gambit"
+  asks: [evans, evans gambit]
+  lesson: ow-more
+  moves: e4 e5 Nf3 Nc6 Bc4 Bc5 b4
+  says: "In the Evans Gambit, White offers the b-pawn to pull Black's bishop away. Then c3 attacks the bishop, and d4 builds a big center with quick play against f7. Black can take the pawn or step back to b6. The computer calls it about level."
+- id: four-knights
+  kind: opening
+  title: "The Four Knights Game"
+  asks: [four knights, four knight]
+  lesson: ow-more
+  moves: e4 e5 Nf3 Nc6 Nc3 Nf6
+  says: "In the Four Knights, both sides bring out their knights first. White then goes on quietly with Bb5 or opens the center with d4. It is easy to learn, because every move follows the opening rules: develop, protect the center, castle."
+- id: catalan
+  kind: opening
+  title: "The Catalan"
+  asks: [catalan]
+  lesson: ow-more
+  moves: d4 Nf6 c4 e6 g3 d5 Bg2
+  says: "The Catalan is a Queen's Gambit with White's bishop on g2, where it presses along the long diagonal. Black can take on c4, but keeping that pawn costs time. White usually wins it back and keeps the pressure."
+- id: dutch
+  kind: opening
+  title: "The Dutch Defense"
+  asks: [dutch, stonewall, leningrad]
+  lesson: ob-more
+  moves: d4 f5
+  says: "In the Dutch, Black controls e4 with the f-pawn and often plays for an attack on the king. The setups are the Classical, the Stonewall and the Leningrad. The price is a weaker king, so Black should castle early."
+- id: grunfeld
+  kind: opening
+  title: "The Grünfeld Defense"
+  asks: [grunfeld, gruenfeld]
+  lesson: ob-more
+  moves: d4 Nf6 c4 g6 Nc3 d5
+  says: "In the Grünfeld, Black lets White build a center of pawns on purpose, and then attacks d4 with the bishop on g7, the pawn on c5 and a knight on c6. If the center holds, White is better. If it falls, Black's pieces take over."
+- id: benoni
+  kind: opening
+  title: "The Modern Benoni"
+  asks: [benoni]
+  lesson: ob-more
+  moves: d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6
+  says: "In the Modern Benoni, White has more space, and Black has more pawns on the queenside and an open diagonal for the bishop on g7. Black plays for b5 and against e4, and White for e5. It is sharp, and the computer prefers White a little."
