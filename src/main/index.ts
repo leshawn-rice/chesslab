@@ -239,7 +239,7 @@ const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, ini
 /** The tables for 5 pieces, which are downloaded only when asked for. */
 const tableFolder = () => join(app.getPath('userData'), 'tablebases')
 const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
-const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init)))
+const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
 const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
