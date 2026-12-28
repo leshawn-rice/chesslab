@@ -52,7 +52,7 @@ export interface WeekFacts {
   lessons: Record<string, { done: boolean }>
   attempts: Attempt[]
   /** Finished games played here, and practice positions with their area. */
-  games: { at: string; drill: string | null }[]
+  games: { id: string; at: string; drill: string | null; /** The person went through its review. */ reviewed: boolean }[]
   mistakesDue: number
   linesDue: number
 }
@@ -136,7 +136,10 @@ export function viewWeek(p: WeekPlan, f: Pick<WeekFacts, 'attempts' | 'games' | 
     const each = item.minutes / item.target
     const at = (done: number, more: Partial<WeekItem> & { note?: string } = {}) => { const target = more.target ?? item.target; return { ...item, ...more, minutes: each * target, done: Math.min(done, target) } }
     if (item.kind === 'lesson') return at(f.lessons[item.id.slice(7)]?.done ? 1 : 0)
-    if (item.kind === 'game') return at(games.filter((g) => !g.drill).length)
+    if (item.kind === 'game') {
+      const whole = games.filter((g) => !g.drill), open = whole.filter((g) => !g.reviewed).sort((a, b) => b.at.localeCompare(a.at)), done = whole.length - open.length
+      return at(done, open.length && done < item.target ? { to: `/review/${open[0].id}`, note: open.length === 1 ? 'You played a game that you have not reviewed yet.' : `You played ${open.length} games that you have not reviewed yet.` } : {})
+    }
     if (item.kind === 'positions') return at(games.filter((g) => g.drill === (p.focus.key === 'area:middlegame' ? 'middlegame' : 'endgame')).length)
     const answers = answersFor(item, p, f.attempts)
     if (item.kind !== 'practice' || answers.length < item.target) return at(answers.length)

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
+import { placementOf } from '@shared/position'
 import { useApp } from '../state'
 import { usePieces } from './pieces'
 import { lessMotion } from '../motion'
@@ -100,7 +101,8 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const wrap = useRef<HTMLDivElement>(null)
   useNoPieceStops(wrap)
   const keys = useBoardKeys({
-    fen, orientation, active, empty: !!empty, lastMove, selected, targets: targets.map((m) => m.to), click: onSquare ?? click, clear: () => setSelected(null),
+    fen: typeof empty === 'object' ? `${placementOf(Object.fromEntries(Object.entries(empty).map(([s, p]) => [s, p.pieceType])))} w - - 0 1` : fen,
+    orientation, active, empty: empty === true, choosing: typeof empty === 'object', lastMove, selected, targets: targets.map((m) => m.to), click: onSquare ?? click, clear: () => setSelected(null),
     play: (from, to, piece) => { if (piece) onMove?.(from + to + piece); else attempt(from, to) }
   })
 

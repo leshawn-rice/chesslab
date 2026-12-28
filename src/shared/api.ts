@@ -128,7 +128,7 @@ export interface ApiMap {
   'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], string | null]
-  'coach:ask': [[CoachQuestionAsked], string]
+  'coach:ask': [[CoachQuestionAsked], { text: string; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string } }]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'coach:plan': [[string], PlanAnswer | null]
   /** Prepares comments the player is likely to want next, in order. Replaces what was asked before, so an empty list stops it. */
@@ -148,6 +148,8 @@ export interface ApiMap {
   /** Removes the games of an import. */
   'games:undoImport': [[string[]], void]
   'games:side': [[string, 'w' | 'b'], void]
+  /** The person has gone through the review of this game. */
+  'games:reviewed': [[string], void]
   /** Adds a name the person goes by in imported games. */
   'games:me': [[string], Settings]
   'sites:list': [[], SiteAccount[]]
@@ -208,6 +210,8 @@ export interface ApiMap {
   'practice:sparred': [[string], SparReport | null]
   /** Positions around the person's level, for drill questions. */
   'practice:drill': [[], Puzzle[]]
+  /** Positions to remember, by how many pieces are on the board. */
+  'practice:boards': [[], Record<number, string[]>]
   /** Positions for "Think it through", from the person's own games and from puzzles in turn. */
   'practice:problems': [[], Problem[]]
   /** What each candidate move allows. Asking early, with part of the thought, makes the full answer quick. */
@@ -233,8 +237,8 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
+  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

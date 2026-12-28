@@ -11,6 +11,8 @@ interface Props {
   sides: [Side, Side]
   opening: string | null
   turning: (Turning & { label: string }) | null
+  /** Slow changes, each with the move it starts from. */
+  slow: Array<{ ply: number; text: string }>
   /** How many of the person's own mistakes can be tried again. */
   retries: number
   onRetry: () => void
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** The whole game at a glance, before stepping through it. */
-export function GameSummary({ sides, opening, turning, retries, onRetry, onPly }: Props) {
+export function GameSummary({ sides, opening, turning, slow, retries, onRetry, onPly }: Props) {
   return (
     <section className="stack" style={{ gap: 14 }} aria-label="Game summary">
       <div className="accuracy">
@@ -36,6 +38,10 @@ export function GameSummary({ sides, opening, turning, retries, onRetry, onPly }
         <dt>Turning point</dt>
         <dd>{turning ? <><button className="link" onClick={() => onPly(turning.ply + 1)}>{turning.label}</button> took {turning.white ? 'White' : 'Black'}’s chances from {Math.round(turning.from)}% to {Math.round(turning.to)}%.</> : 'No single move decided this game.'}</dd>
       </dl>
+      {slow.length > 0 && <div className="stack" style={{ gap: 8 }} data-testid="slow-changes">
+        <h3 className="small faint" style={{ margin: 0 }}>What changed over several moves</h3>
+        {slow.map((s) => <p key={s.ply} className="small" style={{ margin: 0 }}>{s.text} <button className="link" onClick={() => onPly(s.ply)}>Show where it started</button></p>)}
+      </div>}
       {retries > 0
         ? <button className="btn primary block" onClick={onRetry}>{retries === 1 ? 'Retry your mistake' : `Retry your ${retries} mistakes`}</button>
         : <div className="note good"><b>No big mistakes. Well played.</b></div>}

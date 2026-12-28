@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { END_KINDS, FEWEST_GAMES, PHASE_NAMES, SPANS, type Change, type Days, type Figure, type Group, type Stats } from '@shared/stats'
+import { END_KINDS, FEWEST_GAMES, FEWEST_TO_COMPARE, PHASE_NAMES, SPANS, type Change, type Days, type Figure, type Group, type Seen, type Stats } from '@shared/stats'
 import type { WeekView } from '@shared/week'
 import { api } from '../api'
 import { LineChart } from '../components/LineChart'
@@ -21,6 +21,37 @@ function Trend({ f, days, show }: { f: Figure; days: Days; show: (n: number) => 
 }
 function Tile({ label, f, days, show }: { label: string; f: Figure; days: Days; show: (n: number) => string }) {
   return <div data-testid="figure"><span className="small muted">{label}</span><div className="value num">{f.now === null ? '–' : show(f.now)}</div><Trend f={f} days={days} show={show} /></div>
+}
+const seen = (c: { before: Seen; after: Seen }) => `${c.before.withIt} of ${games(c.before.games)} before, ${c.after.withIt} of ${c.after.games} after`
+const RETURNED = { mistake: 'Mistakes from your games', puzzle: 'Puzzles', opening: 'Opening moves' }
+const tag = (c: Change) => c && <span className={`tag ${CHANGE[c][1]}`}>{{ better: 'Less often', worse: 'More often', steady: 'No clear change' }[c]}</span>
+
+/** What changed after practice, next to what was not practiced, and how well practiced things stay. */
+function Practiced({ s }: { s: Stats }) {
+  return (
+    <section className="card stack" aria-label="Is practice helping?" data-testid="training">
+      <div><h2>Is practice helping?</h2><p className="small muted">These look at everything so far, not only the days chosen above.</p></div>
+      {s.training.length > 0 && <>
+        <div><h3>In your games</h3><p className="small muted">How many games had a mistake of this kind, before and after your tenth answer on it, with up to 50 games on each side. A change can have other reasons, such as different opponents.</p></div>
+        {s.training.map((t) => (
+          <div key={t.key} className="small" data-testid="practiced">
+            <b>{t.label}</b> {tag(t.change)}<br />
+            <span className="muted">Practiced {t.tried} times, {t.right} right. Came up in {seen(t)}.{!t.change && (t.before.games < FEWEST_TO_COMPARE || t.after.games < FEWEST_TO_COMPARE ? ` Too early to say: this needs ${FEWEST_TO_COMPARE} analyzed games on each side.` : ' Too rare in your games to say.')}</span>
+            {t.change && <><br /><span className="muted">{t.others
+              ? <>For comparison, ideas you hardly practiced ({t.others.labels.join(', ').toLowerCase()}): {seen(t.others)}. {t.others.change === null ? 'That is too little to compare with.' : t.others.change === t.change && t.change !== 'steady' ? 'They changed the same way, so something other than practice may be behind it.' : t.others.change === 'steady' ? 'No clear change there.' : `These came up ${t.others.change === 'better' ? 'less' : 'more'} often.`}</>
+              : 'None of your other kinds of mistakes went unpracticed, so there is nothing to compare this with.'}</span></>}
+          </div>
+        ))}
+      </>}
+      {s.returned.length > 0 && <>
+        <div><h3>What comes back</h3><p className="small muted">Things you got right, and then missed when they were asked again on a later day.</p></div>
+        {s.returned.map((r) => (
+          <div key={r.kind} className="small" data-testid="returned"><b>{RETURNED[r.kind]}</b><br />
+            <span className="muted">Missed {r.missed} of {r.asked} asked again{r.asked >= FEWEST_TO_COMPARE ? `, or ${Math.round((100 * r.missed) / r.asked)}%.` : '. Too few to say much.'}</span></div>
+        ))}
+      </>}
+    </section>
+  )
 }
 const TILES = { gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }
 
@@ -160,17 +191,7 @@ export function Statistics() {
         </>
       )}
 
-      {s.training.length > 0 && (
-        <section className="card stack" aria-label="Did practice help?" data-testid="training">
-          <div><h2>Did practice help?</h2><p className="small muted">All your analyzed games before and after your tenth puzzle on each idea. This cannot prove that the puzzles made the difference.</p></div>
-          {s.training.map((t) => (
-            <div key={t.motif} className="small">
-              <b>{t.label}</b> {t.change && <span className={`tag ${CHANGE[t.change][1]}`}>{CHANGE[t.change][0]}</span>}<br />
-              <span className="muted">{t.right} of {t.tried} puzzles right on the first try. Mistakes with it in your games: {t.before.examples} in {games(t.before.games)} before, {t.after.examples} in {games(t.after.games)} after.{!t.change && ' Not enough games yet to say.'}</span>
-            </div>
-          ))}
-        </section>
-      )}
+      {(s.training.length > 0 || s.returned.length > 0) && <Practiced s={s} />}
     </div>
   )
 }

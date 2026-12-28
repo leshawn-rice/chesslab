@@ -1,7 +1,10 @@
 import { loadPuzzles } from '../src/main/content'
 import { Chess, type Square } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { drillQuestion, freePiece, knightRoute, knightTask, loosePiece, nextLength, visualizeQuestion } from '@shared/drills'
+import { placementOf, piecesOf } from '@shared/position'
+import { Trainer } from '../src/main/practice'
+import { Store } from '../src/main/store'
+import { attackedBy, ATTACK_LEVELS, attackQuestion, bishopHops, bishopTask, compareBoards, drillQuestion, FEWEST_PIECES, freePiece, knightRoute, knightTask, loosePiece, MOST_PIECES, nextLength, nextPieces, shortest, visualizeQuestion } from '@shared/drills'
 
 const puzzles = loadPuzzles('content')
 let seed = 7
@@ -63,5 +66,57 @@ describe('drills', () => {
   it('find the shortest knight routes', () => {
     expect([knightRoute('a1', 'b3').length, knightRoute('a1', 'b2').length, knightRoute('a1', 'h8').length, knightRoute('d4', 'd5').length]).toEqual([1, 4, 6, 3])
     for (let i = 0; i < 50; i++) { const t = knightTask(random); expect(t.moves).toBe(knightRoute(t.from, t.to).length); expect([2, 3, 4]).toContain(t.moves) }
+  })
+})
+
+describe('picturing the board', () => {
+  it('knows the same attacked squares as the rules do', () => {
+    const levels = new Map<number, number>()
+    for (let i = 0; i < 700; i++) {
+      const level = i % ATTACK_LEVELS.length, q = attackQuestion(level, random)
+      const c = new Chess(`${placementOf(q.pieces)} w - - 0 1`, { skipValidation: true })
+      const real = [...'abcdefgh'].flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((r) => f + r)).filter((s) => c.attackers(s as Square, q.pieces[q.from][0] as 'w' | 'b').includes(q.from as Square))
+      expect([...q.squares].sort(), placementOf(q.pieces)).toEqual(real.sort())
+      expect(q.hidden).toBe(ATTACK_LEVELS[level].hidden)
+      expect(q.squares.length).toBeLessThanOrEqual(14)
+      levels.set(level, Object.keys(q.pieces).length)
+    }
+    expect([...levels].sort((a, b) => a[0] - b[0]).map(([, n]) => n - 1)).toEqual(ATTACK_LEVELS.map((l) => l.others))
+    expect(attackedBy({ a2: 'wP' }, 'a2')).toEqual(['b3'])
+  })
+  it('gives bishops a way around their pawns that is as short as it says', () => {
+    const seen = new Map<number, number>(), start = Date.now()
+    for (let i = 0; i < 300; i++) {
+      const t = bishopTask(random), way = shortest(t.from, t.to, bishopHops(t.pawns))
+      expect(way).toHaveLength(t.moves)
+      expect(way.at(-1)).toBe(t.to)
+      expect(t.pawns).not.toContain(t.to)
+      // chess.js agrees with every step.
+      let at = t.from
+      for (const s of way) {
+        const c = new Chess(`${placementOf({ ...Object.fromEntries(t.pawns.map((p) => [p, 'wP'])), [at]: 'wB' })} w - - 0 1`, { skipValidation: true })
+        expect(c.moves({ square: at as Square, verbose: true }).map((m) => m.to)).toContain(s)
+        at = s
+      }
+      seen.set(t.moves, (seen.get(t.moves) ?? 0) + 1)
+    }
+    expect([...seen.keys()].sort()).toEqual([2, 3, 4])
+    expect(Date.now() - start).toBeLessThan(15000)
+    expect(shortest('a1', 'a2', bishopHops([]))).toEqual([])
+  })
+  it('compares a rebuilt board, and grows with perfect ones', () => {
+    const want = { e1: 'wK', e8: 'bK', d4: 'wN' }
+    expect(compareBoards(want, want)).toEqual({ right: 3, missing: [], extra: [] })
+    const r = compareBoards(want, { e1: 'wK', e8: 'wK', d5: 'wN' })
+    expect(r).toEqual({ right: 1, missing: ['e8', 'd4'], extra: ['d5'] })
+    expect([nextPieces(3, r), nextPieces(8, { right: 7, missing: ['a1'], extra: [] }), nextPieces(8, { right: 8, missing: [], extra: [] }), nextPieces(9, { right: 5, missing: ['a', 'b', 'c', 'd'], extra: [] }), nextPieces(MOST_PIECES, { right: 20, missing: [], extra: [] })]).toEqual([FEWEST_PIECES, 8, 9, 8, MOST_PIECES])
+  })
+  it('has real positions of nearly every size to remember', () => {
+    const s = new Store(':memory:'), boards = new Trainer(s, () => puzzles).boards()
+    const sizes = Object.keys(boards).map(Number)
+    expect(Math.max(...sizes)).toBe(MOST_PIECES)
+    for (let n = 5; n <= MOST_PIECES; n++) expect(boards[n]?.length, String(n)).toBeGreaterThan(3)
+    for (const [n, list] of Object.entries(boards)) for (const fen of list) expect(Object.keys(piecesOf(fen))).toHaveLength(Number(n))
+    s.close()
   })
 })

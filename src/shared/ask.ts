@@ -5,13 +5,14 @@ import { topicsOf, wordFor } from './answers'
 import { NAMES } from './bots'
 import { choicesIn, compareChoices, read, type Choices } from './choices'
 import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
+import { aboutChess, tied } from './general'
 import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
 import { lineWins } from './weakness'
 
-export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string> }
+export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
 
 const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const chance = (e: Evaluation, c: Color) => (c === 'w' ? winChance(e) : 100 - winChance(e))
@@ -40,6 +41,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const said = answerGame({ ...q, question: text }, q.game, q.game.evals ?? await Promise.all(fens.map(tools.look)), topic)
     if (said) return said
   }
+  if (aboutChess(text)) return null
   const fen = g.fen(), over = g.isGameOver()
   const typed = read(text)
 
@@ -257,12 +259,20 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const balance = (c: Chess) => c.board().flat().reduce((sum, p) => sum + (p ? WORTH[p.type] * (p.color === me ? 1 : -1) : 0), 0)
     const x = played[i], down = balance(new Chess(q.startFen)) - balance(g), n = x.before.split(' ')[5]
     const out = [`${capital(them.is)} took ${you.own} ${NAMES[x.captured!]} with ${x.san} on move ${n}.`]
+    // Asked whether it was for nothing, the answer starts with yes or no.
+    const plain = /\bfor (nothing|free)\b/i.test(text) && !/^\W*how\b/i.test(text), say = (yes: boolean) => { if (plain) out[0] = `${yes ? 'Yes' : 'No'}. ${out[0]}` }
+    if (down <= 0) say(false)
     if (down <= 0) out.push(`${capital(you.is)} got as much for it, so nothing is lost.`)
     else if (!over) {
       const e = await tools.look(fen), line = e.line ?? [], from = g.turn() === me ? 0 : 1, l = new Chess(fen)
       if (from && line[0]) l.move(line[0])
-      if (line.length > from && lineWins(l.fen(), line.slice(from)) >= Math.min(down, WORTH[x.captured!])) { l.move(line[from]); out.push(`${capital(you.is)} can win it back, starting with ${l.history().at(-1)}.`) }
-      else out.push(`I do not see a way to win it back by force.`)
+      if (line.length > from && lineWins(l.fen(), line.slice(from)) >= Math.min(down, WORTH[x.captured!])) { l.move(line[from]); say(false); out.push(`${capital(you.is)} can win it back, starting with ${l.history().at(-1)}.`) }
+      else {
+        // Whoever stands well without it got something else for it, as in a gambit.
+        const fine = chance(e, me) >= 45
+        say(!fine)
+        out.push(`I do not see a way to win it back by force${plain && fine ? `, but ${standing(e, q)}` : ''}.`)
+      }
     }
     const slip = i > 0 && played[i - 1].color === me ? await moment(q.startFen, q.moves.slice(0, i)) : null
     if (slip && slip.verdict !== 'best' && slip.verdict !== 'good') out.push(`The move before it, ${slip.san}, was ${slip.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${slip.verdict}`}.${slip.bestSan ? ` ${slip.bestSan} was better.` : ''}`)
@@ -377,6 +387,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
   if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
+  if (tools.known?.(text) && !tied(text)) return null
   // Nothing fits, so this says so and gives what is most often wanted.
   return over ? `I am not sure what you mean. ${await bestLine()}` : `${unsure} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
 }

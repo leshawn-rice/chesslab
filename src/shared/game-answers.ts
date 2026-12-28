@@ -8,14 +8,17 @@ import type { Ending } from './ending'
 import { capital, list, nameFor, other, sansIn, squaresIn, standing, whyBad } from './facts'
 import { AREAS, phaseOf, studyGame, type Area, type Phase } from './insights'
 import { openingName } from './openings'
+import { stretchesOf, tellRange, tellStretch } from './strategy'
 import { accuracyOf, reviewGame, turningPoint, winChance, withRepetition, type Evaluation, type ReviewedMove } from './review'
 
 /** The game that a question may be about: all of it, also when the board shows an earlier position. */
 export interface WholeGame { moves: string[]; result: '*' | '1-0' | '0-1' | '1/2-1/2'; ending: Ending | null; /** Moves already on the board at the start, which nobody chose. */ from: number; /** The names of White and Black, for questions that use them. */ names?: [string, string] }
 
-export type GameTopic = 'close' | 'deserved' | 'lostPiece' | 'tradedQueens' | 'ahead' | 'draw' | 'compare' | 'resign' | 'mistakes' | 'biggest' | 'losing' | 'missed' | 'phase' | 'inPhase' | 'why' | 'material' | 'turning' | 'story' | 'best' | 'learn' | 'move'
+export type GameTopic = 'close' | 'deserved' | 'lostPiece' | 'tradedQueens' | 'ahead' | 'draw' | 'compare' | 'resign' | 'mistakes' | 'biggest' | 'losing' | 'missed' | 'phase' | 'inPhase' | 'why' | 'material' | 'turning' | 'story' | 'best' | 'learn' | 'move' | 'range' | 'strategy'
 const ONE = /\b(here|(?<!\b(?:was|were|is|are) )there|that|this move|last move|just now|this position|in this)\b(?! (game|match)\b)/
 const PIECES = /\b(my|the|a|an|his|her|their) (\w+ )?(queen|rook|bishop|knight|pawn|piece|exchange|tempo)s?\b/
+/** "Between move 10 and 20", "from moves 10 to 20", "moves 10-20". */
+const RANGE = /\b(?:between|from)? ?(?:move|moves) (\d+) ?(?:and|to|through|until|till|-|–) ?(?:move )?(\d+)\b/
 const PART = /\b(opening|middle ?game|end ?game)\b/
 
 /** The question with the names of the players replaced by their colors, and "opponents" read as "opponent's". */
@@ -36,10 +39,15 @@ export function plainQuestion(question: string, names?: [string, string]): strin
 /** What a question wants to know about the game as a whole, or null when it is about one move, one position or chess at large. */
 export function gameTopic(question: string, finished = true): GameTopic | null {
   const q = question.toLowerCase().replace(/’/g, "'"), has = (r: RegExp) => r.test(q)
+  if (RANGE.test(q) && !has(/\bin (move )?\d+ (to|-) \d+ moves\b/)) return 'range'
   if (has(/\b(on|at|in|with|about|was|is) (my )?move (number )?\d+\b|^\W*move \d+/) && !has(/\bin move \d+ moves\b/)) return 'move'
   if (sansIn(question).length || squaresIn(question).length) return null
   if (has(/\bhow (do|can|should|to) (i |you |we |one |people )?(\w+ )?(avoid|stop|make fewer|reduce|play|get|improve)\b/) && !has(/\b(this|the) game\b/)) return null
   if (has(/\bwhy\b.*\b(los(e|t|ing)|win|won|winning|beat|beaten)\b/) && has(/\b(more|extra|ahead|up|despite|even though|although)\b.*\b(material|pieces|points|pawns?|queen|rook|knight|bishop)\b/)) return 'material'
+  // Slow changes. "What is my plan?" is about the position on the board, so only questions that look back count.
+  if (has(/\bstrateg(y|ies|ic|ically)\b|\bpositional(ly)?\b/) && has(/\b(was|were|did|went|happened|had|lost|won|explain|describe|summarize|this game|the game|my game)\b/) && !has(ONE) && !has(/\b(what is|what's|should|general|usually|opening|best)\b/)) return 'strategy'
+  if (has(/\b(slowly|gradually|bit by bit|little by little|step by step|over time)\b/) && has(/\b(was|were|did|got|went|happened|lost|won|lose|win|outplay\w*|worse|better)\b/) && !has(/\b(how (do|can|should)|should i|can i)\b/)) return 'strategy'
+  if (finished && has(/\bhow (did|was|were) (i|we|white|black|they|he|she|my opponent) (\w+ )?(get |become |got )?(outplayed|squeezed|outmaneuvered|outplay \w+)\b|\bwhat (was|were) (my|the|their|his|her|white's|black's|my opponent's) (plans?|strategy)\b(?=.*\b(in|this|the) (\w+ )?game\b)/)) return 'strategy'
   if (has(/\b(where|when|what point|which move|how|why)\b.*\b(start(ed)? (to )?(los(e|ing)|go(ing)? wrong|going downhill)|go(es)? (so )?wrong|went (so )?wrong|(lose|lost|throw|threw|blow|blew) (away )?(the|this|my) (game|lead|advantage|win)|lose it|fall apart|fell apart|slip(ped)? away)\b/) && !has(/^\W*why did (i|we) (lose|lost) (the|this) game/)) return 'losing'
   if (has(/\bwhat went wrong\b/) && !has(ONE)) return 'losing'
   if (has(/\bwhat cost (me|us|him|her|them|white|black) (the|this) (game|match)\b|\bthe losing (move|mistake|blunder)\b|\bhow did (i|we) (blow|ruin|throw) (it|this)\b|\bpoint where (i|we) (was|were) (lost|losing)\b/)) return 'losing'
@@ -125,6 +133,12 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   const soFar = over ? '' : ' so far'
 
   if (!game.moves.length) return 'No moves have been played yet.'
+  if (topic === 'range') { const [, a, b] = RANGE.exec(low)!; return tellRange(Number(a), Number(b), all, evals, q) }
+  if (topic === 'strategy') {
+    const found = stretchesOf(all, evals, game.from), t = turningPoint(all.filter((m) => m.ply >= game.from), evals)
+    if (found.length) return found.slice(0, 2).map((s) => tellStretch(s, all, evals, q)).join(' ')
+    return `I see no slow change with a clear reason in this game${soFar}, so I would not call it a story about strategy.${t ? ` It was decided by single moves, above all by ${all[t.ply].san} on move ${number(all[t.ply])}, ${verdict(all[t.ply])}.` : ''}`
+  }
   if (topic === 'move') {
     const n = Number(/\bmove (?:number )?(\d+)/.exec(low)![1]), pair = all.filter((m) => number(m) === n)
     if (!pair.length) return `This game ${over ? 'ended before' : 'has not reached'} move ${n}.`
@@ -252,8 +266,8 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       const net = (x: (typeof played)[number], i: number) => WORTH[x.captured!] - (played[i - 1]?.captured ? WORTH[played[i - 1].captured!] : 0) - (played[i + 1]?.captured && played[i + 1].to === x.to ? WORTH[x.promotion ?? x.piece] ?? 0 : 0)
       /** Material of this side minus the other's, before a move. */
       const balance = (i: number) => (played[i]?.before ?? h.fen()).split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase()] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
-      // Won back on another square, or paid for a move or two earlier, it was not lost.
-      const least = type === 'p' ? 1 : 2, kept = (i: number) => { const [later, paid] = [Math.max(...[i + 3, i + 5].map((k) => balance(Math.min(k, played.length)))), played[i + 1]?.captured]; return !(paid && WORTH[paid] >= WORTH[played[i].captured!]) && balance(i) - balance(i + 1) >= least && [i, i - 1, i - 3].every((k) => balance(Math.max(0, k)) - later >= least) }
+      // Won back on another square, or paid for a move or two earlier, it was not lost. A run of captures is followed to its end.
+      const least = type === 'p' ? 1 : 2, kept = (i: number) => { const paid = played[i + 1]?.captured, ends = [i + 3, i + 5]; while (played[ends.at(-1)! - 1]?.captured) ends.push(ends.at(-1)! + 2); const later = Math.max(...ends.map((k) => balance(Math.min(k, played.length)))); return !(paid && WORTH[paid] >= WORTH[played[i].captured!]) && balance(i) - balance(i + 1) >= least && [i, i - 1, i - 3].every((k) => balance(Math.max(0, k)) - later >= least) }
       // The most costly one, and the first of those.
       const gone = played.map((x, i) => ({ x, i })).filter(({ x, i }) => x.color !== who && x.captured && i >= game.from && (type ? x.captured === type : WORTH[x.captured] >= 3)
         && net(x, i) >= least && kept(i)).sort((a, b) => net(b.x, b.i) - net(a.x, a.i) || a.i - b.i)[0]

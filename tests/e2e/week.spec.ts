@@ -72,10 +72,28 @@ test('results change the plan, and doing it ticks things off', async () => {
   await expect(page.getByTestId('advice')).toBeVisible()
 })
 
+test('a game counts for the plan once its review was gone through', async () => {
+  await page.evaluate(() => { const c = (window as any).chesslab; return c.invoke('games:list').then((all: any[]) => c.invoke('games:save', { ...all.find((g) => g.id === 'seed0'), id: 'today', updatedAt: new Date().toISOString() })) })
+  await page.evaluate(() => { location.hash = '#/week' })
+  await page.reload()
+  const play = item('Play a game, then review it')
+  await expect(play).toContainText('You played a game that you have not reviewed yet.')
+  await expect(play).not.toHaveClass(/done/)
+  await shot('week-unreviewed')
+  await play.getByRole('link').click()
+  const next = page.getByRole('button', { name: 'Next key moment' })
+  await expect(next).toBeVisible()
+  const reviewed = () => page.evaluate(() => (window as any).chesslab.invoke('week:get').then((w: any) => w.items.find((i: any) => i.kind === 'game').done))
+  // Only opening it is not enough.
+  expect(await reviewed()).toBe(0)
+  while (await next.isVisible()) await next.click()
+  await expect.poll(reviewed).toBe(1)
+})
+
 test('practice names the same thing first, and the plan fits a small light window', async () => {
   await page.evaluate(() => { location.hash = '#/practice' })
   await expect(page.getByTestId('focus').first()).toContainText('Keeping pieces safe', { timeout: 60000 })
-  await expect(page.getByTestId('focus').first()).toContainText('You have the most trouble keeping pieces safe: 6 mistakes in 6 games.')
+  await expect(page.getByTestId('focus').first()).toContainText('You have the most trouble keeping pieces safe: 7 mistakes in 7 games.')
   await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'theme', 'light'))
   await page.reload()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(940, 640))
@@ -88,6 +106,36 @@ test('practice names the same thing first, and the plan fits a small light windo
   }
   await page.getByRole('button', { name: '4 hours' }).scrollIntoViewIfNeeded()
   await shot('week-small-set')
+})
+
+test('statistics compare practiced mistakes with others, and say when it is too early', async () => {
+  await page.evaluate(async () => {
+    const c = (window as any).chesslab, seed = (await c.invoke('games:list')).find((g: any) => g.id === 'seed0')
+    // Black leaves the queen on h4.
+    const even = (best: string, line = [best]) => ({ cp: 20, best, line })
+    const hung = { playerColor: 'b', moves: ['e2e4', 'e7e5', 'g1f3', 'd8h4', 'b1c3', 'h4e7'], evals: [even('e2e4'), even('e7e5'), even('g1f3'), even('b8c6'), { cp: 900, best: 'f3h4', line: ['f3h4', 'd7d5', 'e4d5'] }, { cp: 30, best: 'h4e7', line: ['h4e7', 'd2d4'] }, even('d2d4')] }
+    for (let i = 0; i < 12; i++) await c.invoke('practice:record', { kind: 'rush', ref: `r${i}`, themes: ['keepSafe'], ok: i > 2 })
+    for (let i = 0; i < 9; i++) await c.invoke('games:save', { ...seed, id: `more${i}`, createdAt: new Date(Date.now() - (i + 10) * 3600000).toISOString(), ...hung })
+  })
+  await page.evaluate(() => { location.hash = '#/stats' })
+  await page.reload()
+  const row = page.getByTestId('practiced').filter({ hasText: 'Pieces you left hanging' })
+  await expect(row).toContainText('Practiced 12 times, 9 right.')
+  await expect(row).toContainText('Too early to say')
+  await expect(row).toContainText('Came up in 9 of ')
+  // Games from after the practice, without the mistake.
+  await page.evaluate(async () => {
+    const c = (window as any).chesslab, seed = (await c.invoke('games:list')).find((g: any) => g.id === 'seed0')
+    const moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6']
+    for (let i = 0; i < 12; i++) await c.invoke('games:save', { ...seed, id: `after${i}`, createdAt: new Date(Date.now() + (i + 1) * 60000).toISOString(), moves, evals: [...moves.map((best) => ({ cp: 20, best, line: [best] })), { cp: 20, best: 'e1g1', line: ['e1g1'] }] })
+  })
+  await page.reload()
+  await expect(row).toContainText('Less often')
+  await expect(row).toContainText('0 of 12 after')
+  await page.getByTestId('training').scrollIntoViewIfNeeded()
+  await row.scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBe(0)
+  await shot('stats-practice')
 })
 
 test('nothing was logged as an error', () => { expect(problems).toEqual([]) })
