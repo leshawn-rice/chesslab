@@ -6,7 +6,7 @@ import type { Course } from './content'
 import type { Goals } from './goals'
 import type { Area, Insights, Slip } from './insights'
 import type { Days, Stats } from './stats'
-import type { WeekChange, WeekView } from './week'
+import type { First, WeekChange, WeekView } from './week'
 import type { DetailKey } from './weakness'
 import type { OpeningResult } from './results'
 import type { Answer, Memory } from './scheduler'
@@ -60,6 +60,8 @@ export type How = Omit<Answer, 'ok'>
 export type SessionMode = 'daily' | 'mistakes' | 'weak' | 'gifts'
 export interface PracticeReport {
   insights: Insights
+  /** What to work on first, the same as on the Statistics page and in the plan for the week. */
+  first: First | null
   /** Finished games of the player's that Stockfish has not looked at yet, newest first. */
   unstudied: string[]
   /** Reviewed games from before the engine's lines were kept, which detailed weaknesses need. */

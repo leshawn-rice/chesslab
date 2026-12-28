@@ -72,4 +72,22 @@ test('results change the plan, and doing it ticks things off', async () => {
   await expect(page.getByTestId('advice')).toBeVisible()
 })
 
+test('practice names the same thing first, and the plan fits a small light window', async () => {
+  await page.evaluate(() => { location.hash = '#/practice' })
+  await expect(page.getByTestId('focus').first()).toContainText('Keeping pieces safe', { timeout: 60000 })
+  await expect(page.getByTestId('focus').first()).toContainText('You have the most trouble keeping pieces safe: 6 mistakes in 6 games.')
+  await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'theme', 'light'))
+  await page.reload()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(940, 640))
+  for (const [hash, name] of [['#/', 'home'], ['#/week', 'week']]) {
+    await page.evaluate((h) => { location.hash = h }, hash)
+    await expect(page.getByTestId('week-item').first()).toBeVisible()
+    expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBe(0)
+    if (name === 'home') await page.getByTestId('week').scrollIntoViewIfNeeded()
+    await shot(`week-small-${name}`)
+  }
+  await page.getByRole('button', { name: '4 hours' }).scrollIntoViewIfNeeded()
+  await shot('week-small-set')
+})
+
 test('nothing was logged as an error', () => { expect(problems).toEqual([]) })
