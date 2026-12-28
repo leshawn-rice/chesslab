@@ -1,4 +1,4 @@
-import { BookOpen, Bot, GraduationCap, Home, Library, Microscope, Puzzle, Settings, Swords, Target, Video, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot, ChartNoAxesColumn, GraduationCap, Home, Library, Microscope, Puzzle, Settings, Swords, Target, Video, type LucideIcon } from 'lucide-react'
 
 /** The parts of the app. Each has one icon and one color (--sec-… in tokens.css), used in the sidebar, on its page and on Home. */
 export const SECTIONS = {
@@ -12,6 +12,7 @@ export const SECTIONS = {
   videos: { to: '/videos', name: 'Video courses', icon: Video },
   practice: { to: '/practice', name: 'Practice', icon: Target },
   puzzles: { to: '/puzzles', name: 'Puzzles', icon: Puzzle },
+  stats: { to: '/stats', name: 'Statistics', icon: ChartNoAxesColumn },
   settings: { to: '/settings', name: 'Settings', icon: Settings }
 } satisfies Record<string, { to: string; name: string; icon: LucideIcon }>
 export type Section = keyof typeof SECTIONS

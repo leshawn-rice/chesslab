@@ -30,6 +30,7 @@ import { AnalysisPage } from './pages/Analysis'
 import { SetupPage } from './pages/Setup'
 import { Bots } from './pages/Bots'
 import { CoachPage } from './pages/Coach'
+import { Statistics } from './pages/Statistics'
 import { SettingsPage } from './pages/Settings'
 
 /** The sidebar. A new screen needs a section in sections.tsx, its name here and a route below. */
@@ -37,7 +38,7 @@ const NAV: Array<{ label: string; items: Section[] }> = [
   { label: '', items: ['home'] },
   { label: 'Games', items: ['play', 'coach', 'games', 'analysis', 'bots'] },
   { label: 'Learn', items: ['lessons', 'videos'] },
-  { label: 'Train', items: ['practice', 'puzzles'] }
+  { label: 'Train', items: ['practice', 'puzzles', 'stats'] }
 ]
 function NavItem({ of, count = 0 }: { of: Section; count?: number }) {
   const { to, name } = SECTIONS[of]
@@ -106,6 +107,7 @@ export function App() {
           <Route path="/analysis/setup" element={<SetupPage />} />
           <Route path="/bots" element={<Bots />} />
           <Route path="/coach" element={<CoachPage />} />
+          <Route path="/stats" element={<Statistics />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes></Trouble>
