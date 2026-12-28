@@ -4,6 +4,7 @@ import { Chess } from 'chess.js'
 import { BUILT_IN_BOTS } from '@shared/bots'
 import { chooseMove, positionKey, type HouseLevel } from '@shared/engine'
 import { bookMove } from '@shared/openings'
+import { CHECKMATE, type Evaluation } from '@shared/review'
 import { maiaMove } from '../src/main/maia'
 import { UciEngine } from '../src/main/uci'
 
@@ -33,7 +34,7 @@ if (process.argv.includes('--play')) {
     // At these strengths Stockfish settles on its move within the first few depths, so a deeper look only costs time.
     return (await engine.search(start, moves, 'go depth 12', { UCI_LimitStrength: 'true', UCI_Elo: String(p.start) })).best!
   }
-  process.on('message', async ({ white, black }: { white: string; black: string }) => {
+  process.on('message', async ({ white, black, review }: { white: string; black: string; review?: boolean }) => {
     try {
       const sides = [white, black].map((k) => PLAYERS.find((p) => p.key === k)!)
       const game = new Chess()
@@ -44,7 +45,16 @@ if (process.argv.includes('--play')) {
         seen.push(positionKey(game.fen()))
         moves.push(game.move(uci).lan)
       }
-      process.send!({ white, black, score: game.isCheckmate() ? (game.turn() === 'b' ? 1 : 0) : 0.5 })
+      // Looks at each position the way a review in the app does.
+      const evals: Evaluation[] = []
+      if (review) {
+        const again = new Chess()
+        for (let i = 0; i <= moves.length; i++) {
+          evals.push(again.isCheckmate() ? { cp: again.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null } : again.isGameOver() ? { cp: 0, best: null } : await engine.search(again.fen(), [], 'go depth 14 movetime 400', { UCI_LimitStrength: 'false' }))
+          if (i < moves.length) again.move(moves[i])
+        }
+      }
+      process.send!({ white, black, ...(review ? { moves, evals } : {}), score: game.isCheckmate() ? (game.turn() === 'b' ? 1 : 0) : 0.5 })
     } catch (e) { process.send!({ error: String((e as Error).stack) }) }
   })
 }

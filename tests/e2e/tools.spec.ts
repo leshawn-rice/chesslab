@@ -287,6 +287,42 @@ test('own opening lines can be added, practiced and deleted', async () => {
   await expect(page.getByRole('link', { name: /Anti-Sicilian/ })).toContainText('1 of 1 lines')
 })
 
+test('a reviewed game says how strong each side played', async () => {
+  // A finished game between two bots, with its review.
+  const moves = 'd2d4 f7f5 g2g3 g8f6 f1g2 e7e6 g1f3 f8e7 e1g1 e8g8 c1g5 a7a5 b1a3 h7h6 g5f4 f6e4 f3e5 b8c6 a3c4 d7d6 e5c6 e6e5 c6d8 e7d8 d4e5 g8h8 e5d6 c7c6 d6d7 c8d7 d1d7 d8g5 d7b7 a5a4 c4d6 g5f4 d6f5 g7g6 b7g7'.split(' ')
+  const evals = '38/e2e4 29/d7d5 52/c2c4 59/g8f6 56/g1f3 49/e7e6 48/c2c4 49/d7d5 50/c2c4 50/e8g8 52/c2c4 35/h7h6 50/c2c4 4/d7d6 14/g5f6 -21/e7a3 19/c2c4 -52/e7a3 14/a3c4 16/g7g5 16/e5g6 -15/b7c6 710/c6d8 673/e5f4 762/d4e5 790/d6e5 917/e5d6 917/c8e6 1620/d6d7 1651/d8f6 1654/d1d7 1649/e4c5 1669/d7b7 1822/g5f4 1849/a1d1 1872/a8a5 1979/d6f5 2103/f4e5 #1/b7g7 10000/'.split(' ').map((e) => { const [score, best] = e.split('/'); return score[0] === '#' ? { cp: 0, mate: Number(score.slice(1)), best } : { cp: Number(score), best: best || null } })
+  await page.evaluate((g) => (window as any).chesslab.invoke('games:save', g), {
+    id: 'rated', createdAt: '2026-12-26T10:00:00Z', updatedAt: '', botId: 'milo', botName: 'Milo', botRating: 850, playerColor: 'w', startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    moves, evals, result: '1-0', ending: 'Checkmate', clock: null, timeLeft: null, assisted: false
+  })
+  await page.reload()
+  await nav('My games')
+  const row = page.getByTestId('game-row').filter({ hasText: 'Milo' })
+  await expect(row).toContainText(/Played like about \d+/)
+  await shot('games-rated')
+  await row.getByRole('link', { name: 'Review' }).click()
+  await expect(page.getByTestId('game-rating')).toHaveText(/^Played like about \d+$/)
+  await expect(page.getByTestId('game-rating-other')).toHaveText(/^Played like about \d+$/)
+  await expect(page.getByTestId('game-rating-note')).toContainText('It does not change your rating.')
+  await shot('review-rated')
+  await expect(page.getByTestId('how-it-ended')).toHaveText('Won · Checkmate')
+  await nav('My games')
+  await expect(row.getByTestId('ending')).toHaveText('Checkmate')
+  await page.getByLabel('Ending', { exact: true }).selectOption('Stalemate')
+  await expect(row).toHaveCount(0)
+  await page.getByLabel('Ending', { exact: true }).selectOption('Checkmate')
+  await expect(row).toHaveCount(1)
+  // Eight moves are not enough for an estimate.
+  await page.evaluate(([m, e]) => (window as any).chesslab.invoke('games:list').then((all: any[]) => (window as any).chesslab.invoke('games:save', { ...all.find((g) => g.id === 'rated'), id: 'short', moves: m, evals: e, ending: 'You resigned', result: '0-1' })), [moves.slice(0, 8), evals.slice(0, 9)] as const)
+  await page.reload()
+  await page.evaluate(() => { location.hash = '/review/short' })
+  await expect(page.getByTestId('how-it-ended')).toHaveText('Lost · Resignation')
+  await expect(page.getByTestId('game-rating-note')).toContainText('too few moves', { timeout: 30000 })
+  await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'rated'))
+  await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'short'))
+  await page.reload()
+})
+
 test('progress or everything can be cleared, and brought back', async () => {
   const get = (channel: string) => page.evaluate((c) => (window as any).chesslab.invoke(c), channel)
   await nav('Settings')

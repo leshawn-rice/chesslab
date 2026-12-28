@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
+import { endingWord } from '@shared/ending'
 import { findGames, isFiltered, NO_FILTER, searchable, type GameQuery } from '@shared/find-games'
+import { myGameRating } from '@shared/game-rating'
 import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
 import { useApp } from '../state'
@@ -10,7 +12,7 @@ import { GameFilter } from '../components/GameFilter'
 import { openingOf } from '../components/OpeningLine'
 import { Badge, Empty, PageHeader } from '../components/ui'
 
-function outcome(g: GameRecord): [string, string] {
+export function outcome(g: GameRecord): [string, string] {
   if (g.botId === 'imported' && (g.result === '*' || !g.side)) return [g.result === '*' ? 'Imported' : g.result.replaceAll('1/2', '½'), '']
   if (g.result === '*') return ['In progress', '']
   if (g.result === '1/2-1/2') return ['Draw', '']
@@ -20,7 +22,7 @@ function outcome(g: GameRecord): [string, string] {
 const PAGE = 50
 
 export function Games() {
-  const { bots, games, reloadGames } = useApp()
+  const { bots, games, settings, reloadGames } = useApp()
   const [message, setMessage] = useState<{ kind: string; text: string } | null>(null)
   const [removing, setRemoving] = useState('')
   const [query, setQuery] = useState<GameQuery>(NO_FILTER)
@@ -41,12 +43,14 @@ export function Games() {
       {found.length > 0 && <div className="card flush">
         {found.slice(0, limit).map((g) => {
           const [label, cls] = outcome(g)
+          const like = myGameRating(g, games, settings.placement)
           const playing = g.result === '*' && g.botId !== 'imported'
           return (
             <div key={g.id} className="lesson-row" data-testid="game-row">
               {g.botId === 'imported' ? <span className="badge sm blue" aria-hidden><FileText size={18} /></span> : <Badge size="sm" bot={bots.find((b) => b.id === g.botId) ?? { kind: 'uci' }} />}
               <span className="grow"><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}{g.imported && [SITE_NAMES[g.imported.site], g.imported.pace].filter(Boolean).join(', ')}</span><br />
-                <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} {g.moves.length > 2 || !g.moves.length ? 'moves' : 'move'} · {g.drill?.title ?? openingOf(g.startFen, g.moves)?.name ?? 'Other opening'}</span></span>
+                <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} {g.moves.length > 2 || !g.moves.length ? 'moves' : 'move'} · {g.drill?.title ?? openingOf(g.startFen, g.moves)?.name ?? 'Other opening'}{like !== null && <span title="An estimate from the review of this game"> · Played like about {like}</span>}</span></span>
+              {removing !== g.id && endingWord(g) && <span className="small muted" data-testid="ending">{endingWord(g)}</span>}
               {removing !== g.id && <span className={`tag ${cls}`} style={{ minWidth: 82, justifyContent: 'center' }}>{label}</span>}
               {removing === g.id
                 ? <><button className="btn sm danger" onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && !g.drill && g.botId !== 'coach' && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
