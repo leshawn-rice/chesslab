@@ -3,7 +3,8 @@ import { Chess } from 'chess.js'
 import { Link, Navigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { myColor } from '@shared/insights'
-import { knows, readPlacement } from '@shared/placement'
+import { lessonsAhead } from '@shared/week'
+import { readPlacement } from '@shared/placement'
 import { endingWord } from '@shared/ending'
 import { ratingHistory } from '@shared/rating'
 import { useApp } from '../state'
@@ -11,6 +12,7 @@ import { CourseArt } from '../components/CourseArt'
 import { GoalCards } from '../components/Goals'
 import { LineChart } from '../components/LineChart'
 import { SectionBadge } from '../components/sections'
+import { WeekCard } from '../components/Week'
 import { MiniBoard } from '../components/MiniBoard'
 import { Badge, Bar, PageHeader } from '../components/ui'
 
@@ -25,9 +27,7 @@ export function Home() {
   const placement = readPlacement(settings.placement)
   const interactive = courses.filter((c) => c.kind === 'interactive')
   const lessons = interactive.flatMap((course) => course.lessons.map((lesson) => ({ lesson, course })))
-  const undone = lessons.filter(({ lesson }) => !progress.lessons[lesson.id]?.done)
-  // Placement marks what can be skipped. Without anything else left, go back to those.
-  const next = undone.find(({ course, lesson }) => !knows(placement, course, lesson)) ?? undone[0]
+  const next = lessonsAhead(courses, (id) => !!progress.lessons[id]?.done, placement)[0]
   const done = lessons.filter(({ lesson }) => progress.lessons[lesson.id]?.done).length
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
   const ratings = ratingHistory([...games].reverse(), placement)
@@ -62,6 +62,7 @@ export function Home() {
           <><div className="stack"><h2 style={{ fontSize: 'var(--fs-2xl)' }}>You have finished every lesson</h2><p className="muted">Keep going with the video courses, which reach up to about 2000.</p><Link className="btn primary lg start" to="/videos">Video courses</Link></div><MiniBoard fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" /></>
         )}
       </section>
+      {!fresh && <WeekCard />}
       <div className="grid">
         <section className="card stack">
           <div className="row"><SectionBadge of="play" /><h3>Play</h3></div>

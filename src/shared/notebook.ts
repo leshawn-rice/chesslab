@@ -6,7 +6,7 @@ import { plainMoves, VariantError } from './pgn'
 import { explain } from './puzzles'
 import type { Evaluation, ReviewedMove } from './review'
 import type { Puzzle } from './api'
-import { addMove, annotate, cleanNote, newTree, readTree, treeOf, treeToPgn, type Tree } from './tree'
+import { addMove, annotate, cleanNote, headerLine, newTree, readTree, treeOf, treeToPgn, type Tree } from './tree'
 
 export interface ChapterHead { id: string; title: string }
 export interface Chapter extends ChapterHead {
@@ -62,7 +62,13 @@ export function chapterFromPgn(pgn: string, fallback: string): Draft {
 }
 /** A chapter as other programs can read it, with its name and the notebook's. */
 export const chapterToPgn = (notebook: string, c: Pick<Chapter, 'title' | 'pgn' | 'flipped'>): string =>
-  treeToPgn(readTree(c.pgn), { ...headersOf(c.pgn), StudyName: notebook, ChapterName: c.title, Orientation: c.flipped ? 'black' : 'white' })
+  withHeaders(c.pgn, { StudyName: notebook, ChapterName: c.title, Orientation: c.flipped ? 'black' : 'white' })
+/** Adds headers to a PGN that ChessLab wrote. Reading all its moves again would make saving a long notebook slow. */
+function withHeaders(pgn: string, more: Record<string, string>): string {
+  const end = pgn.indexOf('\n\n')
+  const kept = pgn.slice(0, end).split('\n').filter((l) => !Object.keys(more).some((k) => l.startsWith(`[${k} `)))
+  return `${[...kept, ...Object.entries(more).map(([k, v]) => headerLine(k, v))].join('\n')}${pgn.slice(end)}`
+}
 
 const SIGN = { inaccuracy: 6, mistake: 2, blunder: 4 } as Record<string, number>
 /** A reviewed game: its mistakes marked, each with the better line beside it. */

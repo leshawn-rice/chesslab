@@ -34,6 +34,7 @@ import { NotebookPage, Notebooks } from './pages/Notebooks'
 import { SetupPage } from './pages/Setup'
 import { Bots } from './pages/Bots'
 import { CoachPage } from './pages/Coach'
+import { WeekPage } from './pages/Week'
 import { Statistics } from './pages/Statistics'
 import { SettingsPage } from './pages/Settings'
 
@@ -116,6 +117,7 @@ export function App() {
           <Route path="/notebooks/:id/:chapter" element={<ChapterPage />} />
           <Route path="/bots" element={<Bots />} />
           <Route path="/coach" element={<CoachPage />} />
+          <Route path="/week" element={<WeekPage />} />
           <Route path="/stats" element={<Statistics />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

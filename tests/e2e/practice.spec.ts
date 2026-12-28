@@ -312,7 +312,7 @@ test('statistics analyze games, name a weak spot and lead to its practice', asyn
   await page.getByRole('radio', { name: 'All time' }).or(page.getByRole('button', { name: 'All time' })).first().click()
   await expect(page.getByTestId('figure').first()).not.toContainText('trend')
   await expect(page.getByTestId('advice')).toContainText('You miss pieces you could take')
-  await page.getByTestId('advice').getByRole('link').click()
+  await page.getByTestId('advice').getByRole('link', { name: /^Practice/ }).click()
   await expect(page.getByText(/You played/)).toBeVisible()
   await page.evaluate(async () => { for (const i of [0, 1, 2, 3, 4, 5, 6]) await (window as any).chesslab.invoke('games:delete', `stat${i}`) })
 })
