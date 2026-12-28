@@ -76,6 +76,25 @@ test('a chapter keeps moves, side lines, notes, signs and drawings', async () =>
   await expect(button('Clear drawings')).toHaveCount(0)
   await draw('f1', 'c4')
   await expect(button('Clear drawings')).toBeVisible()
+  // The same from the keyboard: M on f1, and M again on c4.
+  const press = async (...keys: string[]) => { for (const k of keys) await page.keyboard.press(k) }
+  const says = page.getByTestId('board-says')
+  await page.getByRole('heading', { level: 1 }).focus()
+  await press('Shift+Tab')
+  for (let i = 0; i < 60 && !(await page.getByRole('application').evaluate((e) => e === document.activeElement)); i++) await press('Shift+Tab')
+  await press('ArrowRight', 'ArrowDown')
+  await expect(says).toHaveText('f1, white bishop, green arrow to c4')
+  await press('m', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'm')
+  await expect(says).toHaveText('green arrow from f1 to c4 removed')
+  await expect(button('Clear drawings')).toHaveCount(0)
+  await press('m', 'r', 'm')
+  await expect(says).toHaveText('red mark on c4')
+  await press('m', 'Escape')
+  await expect(says).toHaveText('Drawing stopped')
+  await press('m', 'm', 'm', 'r', 'm')
+  await expect(button('Clear drawings')).toBeVisible()
+  await button('Clear drawings').click()
+  await draw('f1', 'c4')
 })
 
 test('the engine can add a line to a chapter', async () => {

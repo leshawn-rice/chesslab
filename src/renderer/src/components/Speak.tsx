@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { Square, Volume2 } from 'lucide-react'
 import { audioSettings, isSpeaking, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
 import { useApp } from '../state'
+import { VoiceControls } from './VoiceControls'
 
 /**
  * A button that reads text aloud. When "Read aloud automatically" is on, it also reads new text as it appears.
@@ -21,9 +21,7 @@ export function Speak({ text, label = 'Listen', auto = true, always = false }: {
   if (!voiceOn || !text) return null
   return (
     <>
-      <button className="btn sm quiet" style={{ alignSelf: 'start' }} aria-pressed={mine} onClick={() => (mine ? stopSpeaking() : void say(text))}>
-        {mine ? <Square size={14} aria-hidden /> : <Volume2 size={15} aria-hidden />} {mine ? (speaking.state === 'loading' ? 'Starting…' : 'Stop') : label}
-      </button>
+      <VoiceControls mine={mine} onListen={() => void say(text)} label={label} />
       {error?.text === text && <div className="note bad" role="status">{error.message}</div>}
     </>
   )

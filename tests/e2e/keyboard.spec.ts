@@ -147,6 +147,24 @@ test('every screen has one heading, shows the focus, and keeps it when a button 
   await expect(board()).toBeFocused()
 })
 
+test('a hint is said, and a game can be given up without losing the focus', async () => {
+  await page.evaluate(() => { location.hash = '/play' })
+  await tabTo(page.getByRole('button', { name: 'Start game' }))
+  await press('Enter')
+  await expect(board()).toHaveAccessibleName(/^White to move/)
+  await tabTo(page.getByRole('button', { name: 'Hint' }))
+  await press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: /^Arrow from [a-h][1-8] to [a-h][1-8]$/ })).toBeAttached({ timeout: 20000 })
+  await press('e', '4', 'Enter')
+  await played(2)
+  await tabTo(page.getByRole('button', { name: 'Resign' }))
+  await press('Enter')
+  await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused()
+  await press('Tab', 'Enter')
+  await expect(page.getByRole('status').filter({ hasText: 'You lost' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Review this game' })).toBeFocused()
+})
+
 test('text can be made larger, and stays that way', async () => {
   await page.evaluate(() => { location.hash = '/settings' })
   const width = () => page.evaluate(() => innerWidth)

@@ -200,6 +200,9 @@
 @media (max-width: 1080px) {
   :root { --sidebar-w: 64px; --panel-w: 340px; }
 }
+@media (max-width: 860px) {
+  :root { --sidebar-w: 56px; --panel-w: 292px; }
+}
 
 /* Reduced motion: OS preference, or data-reduce-motion on <html>. */
 [data-reduce-motion='true'] { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }

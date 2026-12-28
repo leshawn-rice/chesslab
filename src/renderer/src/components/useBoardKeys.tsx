@@ -47,6 +47,8 @@ interface Args {
   clear: () => void
   /** Plays a move by its squares. A promotion without a piece opens the choice. */
   play: (from: string, to: string, promotion?: string) => void
+  /** Draws on the board. `key` gives words for what it did, or null when the key means nothing to it. */
+  pen?: { key: (key: string, at: string) => string | null; to: (at: string) => void; stop: () => void; about: (at: string) => string }
 }
 
 /**
@@ -54,7 +56,7 @@ interface Args {
  * and words for screen readers. The arrow keys only belong to the board when it was reached with the keyboard,
  * so that they still step through the moves after a click.
  */
-export function useBoardKeys({ fen, orientation, active, empty, editing, choosing, lastMove, selected, targets, click, clear, play }: Args): { wrap: HTMLAttributes<HTMLDivElement>; extras: ReactNode } {
+export function useBoardKeys({ fen, orientation, active, empty, editing, choosing, lastMove, selected, targets, click, clear, play, pen }: Args): { wrap: HTMLAttributes<HTMLDivElement>; extras: ReactNode } {
   const [at, setAt] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
   const [ring, setRing] = useState(false)
@@ -88,7 +90,7 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, choosin
 
   const describe = (square: string) => {
     const p = empty ? null : game.get(square as Square)
-    return `${square}, ${p ? `${sideName(p.color).toLowerCase()} ${NAMES[p.type]}` : 'empty'}${square === selected ? ', picked up' : ''}${targets.includes(square) ? ', can move here' : ''}`
+    return `${square}, ${p ? `${sideName(p.color).toLowerCase()} ${NAMES[p.type]}` : 'empty'}${square === selected ? ', picked up' : ''}${targets.includes(square) ? ', can move here' : ''}${pen?.about(square) ?? ''}`
   }
   const step = (dx: number, dy: number) => {
     const turn = orientation === 'white' ? 1 : -1
@@ -97,10 +99,12 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, choosin
     if (file < 0 || file > 7 || rank < 1 || rank > 8) return
     const to = String.fromCharCode(97 + file) + rank
     last.current = to
-    setAt(to); setSaid(describe(to))
+    setAt(to); setSaid(describe(to)); pen?.to(to)
   }
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || !keyboard.current) return
+    const drawn = at && !e.ctrlKey && !e.metaKey && !e.altKey ? pen?.key(e.key, at) : null
+    if (drawn) { setSaid(drawn); e.preventDefault(); e.stopPropagation(); return }
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
     if (move) step(move[0], move[1])
     else if ((e.key === 'Enter' || e.key === ' ') && at) {
@@ -130,7 +134,7 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, choosin
       tabIndex: 0,
       role: 'application',
       'aria-roledescription': 'chess board',
-      'aria-label': editing ? 'Position being set up. Use the arrow keys, and Enter to change a square.' : choosing ? 'Board. Use the arrow keys, and Enter to choose a square.' : empty ? 'Empty board' : `${sideName(game.turn())} to move${game.isCheck() ? ', in check' : ''}. ${active ? 'Use the arrow keys and Enter, or type a move.' : 'Use the arrow keys to look around.'}`,
+      'aria-label': editing ? 'Position being set up. Use the arrow keys, and Enter to change a square.' : choosing ? 'Board. Use the arrow keys, and Enter to choose a square.' : empty ? 'Empty board' : `${sideName(game.turn())} to move${game.isCheck() ? ', in check' : ''}. ${active ? 'Use the arrow keys and Enter, or type a move.' : 'Use the arrow keys to look around.'}${pen ? ' Press M to draw.' : ''}`,
       onKeyDown,
       onPointerDown: () => { keyboard.current = false; setRing(false); setAt(null) },
       onFocus: (e) => {
@@ -140,7 +144,7 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, choosin
         setRing(true)
         setAt(last.current)
       },
-      onBlur: (e) => { if (e.target === e.currentTarget) { setAt(null); setRing(false) } },
+      onBlur: (e) => { if (e.target === e.currentTarget) { setAt(null); setRing(false); pen?.stop() } },
       ...{ 'data-ring': ring }
     },
     extras: <>

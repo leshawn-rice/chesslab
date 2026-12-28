@@ -24,12 +24,12 @@ function sayMove(...m: (string | undefined)[]): string {
   return words + (mark === '+' ? ', check' : mark === '#' ? ', checkmate' : '')
 }
 
+/** Text without its Markdown, as it looks on the screen. */
+const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/^\s*(?:[-*]|#+)\s+/gm, '').replace(/\*+|`|_{2,}/g, '')
+
 /** Rewrites chess notation and formatting as plain spoken words. */
 export function speakable(text: string): string {
-  return text
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*(?:[-*]|#+)\s+/gm, '')
-    .replace(/\*+|`|_{2,}/g, '')
+  return plain(text)
     .replace(/([^.!?:;,\s])[ \t]*\n+/g, '$1.\n').replace(/\s+/g, ' ')
     .replace(/(?<!\S)1-0(?![\w-])/g, 'White wins').replace(/(?<!\S)0-1(?![\w-])/g, 'Black wins').replace(/(?:1\/2-1\/2|½-½)/g, 'a draw')
     // Move numbers are for the eye: "1. e4 e5 2. Nf3" is spoken without them.
@@ -62,4 +62,25 @@ export function sentences(spoken: string): string[] {
     else out.push(part)
   }
   return out.map((s) => s.trim()).filter((s) => /[\p{L}\p{N}]/u.test(s))
+}
+
+export interface Passage { /** What the voice gets. */ say: string; /** The same words as written. */ show: string; /** Squares it names, and how far into it, from 0 to 1. */ squares: { square: string; at: number }[] }
+
+/** Cuts text for the voice like `sentences`, and finds the written words that belong to each piece. */
+export function passages(text: string): Passage[] {
+  const spoken = speakable(text), parts = sentences(spoken)
+  const words = plain(text).match(/\S+\s*/g) ?? []
+  // How long the speech is after each written word. A piece ends at the word where the speech is as long as it.
+  const long = [0]
+  for (let i = 1, so = ''; i <= words.length && parts.length > 1; i++) { so += words[i - 1]; long.push(speakable(so).length) }
+  let from = 0, end = 0
+  return parts.map((say, n) => {
+    end = spoken.indexOf(say, end) + say.length
+    let to = from
+    if (n === parts.length - 1) to = words.length
+    else while (to < words.length && Math.abs(long[to + 1] - end) <= Math.abs(long[to] - end)) to++
+    const show = words.slice(from, to).join('').replace(/\s+/g, ' ').trim()
+    from = to
+    return { say, show, squares: [...say.matchAll(/‹([a-h][1-8])›/g)].map((m) => ({ square: m[1], at: m.index / say.length })) }
+  })
 }
