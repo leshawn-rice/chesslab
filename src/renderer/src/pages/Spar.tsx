@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { sparRival, subjectOf, type SparReport, type SparView } from '@shared/spar'
 import { api } from '../api'
 import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board } from '../components/Board'
+import { useArrows } from '../components/useArrows'
 import { Back, Badge, Bar, Empty } from '../components/ui'
 
 /** Play against what goes wrong most: from a position of one's own, against a bot near one's level. */
@@ -23,6 +24,8 @@ function Setup() {
   const [skip, setSkip] = useState<string[]>([])
   const [error, setError] = useState('')
   const [starting, setStarting] = useState(false)
+  const picks = useRef<HTMLDivElement>(null)
+  const keys = useArrows(picks)
   useEffect(() => {
     let here = true
     setError('')
@@ -43,10 +46,10 @@ function Setup() {
     <div className="table">
       <div><Board fen={s.fen} orientation={s.color === 'w' ? 'white' : 'black'} lastMove={s.moves.at(-1)} /></div>
       <aside className="side panel">
-        <div className="panel-head"><div><Back to="/practice" label="Practice" /><h2>Sparring</h2></div></div>
+        <div className="panel-head"><div><Back to="/practice" label="Practice" /><h1>Sparring</h1></div></div>
         {error && <div className="note bad" role="alert">{error}</div>}
         <div className="panel-foot" style={{ borderTop: 0, borderBottom: '1px solid var(--border)' }}>
-          <h3>{subject.title}</h3>
+          <h2 className="h3">{subject.title}</h2>
           {view.first?.key === view.key && <p>{view.first.text}</p>}
           <p className="muted">{subject.about}</p>
           <p data-testid="spar-from">{s.brief}{!s.from && ' None of your analyzed games has a fitting position yet.'} You play {s.color === 'w' ? 'White' : 'Black'}.</p>
@@ -59,7 +62,7 @@ function Setup() {
           <button className="btn primary block" disabled={starting} onClick={go}>Start sparring</button>
           <button className="btn block" onClick={() => setSkip([...skip, s.id].slice(-200))}>Another position</button>
         </div>
-        <div className="picks" role="group" aria-label="What to work on">
+        <div ref={picks} {...keys} className="picks" role="group" aria-label="What to work on">
           {view.subjects.map((x) => (
             <button key={x.key} className="lesson-row" aria-pressed={x.key === view.key} onClick={() => { setSkip([]); setParams({ key: x.key }) }}>
               <span className="grow"><b>{x.title}</b><br /><span className="small faint">{x.about}</span></span>
