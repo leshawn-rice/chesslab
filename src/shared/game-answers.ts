@@ -45,6 +45,7 @@ export function gameTopic(question: string, finished = true): GameTopic | null {
   if (has(/\b(what|which) (move|mistake|blunder) (lost|cost)\b.*\b(game|match|it|this)\b|\b(at what point|when) was (the|this|my) game (over|lost|decided)\b/)) return 'losing'
   if (has(/\b(was|were) (i|we|white|black|they|he|she|(my|the) opponent) ever (\w+ )?(losing|worse|behind|in trouble)\b/)) return 'losing'
   if (has(/\b(was|were) (i|we|white|black|they|he|she|(my|the) opponent) (ever|at any point|at some point|once) (\w+ )?(winning|ahead|better|on top)\b|\bwhen (was|were) (i|we|white|black|they|my opponent) (\w+ )?(ahead|winning|better|best)\b/) && !has(ONE)) return 'ahead'
+  if (has(/\b(did|do|have) (i|we|white|black|they|my opponent) (ever|at any point|at some point) (have|had|get|got|stand|reach) (a |an )?(\w+ )?(winning|won|better|good) (position|game)\b/)) return 'ahead'
   if (has(/\b(could|should|can) (i|we|white|black|they|my opponent) have (drawn|saved|held)\b|\bhave (gotten|got|made|forced) (a )?draw\b/) && !has(ONE) && !has(PIECES)) return 'draw'
   if (has(/\bwho (played|did|was) (\w+ )?(better|best|worse|more accurate\w*)\b/) && !has(ONE)) return 'compare'
   if (finished && has(/\bresign(ed|ing)?\b/) && has(/\b(was|should|did|have|right|too (early|soon)|wrong|mistake)\b/)) return 'resign'
