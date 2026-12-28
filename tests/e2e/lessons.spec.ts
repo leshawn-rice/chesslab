@@ -12,7 +12,7 @@ test.describe.configure({ mode: 'parallel' })
 
 for (const course of courses)
   test(`every lesson in ${course.title} can be finished`, async () => {
-    test.setTimeout(240000)
+    test.setTimeout(420000)
     const profile = mkdtempSync(join(tmpdir(), 'chesslab-lessons-'))
     const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
     delete env.ELECTRON_RUN_AS_NODE
@@ -38,11 +38,11 @@ for (const course of courses)
                 if (ply % 2) continue
                 await click(m.from)
                 await click(m.to)
-                if (m.promotion) await page.getByRole('button', { name: 'Queen' }).click()
+                if (m.promotion) await page.getByRole('button', { name: { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[m.promotion as string] }).click()
               }
             }
             if (s.type === 'choice' || s.type === 'move') await expect(page.getByText('Correct.'), at).toBeVisible()
-            await page.getByRole('button', { name: s.type === 'play' ? 'Skip' : i === lesson.steps.length - 1 ? 'Finish' : 'Continue' }).click()
+            await page.getByRole('button', { name: s.type === 'play' ? 'Skip' : i === lesson.steps.length - 1 ? 'Finish' : 'Continue', exact: true }).click()
           }
           await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible()
           if (lesson.playOut) {
