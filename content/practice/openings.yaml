@@ -203,3 +203,89 @@
     - name: Classical, with Qc2
       pgn: >-
         d4 Nf6 c4 e6 Nc3 Bb4 Qc2 O-O a3 Bxc3+ {Trade bishop for knight, and keep hold of e4.} Qxc3 d5 {Open the game while White is behind in development.}
+- id: anti-scandinavian
+  name: Against the Scandinavian
+  side: white
+  level: 800
+  idea: Take on d5, chase the queen with your knight, and use the time you gain to develop.
+  lines:
+    - name: Queen to a5
+      pgn: >-
+        e4 d5 exd5 {Take. Black's queen has to come out early.} Qxd5 Nc3 {Develops and attacks the queen, so you gain a move.} Qa5 d4 {Takes the center.} Nf6
+        Nf3 {Develops and covers e5.} Bf5 Bc4 {Aims at f7 and prepares to castle.} e6 Bd2 {The knight may soon jump and uncover an attack on the queen.} c6 O-O {The king is safe, and you are ahead in development.}
+    - name: Queen to d6
+      pgn: >-
+        e4 d5 exd5 Qxd5 Nc3 {Gains time on the queen.} Qd6 d4 {Takes the center.} Nf6 Nf3 {Develops, and may go to e5 later.} c6 Ne5 {A strong post, and the f-pawn can now support it.} Nbd7
+        Bf4 {Defends the knight, and lines up with the queen on d6.}
+    - name: Knight to f6
+      pgn: >-
+        e4 d5 exd5 Nf6 d4 {Do not cling to the pawn. Take the center.} Nxd5 Nf3 {Develops and prevents e5.} g6 c4 {Pushes the knight back and gains space.} Nb6
+        Nc3 {Supports the push d5.} Bg7 c5 {The knight has to move again.} Nd5 Bc4 {Attacks the knight, and looks toward f7.}
+- id: anti-pirc
+  name: Against the Pirc
+  side: white
+  level: 1000
+  idea: Take the whole center, line up the bishop and queen toward h6, and trade Black's best bishop.
+  lines:
+    - name: Bishop and queen toward h6
+      pgn: >-
+        e4 d6 d4 {Black leaves you the center. Take it.} Nf6 Nc3 {Protects e4.} g6 Be3 {The first step of the plan Qd2 and Bh6.} Bg7 Qd2 {Queen and bishop now point at h6.} O-O
+        O-O-O {Your king goes to the other side, so the kingside pawns are free to attack.} c6 f3 {Protects e4 and prepares g4.} b5 h4 {Both sides attack. Your h-pawn wants to open the file.}
+    - name: Classical and calm
+      pgn: >-
+        e4 d6 d4 Nf6 Nc3 g6 Nf3 {A simple developing move that keeps e5 under control.} Bg7 Be2 {Prepares to castle.} O-O O-O {Your king is safe and you still have more space.} c6
+        a4 {Stops Black from gaining space with b5.} Nbd7 Re1 {Supports e4 and a later e5.}
+- id: anti-modern
+  name: Against the Modern
+  side: white
+  level: 1000
+  idea: Black waits before touching the center. Build it, develop behind it, and answer c5 or e5 calmly.
+  lines:
+    - name: Three-piece setup
+      pgn: >-
+        e4 g6 d4 {Two pawns in the center.} Bg7 Nc3 {Protects e4.} d6 Be3 {Protects d4 against the bishop on g7.} a6 Qd2 {Prepares Bh6 and castling queenside.} b5
+        f3 {Makes e4 solid, so the b-pawn's advance is no threat.} Nd7 h4 {Black has not castled. Gain space where the king wants to go.}
+    - name: Black plays c5 at once
+      pgn: >-
+        e4 g6 d4 Bg7 Nf3 {Develops and protects d4 again.} c5 c4 {Protects your grip on d5. If Black takes, you take back with a space advantage.} cxd4 Nxd4 {Back in the center.} Nc6
+        Be3 {Protects the knight on d4.} Nf6 Nc3 {Protects e4. You control the center.}
+- id: black-vs-london
+  name: Black against the London
+  side: black
+  level: 900
+  idea: Attack the center with c5, bring the queen to b6 and trade White's good bishop.
+  lines:
+    - name: Pressure with c5 and Qb6
+      pgn: >-
+        d4 d5 {Claims your part of the center.} Bf4 Nf6 {Develops and covers e4.} e3 c5 {Attacks the center at once.} c3 Nc6 {Adds pressure on d4.} Nd2 Qb6 {The bishop left c1, so b2 needs a guard.} Qb3
+        c4 {Gains space and attacks the queen.} Qc2 Nh5 {Attacks the bishop on f4, which you would like to trade.}
+    - name: Trade the dark bishops
+      pgn: >-
+        d4 d5 Bf4 Nf6 e3 e6 {A solid choice that prepares Bd6.} Nf3 c5 {Attacks the center.} c3 Nc6 {Develops with pressure on d4.} Nbd2 Bd6 {Offers to trade White's best bishop.} Bg3
+        O-O {The king is safe.} Bd3 b6 {The other bishop will go to b7, where it looks at e4.}
+- id: black-vs-english
+  name: Black against the English
+  side: black
+  level: 1000
+  idea: Take the center with e5, develop the knights and play the Sicilian with the colors turned around.
+  lines:
+    - name: Four knights
+      pgn: >-
+        c4 e5 {White left the center. Take a share of it.} Nc3 Nf6 {Develops and prepares d5.} Nf3 Nc6 {Protects e5.} g3 d5 {Opens the center while White is still developing.} cxd5 Nxd5 {The knight stands well here.} Bg2
+        Nb6 {Steps out of the bishop's line and keeps control of d5.} O-O Be7 {Prepares to castle.} d3 O-O {You are fully solid and have more space.}
+    - name: White plays g3 first
+      pgn: >-
+        c4 e5 g3 Nf6 {Develops and prepares d5.} Bg2 d5 {Open the center at once.} cxd5 Nxd5 {Your knight is active.} Nc3 Nb6 {Avoids the trade and watches d5.} Nf3 Nc6 {Protects e5.} O-O Be7 {Get ready to castle.}
+- id: black-vs-reti
+  name: Black against the Réti
+  side: black
+  level: 1000
+  idea: White waits with the center. Take it with d5 and c6, and bring your bishop out before you play e6.
+  lines:
+    - name: Solid with c6 and Bg4
+      pgn: >-
+        Nf3 d5 {Takes the center.} g3 Nf6 {Develops and covers e4.} Bg2 c6 {Makes the long diagonal solid against White's bishop.} O-O Bg4 {Bring the bishop out before the pawn goes to e6.} d3
+        Nbd7 {Supports e5.} Nbd2 e5 {You have the full center.} e4 dxe4 {Trade, so that your center cannot be attacked.} dxe4 Be7 {Prepares to castle.}
+    - name: White plays c4
+      pgn: >-
+        Nf3 d5 c4 e6 {Holds the center. You can also push to d4.} g3 Nf6 {Develops.} Bg2 Be7 {Prepares to castle.} O-O O-O {The king is safe.} b3 c5 {Take your share of the space.} Bb2 Nc6 {Every piece has a natural square, and d4 is now a real idea.}

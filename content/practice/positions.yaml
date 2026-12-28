@@ -124,7 +124,7 @@
   goal: win
   brief: You have an extra passed pawn on the queenside. Make it count.
   plan: [Put your rook behind the passed pawn., Bring your king toward the pawn., "Keep some pawns on the kingside, so that you have a second target."]
-  fen: 6k1/5ppp/8/8/1P6/8/r4PPP/1R4K1 w - - 0 1
+  fen: 1r4k1/5ppp/8/1P6/8/8/5PPP/1R4K1 w - - 0 1
 - id: exchange-up
   title: Rook against bishop
   kind: endgame
@@ -161,6 +161,69 @@
   brief: Win with a queen against a rook. It takes patience.
   plan: [Bring your king next to theirs., "Force the rook to leave its king, then win it with a fork.", Avoid stalemate tricks near the edge.]
   fen: 8/8/8/3k4/4r3/8/1Q6/3K4 w - - 0 1
+- id: reti-draw
+  title: Two jobs for one king
+  kind: endgame
+  side: white
+  level: 1500
+  goal: draw
+  brief: "The black pawn looks impossible to catch. Your own pawn needs help too. Save the game."
+  plan: ["Walk down the diagonal, so that every step comes closer to both pawns.", "If Black's king stops your pawn, catch the other one.", "If Black pushes the pawn, help yours to promote."]
+  fen: 7K/8/k1P5/7p/8/8/8/8 w - - 0 1
+- id: triangle
+  title: Lose a move with a triangle
+  kind: endgame
+  side: white
+  level: 1600
+  goal: win
+  brief: "You could win if it were Black's turn. Pass the move over."
+  plan: ["Your king has three free squares behind the pawns. Black's king has only two good ones.", "Walk around the triangle and come back to the same position with Black to move.", "Then go in with your king or push the c-pawn."]
+  fen: 2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1
+- id: queen-center-pawn
+  title: Queen against a pawn on the last step
+  kind: endgame
+  side: white
+  level: 1200
+  goal: win
+  brief: "Black is about to promote. Stop the pawn and bring your king."
+  plan: ["Give checks that come closer to the black king.", "Force the king to stand in front of its own pawn.", "Each time it does, bring your own king one step nearer."]
+  fen: 8/1K6/8/4Q3/8/8/3kp3/8 w - - 0 1
+- id: bishop-pawn-trick
+  title: The bishop pawn saves you
+  kind: endgame
+  side: black
+  level: 1500
+  goal: draw
+  brief: "White has a queen, and you have a pawn on c2. Hold the draw."
+  plan: ["When White checks on the b-file, go to the corner, not in front of your pawn.", "If the queen takes the pawn, you are stalemated.", "White's king is too far away to help."]
+  fen: 8/8/8/5K2/8/1Q6/1kp5/8 b - - 0 1
+- id: rook-cuts-king
+  title: The rook cuts off the king
+  kind: endgame
+  side: white
+  level: 1100
+  goal: win
+  brief: "Your king is far away, but Black's pawn cannot run without help."
+  plan: ["Keep your rook on the fifth row. The black king cannot cross it.", "Bring your king back while Black waits.", "If the pawn runs alone, attack it from behind or from the side."]
+  fen: 7K/1k6/1p6/7R/8/8/8/8 w - - 0 1
+- id: vancura
+  title: Defend from the side
+  kind: endgame
+  side: black
+  level: 1900
+  goal: draw
+  brief: "White has a passed a-pawn with the rook in front of it. Hold with checks from the side."
+  plan: ["Keep your rook on the sixth row, where it attacks the pawn.", "When White's king protects the pawn, check it from the side and then go back.", "Keep your king on g7 or h7, so that White's rook has no check when it leaves the corner."]
+  fen: R7/6k1/P4r2/1K6/8/8/8/8 b - - 0 1
+- id: bishop-safe-corner
+  title: Bishop against rook
+  kind: endgame
+  side: black
+  level: 1700
+  goal: draw
+  brief: "You have only a bishop against a rook. Find the safe corner."
+  plan: ["Go to the corner of the color that your bishop does not run on.", "When White's rook checks on the back row, put the bishop next to your king.", "If the rook takes too much away, it is stalemate."]
+  fen: 7k/8/5K2/8/8/3b4/8/R7 b - - 0 1
 - id: isolated-pawn-attack
   title: Attack with an isolated queen pawn
   kind: middlegame
