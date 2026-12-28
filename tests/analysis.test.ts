@@ -1,5 +1,8 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
+import type { GameRecord } from '@shared/api'
+import { takesDraw } from '@shared/draw'
+import { findGames, NO_FILTER, searchable } from '@shared/find-games'
 import { EMPTY_FEN, phaseOf, piecesOf, placementOf, problemWith, readPasted, START_FEN, tidyFen } from '@shared/position'
 import { addMove, inMainLine, lineThrough, movesTo, promote, removeMove, treeOf, treeToPgn } from '@shared/tree'
 
@@ -63,5 +66,36 @@ describe('positions', () => {
   })
   it('names the phase of a position', () => {
     expect([phaseOf(START_FEN, 4), phaseOf(START_FEN, 30), phaseOf('4k3/8/8/8/8/8/8/4RK2 b - - 0 1')]).toEqual(['opening', 'middlegame', 'endgame'])
+  })
+})
+
+describe('draw offers', () => {
+  it('are taken by a losing bot, or late in an equal game', () => {
+    expect(takesDraw({ cp: 0 }, 'b', 12)).toBe(false)
+    expect(takesDraw({ cp: 0 }, 'b', 45)).toBe(true)
+    expect(takesDraw({ cp: -60 }, 'b', 45)).toBe(false)
+    expect(takesDraw({ cp: 150 }, 'b', 12)).toBe(true)
+    expect(takesDraw({ cp: 150 }, 'w', 12)).toBe(false)
+    expect(takesDraw({ cp: 0, mate: 3 }, 'b', 12)).toBe(true)
+    expect(takesDraw({ cp: 0, mate: 3 }, 'w', 60)).toBe(false)
+  })
+})
+
+describe('finding games', () => {
+  const g = (id: string, p: Partial<GameRecord>) => ({ id, createdAt: `2026-12-0${id}T12:00:00Z`, botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', moves: [], result: '1-0', ending: 'Checkmate', ...p }) as GameRecord
+  const games = [g('4', { botId: 'imported', botName: 'Ann vs. Bo', botRating: null }), g('3', { result: '0-1', moves: ['e2e4', 'c7c5', 'g1f3'] }), g('2', { botId: 'coach', botName: 'Coach', botRating: 900, result: '1/2-1/2' }), g('1', { botId: 'otto', botName: 'Otto', botRating: 1450 })]
+  const words = new Map(games.map((x) => [x.id, searchable(x)]))
+  const ids = (q: object) => findGames(games, words, { ...NO_FILTER, ...q }).map((x) => x.id).join('')
+  it('searches, filters and sorts', () => {
+    expect(ids({})).toBe('4321')
+    expect(ids({ text: 'sicil pip' })).toBe('3')
+    expect(ids({ text: 'december 2,' })).toBe('2')
+    expect(ids({ result: 'won' })).toBe('1')
+    expect(ids({ result: 'lost' })).toBe('3')
+    expect(ids({ kind: 'coach' })).toBe('2')
+    expect(ids({ kind: 'imported' })).toBe('4')
+    expect(ids({ sort: 'oldest' })).toBe('1234')
+    expect(ids({ sort: 'longest' })).toBe('3421')
+    expect(ids({ sort: 'strongest' })).toBe('1234')
   })
 })
