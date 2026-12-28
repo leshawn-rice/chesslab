@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { fromPgn } from '@shared/pgn'
 import { EMPTY_FEN, piecesOf, placementOf, possibleCastling, problemWith, readPasted, START_FEN, type Pieces } from '@shared/position'
-import { readTree } from '@shared/tree'
+import { withExercise } from '@shared/exercise'
+import { newTree, readTree, treeToPgn } from '@shared/tree'
 import { api } from '../api'
 import { freshBoard, keepBoard, keptBoard, openGame } from '../analysis'
 import { useApp } from '../state'
@@ -14,6 +15,7 @@ import { useArrows } from '../components/useArrows'
 import { usePieces } from '../components/pieces'
 import { Coordinates, useOutside } from '../components/Coordinates'
 import { useBoardKeys, useNoPieceStops } from '../components/useBoardKeys'
+import { AddToNotebook } from '../components/AddToNotebook'
 import { PlayHere } from '../components/PlayHere'
 import { Back, Segmented } from '../components/ui'
 
@@ -142,6 +144,7 @@ export function SetupPage() {
           </div>
           <div className="panel-foot">
             {(problem || over) && <p className="small" role="status">{problem ?? 'The game is already over in this position.'}</p>}
+            {!playing && !problem && !over && <AddToNotebook plain label="Save as an exercise" onAdded={(to) => navigate(to)} make={() => ({ title: 'My position', pgn: treeToPgn(newTree(new Chess(fen).fen()), withExercise({}, { goal: 'play', side: setup.turn === 'w' ? 'white' : 'black', task: '', hints: [] })), flipped: setup.turn === 'b' })} />}
             {playing ? <PlayHere startFen={fen} onCancel={() => setPlaying(false)} onStart={() => keepBoard(freshBoard(fen))} /> : (
               <div className="row">
                 <button className="btn primary grow" disabled={!!problem} onClick={() => { keepBoard({ ...freshBoard(fen), flipped }); navigate('/analysis') }}>Analyze</button>

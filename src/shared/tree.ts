@@ -52,6 +52,20 @@ export function lineThrough(tree: Tree, id: number): number[] {
 export const movesTo = (tree: Tree, id: number) => pathTo(tree, id).slice(1).map((n) => tree.nodes[n].uci)
 export const inMainLine = (tree: Tree, id: number) => pathTo(tree, id).slice(1).every((n) => tree.nodes[tree.nodes[n].parent].children[0] === n)
 
+/** Everything from one position on, as an analysis of its own that starts there. */
+export function treeFrom(tree: Tree, id: number): Tree {
+  const nodes: Tree['nodes'] = {}
+  const copy = (from: number, to: number, parent: number) => {
+    const n = tree.nodes[from]
+    nodes[to] = { ...n, id: to, parent, children: n.children }
+    for (const c of n.children) copy(c, c, to)
+  }
+  copy(id, 0, -1)
+  // The start has no move, and so no sign about one.
+  nodes[0] = { ...nodes[0], uci: '', san: '', nags: undefined }
+  return { nodes, next: tree.next }
+}
+
 /** Makes the line through a position the main line. */
 export function promote(tree: Tree, id: number): Tree {
   const nodes = { ...tree.nodes }

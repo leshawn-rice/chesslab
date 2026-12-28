@@ -14,6 +14,7 @@ import type { Site, SiteAccount } from '@shared/sites'
 import type { BackupData } from './backup'
 import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type Memory } from '@shared/scheduler'
 import { fits, STEP, type Collection, type CollectionChange, type PuzzleChoice } from '@shared/puzzles'
+import { MARKER, ownPosition, type OwnPosition } from '@shared/exercise'
 import { MOST_CHAPTERS, type Chapter, type Draft, type Notebook, type NotebookChange, type NotebookHead } from '@shared/notebook'
 import { START_RATING, updateRating } from '@shared/rating'
 
@@ -210,6 +211,11 @@ export class Store {
   }
   chapter(id: string): Chapter | null { return this.chapterRows('id', id)[0] ?? null }
   chapters(notebook: string): Chapter[] { return this.chapterRows('notebook_id', notebook) }
+  /** Chapters that are exercises, the notebook changed last first. */
+  exercises(): OwnPosition[] {
+    const rows = this.db.prepare('SELECT c.id, c.title, c.pgn, n.name notebook, n.id notebookId FROM chapters c JOIN notebooks n ON n.id = c.notebook_id WHERE instr(c.pgn, ?) ORDER BY n.changed_at DESC, n.id, c.ord').all(MARKER) as unknown as Array<Parameters<typeof ownPosition>[0]>
+    return rows.flatMap((c) => ownPosition(c) ?? [])
+  }
   /** Adds chapters at the end of a notebook, all of them or none. */
   addChapters(notebook: string, drafts: Array<Draft & { id: string }>): void {
     this.together(() => {

@@ -9,7 +9,7 @@ let usual = ''
 const NEW = 'new'
 
 /** Puts what is on the screen into a study notebook, as a new chapter. */
-export function AddToNotebook({ make, plain }: { make: () => Draft; /** An ordinary button, for beside others that are. */ plain?: boolean }) {
+export function AddToNotebook({ make, plain, label = 'Add to a notebook', onAdded }: { make: () => Draft; /** An ordinary button, for beside others that are. */ plain?: boolean; label?: string; /** Called with the way to the new chapter. */ onAdded?: (to: string) => void }) {
   const [books, setBooks] = useState<NotebookHead[] | null>(null)
   const [open, setOpen] = useState(false)
   const [book, setBook] = useState('')
@@ -47,12 +47,13 @@ export function AddToNotebook({ make, plain }: { make: () => Draft; /** An ordin
       usual = to
       setResult({ ok: true, text: `Added to ${book === NEW ? name : books?.find((b) => b.id === to)?.name}.`, to: `/notebooks/${to}/${id}` })
       setOpen(false)
+      onAdded?.(`/notebooks/${to}/${id}`)
     } catch (e) { setResult({ ok: false, text: (e as Error).message }) } finally { setBusy(false) }
   }
   return (
     <>
-      {!open && <button className={`btn sm ${plain ? 'start' : 'quiet'}`} onClick={start}><NotebookPen size={15} aria-hidden /> Add to a notebook</button>}
-      {open && books && <form className="stack" style={{ gap: 10 }} aria-label="Add to a notebook" onSubmit={(e) => { e.preventDefault(); void save() }}>
+      {!open && <button className={`btn sm ${plain ? 'start' : 'quiet'}`} onClick={start}><NotebookPen size={15} aria-hidden /> {label}</button>}
+      {open && books && <form className="stack" style={{ gap: 10 }} aria-label={label} onSubmit={(e) => { e.preventDefault(); void save() }}>
         {books.length > 0 && <label className="field">Notebook<select value={book} onChange={(e) => setBook(e.target.value)}>{books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value={NEW}>New notebook…</option></select></label>}
         {book === NEW && <label className="field">Name of the new notebook<input maxLength={LONGEST_NAME} value={name} onChange={(e) => setName(e.target.value)} /></label>}
         <label className="field">Chapter title<input maxLength={LONGEST_NAME} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
