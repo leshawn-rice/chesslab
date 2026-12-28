@@ -145,6 +145,8 @@ export interface ApiMap {
   /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again. */
   'backup:restore': [[], { copy: string; skipped: string[] }]
   'backup:undo': [[], void]
+  /** Clears progress, or everything. Keeps a copy of what was there, and backup:undo brings it back, apart from API keys. */
+  'data:reset': [['progress' | 'everything'], { copy: string }]
   'progress:get': [[], Progress]
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]
@@ -153,7 +155,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

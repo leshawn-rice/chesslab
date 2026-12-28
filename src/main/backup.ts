@@ -47,6 +47,16 @@ export type BackupData = Omit<z.infer<typeof DataSchema>, 'bots' | 'games'> & { 
 
 export const writeBackup = (data: BackupData, at: Date): string => JSON.stringify({ app: 'ChessLab', format: FORMAT, createdAt: at.toISOString(), data })
 
+/** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
+export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
+  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], sites: [] }
+  if (what === 'everything') return { ...none, settings: {}, bots: [] }
+  const { puzzleRating: _p, playerName: _n, placement, ...settings } = d.settings
+  // Without its rating, the placement only says that the person has been asked before.
+  if (placement) settings.placement = JSON.stringify({ at: now.toISOString(), known: [], missed: [] })
+  return { ...none, settings, bots: d.bots }
+}
+
 /** Checks a whole backup before anything is touched. `isBot` decides whether a saved bot is well formed. */
 export function readBackup(file: string, isBot: (b: unknown) => boolean): { data: BackupData; summary: BackupSummary } {
   let raw: { app?: unknown; format?: unknown; createdAt?: unknown; data?: unknown } | null

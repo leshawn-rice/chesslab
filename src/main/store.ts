@@ -66,6 +66,10 @@ export class Store {
     return this.settings()
   }
 
+  /** Forgets all API keys, and leaves no trace of cleared data in the file. */
+  forgetKeys(): void {
+    this.db.exec('DELETE FROM api_keys; VACUUM; PRAGMA wal_checkpoint(TRUNCATE);')
+  }
   keyOrigins(): string[] {
     return (this.db.prepare('SELECT origin FROM api_keys ORDER BY origin').all() as { origin: string }[]).map((r) => r.origin)
   }
