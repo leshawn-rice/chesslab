@@ -89,7 +89,8 @@ export function ideasOf(fen: string, san: string, v: Company, after?: Move | nul
       if (front && back && front.color === foe && back.color === foe && front.type !== 'k' && front.type !== 'p' && (back.type === 'k' || WORTH[back.type] > Math.max(WORTH[front.type], WORTH[piece]))) out.push(`pins ${theirs} ${NAMES[front.type]} on ${front.square} to ${theirs} ${NAMES[back.type]}`)
     }
   }
-  const saved = free && g.board().flat().find((p) => p && p.color === m.color && p.type !== 'k' && p.square !== m.to && threatOn(free, p.square) && !threatOn(g, p.square))
+  // A check limits the replies, so a piece that cannot be taken right after it is not protected by that.
+  const saved = free && !g.isCheck() && g.board().flat().find((p) => p && p.color === m.color && p.type !== 'k' && p.square !== m.to && threatOn(free, p.square) && !threatOn(g, p.square))
   if (saved) out.push(`protects ${mine} ${NAMES[saved.type]} on ${saved.square}`)
   if ((m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings ${mine} ${NAMES[m.piece]} into the game`)
   if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('takes space in the center')
@@ -225,6 +226,8 @@ function creditsMoves(text: string, about: { mover: Color; moves: Known[]; turn?
       // "Your Bxd1" names an owner. In "taking your pawn with dxc4" the owner is of the pawn.
       const who = new RegExp(`\\b(${OWNER})\\s+(?:move\\s+)?$`, 'i').exec(head) ?? [...head.matchAll(new RegExp(`\\b(${WHO})\\b(?!['’]s)`, 'gi'))].at(-1)
       if (known.length && who && !known.some((k) => is(who[1], k.by))) return false
+      const whose = /\b(?:move|choice|option|answer|reply|idea|plan|step) for (your opponent|the opponent|white|black|them|you|me)\b/i.exec(clause)
+      if (known.length && whose && !known.some((k) => is(whose[1], k.by))) return false
     }
   }
   return true
@@ -265,6 +268,8 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
       // The better move was not played, so nothing was lost to it.
       : about.captures.some((c) => c.when !== 'better' && (d.who === 'either' || c.by !== d.who) && (!d.piece || c.piece === d.piece))))) return false
   if (!creditsMoves(text, about, v)) return false
+  // Words that say nothing, or that a piece stays when the move was a capture.
+  if (/\bmaintain\w*|\b(?:current|existing) (?:setup|structure|formation|arrangement)\b|\b(?:keep|stay|remain)\w*\b[^.]*\bon the board\b/i.test(text)) return false
   for (const word of ['inaccura', 'mistake', 'blunder']) if (low.includes(word) && !about.verdict.startsWith(word)) return false
   const good = about.verdict === 'best' || about.verdict === 'good'
   if (good ? /\b(bad|poor|wrong|weak|careless|costly|slip|error|unfortunate\w*|missed|should have|could have|instead|better (?:move|choice|option))\b/i.test(text)

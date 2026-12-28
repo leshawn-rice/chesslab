@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromPgn, splitPgn } from '@shared/pgn'
+import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import { openingName } from '@shared/openings'
 
 const ids = { id: 'x', stamp: '2026-01-01T00:00:00Z' }
@@ -11,6 +11,10 @@ describe('PGN import', () => {
     expect(games.map((g) => [g.botName, g.moves.length, g.result])).toEqual([['Ann vs. Bo', 7, '1-0'], ['Cy vs. Di', 2, '*']])
   })
   it('reads moves without headers', () => expect(splitPgn('1. e4 e5\n').map((p) => fromPgn(p, ids).moves)).toEqual([['e2e4', 'e7e5']]))
+  it('keeps names with quotes and backslashes when a game is saved and read again', () => {
+    const g = { ...fromPgn(splitPgn(two)[0], ids), botName: 'Ann "The Fork" Lee vs. B\\o' }
+    expect(fromPgn(toPgn(g), ids)).toMatchObject({ botName: g.botName, moves: g.moves })
+  })
   it('explains an illegal game in plain words', () => expect(() => fromPgn('[White "Ann"]\n\n1. e4 e4 *', ids)).toThrow(/Ann vs\./))
 })
 

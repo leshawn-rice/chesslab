@@ -145,6 +145,9 @@ test('games and ratings come from Chess.com and Lichess, only when asked', async
 
   mode = 'slow'
   await button('Get my games').click()
+  await expect(button('Stop')).toBeVisible()
+  // A backup cannot be restored in the middle of an import, which would mix two sets of games.
+  for (const what of ['backup:restore', 'backup:undo']) expect(await page.evaluate((c) => (window as any).chesslab.invoke(c).then(() => '', (e: Error) => e.message), what)).toContain('still importing')
   await button('Stop').click()
   await expect(page.getByText('You stopped the download.', { exact: false })).toBeVisible()
   mode = 'limit'

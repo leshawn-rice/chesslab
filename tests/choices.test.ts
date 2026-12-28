@@ -24,7 +24,7 @@ describe('moves in a question', () => {
     expect(notes('is Nd2 better or c3')).toBe('Nd2 could mean Nbd2 or Nfd2, so I looked at both.')
     expect(notes('Should I play Ndd2 or c3')).toBe('Ndd2 is not a legal move here, but Nbd2 and Nfd2 are.')
     expect(notes('Should I play Bf4?')).toBe('Bf4 is not a legal move here, because your own bishop is on f4.')
-    expect(notes('Can I castle?')).toBe('Castling is not possible right now.')
+    expect(notes('Can I castle?')).toBe('You cannot castle right now, because there are pieces between your king and rooks.')
     expect(notes('What about Bxc5?')).toBe('Bxc5 is a move for me, and it is your move now.')
     expect(notes('Should I play a3?', ['e2e4', 'd7d5', 'g1f3', 'd5e4', 'f3g1', 'd8d2'])).toContain('because your king is in check')
   })

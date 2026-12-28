@@ -70,10 +70,12 @@ export class UciEngine {
   }
 
   /** Searches a position and reports the best move with a score from White's side. */
-  search(startFen: string, moves: string[], go: string, options: Record<string, string> = {}, timeoutMs = 60000): Promise<Evaluation> {
+  search(startFen: string, moves: string[], go: string, options: Record<string, string> = {}, timeoutMs = 60000, fresh = false): Promise<Evaluation> {
     const run = async (): Promise<Evaluation> => {
       await this.start()
       await this.configure(options)
+      // Forgets earlier searches, so that the same question always gets the same answer.
+      if (fresh) this.send('ucinewgame')
       const blackToMove = (startFen.split(' ')[1] === 'b') !== (moves.length % 2 === 1)
       const sign = blackToMove ? -1 : 1
       let cp = 0

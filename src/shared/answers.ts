@@ -14,10 +14,10 @@ const KIND = /\b(good|great|best|strong|brilliant|right|correct)\b/i
 export function topicsOf(question: string): Topic[] {
   const has = (r: RegExp) => r.test(question)
   const out: Topic[] = []
-  if (has(/\bwho\b.*\b(winning|ahead|better|losing)\b|\bhow (am i|are we|are they|is (white|black)) doing\b|\bhow do (i|we) stand\b|\b(am i|are you|is (white|black|he|she|it)|are they|are we) (still |now |really )?(winning|losing|lost|ahead|behind|better|worse|equal|even|ok|okay)\b|\b(score|evaluation|advantage|chances)\b|can i (still )?(win|save) (this|the game)/i)) out.push('standing')
-  if (has(/\b(take|takes|capture|safe|danger|hang\w*|threat\w*|attack(ed|ing|s)?|win a|win the|protect\w*|defend\w*|undefended|lose my|trap\w*|free)\b/i)) out.push('danger')
-  if (has(/\bwhy\b|\bwhat (just )?happened|\b(bad|mistake|blunder|inaccura\w*|wrong|miss(ed)?|should (i|you|they|he|she|white|black) have|last move|that move|this move|my move|your move|their move)\b|\b(was|is) (that|this|[a-h][1-8]|[KQRBN]x?[a-h1-8]\w*)\b|\bwas it\b|what did|\bdid (i|you|they|he|she|white|black|my opponent) (make|play|blunder)|what does (that|this|it)|the point of|explain/i)) out.push('move')
-  if (has(/\bwhat (should|do|can|could|would|shall) (i|we|white|black|you) (do|play|move|try|focus|aim|think|look)|\b(best|next) (move|step|idea)\b|\b(plan|strategy|idea here|focus|goal|aim)\b|what (now|next)|where should|which (move|piece)|(should|shall) (i|we)\b(?! have)|\b(good|strong|better) (move|plan|idea)\b|\b(suggest|recommend)|\bany (ideas|tips|advice|suggestions)\b|\bmy options\b|how (do|should|can) i (continue|go on|proceed|improve|win|attack)/i) && !has(/should (i|you|they|he|she|white|black) have/i)) out.push('next')
+  if (has(/\bwho\b.*\b(winning|ahead|better|losing)\b|\bhow (am i|are we|are they|is (white|black)) doing\b|\bhow do (i|we) stand\b|\b(am i|are you|is (white|black|he|she|it)|are they|are we) (still |now |really )?(winning|losing|lost|ahead|behind|better|worse|equal|even|ok|okay)\b|\b(score|evaluation|advantage|chances)\b|\bcan (i|we|you|they) (still )?(win|save|hold|draw|lose)( (this|it|the game|from here|now|here))?\s*(\?|$)|\b(do|will|did|would) (i|we|you|they) (still )?(win|lose)( (this|it|the game))?\s*(\?|$)|\bis (it|this|the game|my position|the position) (all |already |just )?(over|lost|won|winning|losing|hopeless|a draw|drawn|equal|even|good|bad|ok|okay|fine)\b|\bhow (much|far|many points) (am i|are you|are we|are they|is \w+) (up|down|ahead|behind|winning|losing)|\b(am i|are you) (up|down)\b|\bshould i (resign|give up)\b|\b(how much|count|up|down|ahead|behind)\b.*\bmaterial\b|\bmaterial (count|balance|score)\b|\bmore (pieces|pawns|material|points)\b|\b(in|in big|in serious) trouble\b|\bam i doing\b|\bdoing (ok|okay|well|good|fine|badly)\b|who['’]?s (winning|ahead|better|losing)|\bhow('s| is) (it|my position|the game|this)( going| looking)?/i)) out.push('standing')
+  if (!has(/\bwhy did\b/i) && has(/\b(take|takes|capture|safe|danger|hang\w*|threat\w*|attack(ed|ing|s)?|win a|win the|protect\w*|defend\w*|undefended|lose my|trap\w*|free)\b/i)) out.push('danger')
+  if (has(/\bwhy\b|\bwhat (just )?happened|\b(bad|mistake|blunder|inaccura\w*|wrong|miss(ed)?|should (i|you|they|he|she|white|black) have|last move|that move|this move|my move|your move|their move)\b|\b(was|is) (that|this|[a-h][1-8])\b|\bwas it\b|what did|\bdid (i|you|they|he|she|white|black|my opponent) (make|play|blunder)|what does (that|this|it)|the point of|explain/i) || /\b(was|is) [KQRBN]x?[a-h1-8]\w*\b/.test(question)) out.push('move')
+  if (has(/\bwhat (should|do|can|could|would|shall) (i|we|white|black|you) (do|play|move|try|focus|aim|think|look)|\b(best|next) (move|step|idea)\b|\b(plan|strategy|idea here|focus|goal|aim)\b|what (now|next)|where should|which (move|piece)|(should|shall) (i|we)\b(?! have)|\b(good|strong|better) (move|plan|idea)\b|\b(suggest|recommend)|\bany (ideas|tips|advice|suggestions)\b|\bmy options\b|\bhint\b|\bhelp me\b|how (do|should|can) i (continue|go on|proceed|improve|win|attack)/i) && !has(/should (i|you|they|he|she|white|black) have/i)) out.push('next')
   // "Why can they not take my knight?" is about the knight, and "was that a good move?" about the move, not the next one.
   if (out.includes('danger') && out.includes('move') && !has(/\b(was|did|were|have|move|happened)\b/i)) out.splice(out.indexOf('move'), 1)
   if (out.includes('next') && out.includes('move') && !has(/\b(now|next|plan|should i|can i)\b|\bis the best\b/i)) out.splice(out.indexOf('next'), 1)
@@ -50,18 +50,21 @@ const WORDS: Array<[RegExp, string]> = [
   [/how (?:do|does|can|should).*\bking/, 'A king moves one square in any direction and may never step into check. Keep it safe behind pawns early on, and bring it out in the endgame.'],
   [/how (?:do|does|can|should).*\bpawn/, 'A pawn moves one square forward, or two from where it started, and it takes one square diagonally forward.']
 ]
-const wordFor = (question: string) => (/\b(this|that|here|my|their|now)\b.*\?/i.test(question) && !/how (do|does|can|should)|when/i.test(question) ? undefined : WORDS.find(([r]) => r.test(question.toLowerCase()))?.[1])
+export const wordFor = (question: string) => (/\b(this|that|here|my|their|now)\b.*\?/i.test(question) && !/how (do|does|can|should)|when/i.test(question) ? undefined : WORDS.find(([r]) => r.test(question.toLowerCase()))?.[1])
 
 /** How many moves into the game the move in question was. In a game with the coach, "that" is the player's own move, because the comments are about those. */
 export function askedAbout(q: CoachQuestionAsked): number {
   const g = new Chess(q.startFen)
   const played = q.moves.map((m) => g.move(m))
   const plain = (s: string) => s.replace(/[+#?!]/g, '')
-  const named = [...sansIn(q.question), ...squaresIn(q.question)].map(plain)
+  // The g5 in Ng5 is not the pawn move g5.
+  const sans = sansIn(q.question)
+  const named = [...sans, ...squaresIn(sans.reduce((s, x) => s.replaceAll(x, ' '), q.question))].map(plain)
   for (let i = played.length - 1; i >= 0; i--) if (named.some((n) => plain(played[i].san) === n)) return i + 1
   const latest = (c: Color) => { for (let i = played.length - 1; i >= 0; i--) if (played[i].color === c) return i + 1; return 0 }
   if (/\blast move\b/i.test(q.question) && !/\b(my|your|their|opponent['’]s) last move\b/i.test(q.question)) return played.length
   if (q.color) {
+    if (/\b(did|have) you\b/i.test(q.question)) return latest(other(q.color))
     if (/\b(my|did i|do i|was i|i)\b.*\b(move|play(ed)?|wrong|mistake|blunder|miss(ed)?|have)\b|\b(move|mistake) (of mine|i made)\b/i.test(q.question)) return latest(q.color)
     if (/\b(their|they|opponent|he|she|(?:did|do|have) you|you|your)\b.*\b(move|play(ed)?|wrong|mistake|blunder|miss(ed)?|do)\b/i.test(q.question)) return latest(other(q.color))
     if (q.playing) return latest(q.color)

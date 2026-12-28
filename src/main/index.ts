@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
-import { choicesIn, compareChoices } from '@shared/choices'
+import { answerNow } from '@shared/ask'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
@@ -320,11 +320,9 @@ const handlers: Handlers = {
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
     const asked = { ...q, question: q.question.slice(0, 500) }
-    const choices = choicesIn(asked)
-    if (choices) {
-      const tried = await Promise.all(choices.moves.map(async (m) => (await moment({ startFen: q.startFen, moves: [...choices.before, m.lan], color: q.color, playing: q.playing })).m))
-      return withVoice(compareChoices(choices, tried, asked))
-    }
+    // Most questions are answered from the board and Stockfish alone.
+    const own = await answerNow(asked, { look: (fen) => bots.look(fen), among: (fen, moves) => bots.among(fen, moves) })
+    if (own) return withVoice(own)
     const now = await bots.look(g.fen())
     const n = askedAbout(asked)
     // A review's own scores belong to its last move only.
@@ -451,19 +449,19 @@ const handlers: Handlers = {
     opened = data
     return summary
   },
-  'backup:restore': () => {
+  'backup:restore': () => chessSites.once(async () => {
     if (!opened) throw new Error('Choose a backup first.')
     const { old, copy } = keepCopy('restore')
     const skipped = swapData(opened)
     opened = null
     replaced = old
     return { copy, skipped }
-  },
-  'backup:undo': () => {
+  }),
+  'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')
     swapData(replaced)
     replaced = null
-  },
+  }),
   'data:reset': (what) => chessSites.once(async () => {
     if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
     const { old, copy } = keepCopy('reset')

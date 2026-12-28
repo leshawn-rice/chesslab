@@ -243,10 +243,14 @@ export class Store {
       attempts: all('SELECT at, kind, ref, themes, ok, rating, mine FROM attempts ORDER BY id'), cards: all('SELECT id, streak, due_at, seen_at FROM cards'), scores: all('SELECT mode, best FROM scores')
     }
   }
+  /** Writes many things at once, which is much faster, and all of them or none. */
+  together(work: () => void): void {
+    this.db.exec('BEGIN IMMEDIATE')
+    try { work(); this.db.exec('COMMIT') } catch (e) { this.db.exec('ROLLBACK'); throw e }
+  }
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
-    this.db.exec('BEGIN IMMEDIATE')
-    try {
+    this.together(() => {
       for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'sites']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
@@ -259,11 +263,7 @@ export class Store {
       put('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)', d.attempts.map((a) => [a.at, a.kind, a.ref, a.themes, a.ok, a.rating, a.mine]))
       put('INSERT INTO cards VALUES (?, ?, ?, ?)', d.cards.map((c) => [c.id, c.streak, c.due_at, c.seen_at]))
       put('INSERT INTO scores VALUES (?, ?)', d.scores.map((s) => [s.mode, s.best]))
-      this.db.exec('COMMIT')
-    } catch (e) {
-      this.db.exec('ROLLBACK')
-      throw e
-    }
+    })
   }
 
   close(): void {

@@ -15,6 +15,9 @@ const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, t
 const UNTRAINED = 10
 const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
 
+/** Always the same depth, so that a busy computer does not change what the coach thinks of a move. The time is only for very slow ones. */
+const LOOK = 'go depth 14 movetime 4000'
+
 export class BotManager {
   private stockfish: UciEngine
   private analyst: UciEngine
@@ -132,11 +135,16 @@ export class BotManager {
     let e = this.looks.get(fen)
     if (!e) {
       if (this.looks.size > 400) this.looks.clear()
-      e = this.analyst.search(fen, [], 'go depth 14 movetime 400')
+      e = this.analyst.search(fen, [], LOOK, {}, 60000, true)
       e.catch(() => this.looks.delete(fen))
       this.looks.set(fen, e)
     }
     return e
+  }
+
+  /** The best of some moves, for "should I move my queen?". */
+  async among(fen: string, moves: string[]): Promise<string> {
+    return moves.length === 1 ? moves[0] : (await this.analyst.search(fen, [], `go depth 12 movetime 2500 searchmoves ${moves.join(' ')}`, {}, 60000, true)).best ?? moves[0]
   }
 
   hint(fen: string): Promise<Evaluation> {
@@ -158,7 +166,7 @@ export class BotManager {
     for (let i = 0; i <= moves.length; i++) {
       if (game.isCheckmate()) out.push({ cp: game.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
       else if (game.isGameOver()) out.push({ cp: 0, best: null })
-      else out.push(await this.analyst.search(game.fen(), [], 'go depth 14 movetime 400'))
+      else out.push(await this.analyst.search(game.fen(), [], LOOK, {}, 60000, true))
       onProgress(i + 1, moves.length + 1)
       if (i < moves.length) game.move(moves[i])
     }

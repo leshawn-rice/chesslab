@@ -8,7 +8,7 @@ export function toPgn(g: GameRecord): string {
   const [white, black] = g.botId === 'imported' ? g.botName.split(' vs. ') : g.playerColor === 'w' ? ['You', g.botName] : [g.botName, 'You']
   const headers = { Event: g.imported ? 'Imported game' : 'ChessLab game', Site: g.imported?.url ?? (g.imported && g.imported.site !== 'pgn' ? SITE_NAMES[g.imported.site] : 'ChessLab'), Date: g.createdAt.slice(0, 10).replace(/-/g, '.'), Round: '-', White: white, Black: black, Result: g.result,
     ...(g.imported?.whiteRating ? { WhiteElo: String(g.imported.whiteRating) } : {}), ...(g.imported?.blackRating ? { BlackElo: String(g.imported.blackRating) } : {}) }
-  for (const [k, v] of Object.entries(headers)) game.setHeader(k, v)
+  for (const [k, v] of Object.entries(headers)) game.setHeader(k, v.replace(/[\\"]/g, '\\$&'))
   for (const m of g.moves) game.move(m)
   return game.pgn()
 }

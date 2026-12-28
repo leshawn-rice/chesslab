@@ -50,10 +50,10 @@ class Importer {
 export async function importGames(store: Store, pgns: string[], onProgress: Progress = () => {}, now = new Date()): Promise<ImportResult> {
   if (!pgns.length) throw new Error('There are no games in that.')
   const importer = new Importer(store, now.toISOString())
-  for (const [i, pgn] of pgns.entries()) {
-    importer.add(pgn)
-    // Lets the window breathe between games.
-    if (i % 5 === 4) { onProgress(i + 1, pgns.length); await pause() }
+  // Saved a few at a time, so that the window can breathe in between.
+  for (let i = 0; i < pgns.length; i += 10) {
+    store.together(() => { for (const pgn of pgns.slice(i, i + 10)) importer.add(pgn) })
+    if (i + 10 <= pgns.length) { onProgress(i + 10, pgns.length); await pause() }
   }
   const { result } = importer
   if (!result.ids.length && !result.duplicateIds.length && result.failed.length) throw new Error(result.failed[0])
@@ -63,13 +63,15 @@ export async function importGames(store: Store, pgns: string[], onProgress: Prog
 /** Takes imported games out again. Their sites are then read from the start next time, or the games would count as fetched. */
 export function undoImport(store: Store, ids: string[]): void {
   const sites = new Set<string>()
-  for (const id of new Set(ids)) {
-    const g = store.game(id)
-    if (g?.botId !== 'imported') continue
-    if (g.imported) sites.add(g.imported.site)
-    store.deleteGame(id)
-  }
-  for (const a of store.accounts()) if (sites.has(a.site)) store.saveAccount({ ...a, from: null, through: null })
+  store.together(() => {
+    for (const id of new Set(ids)) {
+      const g = store.game(id)
+      if (g?.botId !== 'imported') continue
+      if (g.imported) sites.add(g.imported.site)
+      store.deleteGame(id)
+    }
+    for (const a of store.accounts()) if (sites.has(a.site)) store.saveAccount({ ...a, from: null, through: null })
+  })
 }
 
 export class ChessSites {

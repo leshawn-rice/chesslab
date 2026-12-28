@@ -213,3 +213,24 @@ describe('coach', () => {
     expect(ratingHistory([{ ...g, botId: 'pip' }])).toHaveLength(2)
   })
 })
+
+describe('found by the second review', () => {
+  const me = { color: 'w' as const, playing: false }
+  it('does not say that a check protects something', () => {
+    // After Qxd7+ the king has to answer first, but c2 is no safer than before.
+    const fen = '3qk3/3q4/8/8/8/8/2P1n3/3QK3 w - - 0 1'
+    const g = new Chess(fen)
+    for (const m of g.moves({ verbose: true }).filter((m) => m.san.endsWith('+'))) expect(ideasOf(fen, m.san, me).join(' '), m.san).not.toContain('protects')
+  })
+  it('answers "why did you take my pawn" about the move of the coach', () => {
+    const q = { startFen: new Chess().fen(), moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'g8f6', 'e1g1', 'f6e4'], color: 'w' as const, playing: true, question: 'why did you take my pawn', earlier: [] }
+    expect([askedAbout(q), topicsOf(q.question).includes('danger')]).toEqual([8, false])
+  })
+  it('knows whom a best move is for, and rejects words that say nothing', () => {
+    const v = view(['e2e4', 'e7e5', 'g1f3'], true), m = momentOf({ ...v, color: 'w' }, { cp: 30, best: 'g1f3' }, { cp: 30, best: 'b8c6' }), w = { ...v, color: 'w' as const }
+    expect(staysOnFacts('It attacks my pawn on e5.', m, w)).toBe(true)
+    expect(staysOnFacts('The best move for me was Nf3.', m, w)).toBe(false)
+    expect(staysOnFacts('It attacks my pawn on e5 and allows me to maintain my current setup.', m, w)).toBe(false)
+    expect(staysOnFacts('It attacks my pawn on e5 and keeps your knight on the board.', m, w)).toBe(false)
+  })
+})
