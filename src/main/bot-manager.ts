@@ -143,6 +143,20 @@ export class BotManager {
     return e
   }
 
+  private choices = new Map<string, Promise<Analysis['lines']>>()
+  /** The four best moves in a position with their scores. */
+  several(fen: string): Promise<Analysis['lines']> {
+    let found = this.choices.get(fen)
+    if (!found) {
+      if (this.choices.size > 100) this.choices.clear()
+      let lines: Analysis['lines'] = []
+      found = this.explorer.analyze(fen, 4, LOOK, (a) => { lines = a.lines }, new AbortController().signal).then(() => lines)
+      found.catch(() => this.choices.delete(fen))
+      this.choices.set(fen, found)
+    }
+    return found
+  }
+
   /** The best of some moves, for "should I move my queen?". */
   async among(fen: string, moves: string[]): Promise<string> {
     return moves.length === 1 ? moves[0] : (await this.analyst.search(fen, [], `go depth 12 movetime 2500 searchmoves ${moves.join(' ')}`, {}, 60000, true)).best ?? moves[0]

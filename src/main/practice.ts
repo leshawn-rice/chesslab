@@ -2,6 +2,7 @@
 import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
 import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
+import { after, worthThinking, type Problem } from '@shared/calculate'
 import { cardId } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
@@ -15,6 +16,8 @@ import type { Store } from './store'
 const RECENT = 30
 /** Detailed patterns and trends need more games, and older ones still count. */
 const PATTERNS = 100
+/** Starts the name of an answer in "Think it through". */
+const CALC = 'calc:'
 type Studied = { game: GameRecord; color: 'w' | 'b'; found: GameFindings }
 
 const isReviewed = (g: GameRecord) => g.evals?.length === g.moves.length + 1
@@ -193,6 +196,31 @@ export class Trainer {
     const mine = this.store.puzzleRating()
     const near = this.puzzles().filter((p) => p.fen.split(' ')[0].replace(/[^a-z]/gi, '').length > 6).sort((a, b) => Math.abs(a.rating - mine) - Math.abs(b.rating - mine))
     return [...new Set([...near.slice(0, 600), ...near.filter((p) => p.moves.length >= 6).slice(0, 300), ...near.filter((p) => p.moves.length >= 8).slice(0, 300)])]
+  }
+
+  /** Twelve positions to think about: the person's own games and puzzles in turn, leaving out those of the last month. */
+  problems(): Problem[] {
+    const since = new Date(this.now().getTime() - 30 * 86400000).toISOString()
+    const seen = new Set(this.store.attempts(20000).filter((a) => a.kind === 'rush' && a.ref.startsWith(CALC) && a.at >= since).map((a) => a.ref))
+    const mix = <T>(all: T[]) => all.map((x) => ({ x, at: this.random() })).sort((a, b) => a.at - b.at).map(({ x }) => x)
+    // Newer games say more about how the person plays now.
+    const own = mix(this.look().everything.flatMap(({ game, color, found }) => found.slips
+      .filter((s) => s.loss >= 10 && s.ply > 0 && !seen.has(`${CALC}${game.id}:${s.ply}`) && worthThinking(s.fen, s.before))
+      .map((s): Problem => ({
+        ref: `${CALC}${game.id}:${s.ply}`, fen: s.fen, before: { fen: after(game.startFen, game.moves.slice(0, s.ply - 1)).fen(), uci: game.moves[s.ply - 1] },
+        game: { id: game.id, opponent: game.botId === 'imported' ? importedNames(game)[color === 'w' ? 1 : 0] : game.botName, date: game.createdAt, played: s.san, ply: s.ply }
+      }))).slice(0, 40)).slice(0, 12)
+    const mine = this.store.puzzleRating()
+    // A checkmate in one leaves nothing to compare.
+    const all = this.puzzles().filter((p) => p.moves.length >= 2 && !p.themes.includes('mateIn1') && !seen.has(`${CALC}p:${p.id}`))
+    const near = mix(all.sort((a, b) => Math.abs(a.rating - mine + 100) - Math.abs(b.rating - mine + 100)).slice(0, 80))
+    const puzzles: Problem[] = []
+    for (const p of near) {
+      if (puzzles.length === 12) break
+      const fen = after(p.fen, p.moves.slice(0, 1)).fen()
+      if (worthThinking(fen)) puzzles.push({ ref: `${CALC}p:${p.id}`, fen, before: { fen: p.fen, uci: p.moves[0] }, game: null })
+    }
+    return Array.from({ length: 12 }, (_, i) => [own[i], puzzles[i]]).flat().filter(Boolean).slice(0, 12)
   }
 
   /** Puzzles that start easy and get harder, for solving against the clock. */

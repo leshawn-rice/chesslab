@@ -192,7 +192,9 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .panel-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
 .panel-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
-.board-wrap { position: relative; border-radius: 6px; overflow: hidden; }
+/* Clipped, not hidden: a hidden board can still be scrolled a few pixels, which cuts off a rank. */
+.board-wrap { position: relative; border-radius: 6px; overflow: clip; }
+.board-wrap .pieces > div { overflow: clip !important; }
 .board-wrap.off { cursor: default; }
 /* Letters and numbers beside the board. The frame stays square, so nothing else has to move. */
 .framed { --edge: 18px; position: relative; padding: 0 0 var(--edge) var(--edge); }

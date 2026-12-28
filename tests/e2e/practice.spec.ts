@@ -367,6 +367,79 @@ test('the thinking drills ask, judge and keep the best score', async () => {
   }
 })
 
+test('thinking a position through compares moves and says what each allows', async () => {
+  test.setTimeout(120000)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Compare moves' }).click()
+  await page.getByRole('button', { name: 'Level 2' }).click()
+  await expect(page.getByTestId('level-about')).toContainText('who stands better')
+  await shot('think-start')
+  await page.getByRole('button', { name: 'Level 1' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const step = page.getByTestId('step')
+  const fen = async () => (await page.getByTestId('board').getAttribute('data-fen'))!
+  const play = async (m: { from: string; to: string; promotion?: string }) => {
+    await page.locator(`[data-square="${m.from}"]`).click()
+    await page.locator(`[data-square="${m.to}"]`).click()
+    if (m.promotion) await page.getByRole('button', { name: 'Queen', exact: true }).click()
+  }
+  for (let round = 1; round <= 5; round++) {
+    await expect(step).toHaveAttribute('data-step', 'candidate')
+    // Moves that end the game would skip a step.
+    const quiet = new Chess(await fen()).moves({ verbose: true }).filter((m) => !new Chess(m.after).isGameOver() && (!m.promotion || m.promotion === 'q'))
+    const picks = [quiet[0], quiet.find((m) => m.to !== quiet[0].to)!]
+    await play(picks[0])
+    if (round === 1) {
+      await play(picks[0])
+      await expect(page.getByText('You already have that move.')).toBeVisible()
+    }
+    await play(picks[1])
+    for (let i = 0; i < 2; i++) {
+      await expect(step).toHaveAttribute('data-step', 'answer')
+      await expect.poll(fen).toBe(new Chess(picks[i].after).fen())
+      if (round === 1 && i === 0) {
+        // The board must not slip inside its frame.
+        expect(await page.evaluate(() => [...document.querySelectorAll('.board-wrap, .board-wrap *')].filter((e) => e.scrollTop).length)).toBe(0)
+        await shot('think-answer')
+      }
+      await play(new Chess(picks[i].after).moves({ verbose: true }).filter((m) => !m.promotion || m.promotion === 'q')[0])
+    }
+    await expect(step).toHaveAttribute('data-step', 'choose')
+    if (round === 1) {
+      await page.getByRole('button', { name: 'Take back' }).click()
+      await expect(step).toHaveAttribute('data-step', 'answer')
+      await play(new Chess(picks[1].after).moves({ verbose: true }).filter((m) => !m.promotion || m.promotion === 'q')[0])
+      await shot('think-choose')
+    }
+    await page.getByRole('group', { name: 'Your moves' }).getByRole('button').first().click()
+    await expect(page.getByTestId('outcome')).toBeVisible({ timeout: 30000 })
+    await expect(page.getByTestId('line')).toHaveCount(2)
+    await expect(page.getByTestId('line').first()).toContainText(/Then (the position|you|your opponent)/)
+    await page.getByTestId('line').nth(1).click()
+    await expect.poll(fen).toBe(new Chess(picks[1].after).fen())
+    if (round === 1) await shot('think-feedback')
+    await page.getByRole('button', { name: round === 5 ? 'See how you did' : 'Next', exact: true }).click()
+  }
+  await expect(page.locator('.note[role=status]')).toContainText('of 5 good choices')
+
+  // The top level: three moves, a second move of one's own, and who stands better.
+  await page.getByRole('button', { name: 'Level 4' }).click()
+  await page.getByRole('button', { name: 'Go again' }).click()
+  await expect(page.getByTestId('level')).toContainText('Level 4')
+  for (let i = 0, kind = ''; i < 20 && (kind = (await step.getAttribute('data-step'))!) !== 'choose'; i++) {
+    const c = new Chess(await fen()), said = await page.getByTestId('candidate').count()
+    const text = await step.innerText()
+    if (kind === 'stand') await page.getByRole('button', { name: 'About equal' }).click()
+    else await play(c.moves({ verbose: true }).filter((m) => !new Chess(m.after).isGameOver() && (!m.promotion || m.promotion === 'q'))[kind === 'candidate' ? said * 3 : 0])
+    if (kind === 'stand' && i < 8) await shot('think-judge')
+    await expect.poll(async () => (await page.getByTestId('candidate').count()) + (await step.innerText()) !== said + text).toBe(true)
+  }
+  await page.getByRole('group', { name: 'Your moves' }).getByRole('button').last().click()
+  await expect(page.getByTestId('line')).toHaveCount(3, { timeout: 30000 })
+  await expect(page.getByTestId('line').first()).toContainText(/You judged your line well|at the end of your line/)
+  await shot('think-top')
+})
+
 test('a knight finds the shortest way', async () => {
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
   await page.getByRole('link', { name: 'Knight routes' }).click()
