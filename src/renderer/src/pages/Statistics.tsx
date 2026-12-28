@@ -14,7 +14,7 @@ const WRAP = { whiteSpace: 'normal' } as const
 /** What the comparison with the days before says, or why there is none. */
 function Trend({ f, days, show }: { f: Figure; days: Days; show: (n: number) => string }) {
   if (!days) return <span className="small faint" style={WRAP}>{games(f.games)}</span>
-  if (!f.change) return <span className="small faint" style={WRAP}>{games(f.games)}. Not enough games yet for a trend.</span>
+  if (!f.change) return <span className="small faint" style={WRAP}>{games(f.games)}. {f.games >= FEWEST_GAMES ? `The ${days} days before have ${f.gamesBefore ? `only ${games(f.gamesBefore)}` : 'no games'}, which is too few to compare with.` : 'Not enough games yet for a trend.'}</span>
   const [label, tone] = CHANGE[f.change]
   return <span className="small faint" style={WRAP}><span className={`tag ${tone}`}>{label}</span> {show(f.before!)} in the {days} days before ({games(f.gamesBefore)}), now {games(f.games)}</span>
 }

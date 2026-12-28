@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { answerNow } from '@shared/ask'
-import { answerGame, gameTopic, type WholeGame } from '@shared/game-answers'
+import { answerGame, gameTopic, plainQuestion, type WholeGame } from '@shared/game-answers'
 import type { Evaluation } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
 
@@ -18,10 +18,13 @@ describe('which questions are about the whole game', () => {
     ['Where did I start losing?', 'losing'], ['what went wrong', 'losing'], ['why did I lose', 'why'], ['Did I make any mistakes?', 'mistakes'], ['did I make a mistake', 'mistakes'],
     ["what's my worst move", 'biggest'], ['Did I miss any winning opportunities?', 'missed'], ['could I have won', 'missed'], ['Which phase was weakest?', 'phase'],
     ['What should I have done differently in the endgame?', 'inPhase'], ['how was my opening?', 'inPhase'], ['Why did I lose despite having more material?', 'material'],
-    ['what was the turning point', 'turning'], ['How did I play?', 'story'], ['what was my best move', 'best'], ['What should I learn from this game?', 'learn'], ['what happened on move 12?', 'move']
+    ['what was the turning point', 'turning'], ['How did I play?', 'story'], ['what was my best move', 'best'], ['What should I learn from this game?', 'learn'], ['what happened on move 12?', 'move'],
+    ['was i ever winning?', 'ahead'], ['Was I ever ahead?', 'ahead'], ['did I ever have a winning position?', 'ahead'], ['when was i ahead the most', 'ahead'], ['was my opponent ever winning', 'ahead'], ['was I ever losing', 'losing'], ['how did i lose this', 'why'],
+    ['what move lost me the game', 'losing'], ['at what point was the game over', 'losing'], ['did i throw away a win?', 'missed'], ['was there a checkmate i missed', 'missed'], ['what was the best move i played', 'best'],
+    ['which of my moves were bad', 'mistakes'], ['could i have drawn this', 'draw'], ['who played better', 'compare'], ['was resigning the right call', 'resign'], ['any tips from this game?', 'learn'], ['did i lose because of the endgame or the opening', 'phase']
   ])('%s', (q, topic) => expect(gameTopic(q)).toBe(topic))
   it.each(['was that a mistake?', 'did I make a mistake there?', 'why did I lose my queen?', 'what is my best move', 'what should I have played instead of Nf3', 'what went wrong here?', 'why am I losing',
-    'how do I stop making mistakes', 'what is the best opening', 'could I have won the queen', 'what was my opponent threatening?', 'what opening is this', 'am I winning', 'what are common mistakes in the Italian'
+    'how do I stop making mistakes', 'what is the best opening', 'could I have won the queen', 'what was my opponent threatening?', 'what opening is this', 'am I winning', 'what are common mistakes in the Italian', 'was I ahead here?', 'how did I lose my queen'
   ])('not %s', (q) => expect(gameTopic(q)).toBeNull())
   it('takes "did I blunder?" during a game as the move just played', () => {
     expect([gameTopic('did I blunder', false), gameTopic('did I make any mistakes', false)]).toEqual([null, 'mistakes'])
@@ -41,6 +44,29 @@ describe('answers about the whole game', { timeout: 60000 }, () => {
     expect(ask('Why did I lose?')).toMatch(/^Your opponent won when you resigned\. It started on move/)
     expect(ask('Did I make any mistakes?')).toMatch(/^Yes, you made /)
     expect(ask('Why did I lose?', opera, o, 'b')).toMatch(/^Your opponent won by checkmate\. There was no single big mistake\. .*What cost the most on the way/)
+  })
+  it('knows whose move is meant, by name or without an apostrophe', () => {
+    const theirs = ask("What was my opponent's worst move?", lost, e, 'b')
+    expect(theirs).toMatch(/^Your opponent's biggest mistake/)
+    expect(ask('what was my opponents worst move', lost, e, 'b')).toBe(theirs)
+    expect(ask("What was Greta's biggest mistake?", { ...lost, names: ['Greta', ''] }, e, 'b')).toBe(theirs)
+    expect(plainQuestion('did Greta play well', ['', 'Greta'])).toBe('did Black play well')
+    expect(plainQuestion("was that Black's idea", ['Al', 'You'])).toBe("was that Black's idea")
+  })
+  it('says when a side was ahead, and whether checkmate was missed', () => {
+    expect(ask('Was I ever winning?', opera, o)).toMatch(/^Yes\. You were clearly better for the first time on move \d+, and stood best after .* You won by checkmate\.$/)
+    expect(ask('Was I ever ahead?', opera, o, 'b')).toMatch(/^No, you were never clearly better/)
+    expect(ask('was there a checkmate i missed')).toBe('No, you did not miss a forced checkmate.')
+    expect(ask('could i have drawn this')).toMatch(/^With good moves, yes\. You were still holding the balance on move/)
+    expect(ask('who played better', opera, o)).toMatch(/^You played more accurately\./)
+  })
+  it('looks past a short chance to where the game was really lost', () => {
+    // White is lost from the third move on, apart from one position that Black gives back.
+    const cp = LOST.map((_, i) => (i < 4 ? 0 : i === 20 ? 0 : -600)), evals = [{ cp: 0, best: '' }, ...cp.map((c) => ({ cp: c, best: '' }))]
+    expect(ask('Where did I start losing?', lost, evals)).toMatch(/^It started on move 3, .* You were clearly worse from move 3 on, and did not use a short chance on move 11\.$/)
+    // One bad position is not a long time in trouble.
+    const blip = [0, ...LOST.map((_, i) => (i === 20 ? -600 : 0))].map((c) => ({ cp: c, best: '' }))
+    expect(ask('Where did I start losing?', { ...lost, result: '1/2-1/2', ending: 'Agreement' }, blip)).toMatch(/^You were clearly worse only for a moment, after /)
   })
   it('does not take a lead in material for a win', () => {
     expect(ask('Why did I lose despite having more material?', opera, o, 'b')).toMatch(/^You were still ahead by 10 points of material at the end, .* Your opponent won by checkmate\./)

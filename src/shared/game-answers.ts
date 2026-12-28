@@ -10,12 +10,27 @@ import { openingName } from './openings'
 import { accuracyOf, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from './review'
 
 /** The game that a question may be about: all of it, also when the board shows an earlier position. */
-export interface WholeGame { moves: string[]; result: '*' | '1-0' | '0-1' | '1/2-1/2'; ending: Ending | null; /** Moves already on the board at the start, which nobody chose. */ from: number }
+export interface WholeGame { moves: string[]; result: '*' | '1-0' | '0-1' | '1/2-1/2'; ending: Ending | null; /** Moves already on the board at the start, which nobody chose. */ from: number; /** The names of White and Black, for questions that use them. */ names?: [string, string] }
 
-export type GameTopic = 'mistakes' | 'biggest' | 'losing' | 'missed' | 'phase' | 'inPhase' | 'why' | 'material' | 'turning' | 'story' | 'best' | 'learn' | 'move'
-const ONE = /\b(here|there|that|this move|last move|just now|this position|in this)\b(?! (game|match)\b)/
+export type GameTopic = 'ahead' | 'draw' | 'compare' | 'resign' | 'mistakes' | 'biggest' | 'losing' | 'missed' | 'phase' | 'inPhase' | 'why' | 'material' | 'turning' | 'story' | 'best' | 'learn' | 'move'
+const ONE = /\b(here|(?<!\b(?:was|were|is|are) )there|that|this move|last move|just now|this position|in this)\b(?! (game|match)\b)/
 const PIECES = /\b(my|the|a|an|his|her|their) (\w+ )?(queen|rook|bishop|knight|pawn|piece|exchange|tempo)s?\b/
 const PART = /\b(opening|middle ?game|end ?game)\b/
+
+/** The question with the names of the players replaced by their colors, and "opponents" read as "opponent's". */
+export function plainQuestion(question: string, names?: [string, string]): string {
+  let q = question.replace(/’/g, "'").replace(/\b(my|the) opponents\b/gi, "$1 opponent's")
+  names?.forEach((name, i) => {
+    // People also use only the first word of a name.
+    for (const n of new Set([name, name.split(' ')[0]])) {
+      if (n.length < 3 || /^(white|black|the|you|coach|what|who|was|did)$/i.test(n)) continue
+      const safe = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), side = i ? 'Black' : 'White'
+      q = q.replace(new RegExp(`(?<!\\w)${safe}'s(?!\\w)`, 'gi'), `${side}'s`)
+      if (!/^stockfish$/i.test(n)) q = q.replace(new RegExp(`\\b(did|was|were|has|have|could|should|does) ${safe}(?!\\w)`, 'gi'), `$1 ${side}`)
+    }
+  })
+  return q
+}
 
 /** What a question wants to know about the game as a whole, or null when it is about one move, one position or chess at large. */
 export function gameTopic(question: string, finished = true): GameTopic | null {
@@ -26,20 +41,34 @@ export function gameTopic(question: string, finished = true): GameTopic | null {
   if (has(/\bwhy\b.*\b(los(e|t|ing)|win|won|winning|beat|beaten)\b/) && has(/\b(more|extra|ahead|up|despite|even though|although)\b.*\b(material|pieces|points|pawns?|queen|rook|knight|bishop)\b/)) return 'material'
   if (has(/\b(where|when|what point|which move|how|why)\b.*\b(start(ed)? (to )?(los(e|ing)|go(ing)? wrong|going downhill)|go(es)? (so )?wrong|went (so )?wrong|(lose|lost|throw|threw|blow|blew) (away )?(the|this|my) (game|lead|advantage|win)|lose it|fall apart|fell apart|slip(ped)? away)\b/) && !has(/^\W*why did (i|we) (lose|lost) (the|this) game/)) return 'losing'
   if (has(/\bwhat went wrong\b/) && !has(ONE)) return 'losing'
+  if (has(/\bwhat cost (me|us|him|her|them|white|black) (the|this) (game|match)\b|\bthe losing (move|mistake|blunder)\b|\bhow did (i|we) (blow|ruin|throw) (it|this)\b|\bpoint where (i|we) (was|were) (lost|losing)\b/)) return 'losing'
+  if (has(/\b(what|which) (move|mistake|blunder) (lost|cost)\b.*\b(game|match|it|this)\b|\b(at what point|when) was (the|this|my) game (over|lost|decided)\b/)) return 'losing'
+  if (has(/\b(was|were) (i|we|white|black|they|he|she|(my|the) opponent) ever (\w+ )?(losing|worse|behind|in trouble)\b/)) return 'losing'
+  if (has(/\b(was|were) (i|we|white|black|they|he|she|(my|the) opponent) (ever|at any point|at some point|once) (\w+ )?(winning|ahead|better|on top)\b|\bwhen (was|were) (i|we|white|black|they|my opponent) (\w+ )?(ahead|winning|better|best)\b/) && !has(ONE)) return 'ahead'
+  if (has(/\b(did|do|have) (i|we|white|black|they|my opponent) (ever|at any point|at some point) (have|had|get|got|stand|reach) (a |an )?(\w+ )?(winning|won|better|good) (position|game)\b/)) return 'ahead'
+  if (has(/\b(could|should|can) (i|we|white|black|they|my opponent) have (drawn|saved|held)\b|\bhave (gotten|got|made|forced) (a )?draw\b/) && !has(ONE) && !has(PIECES)) return 'draw'
+  if (has(/\bwho (played|did|was) (\w+ )?(better|best|worse|more accurate\w*)\b/) && !has(ONE)) return 'compare'
+  if (finished && has(/\bresign(ed|ing)?\b/) && has(/\b(was|should|did|have|right|too (early|soon)|wrong|mistake)\b/)) return 'resign'
+  if (has(/^\W*(so |and |but |ok |okay )*how did (i|we|white|black|they|my opponent) (\w+ )?(lose|win)\b/) && !has(PIECES) && !has(ONE)) return 'why'
+  if (has(/\b(throw|threw|give|gave|let) (away )?(a |the |my )?(win|won game|winning (position|game))\b/) && !has(/\b(where|when|how|which)\b/)) return 'missed'
   if (has(/\bwhy (did|have|do|was|were|am|are)\b.*\b(lose|lost|losing|win|won|beat|beaten)\b/) && !has(PIECES) && !has(/\bwhy (am|are|is)\b|\bwinning\b/) && !has(ONE)) return 'why'
-  if (has(/\b(biggest|worst|largest|costliest|most (costly|expensive|important|serious)|main) (\w+ )?(mistake|blunder|error|move|slip|problem)\b/) && !has(ONE)) return 'biggest'
-  if (has(/\bmiss(ed|ing)?\b.*\b(win|wins|winning|won|chances?|opportunit\w+|mates?|checkmates?|tactics?|anything|something)\b|\b(could|should) (i|we|white|black|they) have won\b|\b(was|were) (i|we) ever (winning|ahead|better)\b|\bhad (\w+ )?(a )?(win|winning)\b/) && !has(ONE) && !has(/\bwon (my|the|a|an|his|her|their) (?!game)/)) return 'missed'
+  if (has(/\b(biggest|worst|largest|costliest|most (costly|expensive|important|serious)|main) (\w+ )?(mistake|blunder|error|move|slip|problem)\b|\bwhich (move|one) (of mine )?was (the |my )?worst\b/) && !has(ONE)) return 'biggest'
+  if (has(/\bmiss(ed|ing)?\b.*\b(win|wins|winning|won|chances?|opportunit\w+|mates?|checkmates?|tactics?|anything|something)\b|\b(could|should) (i|we|white|black|they) have won\b|\b(was|were) (i|we) ever (winning|ahead|better)\b|\bhad (\w+ )?(a )?(win|winning)\b|\b(wins?|chances?|mates?|checkmates?|tactics?) (that )?(i|we|white|black|they|my opponent) (\w+ )?missed\b/) && !has(ONE) && !has(/\bwon (my|the|a|an|his|her|their) (?!game)/)) return 'missed'
+  if (has(/\bbecause of (the|my) (opening|middle ?game|end ?game)\b/)) return 'phase'
   if (has(PART)) {
+    if (has(/\b(was|were) (i|we) (\w+ )?(winning|losing|ahead|behind|better|worse|ok|okay|fine)\b/)) return 'inPhase'
     if (has(/\b(differently|instead|better|should|could|improve|wrong|mistakes?|blunders?|errors?|bad)\b/) && has(/\b(did|have|was|were|went|made|do|my)\b/) && !has(/\bshould (i|we) (play|learn|study|do)\b/)) return 'inPhase'
     if (has(/\b(how (was|were|did|good|well|bad)|was my|did i play)\b/)) return 'inPhase'
   }
   if (has(/\b(which|what) (phase|part|stage)\b|\b(weakest|strongest|worst|best) (phase|part|stage)\b|\bwhere (was|am|were) (i|we) (the )?(weak|strong|worst|best)/)) return 'phase'
   if (has(/\bturning point\b|\b(key|critical|decisive|deciding) (moment|move|mistake)|\bwhat decided\b|\bwhen did (the game|it|things|everything) (change|turn|swing|shift)/)) return 'turning'
   if (has(/\b(any|all|many|which|what|my|the|big|other|more|fewer|make|made|of) (\w+ )?(mistakes|blunders|errors|inaccuracies|slips)\b/) && !has(/\b(common|usual|typical|avoid|beginners?|people|players)\b/)) return 'mistakes'
+  if (has(/\b(which|what) of (my|the|white's|black's|their|my opponent's) moves (was|were) (\w+ )?(bad|wrong|mistakes?|weak|poor|the worst)\b/)) return 'mistakes'
   // During a game, "did I blunder?" asks about the move just played.
   if (finished && has(/\bdid (i|we|they|white|black|my opponent|you) (\w+ )?(make (a |any )?(mistake|blunder|error)|blunder|go wrong|mess up)\b/) && !has(ONE)) return 'mistakes'
   if (has(/\b(could|should) (i|we) have (done|played) (\w+ )?(differently|better)\b/) && !has(ONE)) return 'biggest'
-  if (has(/\bwhat (was|were) my (best|strongest|finest) (moves?|moment)\b|\bwhat did i do (well|right|good)\b|\bbest moves? (of|in) (the|this|my) game\b/)) return 'best'
+  if (has(/\bwhat (was|were) my (best|strongest|finest) (moves?|moment)\b|\bbest moves? (that )?(i|we) (\w+ )?(played|made|found)\b|\bwhat did i do (well|right|good)\b|\bbest moves? (of|in) (the|this|my) game\b/)) return 'best'
+  if (has(/\b(tips?|advice|lessons?)\b.*\b(from|after|about|for) (this|the|my) (\w+ )?game\b/)) return 'learn'
   if (has(/\b(learn|take ?away|work on|practi[cs]e|improve|focus on|study)\b.*\b(from|after|based on|because of) (this|the|my) (\w+ )?game\b|\bwhat (should|can|do) (i|we) (need to )?(work on|learn|improve|take away)\b(?!.*\bopenings?\b)|\bthe lesson (of|from|here)\b/)) return 'learn'
   if (has(/\b(summar\w*|recap|overview|walk me through|story)\b|\bhow (did i|did we|did (white|black|my opponent)) (play|do|perform)\b|\bhow (well|good|accurate|accurately|bad|badly) (did|was|were) (i|my|we)\b|\bhow was (my|the|this) (game|play)\b|\b(tell me about|explain|go over|what happened in) (the|this|my) (\w+ )?game\b|\bdid i play (well|good|badly|ok|okay)\b/) && !has(ONE)) return 'story'
   return null
@@ -57,12 +86,13 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   const sideOf = (m: ReviewedMove) => m.fenBefore.split(' ')[1] as Color
   const number = (m: ReviewedMove) => Number(m.fenBefore.split(' ')[5])
   const over = game.result !== '*' || new Chess(all.at(-1)?.fenBefore ?? q.startFen).isGameOver()
-  const low = q.question.toLowerCase().replace(/’/g, "'")
+  const low = plainQuestion(q.question, game.names).toLowerCase()
 
   // Who the question is about. The person, unless it names somebody else.
   const them = /\b(my|the) opponent\b|\b(they|he|she)\b/.test(low) || (q.playing && /\b(did|have|were|was) you\b|\byour (\w+ )?(mistake|blunder|move)/.test(low))
   const named: Color | null = /\bwhite\b/.test(low) && !/\bblack\b/.test(low) ? 'w' : /\bblack\b/.test(low) && !/\bwhite\b/.test(low) ? 'b' : null
-  const who = named ?? (q.color ? (them ? other(q.color) : q.color) : null)
+  const both = /\b(either|both) (side|player)s?\b|\banyone\b/.test(low)
+  const who = both ? null : named ?? (q.color ? (them ? other(q.color) : q.color) : null)
   const theirs = (c: Color) => all.filter((m) => sideOf(m) === c && m.ply >= game.from)
   const chance = (i: number, c: Color) => (c === 'w' ? winChance(evals[i]) : 100 - winChance(evals[i]))
   const weak = (m: ReviewedMove) => m.verdict === 'blunder' || m.verdict === 'mistake' || m.verdict === 'inaccuracy'
@@ -85,9 +115,9 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
 
   if (!game.moves.length) return 'No moves have been played yet.'
   if (topic === 'move') {
-    const n = Number(/\bmove (?:number )?(\d+)/.exec(low)![1]), both = all.filter((m) => number(m) === n)
-    if (!both.length) return `This game ${over ? 'ended before' : 'has not reached'} move ${n}.`
-    return (who ? both.filter((m) => sideOf(m) === who) : both).map((m) => {
+    const n = Number(/\bmove (?:number )?(\d+)/.exec(low)![1]), pair = all.filter((m) => number(m) === n)
+    if (!pair.length) return `This game ${over ? 'ended before' : 'has not reached'} move ${n}.`
+    return (who ? pair.filter((m) => sideOf(m) === who) : pair).map((m) => {
       const mover = nameFor(sideOf(m), q).is
       return weak(m) ? tell(m) : `${at(m)}, ${mover} played ${m.san}, which was ${m.verdict === 'best' ? 'the best move' : 'a good move'}.`
     }).join(' ') || `${capital(nameFor(who!, q).is)} did not get to make move ${n}.`
@@ -123,6 +153,11 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     return game.ending === 'Checkmate' ? `${won} won by checkmate.` : game.ending === 'Time' ? `${won} won because ${loser.is} ran out of time.` : game.ending === 'Resignation' ? `${won} won when ${loser.is} resigned.` : `${won} won.`
   }
   if (topic === 'story') return story()
+  if (topic === 'compare') {
+    const [w, b] = (['w', 'b'] as const).map((c) => ({ c, n: accuracyOf(theirs(c)) ?? 0, bad: costly(theirs(c)) })), [top, less] = w.n >= b.n ? [w, b] : [b, w]
+    const part = (x: typeof w) => `${nameFor(x.c, q).is} played with ${x.n}% accuracy${x.bad.length ? ` and made ${counts(x.bad)}` : ' and made no real mistakes'}`
+    return `${top.n - less.n < 3 ? 'Both sides played about equally well' : `${capital(nameFor(top.c, q).is)} played more accurately`}. ${capital(part(top))}, and ${part(less)}.${winner === less.c ? ` ${ended()}` : ''}`
+  }
   if (!who) return ASK_SIDE
 
   const own = theirs(who), me = nameFor(who, q), slips = costly(own)
@@ -130,25 +165,65 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
 
   /** Where the game got away from a side: the move after which it never recovered. */
   const decline = (): string => {
-    const last = evals.length - 1, BAD = 35
+    const last = evals.length - 1, BAD = 35, bad = (i: number) => chance(i, who) <= BAD
     if (chance(last, who) > BAD) {
       const worst = own.filter((m) => chance(m.ply + 1, who) <= BAD).at(-1)
       if (!worst) return `${capital(was(who))} never clearly worse in this game${soFar}.${slips.length ? ` The move that cost the most was ${short(slips[0])}.` : ''}${over && winner && winner !== who ? ` At the end, ${stood(last)}${game.ending === 'Resignation' && chance(last, who) >= 45 ? ', so there was no need to resign yet' : ''}.` : ''}`
+      // How long the longest bad spell lasted.
+      let run = 0, longest = 0
+      for (let i = game.from; i <= last; i++) { run = bad(i) ? run + 1 : 0; longest = Math.max(longest, run) }
+      if (longest <= 2) return `${capital(was(who))} clearly worse only for a moment, after ${short(worst)}, and got out of it right away. ${over ? `At the end, ${stood(last)}` : `Right now, ${standing(evals[last], q)}`}.`
       return `${capital(was(who))} in trouble for a while, but got out of it. ${over ? `At the end, ${stood(last)}` : `Right now, ${standing(evals[last], q)}`}.`
     }
     let from = last
-    while (from > 0 && chance(from - 1, who) <= BAD) from--
+    while (from > 0 && bad(from - 1)) from--
+    // A chance that lasts a move or two and is not taken does not undo a game that was already going badly.
+    const hopes: number[] = []
+    for (let at = from; at > 0;) {
+      let gap = at - 1
+      while (gap > 0 && !bad(gap) && at - gap < 3) gap--
+      if (!bad(gap)) break
+      let start = gap
+      while (start > 0 && bad(start - 1)) start--
+      if (gap - start >= 3) { from = start; hopes.push(...Array.from({ length: at - gap - 1 }, (_, i) => gap + 1 + i)) }
+      at = start
+    }
+    const brief = [...new Set(hopes.filter((i) => i > from && i < all.length).sort((a, b) => a - b).map((i) => number(all[i])))]
+    const never = `and ${brief.length ? `did not use ${brief.length === 1 ? 'a short chance' : 'the short chances'} on ${brief.length === 1 ? 'move' : 'moves'} ${list(brief.slice(-3).map(String))}` : 'never got back into the game'}`
     if (from <= game.from) return `${capital(was(who))} already clearly worse in the position this game started from.`
     // The slide can take several moves, so it is counted from the last time the game was balanced.
     let even = from - 1
     while (even > game.from && chance(even, who) < 45) even--
     const slide = own.filter((m) => m.ply >= even && m.ply < from), worst = costly(slide)[0]
-    if (worst) return `${tell(worst, `, with ${me.has} move ${worst.san}. It was ${verdict(worst)}.`)} ${capital(was(who))} clearly worse from move ${number(all[from - 1])} on, and never got back into the game.`.replace(/^On move/, 'It started on move')
+    if (worst) return `${tell(worst, `, with ${me.has} move ${worst.san}. It was ${verdict(worst)}.`)} ${capital(was(who))} clearly worse from move ${number(all[from - 1])} on, ${never}.`.replace(/^On move/, 'It started on move')
     const steps = slide.filter((m) => m.loss >= 4 && m.verdict !== 'best').sort((a, b) => b.loss - a.loss).slice(0, 3).sort((a, b) => a.ply - b.ply)
     return `There was no single big mistake. The game slipped away little by little until move ${number(all[from - 1])}, and from then on ${was(who)} clearly worse.${steps.length ? ` What cost the most on the way ${steps.length === 1 ? 'was' : 'were'} ${list(steps.map(short))}.` : ''}`
   }
 
   switch (topic) {
+    case 'ahead': {
+      const spots = evals.map((_, i) => i).filter((i) => i >= game.from), top = spots.reduce((a, i) => (chance(i, who) > chance(a, who) ? i : a), game.from)
+      const when = top <= game.from ? 'at the start' : `after ${all[top - 1].san} on move ${number(all[top - 1])}`
+      if (chance(top, who) < 66) return `${/^\W*when\b/.test(low) ? capital(was(who)) : `No, ${was(who)}`} never clearly better in this game${soFar}.${top > game.from && chance(top, who) > 55 ? ` ${capital(me.has)} best moment was ${when}.` : ''}`
+      const gone = own.filter((m) => weak(m) && chance(m.ply, who) >= 66 && chance(m.ply + 1, who) < 66).at(-1), first = spots.find((i) => chance(i, who) >= 66)!
+      const since = first <= game.from ? 'from the start' : `from move ${number(all[first - 1])} on`
+      const end = winner === who ? ` ${ended()}` : chance(evals.length - 1, who) >= 66 ? (over ? ` At the end, ${stood(evals.length - 1)}.` : ` Right now, ${standing(evals.at(-1)!, q)}.`) : gone ? ` The last time it slipped away was with ${short(gone)}.` : ''
+      return `${/^\W*when\b/.test(low) ? '' : 'Yes. '}${capital(was(who))} clearly better for the first time ${since.replace(/^from move (\d+) on$/, 'on move $1').replace('from the start', 'right at the start')}, and stood best ${when}.${end}`
+    }
+    case 'draw': {
+      if (over && !winner) return ended()
+      if (winner === who) return `${ended()} That is better than a draw.`
+      const last = evals.length - 1
+      if (chance(last, who) >= 45) return `Yes. ${over ? `At the end, ${stood(last)}` : `Right now, ${standing(evals[last], q)}`}.`
+      const level = own.filter((m) => chance(m.ply, who) >= 45 && chance(m.ply + 1, who) < 45).at(-1)
+      if (!level) return `It would have been hard, because ${was(who)} worse the whole game.`
+      return `With good moves, yes. ${capital(was(who))} still holding the balance on move ${number(level)}, before ${level.san}.${level.bestSan && level.verdict !== 'best' ? ` ${why(level)}` : ''} After that, ${over ? 'the position never got back to level' : 'it became harder'}.`
+    }
+    case 'resign': {
+      if (game.ending !== 'Resignation' || !winner) return `Nobody resigned in this game. ${ended()}`
+      const loser = other(winner), left = chance(evals.length - 1, loser), l = nameFor(loser, q)
+      return `When ${l.is} resigned, ${stood(evals.length - 1)}. ${left >= 45 ? 'There was no need to resign yet.' : left >= 15 ? 'It was difficult, but there was still something to play for.' : 'Against good play that could hardly be saved, though playing on costs nothing, and opponents make mistakes too.'}`
+    }
     case 'mistakes': {
       if (!slips.length) return `No, ${me.is} made no real mistakes${soFar}. ${capital(me.has)} accuracy ${over ? 'was' : 'is'} ${accuracyOf(own)}%.`
       const [worst, ...rest] = slips
@@ -163,6 +238,11 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       return `${ended()} ${decline()}`
     }
     case 'missed': {
+      if (/\b(check)?mates?\b/.test(low)) {
+        const forced = (i: number) => evals[i].mate !== undefined && Math.sign(evals[i].mate!) === (who === 'w' ? 1 : -1) && !new Chess(all[i]?.fenBefore ?? q.startFen).isGameOver()
+        const let1 = own.filter((m) => m.bestSan && m.verdict !== 'best' && forced(m.ply) && evals[m.ply + 1].mate === undefined).sort((a, b) => Math.abs(evals[a.ply].mate!) - Math.abs(evals[b.ply].mate!))
+        return let1.length ? `Yes. On move ${number(let1[0])}, ${me.is} could have forced checkmate in ${Math.abs(evals[let1[0].ply].mate!)}, starting with ${let1[0].bestSan}, but played ${let1[0].san}.${let1.length > 1 ? ` The same happened on ${let1.length === 2 ? 'move' : 'moves'} ${list(let1.slice(1, 4).sort((a, b) => a.ply - b.ply).map((m) => String(number(m))))}.` : ''}` : `No, ${me.is} did not miss a forced checkmate${soFar}.`
+      }
       // Only chances that were let go. A win that took longer was still a win.
       const gone = own.filter((m) => m.bestSan && weak(m) && chance(m.ply, who) >= 66 && chance(m.ply + 1, who) < 66).sort((a, b) => b.loss - a.loss)
       const mates = own.filter((m) => m.bestSan && !gone.includes(m) && m.verdict !== 'best' && evals[m.ply].mate !== undefined && Math.sign(evals[m.ply].mate!) === (who === 'w' ? 1 : -1) && evals[m.ply + 1].mate === undefined && Math.abs(evals[m.ply].mate!) <= 5)
@@ -170,7 +250,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       if (!gone.length) return mate ? `${capital(me.is)} never let a winning position slip away${soFar}, but there was a quicker way. ${mate}` : `No, ${me.is} did not let any big chance go${soFar}.${own.some((m) => chance(m.ply, who) >= 66) ? '' : ` ${capital(was(who))} never clearly better.`}`
       const [m, ...rest] = gone, before = standing(evals[m.ply], q)
       const could = evals[m.ply].mate !== undefined ? `${me.is} could have forced checkmate, starting with ${m.bestSan}` : /winning$/.test(before) ? `${was(who)} winning` : `${was(who)} clearly better`
-      return `Yes. On move ${number(m)}, ${could}, but played ${m.san}. ${why(m)}${others(rest, rest.length > 1 ? 'Other chances went with' : 'Another chance went with')}${mate ? ` ${mate}` : ''}`
+      return `${winner === who && /\b(could|should)\b/.test(low) ? `${ended()} It could have been easier.` : 'Yes.'} On move ${number(m)}, ${could}, but played ${m.san}. ${why(m)}${others(rest, rest.length > 1 ? 'Other chances went with' : 'Another chance went with')}${mate ? ` ${mate}` : ''}`
     }
     case 'phase': {
       const stats = PHASES.map((p) => { const ms = own.filter((m) => phaseOf(m.fenBefore) === p); return { p, ms, n: accuracyOf(ms) ?? 0 } }).filter((x) => x.ms.length >= 3)
@@ -183,7 +263,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     case 'inPhase': {
       const p = (/\bopening\b/.test(low) ? 'opening' : /\bmiddle/.test(low) ? 'middlegame' : 'endgame') as Phase, ms = own.filter((m) => phaseOf(m.fenBefore) === p), bad = costly(ms)
       if (!ms.length) return `This game ${over ? 'never reached' : 'has not reached'} the ${p}.`
-      const start = `${capital(me.has)} accuracy in the ${p} was ${accuracyOf(ms)}% over ${some(ms.length, 'move')}.`
+      const start = `${capital(me.has)} accuracy in the ${p} was ${accuracyOf(ms)}% over ${some(ms.length, 'move')}.${/\b(was|were) (i|we)\b/.test(low) ? ` After it, ${stood(ms.at(-1)!.ply + 1)}.` : ''}`
       return bad.length ? `${start} ${tell(bad[0])}${others(bad.slice(1), bad.length > 2 ? 'The next ones to look at are' : 'The next one to look at is')}` : `${start} ${capital(me.is)} made no real mistakes there.`
     }
     case 'material': {

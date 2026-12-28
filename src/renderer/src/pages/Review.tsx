@@ -13,7 +13,7 @@ import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { LineChart } from '../components/LineChart'
 import { MoveList } from '../components/MoveList'
-import { endingWord } from '@shared/ending'
+import { endingWord, sides } from '@shared/ending'
 import { outcome } from './Games'
 import { gameRatings, knownRatings } from '@shared/game-rating'
 import { GameSummary, WORDS } from '../components/GameSummary'
@@ -147,7 +147,7 @@ export function ReviewPage() {
                   opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} retries={mistakes.length}
                   onRetry={() => setRetry({ ply: mistakes[0].ply, all: true })} onPly={setPly} />
               )}
-              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0 }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0, names: sides(game) }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />

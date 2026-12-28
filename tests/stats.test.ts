@@ -36,7 +36,7 @@ describe('advice', () => {
   it('joins what improved with what still goes wrong, and links to the practice', () => {
     const rook = (loss: number) => ({ endgame: { kinds: { rook: { moves: 10, loss } }, ahead: 'pawn' as const } })
     const s = stats([...[1, 2, 3, 4, 5, 6].map((d, i) => make(d, 80, rook(10 + i), i ? '0-1' : '1-0')), ...[31, 32, 33, 34, 35].map((d, i) => make(d, 80, rook(60 + i)))])
-    expect(s.advice.text).toBe('Your rook endgames improved over the last 30 days, but you still struggle to win endgames when you are a pawn or two ahead: you won 1 of 6, and most players win about 6 in 10.')
+    expect(s.advice.text).toBe('Your rook endgames improved over the last 30 days, but you still won only 1 of 6 endgames when you were a pawn or two ahead, and most players win about 6 in 10. That is only a few games, but worth some practice.')
     expect(s.advice.action?.to).toBe('/practice/positions?kind=endgame')
   })
   it('does not make up a weak spot', () => {

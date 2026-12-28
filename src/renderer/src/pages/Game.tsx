@@ -17,7 +17,7 @@ import { Board, type Arrow } from '../components/Board'
 import { OpeningLine } from '../components/OpeningLine'
 import { MoveList } from '../components/MoveList'
 import { BoardNav } from '../components/BoardNav'
-import { endingWord } from '@shared/ending'
+import { endingWord, sides } from '@shared/ending'
 import { CoachPanel } from '../components/CoachPanel'
 import { Captured } from '../components/Captured'
 import { Badge, Empty, gameTitle } from '../components/ui'
@@ -275,7 +275,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {note && <div className="note info">{note}</div>}
           {slipNote && <div className="note bad" role="status"><b>That was the moment</b>{slipNote.text} {canTakeBack && slipNote.at >= game.moves.length - 1 ? 'Take it back and try another move.' : 'You can start over to try again.'}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
-          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from }} live />}
+          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from, names: game.botId === 'coach' ? undefined : sides(game) }} live />}
           <OpeningLine startFen={game.startFen} moves={game.moves.slice(0, ply)} />
           <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
           {live && !atEnd && <button className="btn sm" onClick={() => setPly(game.moves.length)}>Back to the current position</button>}

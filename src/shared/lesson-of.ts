@@ -7,7 +7,7 @@ import { capital, gainOf, ideasOf, nameFor, other, passed, type Naming } from '.
 import { phaseOf } from './insights'
 import { motifsOf, pinnedBy } from './motifs'
 import type { Evaluation } from './review'
-import { winningMotifs } from './weakness'
+import { lineWins, winningMotifs } from './weakness'
 
 export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string }
 
@@ -77,8 +77,11 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   if (mateFor(m.now, foe) && !mateFor(m.was, foe)) return { idea: `${capital(me.has)} king can no longer get away from the checks.`, next: 'When your king is open, look at the checks against it before anything else, and bring pieces back to defend.' }
 
   if (reply?.captured) {
-    const gain = gainOf(m.fenAfter, reply)
-    if (gain > 0) {
+    // What the move itself took counts too, or an even trade would look like a lost piece.
+    const took = moved.captured ? WORTH[moved.captured] : 0, gain = gainOf(m.fenAfter, reply) - took
+    // Nor is anything lost when Stockfish's line wins it back.
+    const back = (m.now.line?.length ?? 0) >= 3 && lineWins(m.fenAfter, m.now.line!) <= took
+    if (gain > 0 && !back) {
       const lost = NAMES[reply.captured], on = reply.to
       if (reply.isEnPassant()) return { idea: 'A pawn that moves two squares can be taken in passing, as if it had moved only one.', next: 'Before you move a pawn two squares, look for an enemy pawn beside the square where it lands.' }
       if (on === moved.to) {
@@ -99,12 +102,12 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
       if (could) return { idea: `There was already a threat to ${me.has} ${lost} on ${on}, and this move did not answer it.`, next: 'After each of your opponent\'s moves, ask what it attacks now. Deal with that first, or make a bigger threat of your own.' }
     }
   }
-  if (best?.captured && gainOf(m.fenBefore, best) >= 3) return missed(m, best, them.has)
+  if (best?.captured && gainOf(m.fenBefore, best) >= 3) return missed(m, best, them.has, moved)
   const now = tactic(m.fenAfter, m.now, { to: moved.to, captured: !!moved.captured })
   if (now) return { idea: `Now ${them.is} ${them.is === 'I' || them.is === 'you' ? 'have' : 'has'} ${now.what}: ${now.line}.${now.held(me, them)}`, next: ADVICE[now.motif].against }
   const had = tactic(m.fenBefore, m.was, m.came && { to: m.came.to, captured: !!m.came.captured })
   if (had) return { idea: `${capital(me.is)} had ${had.what} here: ${had.line}.${had.held(them, me)}`, next: ADVICE[had.motif].use }
-  if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has)
+  if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has, moved)
   if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
   if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }
   if (reply && !reply.captured && !'kp'.includes(moved.piece) && after.get(moved.to)) {
@@ -116,7 +119,8 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   return null
 }
 
-function missed(m: Moment, best: Move, theirs: string): Lesson {
+function missed(m: Moment, best: Move, theirs: string, moved: Move): Lesson {
+  if (moved.captured && moved.to === best.to) return { idea: `Taking on ${best.to} was right, but the ${NAMES[best.piece]}${best.piece === moved.piece ? ` from ${best.from}` : ''} was the one to do it.`, next: 'When more than one of your pieces can take, compare what each of them leaves behind, and what can take back.' }
   const free = !new Chess(m.fenBefore).attackers(best.to, other(m.color)).length
   return { idea: `${capital(theirs)} ${NAMES[best.captured!]} ${best.isEnPassant() ? 'could be taken in passing' : `on ${best.to} was ${free ? 'not protected' : 'not protected well enough'}`}.`, next: 'Before you choose a move, look at every capture you have, also the ones that look odd at first.' }
 }
@@ -125,6 +129,7 @@ function missed(m: Moment, best: Move, theirs: string): Lesson {
 function plans(m: Moment, v: CoachView, best: Move, my: string, moved: Move): Lesson | null {
   const ideas = ideasOf(m.fenBefore, best.san, v, m.came), phase = phaseOf(m.fenBefore), has = (r: RegExp) => ideas.some((i) => r.test(i))
   if (best.isKingsideCastle() || best.isQueensideCastle()) return { idea: `King safety came first here: ${my} king was still in the center.`, next: 'When you can castle and nothing is under attack, castle. It also brings a rook into the game.' }
+  if (has(/^moves .* out of danger/) && best.from === moved.from) return { idea: `${capital(my)} ${NAMES[best.piece]} on ${best.from} was in danger, so it had to move, but there was a better square for it.`, next: 'When a piece has to move, look at every safe square it has before you pick one.' }
   if (has(/^moves .* out of danger/)) return { idea: 'One of the pieces was in danger, and that needed an answer.', next: 'Start every turn by checking which of your pieces could be taken.' }
   if (phase === 'opening' && has(/center/)) return { idea: 'In the opening, pawns in the center give your pieces room and take squares from the other side.', next: 'When a center pawn can safely move up, look at that before moves on the side of the board.' }
   if (phase === 'opening' && has(/into the game/)) return { idea: `${moved.piece === 'q' ? 'The queen moved while other pieces were still at home.' : moved.piece === 'p' ? 'A pawn move does not bring a piece into the game.' : 'Pieces that are still at home cannot help.'}`, next: 'In the opening, bring out a new knight or bishop with each move, until all of them are in play.' }
