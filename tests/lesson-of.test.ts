@@ -43,6 +43,19 @@ it('claims a win of material only when the score agrees', () => {
   const fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', after = ['Nxe5', 'fxe5', 'Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8', 'Nf6']
   expect(withLines(fen, 'f6', ['Nc6', 'Bb5', 'a6'], after, 30, 10)?.idea ?? '').not.toMatch(/wins|would have won/)
 })
+it('names the material a big mistake loses, however much the score drops', () => {
+  const l = withLines('r1bk3r/pp2b1pp/5n2/2p3B1/8/6P1/P3P1BP/R3K1NR b KQ - 0 14', 'Ne4', ['h6', 'Bxf6', 'Bxf6'], ['Bxe7+', 'Kxe7', 'Bxe4', 'Rb8', 'Nf3'], 150, 700)!
+  expect(l.idea).toBe('The answer Bxe7+, then Kxe7 and Bxe4, wins the value of a knight or bishop for your opponent.')
+})
+it('says when a line only wins back what was lost', () => {
+  const l = withLines('rnbqkb1r/pppp1ppp/5n2/4N3/4P3/8/PPPP1PPP/RNBQKB1R b KQkq - 0 3', 'Bd6', ['d6', 'Nf3', 'Nxe4', 'd4', 'd5'], ['d4', 'O-O', 'Bd3'], 0, 160)!
+  expect(l.idea).toBe('The line d6, then Nf3 and Nxe4, would have won back a pawn.')
+})
+it('calls a trade even only when both sides take the same', () => {
+  // Rxg7 takes a pawn and keeps it, but the score is too level to call it a win.
+  const l = withLines('5kr1/1rq2pp1/2b1p2p/pp2P2N/2pP2R1/2P3P1/3Q1P2/R3K3 w Q - 14 28', 'Nf4', ['Rxg7', 'Rxg7', 'Nxg7', 'Kxg7', 'O-O-O'], ['Ke7', 'Kf1', 'Kd8'], 40, -90)!
+  expect(l.idea).not.toMatch(/^An exchange/)
+})
 it('says that the king is under attack when that is worth far more than the pawn', () => {
   const l = withLines('2Q5/7p/5ppk/p1pB4/2Pp4/3P2P1/P2b1PKP/4q3 b - - 5 32', 'Qe2', ['Qe7'], ['Qf8+', 'Kg5', 'h4+', 'Kh5', 'Qxf6', 'g5', 'Bf3+'], 70, 831)!
   expect(l.idea).toBe('After Qf8+, your king comes under attack, with one check after another.')

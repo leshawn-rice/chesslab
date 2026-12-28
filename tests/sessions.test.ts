@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Bot } from '@shared/bots'
-import type { Analysis } from '@shared/review'
+import { QUALITIES, type Analysis } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
 import { RANK, type Rank, type UciEngine } from '../src/main/uci'
 
@@ -13,11 +13,19 @@ const OPERA = play('e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 
 let bots: BotManager
 const open = () => (bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' }))
 afterEach(() => bots.close())
+// The same depth gives the same answer. Only the time limit, which is there for slow computers, can cut a search short when many tests run at once.
+Object.assign(QUALITIES.fast, { ms: 60000 })
 /** What an engine still has going on. Nothing should be left when all answers are in. */
 const inside = (name: 'stockfish' | 'analyst' | 'explorer') => (bots as unknown as Record<string, UciEngine>)[name] as unknown as { proc: { kill(): void } | null; listeners: Set<unknown>; jobs: unknown[]; doing: unknown }
 const fens = (moves: string[]) => { const g = new Chess(); return [g.fen(), ...moves.map((m) => { g.move(m); return g.fen() })] }
 const fish = { id: 'x', name: 'X', kind: 'stockfish', full: true } as unknown as Bot
 
+it('does not start the engine again for a review when ChessLab closes', async () => {
+  open()
+  const review = bots.review(START, OPERA, (n) => { if (n === 2) bots.close() }, 'normal')
+  await expect(review).rejects.toThrow()
+  expect(inside('analyst').proc).toBeNull()
+})
 describe('Stockfish with many things to do', { timeout: 120000 }, () => {
   it('gives a review the same scores while a game, hints, questions and the analysis board go on', async () => {
     open()
@@ -72,9 +80,15 @@ describe('Stockfish with many things to do', { timeout: 120000 }, () => {
       const again = await Promise.all(order.map((i) => bots.review(at[i], [], () => {}, 'fast', () => (i % 3) as Rank)))
       expect(again).toEqual(order.map((i) => first[i]))
       if (round === 10) {
-        const broken = bots.review(START, OPERA, () => {}, 'fast')
-        setTimeout(() => inside('analyst').proc?.kill(), 60)
-        await expect(broken).rejects.toThrow(/stopped unexpectedly/)
+        const kill = () => inside('analyst').proc?.kill(), moves = OPERA.slice(0, 8), whole = await bots.review(START, moves, () => {}, 'fast')
+        // A review survives a few crashes, and goes on from where it was with the same scores.
+        const steps: number[] = []
+        expect(await bots.review(START, moves, (n) => { steps.push(n); if (n === 2 || n === 5) kill() }, 'fast')).toEqual(whole)
+        expect(steps).toEqual(whole.map((_, i) => i + 1))
+        // An engine that keeps crashing ends it.
+        const looping = setInterval(kill, 1)
+        await expect(bots.review(START, moves, () => {}, 'fast')).rejects.toThrow(/stopped unexpectedly/)
+        clearInterval(looping)
       }
     }
     expect(inside('analyst').listeners.size).toBe(0)

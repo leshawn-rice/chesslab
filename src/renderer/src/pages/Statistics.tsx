@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { END_KINDS, FEWEST_GAMES, PHASE_NAMES, SPANS, type Change, type Days, type Figure, type Group, type Stats } from '@shared/stats'
+import type { WeekView } from '@shared/week'
 import { api } from '../api'
 import { LineChart } from '../components/LineChart'
 import { Pattern } from '../components/Patterns'
@@ -40,6 +41,7 @@ export function Statistics() {
   const [params, setParams] = useSearchParams()
   const days = SPANS.find(([d]) => String(d) === params.get('days'))?.[0] ?? (params.get('days') === 'all' ? null : 30)
   const [stats, setStats] = useState<Stats | null>(null)
+  const [week, setWeek] = useState<WeekView | null>(null)
   const [error, setError] = useState('')
   const [work, setWork] = useState<{ left: number; done: number; total: number } | null>(null)
   const go = useRef(false)
@@ -47,7 +49,7 @@ export function Statistics() {
   shown.current = days
 
   const load = useCallback(async (d: Days) => {
-    try { const s = await api('stats:get', d); if (shown.current === d) setStats(s) } catch (e) { setError((e as Error).message) }
+    try { const s = await api('stats:get', d); if (shown.current === d) setStats(s); setWeek(await api('week:get')) } catch (e) { setError((e as Error).message) }
   }, [])
   useEffect(() => { void load(days) }, [days, load])
   useEffect(() => () => { go.current = false }, [])
@@ -93,6 +95,7 @@ export function Statistics() {
             <h2>What to work on next</h2>
             <p>{s.advice.text}</p>
             {s.advice.action && <Link className="btn primary start" to={s.advice.action.to}>{s.advice.action.label}</Link>}
+            {week && <p className="small muted">Your plan for this week: {week.focus.title}. <Link to="/week">See the plan</Link></p>}
           </section>
 
           {(s.waiting.length > 0 || work) && (

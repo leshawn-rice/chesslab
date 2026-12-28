@@ -7,6 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, 
 import { z } from 'zod'
 import { TableDownload } from './table-download'
 import { Tablebase } from './tablebase'
+import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
 import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
@@ -267,9 +268,11 @@ const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), t
 const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
 const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
 
+const content = lazy(() => loadCourses(resource('content')))
+
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
 const handlers: Handlers = {
-  'content:get': () => loadCourses(resource('content')),
+  'content:get': () => content(),
   'bots:list': listBots,
   'bots:save': async (input) => {
     const bot = await checkBot(input)
@@ -591,6 +594,12 @@ const handlers: Handlers = {
   },
   'practice:report': async () => { await trainer.ready(); return trainer.report() },
   'stats:get': async (days) => { await trainer.ready(); return trainer.stats(days) },
+  'week:get': async () => { await trainer.ready(); return trainer.week(content().courses) },
+  'week:change': async (c) => {
+    const change = z.object({ minutes: z.number().int().refine((n) => BUDGETS.some(([b]) => b === n)).optional(), goal: z.enum(Object.keys(GOALS) as [WeekGoal, ...WeekGoal[]]).optional(), more: z.literal(true).optional() }).parse(c)
+    await trainer.ready()
+    return trainer.week(content().courses, change)
+  },
   'goals:get': (courses) => trainer.goals(courses),
   'practice:session': async ({ mode, area, detail }) => { await trainer.ready(); return trainer.session(mode, area, detail) },
   'practice:rush': () => trainer.rush(),
