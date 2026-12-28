@@ -657,7 +657,7 @@ lessons:
             prompt: Black's king is on d1 and his queen on c4. This is the move Kasparov had seen from far away. What is it?
             only: true
             hint: The bishop on h3 has not taken part yet. Attack the queen and take e2 from the king.
-            explain: White threatens mate on e2. The black queen cannot take the bishop, because 36... Qxf1 37. Qc2+ Ke1 38. Re7+ leads to mate. A quiet retreat in the middle of a king hunt.
+            explain: The bishop attacks the black queen and guards e2. The queen cannot take it, because 36... Qxf1 37. Qc2+ Ke1 38. Re7+ leads to mate. A quiet retreat in the middle of a king hunt.
           - at: 37. Rd7
             ask: move
             prompt: Black's rook has blocked on d2 and hits your queen. How do you break the defense?
