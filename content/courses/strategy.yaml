@@ -10,6 +10,7 @@ lessons:
   - id: st-outposts
     title: Weak squares and outposts
     summary: Give your knight a permanent home.
+    objective: find a square that no pawn can attack, and put a piece there
     minutes: 13
     themes: [outpost, weakSquares, pieceActivity]
     steps:
@@ -25,6 +26,7 @@ lessons:
         prompt: Black's knight on f6 watches d5. Remove it, then move in.
         fen: r2q1rk1/pp2bppp/2np1n2/4p1B1/4P3/1NN5/PPP2PPP/R2Q1RK1 w - - 0 1
         line: [Bxf6, Bxf6, Nd5]
+        leads: [outpost d5 white, piece n d5 white]
         accept: [Qd3]
         notes: ["The guard is gone. Occupy the square."]
         hint: Your bishop can trade itself for the defender.
@@ -60,6 +62,7 @@ lessons:
   - id: st-bishops
     title: Good and bad bishops
     summary: Your pawns decide which one you have.
+    objective: tell a good bishop from a bad one, and play accordingly
     minutes: 13
     practice: endgame
     themes: [badBishop, pawnStructure, frenchDefense, pieceActivity]
@@ -94,6 +97,7 @@ lessons:
         prompt: White has a good knight against a bad bishop, and all of Black's pawns are fixed on light squares. Bring in the piece that decides.
         fen: 4k3/pp1b2pp/2p1p3/3pP3/3P1P2/2P2N2/PP4PP/4K3 w - - 0 1
         line: [Kf2, Ke7, Ke3]
+        shows: [bad-bishop d7]
         accept: [Kd2, Ke2, g4, h4, b4, a4, b3]
         notes: ["On toward the center and the dark squares."]
         hint: In an endgame the king is a strong piece.
@@ -113,6 +117,7 @@ lessons:
   - id: st-weak-pawns
     title: Weak pawns
     summary: Isolated, doubled and backward pawns as targets.
+    objective: recognize weak pawns and attack them
     minutes: 14
     practice: pin
     themes: [isolatedPawn, pawnStructure, weakPawns]
@@ -134,12 +139,14 @@ lessons:
         prompt: Attackers and defenders of d5 are equal. Add one more, with a pawn, and use the pin on the d-file.
         fen: 3r2k1/pp3ppp/5n2/3p4/8/2N1P3/PP3PPP/3R2K1 w - - 0 1
         line: [e4]
+        shows: [isolated d5]
         hint: If the d-pawn moves, what happens to the rook on d8?
         explain: Black's d-pawn cannot take, because Rxd8 comes with check. You win the pawn.
       - type: move
         prompt: Black has a backward pawn on c6 and a fixed one on d5. Stop them for good. Trade the piece that could help them move.
         fen: r3r1k1/p2nbppp/2p1b3/1qBp4/N7/5PP1/PP2PRBP/2RQ2K1 w - - 5 17
         line: [Bxe7, Rxe7, Qd4]
+        shows: [half-open-file c white]
         only: true
         notes: ["Black took back. Now occupy the key square."]
         hint: If the dark-squared bishops go, who controls c5 and d4?
@@ -165,6 +172,7 @@ lessons:
   - id: st-passed-pawns
     title: Passed pawns
     summary: Push them, support them, or block them.
+    objective: push a passed pawn, support it, or use it as a decoy
     minutes: 14
     practice: promotion
     themes: [passedPawn, blockade]
@@ -180,6 +188,7 @@ lessons:
         prompt: Two connected pawns on the sixth row against a rook. Choose the right one to push.
         fen: 6k1/8/1PP5/8/8/8/1r4PP/6K1 w - - 0 1
         line: [c7, Rc2, b7]
+        shows: [passed b6, passed c6]
         only: true
         accept: [b7]
         notes: ["The rook runs behind one pawn. Push the other."]
@@ -211,12 +220,14 @@ lessons:
         prompt: A passed pawn on the edge, far away from both kings. How do you use it?
         fen: 8/5pk1/6p1/7p/P6P/5KP1/5P2/8 w - - 0 1
         line: [Ke4]
+        shows: [passed a4]
         accept: [a5, Ke3, Kf4]
         hint: Your king can support the pawn, or go to the other side while Black's king is busy.
         explain: This is an outside passed pawn. Black's king must run after it, and yours will then eat the pawns on the kingside.
   - id: st-exchange
     title: The exchange sacrifice
     summary: When a rook is worth less than a knight.
+    objective: see when a rook is worth giving up for a knight or a bishop
     minutes: 14
     rating: [1600, 2100]
     practice: sacrifice
@@ -256,6 +267,7 @@ lessons:
         prompt: White took the rook. Now take back and bring the knight to its dream square.
         fen: 3rq1k1/4nppp/4B1b1/pp2P3/P1pP1Q2/2P1R3/1B4PP/4R1K1 b - - 0 27
         line: [fxe6, Qf1, Nd5]
+        leads: [piece n d5 black]
         only: true
         notes: ["The square d5 is yours now. Occupy it."]
         hint: No white pawn will ever attack your knight there.
@@ -270,6 +282,7 @@ lessons:
   - id: st-prophylaxis
     title: Stop their plan first
     summary: Prophylaxis, or thinking for two.
+    objective: ask what your opponent wants, and stop it first
     minutes: 13
     rating: [1500, 2100]
     practice: defensiveMove
@@ -300,7 +313,8 @@ lessons:
         prompt: Same game, a little earlier. Black has attacked your center from the side. Take away counterplay by closing the center.
         fen: r1b2rk1/2q1bppp/p1np1n2/1pp1p3/3PP3/2P2N1P/PPBN1PP1/R1BQR1K1 w - - 3 13
         line: [d5, Nd8, a4]
-        accept: [Nb3, a3]
+        leads: [chain e4 d5]
+        accept: [a3]
         notes: ["The knight has gone back to a poor square. Now play on the side where you can open a line."]
         hint: Push past the knight.
         wrong:
@@ -315,6 +329,7 @@ lessons:
   - id: st-space
     title: Space
     summary: Use more room, or cope with less.
+    objective: use more room, and find relief when you have less
     minutes: 14
     rating: [1400, 2000]
     themes: [space, planning, kingsIndian, pawnBreak]
@@ -344,7 +359,8 @@ lessons:
         prompt: You have more space, and Black's knight sits on b7 with nowhere to go. Take more squares away from it.
         fen: 1rbn1rk1/2q1bppp/3p1n2/1ppPp3/4P3/2P2N1P/1PBN1PP1/R1BQR1K1 w - - 0 16
         line: [b4, Nb7, Nf1]
-        accept: [b3, Qe2, c4, Nf1]
+        shows: [chain e4 d5]
+        accept: [b3, Qe2, c4]
         notes: ["The knight has no good square now. Bring your own knight to the king's side."]
         hint: Which squares would Black's knight like to use?
         wrong:
@@ -365,6 +381,7 @@ lessons:
   - id: st-two-weaknesses
     title: Two weaknesses and good technique
     summary: How to win a better position without hurrying.
+    objective: win a better endgame with an active king and a second target
     minutes: 13
     rating: [1600, 2100]
     practice: rookEndgame
@@ -405,6 +422,7 @@ lessons:
         prompt: Black's rook has gone to e4. Finish the approach.
         fen: 5k2/p1p4R/1p4P1/3p1pK1/P2Pr3/8/8/8 w - - 2 39
         line: [Kf6, Kg8, Rg7+, Kh8, Rxc7]
+        shows: [passed g6]
         only: true
         notes: ["Mate is threatened. Now take the pawns with gain of time.", "The king is in the corner."]
         hint: Do not take the pawn on f5 yet.

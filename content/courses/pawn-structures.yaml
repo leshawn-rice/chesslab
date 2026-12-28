@@ -1,0 +1,278 @@
+id: pawn-structures
+title: Pawn Structures
+kind: interactive
+order: 9.3
+level: 1300 to 2100
+area: strategy
+rating: [1300, 2100]
+summary: Hanging pawns, pawn chains, doubled pawns and majorities, and the plan that belongs to each of them.
+lessons:
+  - id: ps-hanging
+    title: Hanging pawns
+    summary: Two pawns side by side with no neighbors.
+    objective: push hanging pawns at the right moment, or win them when they stand still
+    minutes: 13
+    rating: [1500, 2100]
+    practice: discoveredAttack
+    themes: [hangingPawns, pawnBreak, planning]
+    steps:
+      - type: text
+        title: Strong together, weak alone
+        md: |
+          **Hanging pawns** are two pawns next to each other, usually on the c-file and the d-file, with no friendly pawns on the files beside them.
+
+          - They control a row of squares in the center, and your pieces stand well behind them.
+          - No other pawn can protect them, so your pieces have to.
+
+          The side with the pawns looks for the moment to **push** one of them. The other side attacks them, so that they must stay and be defended.
+        fen: r1b2rk1/1pq2ppp/p2bp3/8/2PP4/1B3Q2/P4PPP/R1BR2K1 w - - 1 16
+        squares: [c4, d4]
+        shows: [hanging c4 d4]
+      - type: move
+        prompt: Kasparov against Spangenberg, 1997. Your two pawns stand side by side. Which one do you push?
+        fen: r1b2rk1/1pq2ppp/p2bp3/8/2PP4/1B3Q2/P4PPP/R1BR2K1 w - - 1 16
+        line: [c5, Be7, Bf4]
+        shows: [hanging c4 d4]
+        notes: ["You gained time. Bring out another piece and gain some more."]
+        hint: Which push attacks a piece?
+        wrong:
+          Bg5: Black plays b6 and gets the bishop on c8 into the game.
+          Qh5: The queen alone does not make an attack. Black answers b6.
+        explain: The push drove the bishop back, opened the diagonal for your bishop on b3, and let the other bishop hit the queen. Black has not found time to develop the queenside.
+      - type: move
+        prompt: Kasparov against Portisch, 1983. Your bishops stand behind the pawns. Open the way for them.
+        fen: 2r2rk1/pbq1bppp/1p2p3/n7/2PP4/P2B1N2/1B2QPPP/3R1RK1 w - - 1 17
+        line: [d5, exd5, cxd5]
+        shows: [hanging c4 d4]
+        notes: ["Take back and keep the lines open."]
+        hint: Which push opens the long diagonal toward g7?
+        wrong:
+          Rc1: You protect c4, but your pawns stay where Black can attack them. Black gets time for Bf6.
+        explain: The bishop on b2 now looks straight at Black's king. If Black takes on d5, White gives check with Bxh7+ and then takes on d5 with the rook. Kasparov won this way, with a second bishop sacrifice on g7.
+      - type: move
+        prompt: Kasparov against Portisch, 1986. This time Black has the hanging pawns, on c5 and d5. Which piece holds them together?
+        fen: 1r1r1bk1/pb1n1pp1/3N3p/qNpp4/P7/4P3/1PQ1BPPP/R2R2K1 w - - 1 20
+        line: [Nxb7, Rxb7, Rxd5]
+        shows: [hanging c5 d5]
+        notes: ["The protector is gone. Collect the pawn."]
+        hint: Count what protects d5.
+        wrong:
+          e4: You attack d5 with a pawn, but Black gets time to bring the knight to f6.
+          h3: A quiet move gives Black time to protect everything.
+        explain: Hanging pawns depend on pieces. Trade the piece that guards them, and one of them falls.
+      - type: choice
+        prompt: Your opponent has hanging pawns, and all the pieces are still on the board. Which plan is best?
+        options: ["Trade some pieces, and attack the pawns so that they cannot move forward", "Ignore them and push your own pawns on the other side", "Keep all the pieces on the board, because a full board is safer for you"]
+        answer: 0
+        explain: With fewer pieces, the pawns have fewer protectors and less to support when they push. That is why the side with hanging pawns usually keeps the pieces on.
+  - id: ps-chains
+    title: Pawn chains
+    summary: Attack the base, not the head.
+    objective: build a pawn chain, and break your opponent's chain at its base
+    minutes: 11
+    rating: [1300, 2000]
+    practice: quietMove
+    themes: [pawnChain, pawnBreak, space]
+    steps:
+      - type: text
+        title: The base and the head
+        md: |
+          A **pawn chain** is a diagonal line of pawns that protect each other. The pawn at the front is the **head**. The one at the back is the **base**.
+
+          - No pawn protects the base, so that is where a chain breaks. Attack it with a pawn of your own.
+          - The chain points to the side where its owner has more space. That is usually where they should play.
+
+          Here White's chain is e4 and d5, and its base is e4.
+        fen: r1bq1rk1/pp3pbp/3p2p1/3Pp3/4Pn2/P3BQ1P/1PB2PP1/R3K1NR b KQ - 2 14
+        squares: [e4, d5]
+        shows: [chain e4 d5]
+      - type: move
+        prompt: Chernin against Kasparov, 1994. You are Black. Attack the base of White's chain.
+        fen: r1bq1rk1/pp3pbp/3p2p1/3Pp3/4Pn2/P3BQ1P/1PB2PP1/R3K1NR b KQ - 2 14
+        line: [f5]
+        shows: [chain e4 d5]
+        hint: Which pawn can reach a square next to e4?
+        wrong:
+          Qc7: The queen looks active, but White's chain stands as firmly as before.
+        explain: The pawn attacks e4 and opens the f-file against White's queen. White has not castled, so every open line helps Black.
+      - type: move
+        prompt: Carlsen against Morozevich, 2006. Black's pawns on c7, d6 and e5 form a chain. Break it.
+        fen: r1bq3k/1pp1nr1p/3p1npb/PN1Ppp2/1BP1P3/8/3NBPPP/R2Q1RK1 w - - 3 17
+        line: [c5, dxc5, Bxc5]
+        shows: [chain d6 e5]
+        notes: ["Take back with the piece that gets a better diagonal."]
+        hint: The base on c7 is hard to reach with a pawn, but the next link on d6 is not.
+        wrong:
+          Bd3: You protect e4, but Black gets time to play on the kingside.
+          Qc2: You protect e4, but Black trades on d2 and takes on e4 anyway.
+        explain: The pawn on d6 is gone, so e5 has lost its support, and c7 is open to your knight. White was faster on the side where the chain points.
+      - type: move
+        prompt: Botvinnik against Capablanca, 1938. Black's queen is about to win your pawn on a4. What matters more?
+        fen: r3r1k1/p2q1ppp/1p3n2/3p4/P1pP4/1nP1PPN1/1BQ3PP/4RRK1 w - - 1 19
+        line: [e4, Qxa4, e5]
+        notes: ["Black took the pawn. Close the center and win time."]
+        hint: You have more pawns in the center. Set them in motion.
+        explain: The advance drives the knight away from Black's king, and Black's queen and knight are stuck on the queenside. White's attack cost one pawn and won a famous game.
+      - type: choice
+        prompt: Black has a pawn chain with pawns on f7, e6 and d5, and you have pawns on d4 and e5. Where does your chain point, and where should you look first?
+        options: ["To the kingside, with a pawn push to f5", "To the queenside, with a pawn push to b5", "To the center, with a trade on d5"]
+        answer: 0
+        explain: From d4 to e5, the chain points toward the kingside. The push f5 attacks e6, which holds Black's own chain together.
+  - id: ps-doubled
+    title: Doubled pawns, good and bad
+    summary: They cost you something, and they give you something.
+    objective: tell when doubled pawns are a weakness and when they help you
+    minutes: 11
+    rating: [1300, 2000]
+    practice: rookEndgame
+    themes: [doubledPawns, openFile, outpost]
+    steps:
+      - type: text
+        title: What you lose and what you get
+        md: |
+          **Doubled pawns** are two pawns of one color on the same file.
+
+          - **The bad side:** they cannot protect each other, and a piece in front of them is hard to drive away.
+          - **The good side:** the pawn that captured left an open or half-open file behind for your rooks, and the pawns can guard important squares in the center.
+
+          So don't ask "Are my pawns doubled?" Ask "Can anyone attack them, and do I use the open file?"
+        fen: rr4k1/2p2pbp/2pp2p1/8/P1q1P3/2N1QP2/1PP3PP/1R1R2K1 b - - 4 23
+        squares: [c6, c7]
+        shows: [doubled c6]
+      - type: move
+        prompt: Nimzowitsch against Capablanca, 1914. You are Black. Your c-pawns are doubled and you are a pawn down. What did you get for it?
+        fen: rr4k1/2p2pbp/2pp2p1/8/P1q1P3/2N1QP2/1PP3PP/1R1R2K1 b - - 4 23
+        line: [Rb4]
+        shows: [doubled c6, half-open-file b black, half-open-file a black]
+        hint: Use one of the two files that your pawns left open.
+        wrong:
+          Qb4: The queen blocks the rook on the b-file.
+          Ra5: The rook only looks at a4. White defends with Rd3, and Black has no more than a queen trade.
+        explain: The rook works from b4 against b2 and a4 at the same time. White's extra pawn does not matter, because both rooks and the bishop on g7 press on the queenside.
+      - type: move
+        prompt: Capablanca against Janowski, 1914. Your e-pawns are doubled. The pawn on e3 keeps Black's pieces off d4 and f4. Where do you play?
+        fen: 2kr3r/2p1qnpp/pp3p2/1p2p3/P3P3/2NPPR2/2P3PP/1R2Q1K1 w - - 0 16
+        line: [axb5, axb5, Rxb5]
+        shows: [doubled e3]
+        notes: ["Black's king lives on this side. Take the pawn."]
+        hint: Black's king is on the queenside, and so is your rook on b1.
+        explain: The doubled pawns held the center without any help, so all your pieces were free to open the b-file against the king.
+      - type: move
+        prompt: Capablanca against Chajes, 1913. Now it is Black who has doubled pawns, on two files. Find the best square for your knight.
+        fen: r1q2rk1/pbp2p1p/3b1p2/2p1N3/8/2NQ4/PPP2PPP/3RR1K1 w - - 0 20
+        line: [Nc4]
+        shows: [doubled c5, doubled f6]
+        leads: [piece n c4 white]
+        hint: Your knight is attacked. Put it in front of the doubled c-pawns, where no pawn can chase it.
+        wrong:
+          Nf3: Black takes over the d-file with Rd8.
+          Qg3+: Black's king steps aside, and you have no more than a perpetual check.
+        explain: The doubled pawns on c7 and c5 cannot attack c4. From there the knight attacks the bishop on d6, and the other knight is ready to jump to d5.
+      - type: choice
+        prompt: You can take back toward the center, which gives you doubled pawns and an open file for your rook. When is that a good idea?
+        options: ["When your rook can use the file and nobody can attack the pawns easily", "Always, because open files win games", "Never, because doubled pawns lose endgames"]
+        answer: 0
+        explain: Doubled pawns are a trade. You accept a small weakness, and you must get activity for it.
+  - id: ps-majority
+    title: Using a pawn majority
+    summary: Two against one makes a passed pawn.
+    objective: turn a pawn majority into a passed pawn or a strong wedge
+    minutes: 10
+    rating: [1300, 2000]
+    practice: promotion
+    themes: [pawnMajority, passedPawn, planning]
+    steps:
+      - type: text
+        title: More pawns on one side
+        md: |
+          You have a **majority** when you have more pawns than your opponent on one side of the board. With correct play, a majority gives you a **passed pawn**.
+
+          - Start with the pawn that has no enemy pawn in front of it.
+          - Put your rooks behind the pawns before you push, or push when it wins time.
+          - A passed pawn far away from the kings ties down a piece.
+        fen: 1nr4r/4k1pp/p3pp2/8/1P1N4/4P3/1P2P1KP/R2R4 w - - 3 27
+        squares: [b2, b4, a6]
+        shows: [majority white queenside]
+      - type: move
+        prompt: Petrovs against Alekhine, 1938. You have two queenside pawns against one. Black's knight on b8 is tied to the pawn on a6.
+        fen: 1nr4r/4k1pp/p3pp2/8/1P1N4/4P3/1P2P1KP/R2R4 w - - 3 27
+        line: [b5, Rc7, bxa6]
+        shows: [majority white queenside]
+        leads: [passed a6]
+        notes: ["Now make your passed pawn."]
+        hint: Attack the pawn on a6 while Black's rook on h8 is still asleep.
+        wrong:
+          Ra5: Black gets time for g6 and wakes up the other rook.
+          Rd3: Too slow. Black gets the kingside in order.
+        explain: Black cannot take on b5, because the knight takes back and your rooks come in. Now the passed pawn on a6 keeps Black's pieces busy.
+      - type: move
+        prompt: Carlsen against Naiditsch, 2015. Your pawns on b5 and c5 have more room than Black's on c7 and d7. Use them against the bishop.
+        fen: 3r2k1/1bpp2pp/4p3/1PP1qp2/8/4P3/3QBPPP/5RK1 w - - 0 22
+        line: [c6]
+        hint: Which push attacks the bishop on b7?
+        wrong:
+          Qc1: You protect c5, but Black's bishop goes to d5 and stands perfectly.
+          Rc1: You protect c5, but Black offers a queen trade with Qd5, and the bishop gets that square.
+        explain: A majority can also win space. The wedge on c6 shuts the bishop out of the game, and Black's pawns have to stay where they are.
+      - type: move
+        prompt: Kasparov against Topalov, 1995. Your majority has already become a pair of passed pawns. Use them before Black's king and rook get organized.
+        fen: 8/3bkp2/6p1/2PB4/pKP2P2/R7/7r/8 w - - 0 39
+        line: [c6]
+        shows: [passed c5]
+        hint: Which push wins time by attacking a piece?
+        wrong:
+          Rxa4: Black's bishop takes the rook.
+        explain: The pawn drives the bishop back and makes room for your king on c5. From there the king helps the pawns forward and also attacks from behind.
+      - type: choice
+        prompt: You have pawns on a2, b2 and c2 against pawns on a7 and b7. Which pawn should usually go first?
+        options: ["The c-pawn, because no enemy pawn stands in front of it", "The a-pawn, because it is far from the kings", "The b-pawn, because it stands in the middle"]
+        answer: 0
+        explain: The pawn without an opponent leads, and the others follow to support it. If you start with the b-pawn, Black can stop two pawns with one.
+  - id: ps-review
+    title: "Review: read the pawns first"
+    summary: Find the structure, and the plan follows.
+    objective: read the pawn structure and choose the push that fits it
+    minutes: 10
+    rating: [1500, 2100]
+    practice: quietMove
+    themes: [pawnBreak, planning, pawnStructure]
+    steps:
+      - type: text
+        title: Three questions
+        md: |
+          In each position, look at the pawns before you look at the pieces:
+
+          1. Which pawns can no longer be protected by a pawn?
+          2. Which way does each side's chain point?
+          3. Which push opens a line for my pieces?
+      - type: move
+        prompt: White to move. Kasparov against Lutikov, 1978. Black's pawns on c5 and d5 look strong. Test them.
+        fen: 4rn1r/p4kbp/4pnp1/1Ppp4/q4B2/3B3P/P1PQ1PP1/1N2RRK1 w - - 0 26
+        line: [c4]
+        hint: Black's queen is on a4. Which push hits the center and shuts her in?
+        wrong:
+          Be2: Black pushes c4 and gains space.
+          h4: Black pushes c4 and drives your bishop back.
+        explain: The push stops Black's c-pawn, attacks d5, and closes the row between Black's queen and the kingside. Now White can develop with Nc3 and gain time.
+      - type: move
+        prompt: White to move. Kasparov against Ivanovic, 1983. Black's queenside pawns cannot stop your center.
+        fen: r3r1k1/p2q1pp1/1pn2n2/3p3p/2pP4/P1P1PPN1/1B1Q2PP/4RRK1 w - - 0 17
+        line: [e4]
+        hint: All your pieces stand behind one push.
+        wrong:
+          Qf2: Too slow. Black chases your knight with h4.
+        explain: Your rooks, your knight and your f-pawn all support this push. If Black takes, the f-file opens, and if not, e5 comes next.
+      - type: move
+        prompt: White to move. Carlsen against Fedoseev, 2021. Your pawn on e5 cramps Black. Which push brings the bishop on a2 into the game?
+        fen: 3r1k1r/ppb1qpp1/4p2p/2p1Pb1P/3P4/P1B2Q2/BP4P1/R4RK1 w - - 0 27
+        line: [d5]
+        shows: [chain d4 e5]
+        hint: The pawn on e6 is all that holds the diagonal from a2 to f7.
+        wrong:
+          g3: You stop a check on h2, but Black's queen comes out to g5.
+        explain: The pawn attacks e6 and opens lines for both bishops and the rook on f1, while Black's rook on h8 is still not in the game.
+      - type: choice
+        prompt: You don't see a plan in a quiet position. What is the best first question?
+        options: ["Which pawn moves can change the structure, and whom would they help?", "Which piece can I trade?", "How do I give a check?"]
+        answer: 0
+        explain: Pieces move back and forth, but pawn moves are final. The pawn pushes available to both sides usually show you what the position is about.
