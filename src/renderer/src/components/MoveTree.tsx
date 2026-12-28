@@ -22,8 +22,10 @@ export function MoveTree({ tree, at, onSelect }: { tree: Tree; at: number; onSel
           <button className={at === id ? 'on' : ''} aria-current={at === id} onClick={() => onSelect(target)}>{node.san}</button>
         </span>
       )
-      fresh = main === id && others.length > 0
-      if (fresh) out.push(<div key={`v${id}`} className="variations">{others.map((o) => <div key={o}>{line(o)}</div>)}</div>)
+      if (node.note) out.push(<span key={`n${id}`} className="tree-note">{node.note} </span>)
+      const split = main === id && others.length > 0
+      fresh = split || !!node.note
+      if (split) out.push(<div key={`v${id}`} className="variations">{others.map((o) => <div key={o}>{line(o)}</div>)}</div>)
     }
     return out
   }

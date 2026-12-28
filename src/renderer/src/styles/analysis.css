@@ -31,3 +31,4 @@
 .game-filter .search input { width: 100%; padding-left: 36px; }
 .clocks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .clocks .btn { padding-inline: 4px; }
+.tree-note { font-size: var(--fs-sm); color: var(--text-2); }

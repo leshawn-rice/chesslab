@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { fromPgn } from '@shared/pgn'
 import { EMPTY_FEN, piecesOf, placementOf, possibleCastling, problemWith, readPasted, START_FEN, type Pieces } from '@shared/position'
+import { readTree } from '@shared/tree'
 import { api } from '../api'
 import { freshBoard, keepBoard, keptBoard, openGame } from '../analysis'
 import { useApp } from '../state'
@@ -59,7 +60,7 @@ export function SetupPage() {
   const analyzeGame = () => {
     const g = asRecords()[0]
     const [White, Black] = g.botName.split(' vs. ')
-    openGame({ startFen: g.startFen, moves: g.moves, title: g.botName === '? vs. ?' ? 'Pasted game' : g.botName, headers: { White, Black, Result: g.result } })
+    openGame({ startFen: g.startFen, moves: g.moves, tree: readTree(pasted[0]), title: g.botName === '? vs. ?' ? 'Pasted game' : g.botName, headers: { White, Black, Result: g.result } })
     navigate('/analysis')
   }
   const saveGames = async () => {
