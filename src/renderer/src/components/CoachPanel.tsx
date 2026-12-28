@@ -12,7 +12,7 @@ import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '.
 import { useApp } from '../state'
 import { VerdictIcon } from './VerdictIcon'
 
-interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; lesson?: Lesson | null; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -109,7 +109,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { change(id, { parts: [await api('coach:ask', { ...view(moves), question: q, earlier, game: game && { ...game, evals: evals ?? null } })], writing: false }) }
+    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], source: a.lesson, writing: false }) }
     catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }
@@ -153,6 +153,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
             {l.question && <p className="asked">{l.question}</p>}
             {live && l.label && <span className="coach-move">{l.verdict && <VerdictIcon kind={l.verdict} size={17} />}{l.label}</span>}
             <p>{l.parts.join(' ')}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
+            {l.source && <p className="small"><Link to={`/lesson/${l.source.id}`}>Lesson: {l.source.title}</Link></p>}
             {l.lesson && !l.writing && <dl className="lesson-of">{l.lesson.idea && <><dt>The idea</dt><dd>{l.lesson.idea}</dd></>}<dt>Next time</dt><dd>{l.lesson.next}</dd></dl>}
           </div>
         ))}

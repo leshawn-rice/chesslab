@@ -12,6 +12,7 @@ import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel,
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
+import { aboutChess, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
@@ -30,7 +31,7 @@ import { hasLines, qualityOf, type Evaluation } from '@shared/review'
 import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
-import { loadCourses, loadPractice, loadPuzzles } from './content'
+import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
@@ -269,6 +270,9 @@ const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) =>
 const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
 
 const content = lazy(() => loadCourses(resource('content')))
+/** What the coach may say about chess in general, and the names of the lessons it comes from. */
+const knowledge = lazy(() => loadKnowledge(resource('content'), content().courses).entries)
+const lessonTitle = (id: string) => content().courses.flatMap((c) => c.lessons).find((l) => l.id === id)?.title ?? 'the lesson'
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
 const handlers: Handlers = {
@@ -384,8 +388,12 @@ const handlers: Handlers = {
     for (const m of q.moves) g.move(m)
     const asked = { ...q, question: q.question.slice(0, 500) }
     // Most questions are answered from the board and Stockfish alone.
-    const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves) })
-    if (own) return withVoice(own)
+    const checked = fromLessons(asked.question, knowledge())
+    const lesson = async () => ({ text: await withVoice(checked!.text), lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
+    if (checked && aboutChess(asked.question)) return lesson()
+    const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
+    if (own) return { text: await withVoice(own) }
+    if (checked && !tied(asked.question)) return lesson()
     const now = await look(g.fen())
     const n = askedAbout(asked)
     // A review's own scores belong to its last move only.
@@ -393,11 +401,11 @@ const handlers: Handlers = {
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = (text: string) => withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text)
+    const say = async (text: string) => ({ text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return say(whole(a, text))
+      if (text && answerHolds(text, asked, a)) return say(a.general ? `${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}` : whole(a, text))
     }
     return say(plainAnswer(a))
   },

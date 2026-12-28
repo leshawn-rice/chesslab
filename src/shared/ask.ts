@@ -5,13 +5,14 @@ import { topicsOf, wordFor } from './answers'
 import { NAMES } from './bots'
 import { choicesIn, compareChoices, read, type Choices } from './choices'
 import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
+import { aboutChess, tied } from './general'
 import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
 import { lineWins } from './weakness'
 
-export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string> }
+export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
 
 const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const chance = (e: Evaluation, c: Color) => (c === 'w' ? winChance(e) : 100 - winChance(e))
@@ -40,6 +41,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const said = answerGame({ ...q, question: text }, q.game, q.game.evals ?? await Promise.all(fens.map(tools.look)), topic)
     if (said) return said
   }
+  if (aboutChess(text)) return null
   const fen = g.fen(), over = g.isGameOver()
   const typed = read(text)
 
@@ -377,6 +379,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
   if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
+  if (tools.known?.(text) && !tied(text)) return null
   // Nothing fits, so this says so and gives what is most often wanted.
   return over ? `I am not sure what you mean. ${await bestLine()}` : `${unsure} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
 }

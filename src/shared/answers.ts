@@ -142,7 +142,7 @@ export function answerHolds(text: string, q: CoachQuestionAsked, a: Answer): boo
 
 /** The answer without a model's help. */
 export const plainAnswer = (a: Answer): string => a.general
-  ? a.start || 'I am not sure how to answer that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
+  ? a.start || 'I have no checked answer to that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
   : [a.start, ...a.facts, a.danger].filter(Boolean).join(' ')
 
 /** Whether there is nothing left for the model to say. */
