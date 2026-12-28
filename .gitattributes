@@ -1,0 +1,12 @@
+# Text is stored with LF, so that Git on Windows and in WSL agree on what has changed.
+* text=auto
+
+*.png binary
+*.ico binary
+*.jpg binary
+*.woff2 binary
+*.wav binary
+*.mp3 binary
+*.onnx binary
+*.bin binary
+*.gguf binary
