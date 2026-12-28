@@ -11,7 +11,19 @@ export interface Evaluation {
   best: string | null
   /** How the engine expects play to go on, starting with `best`. Missing in reviews from before it was kept. */
   line?: string[]
+  /** How far White's winning chances still moved in the last steps of the search, 0 to 100, when that was a lot. */
+  shaky?: number
 }
+/** How carefully Stockfish looks at every position of a review, and the most time it may take for one. */
+export const QUALITIES = {
+  fast: { label: 'Fast', depth: 11, ms: 1500 },
+  normal: { label: 'Normal', depth: 14, ms: 4000 },
+  deep: { label: 'Deep', depth: 18, ms: 10000 }
+} as const
+export type Quality = keyof typeof QUALITIES
+export const qualityOf = (v: string | undefined): Quality => (v && v in QUALITIES ? (v as Quality) : 'normal')
+/** Whether a look at this quality would be more careful than one at the other. */
+export const deeperThan = (a: Quality, b: Quality) => QUALITIES[a].depth > QUALITIES[b].depth
 /** Moves of a line worth keeping: enough to see what a tactic wins. */
 export const LINE = 7
 /** Whether a review kept the engine's lines. */
@@ -30,6 +42,8 @@ export interface ReviewedMove {
   bestSan: string | null
   bestUci: string | null
   practice?: { theme: string; label: string }
+  /** The scores had not settled, and enough so that a deeper look could judge the move differently. */
+  unsure?: boolean
 }
 
 const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
@@ -55,6 +69,8 @@ export function reviewGame(startFen: string, moves: string[], evals: Evaluation[
     const loss = Math.max(0, white ? swing : -swing)
     const verdict = game.isCheckmate() ? 'best' : classify(loss, uci === best)
     const out: ReviewedMove = { ply, san: move.san, uci, fenBefore, verdict, loss, bestSan, bestUci: best }
+    const shaky = Math.max(evals[ply].shaky ?? 0, evals[ply + 1].shaky ?? 0)
+    if (shaky && !game.isCheckmate() && uci !== best && classify(Math.max(0, loss - shaky), false) !== classify(loss + shaky, false)) out.unsure = true
     if (verdict === 'mistake' || verdict === 'blunder') out.practice = practiceFor(fenBefore, game.fen(), evals[ply], evals[ply + 1], white)
     return out
   })

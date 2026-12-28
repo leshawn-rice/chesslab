@@ -4,8 +4,8 @@ import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
 import { positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
-import { CHECKMATE, type Analysis, type Evaluation } from '@shared/review'
-import { UciEngine, type UciCommand } from './uci'
+import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } from '@shared/review'
+import { RANK, UciEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
 import { maiaMove } from './maia'
 
@@ -16,7 +16,7 @@ const UNTRAINED = 10
 const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
 
 /** Always the same depth, so that a busy computer does not change what the coach thinks of a move. The time is only for very slow ones. */
-const LOOK = 'go depth 14 movetime 4000'
+const goAt = (q: Quality) => `go depth ${QUALITIES[q].depth} movetime ${QUALITIES[q].ms}`
 
 export class BotManager {
   private stockfish: UciEngine
@@ -31,8 +31,8 @@ export class BotManager {
 
   constructor(private readonly paths: { stockfish: UciCommand; maiaModel: string; houseWorker: string }) {
     this.stockfish = new UciEngine(paths.stockfish)
-    this.analyst = new UciEngine(paths.stockfish)
-    this.explorer = new UciEngine(paths.stockfish)
+    this.analyst = new UciEngine(paths.stockfish, true)
+    this.explorer = new UciEngine(paths.stockfish, true)
   }
 
   private house(fen: string, level: HouseLevel, seen: string[]): Promise<string | null> {
@@ -128,16 +128,18 @@ export class BotManager {
 
   private looks = new Map<string, Promise<Evaluation>>()
   /** The coach's look at a position. Kept for a while, because the next comment starts where this one ended. */
-  look(fen: string): Promise<Evaluation> {
+  look(fen: string, quality: Quality = 'normal'): Promise<Evaluation> {
     const g = new Chess(fen)
     if (g.isCheckmate()) return Promise.resolve({ cp: g.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
     if (g.isGameOver()) return Promise.resolve({ cp: 0, best: null })
-    let e = this.looks.get(fen)
+    // Someone is waiting for this, so it is never a deep look.
+    const go = goAt(quality === 'fast' ? 'fast' : 'normal'), key = `${go} ${fen}`
+    let e = this.looks.get(key)
     if (!e) {
       if (this.looks.size > 400) this.looks.clear()
-      e = this.analyst.search(fen, [], LOOK, {}, 60000, true)
-      e.catch(() => this.looks.delete(fen))
-      this.looks.set(fen, e)
+      e = this.analyst.search(fen, [], go, {}, 60000, true)
+      e.catch(() => this.looks.delete(key))
+      this.looks.set(key, e)
     }
     return e
   }
@@ -160,13 +162,14 @@ export class BotManager {
     await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
   }
 
-  async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void): Promise<Evaluation[]> {
+  /** `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
+  async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void, quality: Quality = 'normal', rank: () => Rank = () => RANK.watched): Promise<Evaluation[]> {
     const game = new Chess(startFen)
     const out: Evaluation[] = []
     for (let i = 0; i <= moves.length; i++) {
       if (game.isCheckmate()) out.push({ cp: game.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
       else if (game.isGameOver()) out.push({ cp: 0, best: null })
-      else out.push(await this.analyst.search(game.fen(), [], LOOK, {}, 60000, true))
+      else out.push(await this.analyst.search(game.fen(), [], goAt(quality), {}, 60000, true, rank))
       onProgress(i + 1, moves.length + 1)
       if (i < moves.length) game.move(moves[i])
     }

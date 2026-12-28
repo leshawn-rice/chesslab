@@ -19,9 +19,10 @@ import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
 import { ideasOf, list } from '@shared/facts'
 import { problemWith, START_FEN } from '@shared/position'
-import { hasLines, type Evaluation } from '@shared/review'
+import { hasLines, qualityOf, type Evaluation } from '@shared/review'
 import { cleared, mayReturn, newServers, readBackup, startOf, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
+import { RANK } from './uci'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
 import { Trainer } from './practice'
@@ -42,6 +43,10 @@ let llama: LlamaServer
 let trainer: Trainer
 let voice: VoiceEngine
 const reviews = new Map<string, Promise<Evaluation[]>>()
+/** Games whose review someone is waiting for. */
+const awaited = new Set<string>()
+const quality = () => qualityOf(store.settings().analysis)
+const look = (fen: string) => bots.look(fen, quality())
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
 const picked = new Set<string>()
@@ -112,7 +117,7 @@ async function moment(view: CoachView) {
   for (const m of view.moves.slice(0, -1)) g.move(m)
   const before = g.fen()
   g.move(view.moves.at(-1)!)
-  const [was, now] = view.evals ?? await Promise.all([bots.look(before), bots.look(g.fen())])
+  const [was, now] = view.evals ?? await Promise.all([look(before), look(g.fen())])
   const m = momentOf(view, was, now)
   const opening = view.opening && openings().find((o) => o.name === view.opening)
   return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
@@ -281,18 +286,20 @@ const handlers: Handlers = {
   },
   'bots:move': ({ botId, rating, startFen, moves, plan }) => bots.move(findBot(botId), rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }),
   'engine:hint': (fen) => bots.hint(fen),
-  'engine:review': async (id) => {
+  'engine:review': async (id, how) => {
     const g = store.game(id)
     if (!g) throw new Error('That game no longer exists.')
-    if (g.evals) return g.evals
+    if (g.evals && !how?.again) return g.evals
+    if (!how?.background) awaited.add(id)
     // Opening a review twice joins the analysis that is already running.
     let run = reviews.get(id)
     if (!run) {
-      run = bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total)).then((evals) => {
+      const as = quality()
+      run = bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total), as, () => (awaited.has(id) ? RANK.watched : RANK.background)).then((evals) => {
         const latest = store.game(id)
-        if (latest) store.saveGame({ ...latest, evals })
+        if (latest) store.saveGame({ ...latest, evals, quality: as })
         return evals
-      }).finally(() => reviews.delete(id))
+      }).finally(() => { reviews.delete(id); awaited.delete(id) })
       reviews.set(id, run)
     }
     return run
@@ -300,7 +307,7 @@ const handlers: Handlers = {
   'engine:lines': async (id) => {
     const g = store.game(id)
     if (!g?.evals || hasLines(g.evals)) return
-    const seen = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total))
+    const seen = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total), g.quality, () => RANK.background)
     const latest = store.game(id)
     // A line for another best move would contradict the review the person has seen.
     if (latest?.evals?.length === seen.length) store.saveGame({ ...latest, evals: latest.evals.map((e, i) => ({ ...e, line: seen[i].line?.[0] === e.best ? seen[i].line : e.best ? [e.best] : [] })) })
@@ -346,9 +353,9 @@ const handlers: Handlers = {
     for (const m of q.moves) g.move(m)
     const asked = { ...q, question: q.question.slice(0, 500) }
     // Most questions are answered from the board and Stockfish alone.
-    const own = await answerNow(asked, { look: (fen) => bots.look(fen), among: (fen, moves) => bots.among(fen, moves) })
+    const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves) })
     if (own) return withVoice(own)
-    const now = await bots.look(g.fen())
+    const now = await look(g.fen())
     const n = askedAbout(asked)
     // A review's own scores belong to its last move only.
     const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
@@ -523,7 +530,7 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'theme') win?.setTitleBarOverlay(titleBar())
     return saved

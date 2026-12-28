@@ -1,0 +1,86 @@
+// The talk with chess engines: who goes first, what happens to work that is broken off, and engines that crash.
+import { Chess } from 'chess.js'
+import { afterEach, describe, expect, it } from 'vitest'
+import { reviewGame, type Evaluation } from '@shared/review'
+import { RANK, UciEngine, type Rank } from '../src/main/uci'
+
+const START = new Chess().fen()
+let engine: UciEngine
+const open = () => (engine = new UciEngine({ command: process.execPath, args: ['tests/fixtures/slow-engine.mjs'], cwd: process.cwd() }, true))
+afterEach(() => engine.stop())
+const ask = (order: string[], name: string, ms: number, rank: Rank | (() => Rank)) =>
+  engine.search(START, [], `go movetime ${ms}`, {}, 60000, true, typeof rank === 'function' ? rank : () => rank).then((e) => { order.push(name); return e })
+
+describe('an engine with several things to do', () => {
+  it('answers the most urgent first, and the rest in turn', async () => {
+    open()
+    const order: string[] = []
+    await Promise.all([ask(order, 'first', 50, RANK.now), ask(order, 'old 1', 10, RANK.background), ask(order, 'old 2', 10, RANK.background), ask(order, 'review', 10, RANK.watched), ask(order, 'coach', 10, RANK.now)])
+    expect(order).toEqual(['first', 'coach', 'review', 'old 1', 'old 2'])
+  })
+  it('breaks off long work in the background, and does it over from the start', async () => {
+    open()
+    const order: string[] = []
+    const long = ask(order, 'background', 1500, RANK.background)
+    await new Promise((r) => setTimeout(r, 400))
+    const t = Date.now()
+    await ask(order, 'coach', 10, RANK.now)
+    expect(Date.now() - t).toBeLessThan(800)
+    // The answer is that of the full search, not of the one that was broken off.
+    expect((await long).cp).toBe(1500)
+    expect(order).toEqual(['coach', 'background'])
+  })
+  it('hurries work that someone starts to wait for', async () => {
+    open()
+    const order: string[] = []
+    let opened: Rank = RANK.background
+    const all = [ask(order, 'first', 200, RANK.now), ask(order, 'other', 10, RANK.background), ask(order, 'opened', 10, () => opened)]
+    opened = RANK.watched
+    await Promise.all(all)
+    expect(order).toEqual(['first', 'opened', 'other'])
+  })
+  it('gets every answer right in a long session', async () => {
+    open()
+    const all = await Promise.all(Array.from({ length: 300 }, (_, i) => engine.search(START, [], `go movetime ${i % 7}`, {}, 60000, true, () => (i % 3) as Rank).then((e) => e.cp === i % 7)))
+    expect(all.every(Boolean)).toBe(true)
+  })
+  it('says so when the engine crashes, and starts it again for the next question', async () => {
+    open()
+    const dead = engine.search(START, [], 'go die')
+    const next = engine.search(START, [], 'go movetime 5')
+    await expect(dead).rejects.toThrow(/stopped unexpectedly/)
+    expect((await next).best).toBe('e2e4')
+  })
+  it('gives up on an engine that stays silent', async () => {
+    open()
+    await expect(engine.search(START, [], 'go movetime 5000', {}, 200)).rejects.toThrow(/did not answer in time/)
+    expect((await engine.search(START, [], 'go movetime 5')).best).toBe('e2e4')
+  })
+  it('stops an analysis when asked, without holding up the next one', async () => {
+    open()
+    const stop = new AbortController()
+    const first = engine.analyze(START, 1, 'go movetime 5000', () => {}, stop.signal)
+    await new Promise((r) => setTimeout(r, 300))
+    const t = Date.now()
+    stop.abort()
+    await first
+    await engine.search(START, [], 'go movetime 5')
+    expect(Date.now() - t).toBeLessThan(1500)
+  })
+})
+describe('a score that has not settled', () => {
+  const at = (cp: number, shaky?: number) => ({ cp, best: 'e2e4', ...(shaky ? { shaky } : {}) })
+  const judge = (before: Evaluation, after: Evaluation) => reviewGame(START, ['a2a3'], [before, { ...after, best: null }])[0]
+  it('makes a verdict a close call only when it could change', () => {
+    expect(judge(at(0), at(-240))).toMatchObject({ verdict: 'mistake' })
+    expect(judge(at(0), at(-240)).unsure).toBeUndefined()
+    expect(judge(at(0), at(-240, 8)).unsure).toBe(true)
+    expect(judge(at(0), at(-1000, 8)).unsure).toBeUndefined()
+  })
+  it('is noticed by Stockfish itself, and settled scores are not marked', async () => {
+    const e = new UciEngine({ command: process.execPath, args: ['node_modules/stockfish/bin/stockfish-19-lite-single.js'], cwd: process.cwd() })
+    try {
+      expect((await e.search('4k3/8/8/8/8/8/4P3/4KQ2 w - - 0 1', [], 'go depth 12')).shaky).toBeUndefined()
+    } finally { e.stop() }
+  })
+})

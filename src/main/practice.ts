@@ -37,7 +37,7 @@ export class Trainer {
   private study(games: Omit<Studied, 'found'>[]): Studied[] {
     return games.filter((x) => x.game.evals?.length === x.game.moves.length + 1).map((x) => {
       // Lines may be added to a game later.
-      const key = `${x.game.id}${x.color}${hasLines(x.game.evals!)}`
+      const key = `${x.game.id}${x.color}${hasLines(x.game.evals!)}${x.game.quality ?? ''}`
       const found = this.studied.get(key) ?? this.studied.set(key, studyGame(x.game, x.color)).get(key)!
       return { ...x, found }
     })

@@ -12,7 +12,7 @@ import type { ImportResult } from './imports'
 import type { Pace, Site, SiteAccount } from './sites'
 import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
-import type { Analysis, Evaluation, Verdict } from './review'
+import type { Analysis, Evaluation, Quality, Verdict } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
 export interface GameRecord {
@@ -34,6 +34,8 @@ export interface GameRecord {
   /** Hints or takebacks were used, so the game does not count toward the rating. */
   assisted: boolean
   evals: Evaluation[] | null
+  /** How carefully the review was made. Missing in reviews from before there was a choice, which were normal. */
+  quality?: Quality
   /** Set when the game started from a practice position. Such games are never rated. */
   drill?: { id: string; title: string; goal: 'win' | 'draw' | 'play'; area: Area; brief: string; plan: string[]; /** Moves already on the board at the start. */ from: number }
   /** Where an imported game came from. */
@@ -79,7 +81,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -102,7 +104,8 @@ export interface ApiMap {
   'ai:setKey': [[{ url: string; key: string }], AiStatus]
   'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
-  'engine:review': [[string], Evaluation[]]
+  /** Stockfish's view of every position of a game. `background` work waits for everything else. `again` replaces the review there is. */
+  'engine:review': [[id: string, how?: { background?: boolean; again?: boolean }], Evaluation[]]
   /** Starts a live look at a position, reported through onAnalysis under the given number. Null stops it. */
   'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]

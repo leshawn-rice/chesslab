@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { formatEval, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
+import { deeperThan, formatEval, QUALITIES, qualityOf, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { importedNames } from '@shared/insights'
 import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
@@ -43,13 +43,15 @@ export function ReviewPage() {
   const [retry, setRetry] = useState<{ ply: number; all: boolean } | null>(null)
   const total = game?.moves.length ?? 0
 
+  const [again, setAgain] = useState(false)
   useEffect(() => {
-    if (!id || evals) return
+    if (!id || (evals && !again)) return
+    setProgress([0, 1])
     const off = window.chesslab.onReviewProgress((game, d, t) => { if (game === id) setProgress([d, t]) })
     let gone = false
-    api('engine:review', id).then((e) => { if (!gone) { setEvals(e); void reloadGames() } }).catch((e) => !gone && setError(e.message))
+    api('engine:review', id, { again }).then((e) => { if (!gone) { setEvals(e); setAgain(false); void reloadGames() } }).catch((e) => { if (!gone) { setError(e.message); setAgain(false) } })
     return () => { gone = true; off() }
-  }, [id])
+  }, [id, again])
 
   const moves = useMemo(() => (game && evals ? reviewGame(game.startFen, game.moves, evals) : null), [game, evals])
   const positions = useMemo(() => {
@@ -109,6 +111,7 @@ export function ReviewPage() {
   const nextMoves = [ply + 1, ply + 2].filter((p) => p <= total)
   const nextPlies = step === 'key' && nextKeys.length ? nextKeys.slice(0, 2) : step === 'move' || !nextKeys.length ? nextMoves : [...new Set([nextKeys[0], ...nextMoves])].slice(0, 2)
   const label = (m: ReviewedMove) => `${positions.numbers[m.ply]}${m.san}`
+  const deeper = qualityOf(settings.analysis)
   if (retry && moves && evals) {
     const at = mistakes.findIndex((m) => m.ply === retry.ply), next = retry.all ? mistakes[at + 1] : undefined
     return <RetryMove key={retry.ply} move={moves[retry.ply]} before={evals[retry.ply]} label={label(moves[retry.ply])} previous={game.moves[retry.ply - 1]} orientation={view}
@@ -136,6 +139,7 @@ export function ReviewPage() {
                 <div className={`note is-${current.verdict}`} aria-live="polite">
                   <b className="row" style={{ gap: 9 }}><VerdictIcon kind={current.verdict} size={24} /><span>{WORDS[current.verdict]}: {current.san}</span></b>
                   {weak && current.bestSan && `${current.bestSan} was better.`}
+                  {current.unsure && <p className="small" data-testid="unsure">This is a close call. Stockfish's score was still changing, so a deeper look could judge the move differently.</p>}
                   {current.practice && isMine(current.ply) && <> <Link to={`/puzzles?theme=${current.practice.theme}`}>Practice: {current.practice.label}</Link></>}
                   {weak && current.bestUci && <div className="row wrap" style={{ marginTop: 10, gap: 6 }}>
                     {isMine(current.ply) && !showBetter && <button className="btn sm" onClick={() => setRetry({ ply: current.ply, all: false })}>Retry this move</button>}
@@ -147,6 +151,9 @@ export function ReviewPage() {
                   opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} retries={mistakes.length}
                   onRetry={() => setRetry({ ply: mistakes[0].ply, all: true })} onPly={setPly} />
               )}
+              {!current && (again
+                ? <div className="stack"><p className="small muted">Stockfish is checking every move again.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>
+                : deeperThan(deeper, game.quality ?? 'normal') && <p className="small muted">This review is {QUALITIES[game.quality ?? 'normal'].label.toLowerCase()}. <button className="link" onClick={() => setAgain(true)}>Check the game again with {QUALITIES[deeper].label.toLowerCase()} analysis</button></p>)}
               <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0 }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
