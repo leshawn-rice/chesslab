@@ -20,7 +20,7 @@ describe('slow changes', () => {
   it('names what changed on the board, for the side it helped', () => {
     const [said, ...more] = tell(LINE, slope(12, 0, 300))
     expect(more).toEqual([])
-    expect(said).toMatch(/^From move 15 to move 20, the game slowly turned toward White\. At first the position was about equal, and at the end White was clearly better\./)
+    expect(said).toMatch(/^From move 15 to move 20, the game turned toward White\. At first the position was about equal, and at the end White was clearly better\./)
     expect(said).toContain("White's rook held the open d-file from move 15 on.")
     expect(said).toMatch(/No single move decided it\.$/)
     expect(tell(LINE, slope(12, 0, 300), FEN, 'b')[0]).toContain("toward your opponent. At first the position was about equal")
@@ -44,6 +44,11 @@ describe('slow changes', () => {
     expect(tell(line, slope(12, 0, 300), fen).join()).toContain('White got a rook and a pawn for a bishop.')
     const gambit = play('d4 d5 c4 dxc4 e3 e6 Bxc4 Nf6 Nf3 Be7 O-O h6 Nc3 a6 Re1 a5 e4 a4 e5 Nh7'), evals = slope(gambit.length, 0, 0).map((e, i) => ({ ...e, cp: i < 4 ? 0 : (i - 4) * 20 }))
     expect(stretchesOf(reviewGame(START, gambit, evals), evals).map((s) => tellStretch(s, reviewGame(START, gambit, evals), evals, { color: null, playing: false })).join()).not.toContain('won a pawn')
+  })
+  it('counts the queen that a fork wins one move after the stretch', () => {
+    const fen = 'r3k3/pp3ppp/3q4/8/8/5N2/PP3PPP/R3R1K1 b - - 0 20'
+    const line = 'Kf8 Rad1 Qc7 Rc1 Qd6 Rc3 a6 h3 b5 Ne5 b4 Nxf7 Kg8 Nxd6 bxc3'
+    expect(tell(line, [...slope(11, 0, 300), ...slope(5, 300, 300)].slice(0, 16), fen).join()).toMatch(/White (won|got) a queen/)
   })
   it('does not call a knight still at home that came back there', () => {
     const line = 'e4 Na6 Nf3 Nb8 Bc4 Na6 Nc3 Nb8 d4 h6 Be3 h5 Qd2 Nf6 O-O Ng8 Rfe1 a6'

@@ -17,6 +17,8 @@ interface Fact { kind: Kind; /** The half move that brought it about. */ ply: nu
 const GAIN = 16
 const SHORTEST = 10
 const LONGEST = 40
+/** From here on, the text calls it slow. */
+const SLOW = 16
 /** More than this lost again on the way, and it was a back and forth, not a slow change. */
 const DIP = 12
 /** Someone who already stood this well was only finishing the job. */
@@ -79,14 +81,31 @@ function since(views: Views, from: number, to: number, test: (v: View, i: number
 
 const COUNT = ['no', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
 const pieces = (n: number, t: PieceSymbol) => `${COUNT[n] ?? n} ${NAMES[t]}${n > 1 ? 's' : ''}`
+/** What a capture takes, in points. */
+const worth = (m: ReviewedMove) => WORTH[new Chess(m.fenBefore).get(m.uci.slice(2, 4) as Square)?.type ?? 'p']
 /** What changed hands: "a bishop for two pawns". Null when the trades were even. */
-function traded(views: Views, moves: ReviewedMove[], from: number, to: number, side: Color): Fact | null {
+function traded(views: Views, moves: ReviewedMove[], from: number, to: number, side: Color, range: boolean): Fact | null {
   const foe = other(side), lead = (i: number) => views.at(i).points(side) - views.at(i).points(foe)
   // Captures are followed until the position is quiet, on both ends.
-  const quiet = (i: number) => { let k = i; while (k < moves.length && k < i + 8 && moves[k].san.includes('x')) k++; return k }
-  const begin = from > 0 && moves[from - 1].san.includes('x') && moves[from].san.includes('x') ? from - 1 : from, end = quiet(to)
-  // A mistake in the middle of the trades belongs to what comes next, and without it nobody knows how they would have ended.
-  if (moves.slice(to, end).some((m) => m.verdict === 'mistake' || m.verdict === 'blunder')) return null
+  const takes = (i: number) => i < moves.length && moves[i].san.includes('x')
+  const run = (i: number) => { let k = i; while (takes(k) && k < i + 8) k++; return k }
+  // In a story, one quiet move may come between when the side of the story wins something with its next move, as after a fork.
+  const quiet = (i: number) => {
+    const k = run(i)
+    if (range || !takes(k + 1) || mover(moves[k + 1]) !== side || worth(moves[k + 1]) < 3) return k
+    const next = run(k + 1)
+    return lead(next) > lead(k) ? next : k
+  }
+  const begin = from > 0 && moves[from - 1].san.includes('x') && moves[from].san.includes('x') ? from - 1 : from, after = quiet(to)
+  // A mistake in the middle of the trades belongs to what comes next, and nobody knows how they would have ended without it.
+  // Asked about these very moves, the trades before it still count.
+  let end = after
+  if (moves.slice(to, after).some((m) => m.verdict === 'mistake' || m.verdict === 'blunder')) {
+    if (!range) return null
+    end = to
+    while (end > begin && takes(end)) end--
+  }
+  if (end <= begin) return null
   const types = ['q', 'r', 'b', 'n', 'p'] as const, count = (i: number, c: Color, t: PieceSymbol) => views.at(i).on(c, t).length
   const net = Object.fromEntries(types.map((t) => [t, count(end, side, t) - count(end, foe, t) - count(begin, side, t) + count(begin, foe, t)])) as Record<(typeof types)[number], number>
   // A pawn that became a queen and lived is told as that.
@@ -108,7 +127,7 @@ function traded(views: Views, moves: ReviewedMove[], from: number, to: number, s
   return { kind: 'material', ply: last, say: (v) => `${nameFor(side, v).is} ${parts.join(' and ')}`, slow: crowned > 0 || (points >= 2 && steps.length >= 2 && steps.at(-1)! - steps[0] >= LASTS) }
 }
 
-function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, side: Color, chance: (i: number, c: Color) => number): Fact[] {
+function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, side: Color, chance: (i: number, c: Color) => number, range = false): Fact[] {
   const foe = other(side), a = views.at(from), b = views.at(to), out: Fact[] = []
   const gain = chance(to, side) - chance(from, side)
   // What came after most of the change was not a reason for it.
@@ -116,7 +135,7 @@ function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, 
   const when = (ply: number) => `from move ${Number(moves[ply].fenBefore.split(' ')[5])} on`
   const lead = (v: View) => v.points(side) - v.points(foe)
 
-  const swap = traded(views, moves, from, to, side)
+  const swap = traded(views, moves, from, to, side, range)
   if (swap) out.push(swap)
 
   // A passed pawn, new or further up the board.
@@ -132,6 +151,9 @@ function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, 
     })
     else if (old && b.up(side, top.r) - a.up(side, old.r) >= 2) add('passed', moves.findIndex((m, i) => i >= from && m.uci.startsWith(old.square)), (v) => `${nameFor(side, v).has} passed pawn went from ${old.square} to ${top.square}`)
   }
+
+  // One step from a queen is always worth a word, however late it got there.
+  if (top && b.up(side, top.r) === 6 && !out.some((f) => f.kind === 'passed') && !(a.on(side, 'p').some((p) => p.square === top.square))) out.push({ kind: 'passed', ply: to - 1, say: (v) => `${nameFor(side, v).has} pawn got to ${top.square}, one step from becoming a queen` })
 
   const queens = (v: View) => v.on(side, 'q').length > 0
   const [ka, kb] = [a.king(foe), b.king(foe)]
@@ -153,7 +175,8 @@ function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, 
 
   for (const n of b.on(side, 'n')) {
     const at = since(views, from, to, (v) => v.outpost(n.square, side) && v.up(side, n.r) >= 4 && v.up(side, n.r) <= 5 && n.f > 0 && n.f < 7 && v.on(side, 'n').some((p) => p.square === n.square))
-    if (at !== null && b.on(foe, 'p').length >= 3) { add('outpost', at, (v) => `${nameFor(side, v).has} knight settled on ${n.square}, where no pawn could chase it away`); break }
+    // Taken at once, it had not settled.
+    if (at !== null && b.on(foe, 'p').length >= 3 && !moves.slice(to, to + LASTS).some((m) => m.uci.slice(2, 4) === n.square)) { add('outpost', at, (v) => `${nameFor(side, v).has} knight settled on ${n.square}, where no pawn could chase it away`); break }
   }
 
   // A pawn of the other side that no pawn can protect, on a file where it can be attacked.
@@ -162,7 +185,7 @@ function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, 
     const was = a.on(foe, 'p').filter((x) => x.f === p.f)
     if (was.some((x) => target(a, x.square)) || !b.on(side, 'rq').length) continue
     const at = since(views, from, to, (v) => v.on(foe, 'p').some((x) => x.f === p.f && target(v, x.square)))
-    if (at !== null) { add('weak', at, (v) => `${nameFor(foe, v).has} pawn on ${p.square} had no pawns that could protect it ${when(at)}`); break }
+    if (at !== null) { add('weak', at, (v) => `${nameFor(foe, v).has} ${p.square[0]}-pawn had no pawns that could protect it ${when(at)}`); break }
   }
 
   const asleep = views.usual && to <= 32 && b.asleep(side) <= 1 ? since(views, from, to, (v) => v.asleep(foe) - v.asleep(side) >= 2) : null
@@ -229,7 +252,7 @@ const said = (facts: Fact[], v: Company) => facts.slice(0, 3).sort((a, b) => a.p
 export function tellStretch(s: Stretch, moves: ReviewedMove[], evals: Evaluation[], v: Company): string {
   const slip = moves.slice(s.from, s.to).filter((m) => mover(m) !== s.side && m.verdict === 'inaccuracy' && m.bestSan).sort((a, b) => b.loss - a.loss)[0]
   const { own, to } = nameFor(s.side, v)
-  return [`From move ${numberOf(moves[s.from])} to move ${numberOf(moves[s.to - 1])}, the game slowly turned ${own === 'your' ? 'your way' : `toward ${to}`}. At first ${past(evals[s.from], v)}, and at the end ${past(evals[s.to], v)}.`,
+  return [`From move ${numberOf(moves[s.from])} to move ${numberOf(moves[s.to - 1])}, the game ${s.to - s.from >= SLOW ? 'slowly ' : ''}turned ${own === 'your' ? 'your way' : `toward ${to}`}. At first ${past(evals[s.from], v)}, and at the end ${past(evals[s.to], v)}.`,
     ...said(s.facts, v), slip ? `The move that cost ${nameFor(other(s.side), v).to} the most was ${slip.san} on move ${numberOf(slip)}, where ${slip.bestSan} was better.` : 'No single move decided it.'].join(' ')
 }
 
@@ -240,7 +263,7 @@ export function tellRange(a: number, b: number, moves: ReviewedMove[], evals: Ev
   const from = part[0].ply, to = part.at(-1)!.ply + 1, change = winChance(evals[to]) - winChance(evals[from]), side: Color = change > 0 ? 'w' : 'b'
   const start = `Before move ${numberOf(part[0])}, ${past(evals[from], v)}. After move ${numberOf(part.at(-1)!)}, ${past(evals[to], v)}.`
   const big = part.filter((m) => m.verdict !== 'best' && m.verdict !== 'good').sort((x, y) => y.loss - x.loss).slice(0, 2).sort((x, y) => x.ply - y.ply)
-  const facts = Math.abs(change) >= 8 && part.length >= 6 ? factsOf(viewsOf(moves), moves, from, to, side, (i, c) => (c === 'w' ? winChance(evals[i]) : 100 - winChance(evals[i]))) : []
+  const facts = Math.abs(change) >= 8 && part.length >= 6 ? factsOf(viewsOf(moves), moves, from, to, side, (i, c) => (c === 'w' ? winChance(evals[i]) : 100 - winChance(evals[i])), true) : []
   const slips = big.map((m) => `${capital(nameFor(mover(m), v).is)} played ${m.san} on move ${numberOf(m)}, which was ${m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}${m.bestSan ? `; ${m.bestSan} was better` : ''}.`)
   return [start, ...said(facts, v), ...(slips.length ? slips : ['Neither side made a mistake in those moves.'])].join(' ')
 }

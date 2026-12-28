@@ -96,7 +96,7 @@ it('says "threatens to win" when one more look finds a defense', () => {
   const l = withLines('r1bqr1k1/pp3p1p/3b2p1/3N3Q/1P6/P2BB2P/5PP1/R4RK1 w - - 0 25', 'Qh6', ['Qf3', 'Bd7', 'Nf6+', 'Qxf6', 'Qxf6', 'Be7', 'Qf3'], ['Bf8', 'Qf4', 'Bg7'], 650, 200)
   expect(l.idea).toMatch(/would have won/)
   const look = (sans: string[], cp: number) => { const g = new Chess(l.claim!.fen); return { cp, best: null, line: sans.map((s) => g.move(s).lan) } }
-  expect(settle(l, look(['Be5', 'Nf6+', 'Kg7', 'Ne4'], 600)).idea).toBe('Qf3 would have threatened to win a lot of material, though a good defense could have avoided that.')
+  expect(settle(l, look(['Be5', 'Nf6+', 'Kg7', 'Ne4'], 600)).idea).toBe('Qf3 would have threatened to win a lot of material.')
   expect(settle(l, look(['Bd7', 'Nf6+', 'Qxf6', 'Qxf6', 'Be7', 'Qf3'], 900)).idea).toBe(l.idea)
   expect(settle(l, null)).toEqual({ idea: l.idea, next: l.next })
 })
