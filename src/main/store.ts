@@ -145,8 +145,12 @@ export class Store {
     return (this.db.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT ?').all(limit) as { at: string; kind: Attempt['kind']; ref: string; themes: string; ok: number; rating: number | null; mine: number | null }[])
       .map((r) => ({ at: r.at, kind: r.kind, ref: r.ref, themes: JSON.parse(r.themes), ok: !!r.ok, rating: r.rating, mine: r.mine }))
   }
-  practiceDays(): string[] {
-    return (this.db.prepare('SELECT at FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string }[]).map((r) => r.at)
+  /** When each answer was given and in which training mode, newest first. */
+  answers(): { at: string; kind: string }[] {
+    return (this.db.prepare('SELECT at, kind FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string; kind: string }[]).map((r) => ({ at: r.at, kind: r.kind }))
+  }
+  openingsLearned(): number {
+    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND streak > 0").get() as { n: number }).n)
   }
 
   /** Cards seen before. due is null once a card is learned for good. */

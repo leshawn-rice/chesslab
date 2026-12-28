@@ -74,6 +74,20 @@ button.card.stack, a.card.stack, .card.row { display: flex; }
 .empty .art { width: 72px; opacity: 0.85; }
 .empty p { max-width: 46ch; color: var(--text-2); }
 
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; align-items: start; }
+.goals h2 { font-size: var(--fs-lg); }
+.goal-list, .awards { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.goal-list a { display: flex; align-items: center; gap: 12px; padding: 9px 10px; margin: 0 -10px; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; }
+.goal-list a:hover { background: var(--surface-2); }
+.goal-list svg { flex: none; color: var(--text-3); } .goal-list .done svg { color: var(--green); } .goal-list .done a { color: var(--text-2); }
+.week { display: flex; justify-content: space-between; max-width: 300px; padding-top: 6px; font-size: var(--fs-xs); color: var(--text-3); }
+.week span { display: grid; justify-items: center; gap: 6px; } .week i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border-strong); }
+.week .on i { background: var(--green); border-color: var(--green); }
+.awards { gap: 14px; }
+.goals .btn.start { margin-left: -12px; }
+.award { display: flex; gap: 12px; align-items: flex-start; } .award b { font-weight: 600; }
+.medal { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-2); color: var(--text-3); }
+.award.earned .medal { background: var(--accent-soft); color: var(--accent-text); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .stat { padding: 18px 20px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
 .stat:first-child { border-left: 0; }

@@ -255,6 +255,7 @@ const handlers: Handlers = {
   },
   'practice:content': practiceContent,
   'practice:report': () => trainer.report(),
+  'goals:get': (courses) => trainer.goals(courses),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),
   'practice:rush': () => trainer.rush(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),

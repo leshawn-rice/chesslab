@@ -1,6 +1,7 @@
 // Turns stored games and answers into a report and practice sessions.
 import type { GameRecord, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
 import { AREAS, buildInsights, dayStreak, guessName, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
+import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
 import type { Store } from './store'
 
@@ -53,7 +54,7 @@ export class Trainer {
     const dueByArea: PracticeReport['dueByArea'] = {}
     for (const { slip } of due) dueByArea[slip.area] = (dueByArea[slip.area] ?? 0) + 1
     const now = this.now().toISOString()
-    const stamps = this.store.practiceDays()
+    const stamps = this.store.answers().map((a) => a.at)
     const start = this.now()
     start.setHours(0, 0, 0, 0)
     const names = new Map<string, number>()
@@ -66,11 +67,15 @@ export class Trainer {
       openingsDue: [...this.store.cards()].filter(([id, c]) => id.startsWith('opening:') && c.due !== null && c.due <= now).map(([id]) => id),
       openingsSeen: [...this.store.cards().keys()].filter((id) => id.startsWith('opening:')),
       today: stamps.filter((s) => s >= start.toISOString()).length,
-      streak: dayStreak(stamps, this.now()),
+      streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now()),
       best: this.store.bestScores(),
       name,
       names: [...names].filter(([n]) => n !== '?').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n)
     }
+  }
+
+  goals(courses: { done: number; of: number }[]): Goals {
+    return buildGoals({ now: this.now(), games: this.store.games(), answers: this.store.answers(), puzzlesSolved: this.store.progress().puzzlesSolved, openingsLearned: this.store.openingsLearned(), best: this.store.bestScores(), courses })
   }
 
   /** Themes to practice, weakest first, each with the reason it was chosen. */

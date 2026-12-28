@@ -45,4 +45,22 @@ test('no piece touches the top of its square', async () => {
   }
 })
 
+test('goals follow what was done today', async () => {
+  await page.evaluate(async () => {
+    const inv = (window as any).chesslab.invoke
+    for (let i = 0; i < 3; i++) await inv('practice:record', { kind: 'mistake', ref: `m${i}`, themes: ['fork'], ok: true })
+    await inv('lesson:save', { id: 'none', step: 1, done: false })
+  })
+  await page.evaluate(() => { location.hash = '/' })
+  await page.reload()
+  const today = page.getByRole('region', { name: 'Today' })
+  await expect(today.getByText('3 of 10')).toBeVisible()
+  await expect(today.getByRole('link', { name: /one of your mistakes \(done\)/ })).toBeVisible()
+  await expect(today.getByRole('link', { name: 'Finish a game', exact: true })).toBeVisible()
+  const earned = page.getByRole('region', { name: 'Achievements' })
+  await expect(earned.getByText('0 earned')).toBeVisible()
+  await earned.getByRole('button', { name: 'Show all' }).click()
+  await expect(earned.getByText('First win')).toBeVisible()
+})
+
 test('nothing was logged as an error', () => { expect(problems).toEqual([]) })
