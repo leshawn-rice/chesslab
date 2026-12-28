@@ -37,6 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 
   const settings = data?.settings
+  useEffect(() => { document.documentElement.dataset.reduceMotion = String(settings?.motion === 'less') }, [settings?.motion])
   useEffect(() => { if (settings) applyAudioSettings(settings) }, [settings])
 
   const patch = useCallback((p: Partial<State>) => setData((d) => d && { ...d, ...p }), [])

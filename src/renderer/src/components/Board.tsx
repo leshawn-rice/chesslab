@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { useApp } from '../state'
 import { PIECES } from './pieces'
+import { lessMotion } from '../motion'
+import { useBoardKeys } from './useBoardKeys'
 import { useMoveSound } from './useMoveSound'
 import { VerdictIcon, type Mark } from './VerdictIcon'
 
@@ -67,6 +69,20 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
     setSelected(game.get(square as Square)?.color === movable && square !== selected ? square : null)
   }
 
+  // The board itself is the one stop for the Tab key, not each of its pieces.
+  const wrap = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = () => wrap.current?.querySelectorAll('.pieces [tabindex]').forEach((e) => e.removeAttribute('tabindex'))
+    strip()
+    const watch = new MutationObserver(strip)
+    watch.observe(wrap.current!, { childList: true, subtree: true })
+    return () => watch.disconnect()
+  }, [])
+  const keys = useBoardKeys({
+    fen, orientation, active, empty, lastMove, selected, targets: targets.map((m) => m.to), click: onSquare ?? click, clear: () => setSelected(null),
+    play: (from, to, piece) => { if (piece) onMove?.(from + to + piece); else attempt(from, to) }
+  })
+
   const styles: Record<string, CSSProperties> = {}
   const add = (sq: string, s: CSSProperties) => (styles[sq] = { ...styles[sq], ...s })
   if (lastMove) for (const s of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) add(s, { backgroundColor: 'rgba(247, 209, 60, 0.52)' })
@@ -76,8 +92,8 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 30, 20, 0.28) 58%)' : 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)' })
 
   return (
-    <div className={`board-wrap ${active || onSquare ? '' : 'off'}`} data-testid="board" data-fen={fen}>
-      <Chessboard
+    <div className={`board-wrap ${active || onSquare ? '' : 'off'}`} data-testid="board" data-fen={fen} ref={wrap} {...keys.wrap}>
+      <div className="pieces" aria-hidden><Chessboard
         options={{
           id: 'board',
           position: empty ? {} : fen,
@@ -87,7 +103,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           allowDragging: active,
           allowDrawingArrows: true,
           clearArrowsOnPositionChange: true,
-          animationDurationInMs: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180,
+          animationDurationInMs: lessMotion() ? 0 : 180,
           lightSquareStyle: { backgroundColor: colors.light },
           darkSquareStyle: { backgroundColor: colors.dark },
           lightSquareNotationStyle: { color: colors.dark, fontWeight: 700 },
@@ -98,13 +114,14 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           onPieceDrop: ({ sourceSquare, targetSquare }) => !!targetSquare && active && attempt(sourceSquare, targetSquare),
           onSquareClick: ({ square }) => (onSquare ? onSquare(square) : click(square))
         }}
-      />
+      /></div>
+      {keys.extras}
       {badge && <span className={`board-badge ${badge.kind}`} aria-hidden style={corner(badge.square, orientation)}><VerdictIcon kind={badge.kind} size="100%" /></span>}
       {promotion && (
         <div className="promo" onClick={() => setPromotion(null)}>
-          <div role="dialog" aria-label="Promote to">
+          <div role="dialog" aria-label="Promote to" onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setPromotion(null); wrap.current?.focus({ preventScroll: true }) } }}>
             {(['q', 'r', 'b', 'n'] as const).map((p) => (
-              <button key={p} className="btn" aria-label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p]} onClick={() => onMove?.(promotion.from + promotion.to + p)}>
+              <button key={p} className="btn" autoFocus={p === 'q'} aria-label={{ q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[p]} onClick={() => onMove?.(promotion.from + promotion.to + p)}>
                 {PIECES[`${movable}${p.toUpperCase()}`]()}
               </button>
             ))}

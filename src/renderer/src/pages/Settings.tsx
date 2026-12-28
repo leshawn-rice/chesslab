@@ -28,6 +28,10 @@ export function SettingsPage() {
             </button>
           ))}</div>
         </div>
+        <div className="setting">
+          <div><b>Motion</b><p className="small muted">Less motion turns off sliding pieces and other animations.</p></div>
+          <Segmented label="Motion" value={settings.motion ?? 'system'} onChange={(v) => void setSetting('motion', v)} options={[['system', 'Same as Windows'], ['less', 'Less']]} />
+        </div>
       </section>
       <section className="card">
         <h2 style={{ marginBottom: 4 }}>Your level</h2>
@@ -41,6 +45,16 @@ export function SettingsPage() {
         <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${settings.coachModel ? 'good' : ''}`}>{settings.coachModel ? 'On' : 'Off'}</span></div>
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
+      </section>
+      <section className="card">
+        <h2>Keyboard</h2>
+        <dl className="keys">
+          <dt><kbd>N</kbd><kbd>f</kbd><kbd>3</kbd></dt><dd>Type any move on your turn, then press Enter</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Go to the board, then use the arrow keys to pick a square and Enter to move</dd>
+          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Step through the moves of a game</dd>
+          <dt><kbd>Home</kbd><kbd>End</kbd></dt><dd>Go to the first or latest position</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Put a piece down, or close what is open</dd>
+        </dl>
       </section>
       <p className="small faint">ChessLab is free software under the GNU GPL, version 3 or later. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
     </div>
