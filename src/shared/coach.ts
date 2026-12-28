@@ -1,6 +1,7 @@
 import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { capital, ideasOf, knownMove, list, nameFor, other, standing, staysTrue, whyBad, type Capture, type Known } from './facts'
+import type { WholeGame } from './game-answers'
 import { openingName } from './openings'
 import { reviewGame, type Evaluation, type Verdict } from './review'
 
@@ -17,7 +18,7 @@ export interface CoachView {
   /** Stockfish's view before and after the move, when a review already has it. */
   evals?: [Evaluation, Evaluation]
 }
-export interface CoachQuestionAsked extends CoachView { question: string; earlier: Array<{ question: string; answer: string }> }
+export interface CoachQuestionAsked extends CoachView { question: string; earlier: Array<{ question: string; answer: string }>; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
 /** What the coach knows about the last move of a view. */
 export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 

@@ -8,7 +8,8 @@ import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from 
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
-import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
+import { lessonOf, type Lesson } from '@shared/lesson-of'
+import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
@@ -116,6 +117,9 @@ async function moment(view: CoachView) {
   const opening = view.opening && openings().find((o) => o.name === view.opening)
   return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
 }
+
+/** What the person can learn from their own move. In a game, small slips pass without a lesson. */
+const taught = (m: Moment, v: CoachView): Lesson | null => (v.color && v.color !== m.color) || (!v.evals && m.verdict === 'inaccuracy') ? null : lessonOf(m, v)
 
 /** The voice the coach speaks with, or null when it is silent. */
 function speech(): { voice: string; speed: number } | null {
@@ -307,7 +311,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict }
+    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: taught(m, view) }
   },
   'coach:say': async (view) => {
     const text = await write(view, false)
@@ -326,7 +330,7 @@ const handlers: Handlers = {
     }
   },
   'coach:ask': async (q) => {
-    const { url, model } = coachModel()
+    const { coachUrl: url, coachModel: model } = store.settings()
     // A question matters more than the comment being written.
     writing?.stop.abort()
     aim++
@@ -341,12 +345,15 @@ const handlers: Handlers = {
     // A review's own scores belong to its last move only.
     const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
-    if (settled(a)) return withVoice(plainAnswer(a))
+    // Someone who asks why a move of theirs was bad also gets something to take along.
+    const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
+    const say = (text: string) => withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text)
+    if (settled(a) || !url || !model) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return withVoice(whole(a, text))
+      if (text && answerHolds(text, asked, a)) return say(whole(a, text))
     }
-    return withVoice(plainAnswer(a))
+    return say(plainAnswer(a))
   },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()

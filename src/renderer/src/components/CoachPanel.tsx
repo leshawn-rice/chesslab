@@ -4,13 +4,15 @@ import { Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { isLocal, LLAMA_CPP } from '@shared/bots'
 import type { CoachView } from '@shared/coach'
+import type { Lesson } from '@shared/lesson-of'
+import type { WholeGame } from '@shared/game-answers'
 import type { Evaluation, Verdict } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
 import { useApp } from '../state'
 import { VerdictIcon } from './VerdictIcon'
 
-interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; lesson?: Lesson | null; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -30,10 +32,14 @@ interface Props {
   /** In a review: Stockfish's view of every position, and the moves the player may look at next, likeliest first. */
   evals?: Evaluation[]
   ahead?: string[][]
+  /** The game as a whole, for questions about all of it. */
+  game?: WholeGame
 }
 
+const ABOUT_GAME = ['How did I play?', 'What was my biggest mistake?', 'Where did I go wrong?', 'Did I miss any wins?', 'What should I learn from this game?']
+
 /** The coach's side of a game or review: it comments on its own, and answers questions. Nothing here can hold up a move. */
-export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -79,7 +85,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
         const said = !talks || c.written !== null
         const g = new Chess(startFen)
         for (const m of about) g.move(m)
-        const line: Line = { id, at, label: g.history().at(-1)!, verdict: c.verdict, parts: !said ? [c.lead] : talks ? [c.lead, c.written!].filter(Boolean) : plain, writing: !said, said: talks && said }
+        const line: Line = { id, at, label: g.history().at(-1)!, verdict: c.verdict, parts: !said ? [c.lead] : talks ? [c.lead, c.written!].filter(Boolean) : plain, writing: !said, said: talks && said, lesson: c.lesson }
         setLines((all) => (before ? all.map((l) => (l.id === id ? line : l)) : [...all, line]))
         if (said) return
         if (!live) await new Promise((r) => setTimeout(r, 300))
@@ -95,22 +101,22 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const waiting = shared && !myTurn
-  const ask = async () => {
-    const q = question.trim()
+  const ask = async (text = question) => {
+    const q = text.trim()
     if (!q || asking || waiting) return
     const id = ++ids.current
     const earlier = lines.filter((l) => l.question && l.parts.length).slice(-3).map((l) => ({ question: l.question!, answer: l.parts.join(' ') }))
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { change(id, { parts: [await api('coach:ask', { ...view(moves), question: q, earlier })], writing: false }) }
+    try { change(id, { parts: [await api('coach:ask', { ...view(moves), question: q, earlier, game: game && { ...game, evals: evals ?? null } })], writing: false }) }
     catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }
 
   const shown = live ? lines : lines.filter((l) => l.at === here)
   const last = shown.at(-1)
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [shown.length, last?.parts.length])
+  useEffect(() => { const b = box.current, l = b?.lastElementChild as HTMLElement | null; if (b && l) b.scrollTo({ top: l.offsetTop - b.offsetTop }) }, [shown.length, last?.parts.length, last?.writing])
 
   // The next comments are prepared once this one is finished, so the current move always goes first.
   const settled = !asking && (!at || lines.some((l) => l.at === at && !l.question && !l.writing))
@@ -118,18 +124,21 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const nextKey = next.map((m) => m.length).join()
   useEffect(() => { if (ahead && settled) void api('coach:ahead', next.map(view)).catch(() => undefined) }, [nextKey, settled, aloud]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** What is read aloud. During a game the lesson is only shown, because the next move is waiting. */
+  const heard = (l: Line) => [...l.parts, ...(l.writing || live || !l.lesson ? [] : [l.lesson.idea, l.lesson.next].filter(Boolean))]
+  const aloudParts = last ? heard(last) : []
   /** How much of the latest line has gone to the voice. */
   const spoken = useRef<{ id: number; parts: number } | null>(null)
   useEffect(() => {
     if (!aloud || !last?.parts.length) { spoken.current = null; return }
     const same = spoken.current?.id === last.id
-    const more = last.parts.slice(same ? spoken.current!.parts : 0)
-    spoken.current = { id: last.id, parts: last.parts.length }
+    const more = aloudParts.slice(same ? spoken.current!.parts : 0)
+    spoken.current = { id: last.id, parts: aloudParts.length }
     if (more.length) void say(more, { after: same })
-  }, [aloud, last?.id, last?.parts.length])
+  }, [aloud, last?.id, aloudParts.length])
   const speaking = useSpeaking()
   const speechError = useSpeechError()
-  const words = last?.parts.join(' ') ?? ''
+  const words = aloudParts.join(' ')
   const mine = !!speaking && words.includes(speaking.text)
   return (
     <section className="coach" aria-label="Coach">
@@ -137,30 +146,31 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
         <GraduationCap size={18} aria-hidden /><b className="grow">Coach</b>
         {voiceOn && <button className="btn sm quiet icon" aria-pressed={aloud} aria-label={aloud ? 'Mute the coach' : 'Let the coach speak'} title={aloud ? 'Mute the coach' : 'Let the coach speak'} onClick={() => { if (aloud) stopSpeaking(); void setSetting('coachVoice', aloud ? 'off' : 'on') }}>{aloud ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}
       </div>
-      <div className="coach-lines" ref={box} aria-live="polite">
+      <div className={`coach-lines ${live ? '' : 'whole'}`} ref={box} aria-live="polite">
         {!shown.length && <p className="muted">{live ? hello ?? (playing ? 'Make your move. I will tell you what I think of it, and you can ask me anything.' : 'Play on from here. I will talk you through your moves.') : moves.length ? 'Looking at this move…' : 'Pick a move and I will talk about it.'}</p>}
         {shown.map((l) => (
           <div key={l.id} className={`coach-line ${l.verdict ?? ''}`}>
             {l.question && <p className="asked">{l.question}</p>}
             {live && l.label && <span className="coach-move">{l.verdict && <VerdictIcon kind={l.verdict} size={17} />}{l.label}</span>}
             <p>{l.parts.join(' ')}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
+            {l.lesson && !l.writing && <dl className="lesson-of">{l.lesson.idea && <><dt>The idea</dt><dd>{l.lesson.idea}</dd></>}<dt>Next time</dt><dd>{l.lesson.next}</dd></dl>}
           </div>
         ))}
       </div>
       {voiceOn && last && words && (mine || !last.writing) && (
-        <button className="btn sm quiet" style={{ alignSelf: 'start' }} aria-pressed={mine} onClick={() => (mine ? stopSpeaking() : void say(last.parts))}>
+        <button className="btn sm quiet" style={{ alignSelf: 'start' }} aria-pressed={mine} onClick={() => (mine ? stopSpeaking() : void say(aloudParts))}>
           {mine ? <Square size={14} aria-hidden /> : <Volume2 size={15} aria-hidden />} {mine ? 'Stop' : 'Listen'}
         </button>
       )}
       {speechError && words.includes(speechError.text) && <div className="note bad" role="status">{speechError.message}</div>}
       {on && shared && <p className="small muted">Your opponent is using the model, so these comments come from Stockfish. You can ask questions on your turn.</p>}
       {trouble && <p className="small muted" role="status">The model did not answer, so these comments come from Stockfish alone. {trouble}</p>}
-      {on ? (
+      {!live && game && !moves.length && !shown.length && <div className="row wrap" style={{ gap: 6 }}>{ABOUT_GAME.map((x) => <button key={x} className="btn sm" onClick={() => void ask(x)}>{x}</button>)}</div>}
         <form className="row" onSubmit={(e) => { e.preventDefault(); void ask() }}>
-          <input className="grow" aria-label="Ask the coach" placeholder="Ask about this position" maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <input className="grow" aria-label="Ask the coach" placeholder={game ? 'Ask about this game' : 'Ask about this position'} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button className="btn icon" aria-label="Send question" title={waiting ? 'You can ask when it is your turn' : undefined} disabled={asking || waiting || !question.trim()}><Send size={16} /></button>
         </form>
-      ) : <p className="small faint"><Link to="/coach?setup=1">Set up a model</Link> to ask questions and get fuller comments.</p>}
+      {!on && <p className="small faint"><Link to="/coach?setup=1">Set up a model</Link> for fuller comments and answers.</p>}
     </section>
   )
 }

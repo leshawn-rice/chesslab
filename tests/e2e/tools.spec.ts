@@ -72,6 +72,18 @@ test('a review opens on the analysis board at the same move, and can be played f
   await nav('My games')
   await page.getByRole('link', { name: 'Review' }).click()
   await expect(page.getByTestId('accuracy')).not.toBeEmpty({ timeout: 30000 })
+  // Before any move is chosen, the coach answers questions about the whole game, also without a language model.
+  const coach = page.getByRole('region', { name: 'Coach' })
+  await coach.getByRole('button', { name: 'What was my biggest mistake?' }).click()
+  await expect(coach.locator('.coach-line')).toContainText(/Your biggest mistake came on move \d+|You made no real mistakes/)
+  await coach.getByLabel('Ask the coach').fill('Did my opponent make mistakes?')
+  await coach.getByRole('button', { name: 'Send question' }).click()
+  await expect(coach.locator('.coach-line').nth(1)).toContainText(/your opponent made/)
+  await shot('review-questions')
+  // A bad move of the person's own comes with something to do next time.
+  await page.getByTestId('moves').getByRole('button', { name: /^Qxd7/ }).click()
+  await expect(coach.getByText('Next time', { exact: true })).toBeVisible()
+  await shot('review-lesson')
   await page.getByTestId('moves').getByRole('button', { name: /^Qg4/ }).click()
   const at = await fen()
   await button('Analyze').click()
