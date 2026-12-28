@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Crosshair, Eye, Flag, Grid3x3, ShieldAlert, Timer } from 'lucide-react'
+import { BookOpen, Scale, Crosshair, Eye, Flag, Grid3x3, ShieldAlert, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -79,6 +79,11 @@ export function Practice() {
           <div className="row"><span className="badge sm red" aria-hidden><Crosshair size={19} /></span><h3>Fix your mistakes</h3></div>
           <p className="muted">{report.mistakesDue ? `${report.mistakesDue} ${report.mistakesDue === 1 ? 'position' : 'positions'} from your games where you had a much better move.` : 'Nothing is due. Big mistakes from your games appear here, and come back until you know them.'}</p>
           {report.mistakesDue > 0 && <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/session?mode=mistakes">Try them again</Link>}
+        </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm green" aria-hidden><Scale size={19} /></span><h3>Think it through</h3></div>
+          <p className="muted">Compare a few moves, find your opponent's best answer to each, and then choose. It starts short and grows with you.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/think">Compare moves</Link>
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm blue" aria-hidden><Flag size={19} /></span><h3>Play out a position</h3></div>
