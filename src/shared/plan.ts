@@ -1,0 +1,156 @@
+import { Chess } from 'chess.js'
+import { z } from 'zod'
+import { positionKey, type Style } from './engine'
+import { openingName, OPENINGS } from './openings'
+import { readLine, type PracticeContent } from './practice'
+
+/** What the player asked the coach for. The app carries it out; a language model only fills it in. */
+export interface CoachPlan {
+  opening?: string
+  style?: Style
+}
+/** The choices on the Coach page. Null means the coach decides. */
+export interface PlanDraft { opening: string | null; position: string | null; color: 'w' | 'b' | null; style: Style | null; level: number | null }
+
+export const STYLES: Array<{ id: Style; name: string; says: string }> = [
+  { id: 'attack', name: 'Attack my king', says: 'going for your king' },
+  { id: 'trade', name: 'Trade pieces', says: 'trading pieces whenever it is fair' },
+  { id: 'defend', name: 'Defend solidly', says: 'keeping everything protected' },
+  { id: 'grab', name: 'Grab material', says: 'grabbing whatever I can' },
+  { id: 'pawns', name: 'Push pawns', says: 'pushing my pawns' }
+]
+/** Our own bots are the only ones that can be given a style, and this is the best of them. */
+export const STYLE_LIMIT = 1450
+
+/** Openings people ask for that the bots do not play by themselves. */
+export const EXTRA_OPENINGS: Array<{ name: string; line: string }> = [
+  { name: "King's Gambit", line: 'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5 Nf6' },
+  { name: "King's Gambit, Declined", line: 'e4 e5 f4 Bc5 Nf3 d6 c3 Nf6' },
+  { name: 'Italian Game, Evans Gambit', line: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4' },
+  { name: 'Italian Game, Fried Liver Attack', line: 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Nxd5 Nxf7 Kxf7 Qf3 Ke6' },
+  { name: 'Danish Gambit', line: 'e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 d5' },
+  { name: 'Philidor Defense', line: 'e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7' },
+  { name: 'Alekhine Defense', line: 'e4 Nf6 e5 Nd5 d4 d6 Nf3 Bg4' },
+  { name: 'Sicilian Defense, Najdorf', line: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5' },
+  { name: 'Sicilian Defense, Dragon', line: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3 Bg7 f3 O-O' },
+  { name: 'Sicilian Defense, Smith-Morra Gambit', line: 'e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 d6' },
+  { name: 'French Defense, Winawer', line: 'e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3 Bxc3 bxc3 Ne7' },
+  { name: 'Budapest Gambit', line: 'd4 Nf6 c4 e5 dxe5 Ng4 Bf4 Nc6 Nf3 Bb4' },
+  { name: 'Benko Gambit', line: 'd4 Nf6 c4 c5 d5 b5 cxb5 a6 bxa6 Bxa6' },
+  { name: 'Trompowsky Attack', line: 'd4 Nf6 Bg5 e6 e4 h6 Bxf6 Qxf6' },
+  { name: 'Bird Opening', line: 'f4 d5 Nf3 Nf6 e3 g6 Be2 Bg7 O-O O-O' }
+]
+
+interface Line { name: string; moves: Array<{ uci: string; san: string; before: string; note?: string }> }
+export interface OpeningChoice { name: string; side: 'w' | 'b'; lines: Line[]; /** The moves every line shares. */ start: string[] }
+
+/** The wider names a line goes by: "Queen's Gambit Declined" is also a Queen's Gambit. */
+const families = (name: string) => {
+  const base = name.split(',')[0].replace(/^Caro-Kann$/, 'Caro-Kann Defense')
+  return base.startsWith("Queen's Gambit ") ? [base, "Queen's Gambit"] : [base]
+}
+const BLACK = /Defense|Caro-Kann|Benoni|Declined|Accepted|Budapest|Benko/
+const NOT_BLACK = /Alapin|Smith-Morra/
+
+/** Every opening the coach can steer into, with all the lines known for it. */
+export function openingChoices(practice: PracticeContent): OpeningChoice[] {
+  const lines: Line[] = [...OPENINGS, ...EXTRA_OPENINGS].map((o) => ({ name: o.name, moves: readLine(o.line) }))
+  // Opening courses add more lines, with a note on many moves. A line may go by another name there.
+  for (const c of practice.openings) for (const l of c.lines) {
+    const moves = readLine(l.pgn)
+    let name: string | null = null
+    for (let n = moves.length; n >= 2 && !name; n--) name = openingName(moves.slice(0, n).map((m) => m.uci))
+    lines.push({ name: name ?? c.name, moves })
+  }
+  const names = [...new Set(lines.flatMap((l) => [...families(l.name), l.name]))].sort((a, b) => a.localeCompare(b))
+  return names.map((name) => {
+    const mine = lines.filter((l) => l.name === name || families(l.name).includes(name))
+    const start: string[] = []
+    while (start.length < 10 && mine.every((l) => l.moves[start.length]?.san === mine[0].moves[start.length]?.san) && mine[0].moves[start.length]) start.push(mine[0].moves[start.length].san)
+    return { name, side: BLACK.test(name) && !NOT_BLACK.test(name) ? 'b' : 'w', lines: mine, start }
+  })
+}
+
+/** Where a game stands against the lines of an opening. Compares positions, so another order of moves still counts. */
+export function bookAt(choice: OpeningChoice, fen: string): Line['moves'] {
+  const key = positionKey(fen)
+  return choice.lines.flatMap((l) => l.moves.filter((m) => positionKey(m.before) === key))
+}
+export function planMove(choice: OpeningChoice, fen: string, random: () => number = Math.random): string | null {
+  const next = bookAt(choice, fen)
+  if (next.length) return next[Math.floor(random() * next.length)].uci
+  // Off the lines, a move that leads back into one is still what was asked for.
+  return new Chess(fen).moves({ verbose: true }).find((m) => bookAt(choice, m.after).length)?.lan ?? null
+}
+/** What the opening says about the last move: a note on it, or that it left every line. */
+export function bookView(choice: OpeningChoice, fenBefore: string, uci: string): { note?: string; left?: string[] } {
+  const known = bookAt(choice, fenBefore)
+  if (!known.length) return {}
+  const same = known.filter((m) => m.uci === uci)
+  const g = new Chess(fenBefore)
+  g.move(uci)
+  if (!same.length && bookAt(choice, g.fen()).length) return {}
+  return same.length ? { note: same.find((m) => m.note)?.note } : { left: [...new Set(known.map((m) => m.san))].slice(0, 2) }
+}
+
+const numbered = (sans: string[]) => sans.map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ')
+
+export const sideFor = (d: PlanDraft, choices: Pick<OpeningChoice, 'name' | 'side'>[], practice: PracticeContent): 'w' | 'b' => {
+  const pos = practice.positions.find((p) => p.id === d.position)
+  if (pos) return pos.side === 'white' ? 'w' : 'b'
+  return d.color ?? choices.find((c) => c.name === d.opening)?.side ?? 'w'
+}
+export const levelFor = (d: PlanDraft, usual: number) => Math.min(d.style ? STYLE_LIMIT : 2200, Math.max(400, d.level ?? usual))
+
+/** The coach's one line before the game, made from the plan itself, so it always matches what will happen. */
+export function describePlan(d: PlanDraft, choices: OpeningChoice[], practice: PracticeContent, usual: number): string {
+  const pos = practice.positions.find((p) => p.id === d.position)
+  const opening = pos ? undefined : choices.find((c) => c.name === d.opening)
+  const style = STYLES.find((s) => s.id === d.style)
+  const side = sideFor(d, choices, practice) === 'w' ? 'White' : 'Black'
+  const what = pos ? `We'll start from "${pos.title}", and you have ${side}.` : opening ? `We'll play the ${opening.name}, and you have ${side}.` : `We'll play a normal game, and you have ${side}.`
+  const how = `I'll play at about ${levelFor(d, usual)}${style ? `, ${style.says}` : ''}.`
+  return `${what} ${how}${opening?.start.length ? ` It starts ${numbered(opening.start)}.` : ''}`
+}
+
+const Reply = z.object({
+  opening: z.string().nullish().catch(null), position: z.string().nullish().catch(null),
+  color: z.enum(['white', 'black']).nullish().catch(null),
+  style: z.enum(['attack', 'trade', 'defend', 'grab', 'pawns']).nullish().catch(null),
+  level: z.coerce.number().min(100).max(4000).nullish().catch(null), exact: z.boolean().catch(false)
+})
+
+export function planPrompt(request: string, choices: OpeningChoice[], practice: PracticeContent): Array<{ role: 'system' | 'user'; content: string }> {
+  return [
+    { role: 'system', content: `You turn a chess player's request for a practice game into settings. Answer with one JSON object and nothing else:
+{"opening": name or null, "position": id or null, "color": "white", "black" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "exact": true or false}
+- opening: copy one name exactly from the list of openings. For "against the X", use X.
+- position: only for a request about an endgame or a middlegame theme. Copy one id exactly. Use either opening or position, not both.
+- color: the side the player will have. Null unless they say, or unless they want to play against a defense (white) or against a White opening (black).
+- style: how the opponent should play, only if they ask. A player who wants to practice defending needs an opponent with "attack".
+- level: the opponent's rating, only if they ask. Beginner is 500, easy is 700, medium is 1200, hard is 1800, expert is 2200.
+- exact: false if the lists have nothing that fits, or only something related. Then choose the closest one, or null.` },
+    { role: 'user', content: `Openings: ${choices.map((c) => c.name).join('; ')}\n\nPositions: ${practice.positions.map((p) => `${p.id} (${p.title}, ${p.kind}, player is ${p.side})`).join('; ')}\n\nRequest: ${request}` }
+  ]
+}
+
+const words = (s: string) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-zé]+/).filter((w) => w.length > 2 && !/^(the|game|defense|opening|attack|gambit|system|open)$/.test(w))
+/** Whether the request itself names the opening, whatever the model says about how well it fits. */
+const names = (request: string, opening: string) => { const asked = words(request); const own = words(opening.split(',').at(-1)!); return own.length > 0 && own.every((w) => asked.includes(w)) }
+
+/** Reads the model's answer. Anything that is not really on offer is dropped. Null when it is not an answer at all. */
+export function readPlan(reply: string, request: string, choices: OpeningChoice[], practice: PracticeContent): { draft: PlanDraft; exact: boolean } | null {
+  const json = /\{[\s\S]*\}/.exec(reply)?.[0]
+  if (!json) return null
+  let raw: unknown
+  try { raw = JSON.parse(json) } catch { return null }
+  const r = Reply.safeParse(raw)
+  if (!r.success) return null
+  const a = r.data
+  const position = practice.positions.find((p) => p.id === a.position)?.id ?? null
+  const opening = position ? null : choices.find((c) => c.name.toLowerCase() === a.opening?.toLowerCase())?.name ?? null
+  const dropped = (!!a.opening && !opening && !position) || (!!a.position && !position)
+  const fits = a.exact || (opening ? names(request, opening) : !position && !!(a.style || a.level))
+  const level = a.level ? Math.min(2200, Math.max(400, Math.round(a.level / 100) * 100)) : null
+  return { draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : null, style: a.style ?? null, level }, exact: fits && !dropped }
+}

@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import type { HouseLevel } from './engine'
+import type { HouseLevel, Style } from './engine'
 
 interface BotBase {
   id: string
@@ -39,18 +39,19 @@ export const BUILT_IN_BOTS: Bot[] = [
 ]
 
 /** Who chooses the coach's moves at a level. Language models play too badly to do it themselves. */
-export function coachOpponent(rating: number): { bot: Bot; rating: number } {
+export function coachOpponent(rating: number, style?: Style): { bot: Bot; rating: number } {
   const base = { id: 'coach', name: 'Coach', badge: 'C', blurb: '' }
-  if (rating > 2000) return { bot: { ...base, kind: 'stockfish' }, rating }
-  if (rating >= 1000) return { bot: { ...base, kind: 'maia' }, rating }
-  // Between two house bots, with neither one's habits.
+  if (!style && rating > 2000) return { bot: { ...base, kind: 'stockfish' }, rating }
+  if (!style && rating >= 1000) return { bot: { ...base, kind: 'maia' }, rating }
+  // Between two house bots, with neither one's habits. A style that was asked for works only here.
   const ladder = BUILT_IN_BOTS.flatMap((b) => (b.kind === 'house' ? [{ at: b.rating!, level: b.level }] : []))
   const i = Math.max(0, ladder.findLastIndex((b) => b.at <= rating))
-  const [low, high] = [ladder[i], ladder[i + 1]]
-  const t = Math.max(0, (rating - low.at) / (high.at - low.at))
+  const low = ladder[i]
+  const high = ladder[i + 1] ?? low
+  const t = high === low ? 0 : Math.max(0, (rating - low.at) / (high.at - low.at))
   const mix = (a: number, b: number) => a + (b - a) * t
   const { depth, quiesce, timeMs } = low.level
-  return { bot: { ...base, kind: 'house', level: { depth, quiesce, timeMs, noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder) } }, rating }
+  return { bot: { ...base, kind: 'house', level: { depth, quiesce, timeMs, noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder), ...(style ? { style, taste: 70 } : {}) } }, rating }
 }
 
 export const botRating = (bot: Bot, chosen?: number) => (bot.range ? chosen ?? bot.range.min : bot.rating)

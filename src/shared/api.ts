@@ -2,6 +2,7 @@ import type { Bot, CustomBot } from './bots'
 import type { CoachQuestionAsked, CoachView } from './coach'
 import type { Course } from './content'
 import type { Area, Insights, Slip } from './insights'
+import type { CoachPlan, PlanDraft } from './plan'
 import type { Placement } from './placement'
 import type { PracticeContent } from './practice'
 import type { Evaluation, Verdict } from './review'
@@ -28,6 +29,8 @@ export interface GameRecord {
   evals: Evaluation[] | null
   /** Set when the game started from a practice position. Such games are never rated. */
   drill?: { id: string; title: string; goal: 'win' | 'draw' | 'play'; area: Area; brief: string; plan: string[]; /** Moves already on the board at the start. */ from: number }
+  /** What the player asked the coach for, and what the coach said about it. */
+  plan?: CoachPlan & { says: string }
 }
 export type SessionItem =
   | { kind: 'puzzle'; puzzle: Puzzle; why: string; review: boolean }
@@ -73,7 +76,7 @@ export interface ApiMap {
   'ai:status': [[], AiStatus]
   'ai:pickModel': [[], AiStatus]
   'ai:setKey': [[{ url: string; key: string }], AiStatus]
-  'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[] }], { uci: string; note?: string }]
+  'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
   'engine:review': [[string], Evaluation[]]
   'coach:explain': [[CoachQuestion], string]
@@ -82,6 +85,8 @@ export interface ApiMap {
   /** The same comment in the language model's words. Null when it was replaced by a newer one or strayed from the facts. */
   'coach:say': [[CoachView], string | null]
   'coach:ask': [[CoachQuestionAsked], string]
+  /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
+  'coach:plan': [[string], { draft: PlanDraft; exact: boolean } | null]
   /** Loads the coach's model ahead of its first comment. */
   'coach:warm': [[], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
@@ -109,7 +114,7 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {

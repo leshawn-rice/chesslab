@@ -102,7 +102,7 @@ function Table({ saved }: { saved: GameRecord }) {
     const t = ++token.current
     setError('')
     // A short pause makes instant replies easier to follow.
-    Promise.all([api('bots:move', { botId: game.botId, rating: game.botRating ?? undefined, startFen: game.startFen, moves: game.moves }), new Promise((r) => setTimeout(r, 450))])
+    Promise.all([api('bots:move', { botId: game.botId, rating: game.botRating ?? undefined, startFen: game.startFen, moves: game.moves, plan: game.plan }), new Promise((r) => setTimeout(r, 450))])
       .then(([r]) => { if (t === token.current) { setNote(r.note ?? ''); play(r.uci) } })
       .catch((e) => { if (t === token.current) setError(e.message) })
     return () => { token.current++ }
@@ -210,7 +210,7 @@ function Table({ saved }: { saved: GameRecord }) {
     </div>
   )
   const again = () => {
-    if (drill && bot) start({ startFen: game.startFen, moves: game.moves.slice(0, from), color: me, bot, rating: game.botRating, drill }).catch((e) => setProblem((e as Error).message))
+    if (drill && bot) start({ startFen: game.startFen, moves: game.moves.slice(0, from), color: me, bot, rating: game.botRating, drill, plan: game.plan }).catch((e) => setProblem((e as Error).message))
   }
   const won = game.result === wins(me)
   const bottom = flipped ? other(me) : me
@@ -236,7 +236,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {problem && <div className="note bad" role="alert">{problem}</div>}
           {note && <div className="note info">{note}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
-          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} live />}
+          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} opening={game.plan?.opening} hello={game.plan?.says} live />}
           <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
           {live && !atEnd && <button className="btn sm" onClick={() => setPly(game.moves.length)}>Back to the current position</button>}
         </div>
@@ -255,7 +255,7 @@ function Table({ saved }: { saved: GameRecord }) {
           ) : (
             <div className="row wrap">
               {game.moves.length > 0 && <Link className="btn primary" to={`/review/${game.id}`}>Review this game</Link>}
-              {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={`/play?bot=${game.botId}`}>Play again</Link>}
+              {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : `/play?bot=${game.botId}`}>Play again</Link>}
               {drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}

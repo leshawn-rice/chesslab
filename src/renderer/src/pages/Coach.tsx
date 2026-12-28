@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../state'
 import { audioSettings } from '../audio'
+import { PlanGame } from '../components/PlanGame'
 import { CoachSetup } from '../components/CoachSetup'
 import { PageHeader, Segmented } from '../components/ui'
 
@@ -30,8 +31,8 @@ export function CoachPage() {
     <div className="page narrow">
       <PageHeader title="Coach" sub="The coach talks about your moves in its own games, in reviews, and when you play on from a review. It stays silent in your games against other bots." />
       {setupFirst && setup}
+      <PlanGame />
       <section className="card">
-        <div className="setting"><div><b>Play the coach</b><p className="small muted">Pick a level. The coach plays at it and comments on every move you make.</p></div><Link className="btn primary" to="/play?bot=coach">Choose a level</Link></div>
         <div className="setting"><div><b>Review with the coach</b><p className="small muted">{last ? `Your last game was against ${last.botName}. ${last.ending}.` : 'Finish a game first, then go through it together.'}</p></div>{last && <Link className="btn" to={`/review/${last.id}`}>Review it</Link>}</div>
         <div className="setting"><div><b>Speak comments aloud</b><p className="small muted">{voiceOn ? 'You can also mute the coach during a game.' : 'The voice is off in Settings.'}</p></div>
           <Segmented label="Speak comments aloud" value={voiceOn && settings.coachVoice !== 'off' ? 'on' : 'off'} onChange={(v) => void (async () => { if (v === 'on' && !voiceOn) await setSetting('voiceOn', 'on'); await setSetting('coachVoice', v) })()} options={[['on', 'On'], ['off', 'Off']]} /></div>

@@ -1,7 +1,8 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
 import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
-import { positionKey, type HouseLevel } from '@shared/engine'
+import { positionKey, type HouseLevel, type Style } from '@shared/engine'
+import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
 import { UciEngine, type UciCommand } from './uci'
@@ -44,9 +45,13 @@ export class BotManager {
     })
   }
 
-  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[]): Promise<{ uci: string; note?: string }> {
+  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }): Promise<{ uci: string; note?: string }> {
     if (bot.kind === 'coach') {
-      const as = coachOpponent(rating ?? 1000)
+      const g = new Chess(startFen)
+      for (const m of moves) g.move(m)
+      const asked = plan?.opening && planMove(plan.opening, g.fen())
+      if (asked) return { uci: asked }
+      const as = coachOpponent(rating ?? 1000, plan?.style)
       return this.move(as.bot, as.rating, startFen, moves)
     }
     const game = new Chess(startFen)

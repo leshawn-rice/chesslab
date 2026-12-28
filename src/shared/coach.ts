@@ -11,10 +11,12 @@ export interface CoachView {
   color: Color | null
   /** The coach is the opponent in this game. */
   playing: boolean
+  /** The opening the player asked to practice. */
+  opening?: string
 }
 export interface CoachQuestionAsked extends CoachView { question: string; earlier: Array<{ question: string; answer: string }> }
 /** What the coach knows about the last move of a view. */
-export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; replyTakes: string | null; mateFor: Color | null }
+export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; replyTakes: string | null; mateFor: Color | null; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 
 const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const flip = (c: Color): Color => (c === 'w' ? 'b' : 'w')
@@ -75,6 +77,7 @@ export function plainComment(m: Moment, view: CoachView): string {
   const pick = opener[m.verdict][view.moves.length % opener[m.verdict].length]
   const good = m.verdict === 'best' || m.verdict === 'good'
   lines.push(`${m.san} ${pick}${good && m.ideas.length ? `. It ${list(m.ideas.slice(0, 2))}` : ''}.`)
+  if (good && m.book?.note) lines.push(m.book.note)
   if (m.opening) lines.push(`This is the ${m.opening.replace(/^The /, '')}.`)
   if (!good) {
     if (m.mateFor && m.mateFor !== m.color) lines.push(`It lets ${view.color === null || !mine ? sideName(m.mateFor) : 'your opponent'} force checkmate.`)
@@ -86,6 +89,9 @@ export function plainComment(m: Moment, view: CoachView): string {
   }
   return lines.join(' ')
 }
+
+/** Said before the comment when the player leaves the opening they asked for. */
+export const leftOpening = (m: Moment, v: CoachView): string => (m.book?.left && v.opening && m.color === v.color ? `That leaves the ${v.opening}, where ${m.book.left.join(' or ')} is usual here. Let's play on. ` : '')
 
 /** An engine score in words. */
 export function standing(e: Evaluation): string {
@@ -104,11 +110,12 @@ const roles = (v: CoachView, mover: Color) => v.color === null ? `The move was m
 export function commentPrompt(m: Moment, v: CoachView, after: Evaluation): Message[] {
   const good = m.verdict === 'best' || m.verdict === 'good'
   return [
-    { role: 'system', content: `${VOICE} Comment on one move in one or two short sentences. ${good ? 'Say what the move does, using only what is listed under "What it does". If nothing is listed, just say it is fine.' : 'Say what the move missed and why the better move helps.'} Do not say what to play next.` },
+    { role: 'system', content: `${VOICE} Comment on one move in one or two short sentences. ${good ? 'Say what the move does, using only what is listed under "What it does" and "Why the opening plays it". If nothing is listed, just say it is fine.' : 'Say what the move missed and why the better move helps.'} Do not say what to play next.` },
     { role: 'user', content: [
       roles(v, m.color),
       `Move played: ${inWords(m.fenBefore, m.san)}. Verdict: ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : `${m.verdict === 'inaccuracy' ? 'an' : 'a'} ${m.verdict}`}.`,
       m.ideas.length ? `What it does: it ${list(m.ideas)}.` : '',
+      m.book?.note ? `Why the opening plays it: ${m.book.note}` : '',
       m.opening ? `The opening is now the ${m.opening}.` : '',
       !good && m.bestSan ? `Better was: ${inWords(m.fenBefore, m.bestSan)}.` : '',
       !good && m.reply ? `Strongest answer to the move played: ${inWords(m.fenAfter, m.reply)}.` : '',

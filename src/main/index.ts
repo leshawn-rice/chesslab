@@ -7,7 +7,9 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
-import { commentPrompt, momentOf, plainComment, questionPrompt, staysOnFacts, tidy, type CoachView } from '@shared/coach'
+import { commentPrompt, leftOpening, momentOf, plainComment, questionPrompt, staysOnFacts, tidy, type CoachView } from '@shared/coach'
+import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
+import type { PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import type { Evaluation } from '@shared/review'
@@ -36,6 +38,10 @@ const picked = new Set<string>()
 
 const resource = (...p: string[]) => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), ...p)
 const unpacked = (...p: string[]) => join(app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked'), ...p)
+let practice: PracticeContent | null = null
+const practiceContent = () => (practice ??= loadPractice(resource('content')))
+let choices: OpeningChoice[] | null = null
+const openings = () => (choices ??= openingChoices(practiceContent()))
 const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
 
 const Base = { id: z.string().regex(/^custom-[\w-]{1,60}$/), name: z.string().trim().min(1).max(40), blurb: z.string().max(200), badge: z.string().max(2), rating: z.number().int().min(100).max(4000).optional() }
@@ -88,7 +94,9 @@ async function moment(view: CoachView) {
   const before = g.fen()
   g.move(view.moves.at(-1)!)
   const [was, now] = await Promise.all([bots.look(before), bots.look(g.fen())])
-  return { m: momentOf(view, was, now), now }
+  const m = momentOf(view, was, now)
+  const opening = view.opening && openings().find((o) => o.name === view.opening)
+  return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
 }
 /** Stops the comment being written when a newer move makes it stale. */
 let commenting: AbortController | null = null
@@ -145,7 +153,7 @@ const handlers: Handlers = {
     }
     return aiStatus()
   },
-  'bots:move': ({ botId, rating, startFen, moves }) => bots.move(findBot(botId), rating, startFen, moves),
+  'bots:move': ({ botId, rating, startFen, moves, plan }) => bots.move(findBot(botId), rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }),
   'engine:hint': (fen) => bots.hint(fen),
   'engine:review': async (id) => {
     const g = store.game(id)
@@ -170,7 +178,7 @@ const handlers: Handlers = {
   },
   'coach:comment': async (view) => {
     const { m } = await moment(view)
-    return { text: plainComment(m, view), verdict: m.verdict }
+    return { text: leftOpening(m, view) + plainComment(m, view), verdict: m.verdict }
   },
   'coach:say': async (view) => {
     const { url, model } = coachModel()
@@ -180,7 +188,7 @@ const handlers: Handlers = {
       const { m, now } = await moment(view)
       if (mine.signal.aborted) return null
       const text = tidy(await chat(url, model, commentPrompt(m, view, now), 0.4, 60000, mine.signal))
-      return text && staysOnFacts(text, m) ? text : null
+      return text && staysOnFacts(text, m) ? leftOpening(m, view) + text : null
     } catch (e) {
       if (mine.signal.aborted) return null
       throw e
@@ -194,6 +202,10 @@ const handlers: Handlers = {
     for (const m of q.moves) g.move(m)
     const now = await bots.look(g.fen())
     return tidy(await chat(url, model, questionPrompt({ ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }, now), 0.4, 90000)) || 'I have no answer to that. Try asking it another way.'
+  },
+  'coach:plan': async (request) => {
+    const { url, model } = coachModel()
+    return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practiceContent()), 0, 90000), request, openings(), practiceContent())
   },
   'coach:warm': async () => {
     const { coachUrl, coachModel } = store.settings()
@@ -240,7 +252,7 @@ const handlers: Handlers = {
     if (p.puzzleRating) store.setSetting('puzzleRating', String(p.puzzleRating))
     return { settings: store.setSetting('placement', JSON.stringify(p)), progress: store.progress() }
   },
-  'practice:content': () => loadPractice(resource('content')),
+  'practice:content': practiceContent,
   'practice:report': () => trainer.report(),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),
   'practice:rush': () => trainer.rush(),

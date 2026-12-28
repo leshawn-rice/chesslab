@@ -19,10 +19,13 @@ interface Props {
   playing: boolean
   /** A game in progress: the coach talks about the player's moves only, and the conversation stays on screen. */
   live?: boolean
+  /** The opening being practiced, and what the coach says before the first move. */
+  opening?: string
+  hello?: string
 }
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. Nothing here can hold up a move. */
-export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, opening, hello }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -43,7 +46,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]) => ({ startFen, moves: list, color, playing })
+  const view = (list: string[]) => ({ startFen, moves: list, color, playing, opening })
 
   useEffect(() => { gone.current = false; if (on) void api('coach:warm').catch(() => undefined); return () => { gone.current = true } }, [on])
   useEffect(() => {
@@ -93,7 +96,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
         {voiceOn && <button className="btn sm quiet icon" aria-pressed={aloud} aria-label={aloud ? 'Mute the coach' : 'Let the coach speak'} title={aloud ? 'Mute the coach' : 'Let the coach speak'} onClick={() => { if (aloud) stopSpeaking(); void setSetting('coachVoice', aloud ? 'off' : 'on') }}>{aloud ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}
       </div>
       <div className="coach-lines" ref={box} aria-live="polite">
-        {!shown.length && <p className="muted">{live ? (playing ? 'Make your move. I will tell you what I think of it, and you can ask me anything.' : 'Play on from here. I will talk you through your moves.') : moves.length ? 'Looking at this move…' : 'Pick a move and I will talk about it.'}</p>}
+        {!shown.length && <p className="muted">{live ? hello ?? (playing ? 'Make your move. I will tell you what I think of it, and you can ask me anything.' : 'Play on from here. I will talk you through your moves.') : moves.length ? 'Looking at this move…' : 'Pick a move and I will talk about it.'}</p>}
         {shown.map((l) => (
           <div key={l.id} className={`coach-line ${l.verdict ?? ''}`}>
             {l.question && <p className="asked">{l.question}</p>}

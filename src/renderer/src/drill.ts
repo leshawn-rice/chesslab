@@ -7,7 +7,7 @@ import { ratingHistory } from '@shared/rating'
 import { api } from './api'
 import { useApp } from './state'
 
-type Start = { startFen: string; moves: string[]; color: 'w' | 'b'; bot: Bot; rating: number | null; drill: Omit<NonNullable<GameRecord['drill']>, 'from'> }
+type Start = { startFen: string; moves: string[]; color: 'w' | 'b'; bot: Bot; rating: number | null; drill?: Omit<NonNullable<GameRecord['drill']>, 'from'>; plan?: GameRecord['plan'] }
 
 /** A bot near a rating: ours for beginners, Maia above that. */
 export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {
@@ -22,11 +22,11 @@ export function useDrill() {
   const { bots, games, settings, reloadGames } = useApp()
   const navigate = useNavigate()
   const myRating = ratingHistory([...games].reverse(), readPlacement(settings.placement)).at(-1)!
-  const start = async ({ startFen, moves, color, bot, rating, drill }: Start) => {
+  const start = async ({ startFen, moves, color, bot, rating, drill, plan }: Start) => {
     const now = new Date().toISOString()
     const game: GameRecord = {
       id: crypto.randomUUID(), createdAt: now, updatedAt: now, botId: bot.id, botName: bot.name, botRating: rating, playerColor: color,
-      startFen, moves, result: '*', ending: '', clock: null, timeLeft: null, assisted: false, evals: null, drill: { ...drill, from: moves.length }
+      startFen, moves, result: '*', ending: '', clock: null, timeLeft: null, assisted: false, evals: null, ...(plan ? { plan } : {}), ...(drill ? { drill: { ...drill, from: moves.length } } : {})
     }
     await api('games:save', game)
     await reloadGames()
