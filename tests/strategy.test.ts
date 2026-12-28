@@ -33,6 +33,22 @@ describe('slow changes', () => {
   it('says nothing when the score rises and nothing on the board explains it', () => {
     expect(tell('Kh1 Kh8 Kg1 Kg8 Kh1 Kh8 Kg1 Kg8 Kh1 Kh8 Kg1 Kg8', slope(12, 0, 300))).toEqual([])
   })
+  it('leaves out what came only after the score had changed', () => {
+    // The rook gets to the open file on the last move, when nearly all of the gain is there already.
+    expect(tell('Kh1 a6 Kg1 b6 Kh1 h6 Kg1 Kh7 Kh1 Kg8 Rad1 Kh7 Rd2 Kg8 Rfd1 Kh7 Kg1 Kg8', slope(18, 0, 300).map((e, i) => ({ ...e, cp: i < 10 ? i * 29 : 300 })))).toEqual([])
+  })
+  it('names what was really traded, and says "won back" to a side that was behind', () => {
+    // The bishop goes for two pawns, and the rook then has the open file.
+    const fen = '3r2k1/pp3ppp/8/8/8/3B4/PPP2PPP/3R2K1 w - - 0 20'
+    const line = 'Bxh7+ Kxh7 Rxd8 b5 Kf1 a5 Ke2 Kg6 Kd3 Kf6 Kd4 Ke6'
+    expect(tell(line, slope(12, 0, 300), fen).join()).toContain('White got a rook and a pawn for a bishop.')
+    const gambit = play('d4 d5 c4 dxc4 e3 e6 Bxc4 Nf6 Nf3 Be7 O-O h6 Nc3 a6 Re1 a5 e4 a4 e5 Nh7'), evals = slope(gambit.length, 0, 0).map((e, i) => ({ ...e, cp: i < 4 ? 0 : (i - 4) * 20 }))
+    expect(stretchesOf(reviewGame(START, gambit, evals), evals).map((s) => tellStretch(s, reviewGame(START, gambit, evals), evals, { color: null, playing: false })).join()).not.toContain('won a pawn')
+  })
+  it('does not call a knight still at home that came back there', () => {
+    const line = 'e4 Na6 Nf3 Nb8 Bc4 Na6 Nc3 Nb8 d4 h6 Be3 h5 Qd2 Nf6 O-O Ng8 Rfe1 a6'
+    expect(tell(line, slope(18, 0, 300), START).join()).toContain("while 2 of Black's were still at home")
+  })
   it('is not told about a side that was winning already', () => { expect(tell(LINE, slope(12, 400, 900))).toEqual([]) })
 })
 

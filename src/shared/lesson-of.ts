@@ -9,7 +9,20 @@ import { motifsOf, pinnedBy } from './motifs'
 import type { Evaluation } from './review'
 import { lineWins, winningMotifs } from './weakness'
 
-export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string }
+export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string; /** Set when the idea says that something is won, which one more look can test. */ claim?: Claim }
+/** The position after the first move of the line, what the other side's best answer may still win back there, and what to say when it wins back more. */
+export interface Claim { fen: string; spare: number; idea: string }
+/** The lesson with its claim settled by a look at `claim.fen`. Without a look it stays as it is. */
+export function settle({ claim, ...rest }: Lesson, e: Evaluation | null): Lesson {
+  if (!claim || !e?.line?.length) return rest
+  // A mate on the way is worth more than any material.
+  const mover = claim.fen.split(' ')[1] === 'w' ? 'b' : 'w'
+  return mateFor(e, mover) || lineWins(claim.fen, e.line) <= claim.spare ? rest : { ...rest, idea: claim.idea }
+}
+function claimOf(fen: string, first: string, owed: number, idea: (san: string) => string): Claim {
+  const g = new Chess(fen), x = g.move(first)
+  return { fen: g.fen(), spare: (x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0) - owed - 1, idea: idea(x.san) }
+}
 
 const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const mateFor = (e: { mate?: number }, c: Color) => e.mate !== undefined && Math.sign(e.mate) === (c === 'w' ? 1 : -1)
@@ -116,8 +129,8 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   const costs = worth(follow(m.fenAfter, m.now.line, took), -cp(m.now)), had2 = follow(m.fenBefore, m.was.line, 0), chance = worth(had2 && had2.points > took ? had2 : null, cp(m.was))
   // When the score says far more than the material, checks against the king are the reason.
   if (reply && chased(m.fenAfter, m.now.line) && cp(m.now) < -150 && swing >= Math.max(costs?.points ?? 0, chance?.points ?? 0) + (Math.max(costs?.points ?? 0, chance?.points ?? 0) > 2 ? 3 : 1.4)) return { idea: `After ${reply.san}, ${me.own === 'their' ? me.has : me.own} king comes under attack, with one check after another.`, next: 'Before every move, look at the checks against your king, and count how many squares it could go to.' }
-  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.back}${costs.what} for ${them.to}${costs.later}.`, next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
-  if (chance) return { idea: chance.later ? `${chance.line} would have won ${chance.back}${chance.what}${chance.later}.` : `${chance.line.includes(',') ? 'The line ' : ''}${chance.line} would have won ${chance.back}${chance.what}.`, next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
+  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.back}${costs.what} for ${them.to}${costs.later}.`, claim: claimOf(m.fenAfter, m.now.line![0], took, (san) => `The answer ${san} threatens to win ${costs.back}${costs.what}, though a good defense can avoid that.`), next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
+  if (chance) return { idea: chance.later ? `${chance.line} would have won ${chance.back}${chance.what}${chance.later}.` : `${chance.line.includes(',') ? 'The line ' : ''}${chance.line} would have won ${chance.back}${chance.what}.`, claim: claimOf(m.fenBefore, m.was.line![0], 0, (san) => `${san} would have threatened to win ${chance.back}${chance.what}, though a good defense could have avoided that.`), next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
   if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
   if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }
   if (reply && !reply.captured && !'kp'.includes(moved.piece) && after.get(moved.to)) {
@@ -191,7 +204,7 @@ function plans(m: Moment, v: CoachView, best: Move, my: string, moved: Move): Le
   if (phase === 'endgame' && best.piece === 'k') return { idea: 'In the endgame the king is a strong piece, and it belongs near the action.', next: 'When most pieces are gone, ask on every move whether your king could take a step closer.' }
   if (phase === 'endgame' && best.piece === 'p') return { idea: 'In the endgame, a pawn that gets through becomes a queen, so every pawn move counts.', next: 'Look for the pawn that has no enemy pawns in its way, and push it when that is safe.' }
   if (best.captured && !even(m.fenBefore, m.was.line)) return { idea: '', next: 'Look at every capture before you choose, and follow what each side takes until it is over.' }
-  if (best.captured) return { idea: `An exchange on ${best.to} was the better choice here, though it wins nothing at once.`, next: 'Look at every capture before you choose, also the even trades. Ask whose pieces stand better after it.' }
+  if (best.captured) return { idea: `An exchange on ${best.to} was the better choice here.`, next: 'Look at every capture before you choose, also the even trades. Ask whose pieces stand better after it.' }
   if (moved.san && new Chess(m.fenAfter).isCheck() === false && m.reply?.includes('x')) return { idea: '', next: 'Before each move, look at every capture the other side has afterward, and ask who stands better when the trades are over.' }
   if (best.san.includes('+')) return { idea: 'A check would have forced an answer, which gains time.', next: 'Look at checks first, then captures, then threats. They leave the other side the fewest choices.' }
   if (has(/^attacks/)) return { idea: 'The better move makes a threat, so the other side has to react.', next: 'When two moves look equally good, prefer the one that attacks something.' }
