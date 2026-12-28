@@ -1,7 +1,8 @@
 // Turns stored games and answers into a report and practice sessions.
 import type { GameRecord, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
-import { AREAS, buildInsights, dayStreak, guessName, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
+import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
 import { cardId } from '@shared/practice'
+import { unclaimedNames } from '@shared/imports'
 import type { Store } from './store'
 
 /** Enough games to show a pattern, recent enough to reflect how the person plays now. */
@@ -18,14 +19,13 @@ export class Trainer {
   constructor(private readonly store: Store, private readonly puzzles: () => Puzzle[], private readonly now: () => Date = () => new Date(), private readonly random: () => number = Math.random) {}
 
   private look() {
-    const all = this.store.games()
-    const name = this.store.settings().playerName || guessName(all)
+    const all = this.store.ownGames()
     const finished = all.flatMap((game) => {
-      const color = myColor(game, name)
+      const color = myColor(game)
       return color && (game.result !== '*' || game.botId === 'imported') && game.moves.length - (game.drill?.from ?? 0) >= 6 ? [{ game, color }] : []
     })
     const recent = [...finished.filter((x) => !x.game.drill).slice(0, RECENT), ...finished.filter((x) => x.game.drill).slice(0, RECENT)]
-    return { all, name, recent, studied: this.study(recent), everything: this.study(finished) }
+    return { all, recent, studied: this.study(recent), everything: this.study(finished) }
   }
 
   private study(games: Omit<Studied, 'found'>[]): Studied[] {
@@ -48,7 +48,7 @@ export class Trainer {
   }
 
   report(): PracticeReport {
-    const { all, name, recent, studied, everything } = this.look()
+    const { all, recent, studied, everything } = this.look()
     const due = this.mistakes(everything)
     const dueByArea: PracticeReport['dueByArea'] = {}
     for (const { slip } of due) dueByArea[slip.area] = (dueByArea[slip.area] ?? 0) + 1
@@ -56,8 +56,6 @@ export class Trainer {
     const stamps = this.store.practiceDays()
     const start = this.now()
     start.setHours(0, 0, 0, 0)
-    const names = new Map<string, number>()
-    for (const g of all) for (const n of importedNames(g)) names.set(n, (names.get(n) ?? 0) + 1)
     return {
       insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
@@ -68,8 +66,7 @@ export class Trainer {
       today: stamps.filter((s) => s >= start.toISOString()).length,
       streak: dayStreak(stamps, this.now()),
       best: this.store.bestScores(),
-      name,
-      names: [...names].filter(([n]) => n !== '?').sort((a, b) => b[1] - a[1]).slice(0, 12).map(([n]) => n)
+      names: unclaimedNames(all)
     }
   }
 

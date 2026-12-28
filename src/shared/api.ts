@@ -4,6 +4,8 @@ import type { Course } from './content'
 import type { Area, Insights, Slip } from './insights'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
+import type { ImportResult } from './imports'
+import type { Pace, Site, SiteAccount } from './sites'
 import type { OwnLine, PracticeContent } from './practice'
 import type { Analysis, Evaluation, Verdict } from './review'
 
@@ -29,6 +31,10 @@ export interface GameRecord {
   evals: Evaluation[] | null
   /** Set when the game started from a practice position. Such games are never rated. */
   drill?: { id: string; title: string; goal: 'win' | 'draw' | 'play'; area: Area; brief: string; plan: string[]; /** Moves already on the board at the start. */ from: number }
+  /** Where an imported game came from. */
+  imported?: { site: Site | 'pgn'; whiteRating: number | null; blackRating: number | null; url?: string; pace?: Pace; rated?: boolean; /** The side the person said was theirs. */ chosen?: 'w' | 'b' }
+  /** The person's side in an imported game, or null when nobody knows. Worked out when games are read, never saved. */
+  side?: 'w' | 'b' | null
   /** What the player asked the coach for, and what the coach said about it. */
   plan?: CoachPlan & { says: string }
 }
@@ -48,8 +54,7 @@ export interface PracticeReport {
   today: number
   streak: number
   best: Record<string, number>
-  /** The player's name in imported games, and the names to choose from while it is unknown. */
-  name: string | null
+  /** Names in imported games where it is not known which player the person is. */
   names: string[]
 }
 /** What is in a backup file that is about to be restored. */
@@ -101,7 +106,16 @@ export interface ApiMap {
   'games:save': [[GameRecord], void]
   'games:delete': [[string], void]
   'games:export': [[string], string | null]
-  'games:import': [[], { games: GameRecord[]; skipped: number }]
+  /** Imports the texts of PGN files, or asks for files when given none. Null when the person picked nothing. */
+  'games:import': [[string[]?], ImportResult | null]
+  'games:side': [[string, 'w' | 'b'], void]
+  /** Adds a name the person goes by in imported games. */
+  'games:me': [[string], Settings]
+  'sites:list': [[], SiteAccount[]]
+  /** Goes online for the ratings and recent games of one account. The only call that reaches a chess site. */
+  'sites:fetch': [[{ site: Site; username: string; days: number }], ImportResult]
+  'sites:cancel': [[], void]
+  'sites:forget': [[Site], SiteAccount[]]
   'puzzles:next': [[{ theme?: string; review?: boolean; skip?: string }], Puzzle | null]
   'puzzles:record': [[{ id: string; solved: boolean }], Progress]
   'lesson:save': [[{ id: string; step: number; done: boolean }], Progress]
@@ -131,11 +145,13 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>
+  /** Counts the games read so far while importing. The total is not always known. */
+  onImportProgress(cb: (done: number, total: number | null) => void): () => void
   onReviewProgress(cb: (gameId: string, done: number, total: number) => void): () => void
   onAnalysis(cb: (id: number, analysis: Analysis) => void): () => void
 }

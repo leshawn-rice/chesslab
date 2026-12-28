@@ -8,12 +8,12 @@ export type Outcome = 'won' | 'lost' | 'draw' | 'open' | 'other'
 export function outcomeOf(g: GameRecord): Outcome {
   if (g.result === '1/2-1/2') return 'draw'
   // Whose side the person had in an imported game is not always known.
-  if (g.botId === 'imported') return 'other'
+  if (g.botId === 'imported' && (!g.side || g.result === '*')) return 'other'
   if (g.result === '*') return 'open'
   return (g.result === '1-0') === (g.playerColor === 'w') ? 'won' : 'lost'
 }
 
-export interface GameQuery { text: string; result: 'all' | Exclude<Outcome, 'other'>; kind: 'all' | 'bots' | 'coach' | 'practice' | 'imported'; sort: 'newest' | 'oldest' | 'longest' | 'strongest' }
+export interface GameQuery { text: string; result: 'all' | Exclude<Outcome, 'other'>; kind: 'all' | 'bots' | 'coach' | 'practice' | 'imported' | 'chesscom' | 'lichess'; sort: 'newest' | 'oldest' | 'longest' | 'strongest' }
 export const NO_FILTER: GameQuery = { text: '', result: 'all', kind: 'all', sort: 'newest' }
 export const isFiltered = (q: GameQuery) => !!q.text.trim() || q.result !== 'all' || q.kind !== 'all'
 
@@ -24,7 +24,7 @@ export const searchable = (g: GameRecord) => [g.botName, g.drill?.title ?? (g.st
 /** Every word has to appear somewhere. `words` holds searchable(g) for each game. */
 export function findGames(games: GameRecord[], words: Map<string, string>, q: GameQuery): GameRecord[] {
   const wanted = q.text.toLowerCase().split(/\s+/).filter(Boolean)
-  const found = games.filter((g) => (q.result === 'all' || outcomeOf(g) === q.result) && (q.kind === 'all' || kindOf(g) === q.kind) && wanted.every((w) => words.get(g.id)?.includes(w)))
+  const found = games.filter((g) => (q.result === 'all' || outcomeOf(g) === q.result) && (q.kind === 'all' || kindOf(g) === q.kind || g.imported?.site === q.kind) && wanted.every((w) => words.get(g.id)?.includes(w)))
   const newest = (a: GameRecord, b: GameRecord) => b.createdAt.localeCompare(a.createdAt)
   if (q.sort === 'oldest') return found.sort((a, b) => newest(b, a))
   if (q.sort === 'longest') return found.sort((a, b) => b.moves.length - a.moves.length || newest(a, b))

@@ -99,9 +99,9 @@ export function Practice() {
       </div>
 
       {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
-      {!report.name && report.names.length > 0 && (
+      {report.names.length > 0 && (
         <label className="field">Which player are you in the games you imported?
-          <select value="" onChange={(e) => void setSetting('playerName', e.target.value).then(load)}>
+          <select value="" onChange={(e) => void claim(e.target.value).then(load)}>
             <option value="" disabled>Choose your name</option>
             {report.names.map((n) => <option key={n}>{n}</option>)}
           </select>
