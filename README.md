@@ -104,8 +104,8 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 
 | Folder | Contents |
 | --- | --- |
-| `content/courses` | Courses, one YAML file each. Tests check that every position and move is legal |
-| `content/practice` | Opening lines and positions to practice. `scripts/check-practice.mjs` checks them with Stockfish |
+| `content/courses` | Courses, one YAML file each. Tests check that every position and move is legal, and that the positions show what each lesson claims. `scripts/check-lessons.mjs` asks Stockfish whether the answers are right |
+| `content/practice` | Opening lines and positions to practice. `scripts/check-practice.mjs` checks them with Stockfish, and with `--changed` only what differs from `development` |
 | `content/puzzles.csv` | Built by `scripts/fetch-puzzles.mjs` |
 | `vendor/llama`, `local-ai` | llama.cpp and model files, from `scripts/fetch-local-ai.mjs`. Not kept in git |
 | `models/voice` | The coach voices, from `scripts/fetch-voice.mjs`. Not kept in git |

@@ -1,5 +1,7 @@
 // Asks Stockfish whether the answers in the interactive lessons are really good moves.
 // Usage: node scripts/check-lessons.mjs [course-id ...] [--depth 16]
+// In a lesson with an objective, a wrong move must be clearly worse, and an exercise that many moves solve is reported,
+// because the learner can get through it without the idea.
 // The unit tests only prove that moves are legal; this looks at whether they are right.
 import { spawn } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -24,7 +26,7 @@ function engine() {
     evaluate: (fen, only) => new Promise((resolve) => {
       let score = 0, pv = ''
       const on = (l) => {
-        const m = / score (cp|mate) (-?\d+)(?! \w+bound).*? pv (.+)/.exec(l)
+        const m = / score (cp|mate) (-?\d+)\b(?! \w+bound).*? pv (.+)/.exec(l)
         if (m) { score = m[1] === 'cp' ? +m[2] : (m[2] > 0 ? 100000 : -100000) - m[2] * 100; pv = m[3] }
         if (l.startsWith('bestmove')) { lines.off('line', on); resolve({ score, pv }) }
       }
@@ -50,14 +52,14 @@ for (const f of readdirSync(new URL('content/courses/', root)).filter((n) => n.e
     for (const e of checkCourse(course)) flag(id, e)
     for (const lesson of course.lessons) lesson.steps.forEach((s, i) => {
       const at = `${id}/${lesson.id} step ${i + 1}`
-      if (s.type !== 'game') return jobs.push({ at, s })
+      if (s.type !== 'game') return jobs.push({ at, s, strict: !!lesson.objective })
       // Each "What would you play?" in a master game is checked like a lesson's move.
       for (const q of readGame(s).stops) if (q.ask === 'move') jobs.push({ at: `${at}, ${q.at}`, s: { ...q, type: 'move', fen: q.played.before, line: [q.played.san] } })
     })
   } catch (e) { flag(id, e.message) }
 }
 
-async function checkStep({ at, s }, evaluate) {
+async function checkStep({ at, s, strict }, evaluate) {
   try {
     if (s.type === 'play') {
       const { score } = await evaluate(s.fen)
@@ -75,7 +77,17 @@ async function checkStep({ at, s }, evaluate) {
       if (mine.drop > (ply % 2 ? 25 : 6) && !s.human) flag(at, `${ply % 2 ? 'reply' : 'answer'} ${m} ${show(mine.r.score)}, best ${show(best.score)} ${san(fen, best.pv)}  ${fen}`)
       if (ply === 0) {
         for (const a of s.accept) { const x = await lost(a); if (x.drop > 6) flag(at, `accepted ${a} ${show(x.r.score)}, best ${show(best.score)}`) }
-        for (const w of Object.keys(s.wrong)) { const x = await lost(w); if (x.drop < 4) flag(at, `"wrong" ${w} ${show(x.r.score)} is as good as ${m} ${show(mine.r.score)}`) }
+        for (const w of Object.keys(s.wrong)) { const x = await lost(w); if (x.drop < (strict ? 8 : 4)) flag(at, `"wrong" ${w} ${show(x.r.score)} is ${x.drop < 4 ? 'as good as' : 'not clearly worse than'} ${m} ${show(mine.r.score)}`) }
+        if (strict && !s.only) {
+          // Take away the answers one by one. If a fourth other move is still as good, the position does not test much.
+          let left = g.moves({ verbose: true }).filter((v) => v.san !== m && !s.accept.includes(v.san)).map((v) => v.from + v.to + (v.promotion ?? '')), as = []
+          while (left.length && as.length < 4) {
+            const next = await evaluate(fen, left.join(' '))
+            if (chance(best.score) - chance(next.score) > 4) break
+            as.push(san(fen, next.pv, 1)); left = left.filter((u) => u !== next.pv.split(' ')[0])
+          }
+          if (as.length) flag(at, `${as.length > 3 ? 'solved without its idea' : 'could be accepted'}: ${as.join(', ')} as good as ${m} ${show(mine.r.score)}`)
+        }
         if (s.only) {
           const rest = new Chess(fen).moves({ verbose: true }).filter((v) => v.san !== m && !s.accept.includes(v.san)).map((v) => v.from + v.to + (v.promotion ?? ''))
           if (rest.length) { const second = await evaluate(fen, rest.join(' ')); if (chance(mine.r.score) - chance(second.score) < 6) flag(at, `another move is as good: ${san(fen, second.pv)} ${show(second.score)} against ${m} ${show(mine.r.score)}`) }

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { z } from 'zod'
+import { holds, SHOWN_BY, Structure } from './structure.ts'
 
 const id = z.string().regex(/^[a-z0-9-]+$/)
 const square = z.string().regex(/^[a-h][1-8]$/)
@@ -56,7 +57,7 @@ const StopSchema = z.object({
 })
 
 export const StepSchema = z.preprocess(resolveAfter, z.discriminatedUnion('type', [
-  z.object({ type: z.literal('text'), title: z.string().optional(), md: z.string(), ...diagram }),
+  z.object({ type: z.literal('text'), title: z.string().optional(), md: z.string(), ...diagram, shows: z.array(z.string()).default([]) }),
   z.object({
     type: z.literal('move'),
     prompt: z.string(),
@@ -73,9 +74,13 @@ export const StepSchema = z.preprocess(resolveAfter, z.discriminatedUnion('type'
     hint: z.string(),
     /** Specific replies to likely wrong first moves. */
     wrong: z.record(z.string(), z.string()).default({}),
+    /** What is true of the position before the first move, such as "isolated d5". Checked by checkCourse; see structure.ts for the words. */
+    shows: z.array(z.string()).default([]),
+    /** What is true once the line has been played. */
+    leads: z.array(z.string()).default([]),
     explain: z.string()
   }),
-  z.object({ type: z.literal('choice'), prompt: z.string(), ...diagram, options: z.array(z.string()).min(2), answer: z.number().int().nonnegative(), explain: z.string() }),
+  z.object({ type: z.literal('choice'), prompt: z.string(), ...diagram, options: z.array(z.string()).min(2), answer: z.number().int().nonnegative(), shows: z.array(z.string()).default([]), explain: z.string() }),
   z.object({ type: z.literal('play'), prompt: z.string(), fen: z.string(), goal: z.enum(['mate', 'promote', 'draw']),
     /** For a draw: how many moves the learner has to hold out. */
     moves: z.number().int().positive().default(12),
@@ -115,6 +120,8 @@ export const LessonSchema = z.object({
   id,
   title: z.string(),
   summary: z.string(),
+  /** What the learner can do afterward: "Decide when to push ...". Its positions have to show it. */
+  objective: z.string().optional(),
   minutes: z.number().int().positive(),
   /** Puzzle theme to practice afterward. */
   practice: z.string().optional(),
@@ -185,9 +192,35 @@ export function youtubeId(url: string): string | null {
   return u.hostname.endsWith('youtube.com') ? u.searchParams.get('v') : null
 }
 
+/** Every position the learner sees in a lesson, including those after each move of an answer. */
+export function positionsIn(lesson: Lesson): string[] {
+  return lesson.steps.flatMap((s) => {
+    try {
+      if (s.type === 'game') return readGame(s).moves.map((m) => m.after)
+      if (s.type === 'video' || !s.fen) return []
+      const g = new Chess(s.fen)
+      return [s.fen, ...(s.type === 'move' ? s.line.map((m) => { g.move(m); return g.fen() }) : [])]
+    } catch { return [] } // Reported by checkCourse.
+  })
+}
+
+/** Whether a lesson does what it says: it shows its themes, and one with an objective has exercises that are about it. */
+export function checkObjective(lesson: Lesson): string[] {
+  const errors: string[] = []
+  const seen = positionsIn(lesson)
+  if (seen.length) for (const t of lesson.themes) if (SHOWN_BY[t] && !seen.some((f) => SHOWN_BY[t](new Structure(f)))) errors.push(`no position shows its theme ${t}`)
+  if (!lesson.objective) return errors
+  const moves = lesson.steps.filter((s) => s.type === 'move')
+  if (moves.length < 2) errors.push('an objective needs at least two moves to find')
+  if (!moves.some((s) => s.shows.length || s.leads.length)) errors.push('no exercise says what its position shows (shows or leads)')
+  if (!moves.some((s) => Object.keys(s.wrong).length)) errors.push('no exercise answers a natural wrong move')
+  return errors
+}
+
 /** Chess mistakes in a course: illegal positions, moves or replies. Empty when it is sound. */
 export function checkCourse(course: Course): string[] {
   const errors: string[] = []
+  for (const lesson of course.lessons) errors.push(...checkObjective(lesson).map((e) => `${course.id}/${lesson.id}: ${e}`))
   for (const lesson of course.lessons)
     lesson.steps.forEach((s, i) => {
       const at = `${course.id}/${lesson.id} step ${i + 1}`
@@ -217,6 +250,15 @@ export function checkCourse(course: Course): string[] {
         const g = new Chess(s.fen), waiting = g.turn() === 'w' ? 'b' : 'w'
         // Engines refuse such a position, and it cannot come up in a game.
         if (g.isAttacked(g.findPiece({ type: 'k', color: waiting })[0], g.turn())) throw new Error('the side not to move is in check')
+      })
+      if (s.type !== 'play') for (const claim of s.shows) attempt('shows', () => {
+        if (!s.fen) throw new Error(`"${claim}" needs a position`)
+        if (!holds(s.fen, claim)) throw new Error(`the position does not have "${claim}"`)
+      })
+      if (s.type === 'move' && s.leads.length) attempt('leads', () => {
+        const g = new Chess(s.fen)
+        s.line.forEach((m) => g.move(m))
+        for (const claim of s.leads) if (!holds(g.fen(), claim)) throw new Error(`the line does not end with "${claim}"`)
       })
       if (s.type === 'choice' && s.answer >= s.options.length) errors.push(`${at}: answer is out of range`)
       if (s.type === 'move') {

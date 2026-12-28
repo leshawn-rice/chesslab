@@ -59,7 +59,7 @@ main { overflow-y: auto; grid-column: 2; }
 .mono { font-family: var(--font-mono); font-variant-ligatures: none; }
 .eyebrow { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .prose { font-size: var(--fs-read); line-height: var(--lh-read); display: flex; flex-direction: column; gap: 12px; }
-.prose ul { margin: 0; padding-left: 22px; }
+.prose ul, .prose ol { margin: 0; padding-left: 22px; }
 .prose li + li { margin-top: 4px; }
 
 /* ---------- Cards ---------- */

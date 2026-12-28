@@ -16,7 +16,8 @@ export function Prose({ md }: { md: string }) {
   return (
     <div className="prose">
       {md.trim().split(/\n\s*\n/).map((block, i) =>
-        block.startsWith('- ') ? <ul key={i}>{block.split(/\n- /).map((li, j) => <li key={j}>{inline(li.replace(/^- /, ''))}</li>)}</ul> : <p key={i}>{inline(block)}</p>
+        block.startsWith('- ') ? <ul key={i}>{block.split(/\n- /).map((li, j) => <li key={j}>{inline(li.replace(/^- /, ''))}</li>)}</ul>
+          : /^1\. .*\n2\. /.test(block) ? <ol key={i}>{block.split(/\n\d+\. /).map((li, j) => <li key={j}>{inline(li.replace(/^1\. /, ''))}</li>)}</ol> : <p key={i}>{inline(block)}</p>
       )}
     </div>
   )
