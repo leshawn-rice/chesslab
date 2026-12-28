@@ -12,7 +12,8 @@ function Splits({ title, rows }: { title: string; rows: Split[] }) {
   return <div><b className="small">{title}</b>{rows.filter((r) => r.games).map((r) => <div key={r.label} className="small muted">{r.label}: {r.examples} in {r.games} {r.games === 1 ? 'game' : 'games'}</div>)}</div>
 }
 
-function Pattern({ d }: { d: DetailReport }) {
+/** One detailed weakness, with a way to practice it. */
+export function Pattern({ d }: { d: DetailReport }) {
   return (
     <div className="stack pattern" style={{ gap: 8 }} data-testid="pattern">
       <div className="row wrap"><h3 className="grow">{d.label}</h3>{d.trend && <span className={`tag ${TREND[d.trend][1]}`}>{TREND[d.trend][0]}</span>}<span className="tag">{SURE[d.confidence]}</span></div>

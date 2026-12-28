@@ -475,6 +475,7 @@ const handlers: Handlers = {
     return basename(r.filePath)
   },
   'practice:report': () => trainer.report(),
+  'stats:get': (days) => trainer.stats(days),
   'goals:get': (courses) => trainer.goals(courses),
   'practice:session': ({ mode, area, detail }) => trainer.session(mode, area, detail),
   'practice:rush': () => trainer.rush(),
