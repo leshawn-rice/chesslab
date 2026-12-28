@@ -91,7 +91,7 @@ describe('reading games from other sites', () => {
     expect(fromPgn(chesscom({ white: 'A vs. B', moves: '1. e4 *' }), ids).botName).toBe('A vs B vs. QuietKnight')
   })
   it('knows the pace of a game', () => {
-    expect([paceOf('60', 'chesscom'), paceOf('180+2', 'chesscom'), paceOf('600', 'chesscom'), paceOf('1/86400', 'chesscom'), paceOf('1800', 'lichess'), paceOf('-', 'lichess'), paceOf('?', 'pgn')]).toEqual(['Bullet', 'Blitz', 'Rapid', 'Daily', 'Classical', 'Daily', undefined])
+    expect([paceOf('60', 'chesscom'), paceOf('180+2', 'chesscom'), paceOf('600', 'chesscom'), paceOf('1/86400', 'chesscom'), paceOf('1800', 'lichess'), paceOf('-', 'lichess'), paceOf('14 days per move', 'lichess'), paceOf('1 day per move', 'lichess'), paceOf('?', 'pgn')]).toEqual(['Bullet', 'Blitz', 'Rapid', 'Daily', 'Classical', 'Daily', 'Daily', 'Daily', undefined])
   })
 })
 
@@ -220,6 +220,39 @@ describe('chess sites', () => {
     await expect(odd.get('chesscom', 'quietknight')).rejects.toThrow('could not read')
     const slow = setup((_p, init) => new Promise((_, no) => init.signal!.addEventListener('abort', () => no(new Error('aborted')))), 20)
     await expect(slow.get('chesscom', 'quietknight')).rejects.toThrow('too long')
+  })
+  // Found on the real sites.
+  it('say that the connection was lost when it goes in the middle of an answer', async () => {
+    const cut = () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"chess_')) }, pull(c) { c.error(new TypeError('net::ERR_CONNECTION_RESET')) } }))
+    await expect(setup(cut).get('chesscom', 'quietknight')).rejects.toThrow('The connection to Chess.com was lost')
+    await expect(setup(cut).get('lichess', 'quiet_k')).rejects.toThrow('The connection to Lichess was lost')
+  })
+  it('know which Chess.com games were unrated, also in games that are here already', async () => {
+    const unrated = (p: string) => (p.endsWith('2026/12') ? json({ games: [{ ...game('2026-12-20', '1. c4 e5 0-1'), rated: false }, { ...game('2026-12-21', '1. e4 e5 0-1'), rated: true }] }) : usual(p))
+    const t = setup(unrated)
+    await t.get('chesscom', 'quietknight', 20)
+    const flags = () => t.store.games().map((g) => g.imported!.rated)
+    expect(flags()).toEqual([undefined, false])
+    // As an older version left it, with a side the person chose.
+    const old = t.store.games()[1]
+    const { rated: _r, ...before } = old.imported!
+    t.store.saveGame({ ...old, imported: { ...before, chosen: 'w' } })
+    t.store.saveAccount({ ...t.store.accounts()[0], from: null, through: null })
+    await t.get('chesscom', 'quietknight', 20)
+    expect(flags()).toEqual([undefined, false])
+    expect(t.store.games()[1].imported!.chosen).toBe('w')
+  })
+  it('leave nothing in the cache of the browser', async () => {
+    const how: unknown[] = []
+    await setup((p, init) => { how.push(init.cache); return usual(p) }).get('chesscom', 'quietknight', 60)
+    expect(new Set(how)).toEqual(new Set(['no-store']))
+  })
+  it('take a player without games as someone with nothing new', async () => {
+    const t = setup((p) => (p.includes('/api/games/') ? new Response('') : p.endsWith('rating-history') ? json([]) : json({ id: 'quiet_k', perfs: { blitz: { games: 0, rating: 1500, prov: true } } })))
+    expect(await t.get('lichess', 'quiet_k')).toEqual({ ids: [], duplicateIds: [], failed: [], variants: 0 })
+    expect(t.store.accounts()[0].ratings).toEqual([])
+    const c = setup((p) => json(p.endsWith('/stats') ? {} : { archives: [] }))
+    expect(await c.get('chesscom', 'quietknight')).toEqual({ ids: [], duplicateIds: [], failed: [], variants: 0 })
   })
   it('keep what came through when a download stops halfway', async () => {
     let down = true

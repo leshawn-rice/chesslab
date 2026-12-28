@@ -27,9 +27,11 @@ class Importer {
   constructor(private readonly store: Store, private readonly stamp: string) {
     this.known = new Map(store.games().filter((g) => g.botId === 'imported').map((g) => [sameGame(g), g.id]))
   }
-  add(pgn: string): void {
+  /** `rated` is for a site that says it beside the PGN and not in it. */
+  add(pgn: string, rated?: boolean): void {
     try {
       const g = fromPgn(pgn, { id: randomUUID(), stamp: this.stamp })
+      if (rated === false) g.imported!.rated = false
       const key = sameGame(g)
       const there = this.known.get(key)
       if (!there) {
@@ -42,6 +44,8 @@ class Importer {
       // Games imported by older versions have no details yet.
       const old = this.store.game(there)
       if (old && !old.imported) this.store.saveGame({ ...g, id: old.id, evals: old.evals })
+      // Nor did some know the pace of daily games on Lichess, or which games on Chess.com were unrated.
+      else if (old?.imported && ((!old.imported.pace && g.imported!.pace) || (old.imported.rated !== false && g.imported!.rated === false))) this.store.saveGame({ ...old, imported: { ...g.imported!, ...old.imported, ...(g.imported!.pace ? { pace: g.imported!.pace } : {}), ...(g.imported!.rated === false ? { rated: false } : {}) } })
     } catch (e) {
       if (e instanceof VariantError) this.result.variants++
       else this.result.failed.push((e as Error).message)
@@ -95,12 +99,13 @@ export class ChessSites {
   private async get(site: Site, path: string, signal: AbortSignal, accept = 'application/json'): Promise<Response> {
     const name = SITE_NAMES[site]
     if ((this.resting.get(site) ?? 0) > this.now()) throw new SiteError(`${name} asked ChessLab to slow down. Wait a few minutes, then try again.`)
+    // Nothing is cached, or usernames and answers would stay on the disk after everything in ChessLab was cleared.
     // Gives up when the site does not start to answer.
     const late = new AbortController()
     const timer = setTimeout(() => late.abort(), this.patience)
     let r: Response
     try {
-      r = await this.net(this.hosts[site] + path, { headers: { 'User-Agent': 'ChessLab', Accept: accept }, credentials: 'omit', redirect: 'error', signal: AbortSignal.any([signal, late.signal]) })
+      r = await this.net(this.hosts[site] + path, { headers: { 'User-Agent': 'ChessLab', Accept: accept }, credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.any([signal, late.signal]) })
     } catch (e) {
       signal.throwIfAborted()
       throw new SiteError(late.signal.aborted ? `${name} took too long to answer. Try again later.` : `ChessLab could not reach ${name}. Check your internet connection and try again.`, { cause: e })
@@ -116,14 +121,16 @@ export class ChessSites {
   }
   private async json(site: Site, path: string, signal: AbortSignal): Promise<unknown> {
     const r = await this.get(site, path, signal)
+    const text = new TextDecoder()
+    let all = ''
     try {
-      const text = new TextDecoder()
-      let all = ''
       for await (const part of this.parts(site, r)) all += text.decode(part, { stream: true })
-      return JSON.parse(all + text.decode())
     } catch (e) {
       signal.throwIfAborted()
       if (e instanceof SiteError) throw e
+      throw new SiteError(`The connection to ${SITE_NAMES[site]} was lost. Try again.`, { cause: e })
+    }
+    try { return JSON.parse(all + text.decode()) } catch (e) {
       throw new SiteError(`${SITE_NAMES[site]} sent something ChessLab could not read. Try again later.`, { cause: e })
     }
   }
@@ -182,13 +189,13 @@ export class ChessSites {
     let read = 0
     for (const month of months) {
       const data = (await this.json('chesscom', `${player}/games/${month}`, signal)) as { games?: unknown }
-      const games = (Array.isArray(data?.games) ? (data.games as Array<{ pgn?: unknown; rules?: unknown; end_time?: unknown }>) : [])
+      const games = (Array.isArray(data?.games) ? (data.games as Array<{ pgn?: unknown; rules?: unknown; rated?: unknown; end_time?: unknown }>) : [])
         .map((g) => ({ ...g, ended: Number(g?.end_time) * 1000 })).filter((g) => g.ended >= start).sort((a, b) => a.ended - b.ended)
       for (const g of games) {
         signal.throwIfAborted()
         if (read >= MOST_GAMES) { importer.result.more = true; return }
         if (g.rules !== 'chess') importer.result.variants++
-        else if (typeof g.pgn === 'string') importer.add(g.pgn)
+        else if (typeof g.pgn === 'string') importer.add(g.pgn, g.rated !== false)
         reached(g.ended)
         onProgress(++read, null)
         if (read % 5 === 0) await pause()

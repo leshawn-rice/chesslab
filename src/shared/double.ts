@@ -2,7 +2,7 @@
 // It learns from a list of games and the player's color in each, so the games of somebody else would work too.
 import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
-import type { Bot } from './bots'
+import { STRONGEST_DOUBLE, type Bot } from './bots'
 import { play, START } from './opening-names'
 import { readPlacement } from './placement'
 import { START_FEN } from './position'
@@ -121,7 +121,7 @@ export interface Rival { id: string; name: string; site: Site | 'pgn'; /** When 
 export const rivalGames = (r: Rival): PlayedGame[] => r.games.map(({ color, moves, result, rating }) => ({
   color, game: { startFen: START_FEN, moves, result, imported: { site: r.site, whiteRating: rating, blackRating: rating } } as GameRecord
 }))
-export const rivalBot = (r: Rival): Bot => ({ id: r.id, kind: 'double', name: r.name, badge: 'Y', range: { min: 400, max: 2200, step: 100 }, blurb: `Opens the way ${r.name} does${r.site === 'pgn' ? '' : ` on ${SITE_NAMES[r.site]}`}, and then plays at their level. Never rated.` })
+export const rivalBot = (r: Rival): Bot => ({ id: r.id, kind: 'double', name: r.name, badge: 'Y', range: { min: 400, max: STRONGEST_DOUBLE, step: 100 }, blurb: `Opens the way ${r.name} does${r.site === 'pgn' ? '' : ` on ${SITE_NAMES[r.site]}`}, and then plays at their level. Never rated.` })
 
 export interface DoubleView {
   games: number
@@ -138,11 +138,11 @@ export interface DoubleView {
   site?: Rival['site']
   at?: string
 }
-const inRange = (rating: number) => Math.round(Math.min(2200, Math.max(400, rating)) / 100) * 100
+const inRange = (rating: number) => Math.round(Math.min(STRONGEST_DOUBLE, Math.max(400, rating)) / 100) * 100
 const UNKNOWN = 1500
 export function viewRival(r: Rival): DoubleView {
   const games = rivalGames(r), there = siteLevel(games)
-  return { games: games.length, missing: 0, rating: inRange(there?.rating ?? UNKNOWN), from: there ? (there.site === 'pgn' ? 'the rating in their latest game' : `their latest ${SITE_NAMES[there.site]} rating`) : 'a guess, because these games have no ratings in them', openings: openingResults(games), repeats: [], unreviewed: games.length, site: r.site, at: r.at }
+  return { games: games.length, missing: 0, rating: inRange(there?.rating ?? UNKNOWN), from: there ? (there.site === 'pgn' ? 'the rating in their latest game' : `their latest ${SITE_NAMES[there.site]} rating`) + (there.rating > STRONGEST_DOUBLE ? ', though a copy cannot be as strong as that' : '') : 'a guess, because these games have no ratings in them', openings: openingResults(games), repeats: [], unreviewed: games.length, site: r.site, at: r.at }
 }
 export function viewDouble(habits: Habits, games: (PlayedGame & { found?: GameFindings | null })[], everything: GameRecord[], placement?: string): DoubleView {
   const usual = games.filter((g) => g.game.startFen === START_FEN), { rating, from } = levelOf(games, everything, placement)

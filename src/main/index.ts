@@ -810,6 +810,8 @@ else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
+    // Answers from the chess sites that older versions left in the browser's cache.
+    void session.defaultSession.clearCache().catch(() => {})
     trainer = new Trainer(store, allPuzzles)
     maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({

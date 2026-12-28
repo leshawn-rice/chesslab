@@ -28,6 +28,9 @@ export type Bot = BotBase &
   )
 export type CustomBot = Extract<Bot, { kind: 'uci' | 'llm' }>
 
+/** How strong a double can be. From above Maia's range, Stockfish plays for it. */
+export const STRONGEST_DOUBLE = 3000
+
 /** The characters' ratings come from games between them and Stockfish at set strengths (measure-bots.mjs and
  * play-reviewed-games.mjs in scripts), about 1500 in all. Up to Milo they are off by up to 150 points, and from Hugo by up to 100.
  * Pip has nobody weaker to play, so 100 is a rough guess.
@@ -35,7 +38,7 @@ export type CustomBot = Extract<Bot, { kind: 'uci' | 'llm' }>
  * Measure again after changing a level. */
 export const BUILT_IN_BOTS: Bot[] = [
   { id: 'coach', kind: 'coach', name: 'Coach', badge: 'C', range: { min: 400, max: 2200, step: 100 }, blurb: 'Plays at the level you pick and talks about your moves as you go. You can ask questions. Never rated.' },
-  { id: 'double', kind: 'double', name: 'Your double', badge: 'Y', range: { min: 400, max: 2200, step: 100 }, blurb: 'Opens the way you do, mistakes included, and then plays at your level. See your own openings from the other side. Never rated.' },
+  { id: 'double', kind: 'double', name: 'Your double', badge: 'Y', range: { min: 400, max: STRONGEST_DOUBLE, step: 100 }, blurb: 'Opens the way you do, mistakes included, and then plays at your level. See your own openings from the other side. Never rated.' },
   { id: 'pip', kind: 'house', name: 'Pip', badge: 'P', rating: 100, blurb: 'Just learned how the pieces move. Pushes pawns and often plays anything.', level: { depth: 1, quiesce: false, noise: 200, blunder: 0.66, timeMs: 300, style: 'pawns', taste: 120 } },
   { id: 'greta', kind: 'house', name: 'Greta', badge: 'G', rating: 400, blurb: 'Grabs whatever she can reach and forgets that you get a turn too.', openings: ['Scandinavian', 'Scotch'], level: { depth: 1, quiesce: false, noise: 60, blunder: 0.2, timeMs: 300, style: 'grab', taste: 100 } },
   { id: 'tilda', kind: 'house', name: 'Tilda', badge: 'T', rating: 650, blurb: 'Brings her queen out at once and keeps moving it. Chase it, and develop your pieces while she runs.', openings: ['Scandinavian', 'Vienna'], level: { depth: 2, quiesce: false, noise: 100, blunder: 0.19, timeMs: 500, style: 'queen', taste: 100 } },
