@@ -10,7 +10,9 @@ import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled,
 import { answerNow } from '@shared/ask'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
-import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
+import type { PracticeContent } from '@shared/practice'
+import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
+import { treeToPgn } from '@shared/tree'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
@@ -411,18 +413,18 @@ const handlers: Handlers = {
   },
   'practice:content': practiceContent,
   'lines:list': () => store.ownLines(),
-  'lines:add': (input) => {
-    const lines = OwnLineSchema.array().min(1).max(100).parse(input)
-    for (const l of lines) { const p = lineProblem(l); if (p) throw new Error(p) }
-    const plain = (l: { side: string; pgn: string }) => `${l.side} ${l.pgn.replace(/\s*\{[^}]*\}/g, '')}`
-    const known = new Set(store.ownLines().map(plain))
-    const fresh = lines.filter((l) => !known.has(plain(l)) && known.add(plain(l)))
-    for (const l of fresh) store.addLine(l)
-    return fresh.length
-  },
   'lines:delete': (id) => {
     store.deleteLine(id)
     return store.ownLines()
+  },
+  'repertoire:get': () => store.repertoire(),
+  'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
+  'repertoire:export': async (side) => {
+    if (side !== 'white' && side !== 'black') throw new Error('Choose a color.')
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-repertoire-${side}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, treeToPgn(treeOfMoves(store.repertoire(), side).tree, { Event: `Repertoire for ${side === 'white' ? 'White' : 'Black'}` }))
+    return basename(r.filePath)
   },
   'practice:report': () => trainer.report(),
   'goals:get': (courses) => trainer.goals(courses),

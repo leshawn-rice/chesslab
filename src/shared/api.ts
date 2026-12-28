@@ -7,6 +7,7 @@ import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
 import type { ImportResult } from './imports'
 import type { Pace, Site, SiteAccount } from './sites'
+import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
 import type { Analysis, Evaluation, Verdict } from './review'
 
@@ -127,10 +128,14 @@ export interface ApiMap {
   'placement:puzzle': [[{ rating: number; skip: string[] }], Puzzle | null]
   'placement:save': [[Placement], { settings: Settings; progress: Progress }]
   'practice:content': [[], PracticeContent]
+  /** Lines saved before there was a repertoire. */
   'lines:list': [[], OwnLine[]]
-  /** Adds lines. One that is there already, move for move, is left out. Returns how many were new. */
-  'lines:add': [[OwnLine[]], number]
   'lines:delete': [[string], OwnLine[]]
+  'repertoire:get': [[], RepMove[]]
+  /** Saves and deletes moves of the repertoire. Returns all of it. */
+  'repertoire:change': [[RepChange], RepMove[]]
+  /** Saves one side as a PGN file the person picks. Returns its name. */
+  'repertoire:export': [[Side], string | null]
   'practice:report': [[], PracticeReport]
   /** Takes how many lessons are finished in each interactive course. */
   'goals:get': [[{ done: number; of: number }[]], Goals]
@@ -157,7 +162,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

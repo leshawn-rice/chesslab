@@ -79,11 +79,6 @@ export function lineProblem(l: Pick<OwnLine, 'side' | 'pgn'>): string | null {
   if (n > LONGEST_LINE) return `That line is longer than ${LONGEST_LINE / 2} moves.`
   return (n % 2 === 1) === (l.side === 'white') && n > 0 ? null : 'A line has to end with your own move.'
 }
-/** Writes moves the way opening lines are stored, stopping after the last move by the person's side. */
-export function writeLine(moves: Array<{ san: string; note?: string }>, side: 'white' | 'black'): string {
-  const end = Math.min(LONGEST_LINE, moves.length)
-  return moves.slice(0, (end % 2 === 1) === (side === 'white') ? end : end - 1).map((m) => (m.note ? `${m.san} {${m.note.replace(/[{}]/g, '')}}` : m.san)).join(' ')
-}
 /** The person's lines as openings, one for each name and side. */
 export function ownCourses(lines: OwnLine[]): OpeningCourse[] {
   const out = new Map<string, OpeningCourse>()

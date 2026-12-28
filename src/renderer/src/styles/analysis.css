@@ -35,3 +35,5 @@
 .clocks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .clocks .btn { padding-inline: 4px; }
 .tree-note { font-size: var(--fs-sm); color: var(--text-2); }
+.rep-hard { color: var(--orange); margin-left: 2px; vertical-align: -1px; }
+.btn.rep-course { justify-content: flex-start; text-align: left; }

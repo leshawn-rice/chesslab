@@ -5,7 +5,6 @@ import type { PracticeReport } from '@shared/api'
 import { lineCard, ownCourses, readLine, type OpeningCourse } from '@shared/practice'
 import { api } from '../api'
 import { playSound, prepare } from '../audio'
-import { AddLines } from '../components/AddLines'
 import { Speak } from '../components/Speak'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
@@ -31,12 +30,15 @@ function useOpenings() {
 }
 
 export function Openings() {
-  const { data, error, load } = useOpenings()
+  const { data, error } = useOpenings()
   if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
   return (
     <div className="page">
       <PageHeader title="Opening trainer" sub="Learn a line move by move, then play it from memory. Each line comes back later, so that you keep it." back={{ to: '/practice', label: 'Practice' }} />
-      <AddLines onAdded={load} />
+      <section className="card row">
+        <div className="grow"><h2>My repertoire</h2><p className="muted">The openings you play, for each color, with your own branches and notes.</p></div>
+        <Link className="btn primary" to="/practice/repertoire">Open it</Link>
+      </section>
       {(['white', 'black'] as const).map((side) => (
         <section key={side} className="section">
           <h2>With {side === 'white' ? 'White' : 'Black'}</h2>

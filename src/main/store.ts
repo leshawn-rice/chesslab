@@ -8,6 +8,7 @@ import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
 import type { Attempt } from '@shared/insights'
 import { cardId, type OwnLine } from '@shared/practice'
+import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
 import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
 import type { BackupData } from './backup'
@@ -41,8 +42,14 @@ const MIGRATIONS = [
   // Opening lines the person added.
   `CREATE TABLE own_lines (id TEXT PRIMARY KEY, opening TEXT NOT NULL, side TEXT NOT NULL, name TEXT NOT NULL, pgn TEXT NOT NULL);`,
   // Accounts on chess sites, one for each site.
-  `CREATE TABLE sites (site TEXT PRIMARY KEY, record TEXT NOT NULL);`
+  `CREATE TABLE sites (site TEXT PRIMARY KEY, record TEXT NOT NULL);`,
+  // Taken by the review scheduler, which is built on another branch.
+  `SELECT 1;`,
+  // Moves of the person's repertoire. Each belongs to the position it is played from.
+  `CREATE TABLE repertoire (side TEXT NOT NULL, key TEXT NOT NULL, uci TEXT NOT NULL, san TEXT NOT NULL, next TEXT NOT NULL, note TEXT NOT NULL, hard INTEGER NOT NULL, ord INTEGER NOT NULL, PRIMARY KEY (side, key, uci));`
 ]
+/** The migration that added the repertoire. */
+const REPERTOIRE = 7
 /** Days until a missed puzzle returns, after each success in a row. */
 const REVIEW_DAYS = [1, 3, 7, 16, 35]
 
@@ -55,7 +62,10 @@ export class Store {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;')
     let v = (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
     if (v > MIGRATIONS.length) throw new Error('This data was saved by a newer version of ChessLab.')
+    const old = v
     for (; v < MIGRATIONS.length; v++) this.db.exec(`BEGIN; ${MIGRATIONS[v]} PRAGMA user_version = ${v + 1}; COMMIT;`)
+    // Lines saved earlier become the start of the repertoire. They also stay in the opening trainer.
+    if (old < REPERTOIRE && this.ownLines().length) this.together(() => this.putMoves(movesOfLines(this.ownLines())))
   }
 
   settings(): Settings {
@@ -211,6 +221,27 @@ export class Store {
     this.db.prepare('DELETE FROM cards WHERE id = ?').run(cardId.own(id))
   }
 
+  repertoire(): RepMove[] {
+    return (this.db.prepare('SELECT side, key, next AS "to", uci, san, note, hard, ord FROM repertoire ORDER BY rowid').all() as unknown as Array<Omit<RepMove, 'hard'> & { hard: number }>).map((r) => ({ ...r, hard: !!r.hard }))
+  }
+  private putMoves(moves: RepMove[]): void {
+    const s = this.db.prepare(`INSERT INTO repertoire (side, key, uci, san, next, note, hard, ord) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(side, key, uci) DO UPDATE SET note = excluded.note, hard = excluded.hard, ord = excluded.ord`)
+    for (const m of moves) s.run(m.side, m.key, m.uci, m.san, m.to, m.note, m.hard ? 1 : 0, m.ord)
+  }
+  /** Saves and deletes moves, or changes nothing if what is left would not make sense. */
+  changeRepertoire({ put, drop }: RepChange): RepMove[] {
+    this.together(() => {
+      const s = this.db.prepare('DELETE FROM repertoire WHERE side = ? AND key = ? AND uci = ?')
+      const known = new Set(this.repertoire().map(refOf))
+      for (const m of drop) { s.run(m.side, m.key, m.uci); known.delete(refOf(m)) }
+      this.putMoves(put)
+      const problem = repertoireProblem(put.filter((m) => !known.has(refOf(m))), this.repertoire())
+      if (problem) throw new Error(problem)
+    })
+    return this.repertoire()
+  }
+
   bestScores(): Record<string, number> {
     return Object.fromEntries((this.db.prepare('SELECT mode, best FROM scores').all() as { mode: string; best: number }[]).map((r) => [r.mode, r.best]))
   }
@@ -239,6 +270,7 @@ export class Store {
       settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(),
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all('SELECT puzzle_id, solved, streak, due_at, seen_at FROM puzzle_state'),
       lines: this.ownLines(),
+      repertoire: this.repertoire(),
       sites: this.accounts(),
       attempts: all('SELECT at, kind, ref, themes, ok, rating, mine FROM attempts ORDER BY id'), cards: all('SELECT id, streak, due_at, seen_at FROM cards'), scores: all('SELECT mode, best FROM scores')
     }
@@ -251,12 +283,13 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'sites']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
       for (const l of d.lines) this.addLine(l)
+      this.putMoves(d.repertoire ?? movesOfLines(d.lines))
       for (const a of d.sites) this.saveAccount(a)
       put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
       put('INSERT INTO puzzle_state VALUES (?, ?, ?, ?, ?)', d.puzzles.map((p) => [p.puzzle_id, p.solved, p.streak, p.due_at, p.seen_at]))
