@@ -182,7 +182,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     if (spots.length < 16) return `The game was too short to say. ${over ? ended() : `Right now, ${standing(evals.at(-1)!, q)}.`}`
     const { level, w, b } = share(spots), flips = turns(), lead = w > b ? 'w' : 'b'
     const tail = over ? ended() : `Right now, ${standing(evals.at(-1)!, q)}.`
-    return level >= 0.6 ? `Yes, it was close: neither side was clearly better for ${Math.round(level * 100)}% of the game. ${tail}` : flips >= 2 ? `It went back and forth: the lead changed hands ${flips} times. ${tail}` : `Not really. ${capital(was(lead))} clearly better for ${Math.round(Math.max(w, b) * 100)}% of the game. ${tail}`
+    return level >= 0.6 ? `Yes, it was close: neither side was clearly better for ${Math.round(level * 100)}% of the game. ${tail}` : flips >= 2 ? `It went back and forth: the lead changed hands ${flips} times. ${tail}` : Math.max(w, b) < 0.5 ? `Partly. It was fairly even for much of the game, but ${was(lead)} clearly better for ${Math.round(Math.max(w, b) * 100)}% of it. ${tail}` : `Not really. ${capital(was(lead))} clearly better for ${Math.round(Math.max(w, b) * 100)}% of the game. ${tail}`
   }
   if (topic === 'compare' && (['w', 'b'] as const).some((c) => theirs(c).length < 3)) return `${over ? `${ended()} ` : ''}There are too few moves to compare how both sides played.`
   if (topic === 'compare') {
@@ -252,13 +252,15 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       const net = (x: (typeof played)[number], i: number) => WORTH[x.captured!] - (played[i - 1]?.captured ? WORTH[played[i - 1].captured!] : 0) - (played[i + 1]?.captured && played[i + 1].to === x.to ? WORTH[x.promotion ?? x.piece] ?? 0 : 0)
       /** Material of this side minus the other's, before a move. */
       const balance = (i: number) => (played[i]?.before ?? h.fen()).split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase()] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
+      // Won back on another square, or paid for a move or two earlier, it was not lost.
+      const least = type === 'p' ? 1 : 2, kept = (i: number) => { const [later, paid] = [Math.max(...[i + 3, i + 5].map((k) => balance(Math.min(k, played.length)))), played[i + 1]?.captured]; return !(paid && WORTH[paid] >= WORTH[played[i].captured!]) && balance(i) - balance(i + 1) >= least && [i, i - 1, i - 3].every((k) => balance(Math.max(0, k)) - later >= least) }
       // The most costly one, and the first of those.
       const gone = played.map((x, i) => ({ x, i })).filter(({ x, i }) => x.color !== who && x.captured && i >= game.from && (type ? x.captured === type : WORTH[x.captured] >= 3)
-        && net(x, i) >= (type === 'p' ? 1 : 2) && (type !== 'p' || (balance(i) - balance(i + 1) >= 1 && balance(i) - balance(Math.min(i + 5, played.length)) >= 1 && balance(Math.max(0, i - 1)) - balance(Math.min(i + 5, played.length)) >= 1))).sort((a, b) => net(b.x, b.i) - net(a.x, a.i) || a.i - b.i)[0]
-      const name = type ? NAMES[type] : 'piece'
-      if (!gone) return type && played.some((x) => x.color !== who && x.captured === type) ? `${capital(me.has)} ${name} was traded, not lost: ${me.is} got about as much for it.` : `${capital(me.is)} did not lose a ${name} for nothing in this game${soFar}.`
+        && net(x, i) >= least && kept(i)).sort((a, b) => net(b.x, b.i) - net(a.x, a.i) || a.i - b.i)[0]
+      const name = type ? NAMES[type] : 'piece', free = /\bfor (nothing|free)\b/.test(low), no = free ? 'No. ' : ''
+      if (!gone) return type && played.some((x) => x.color !== who && x.captured === type) ? `${no}${capital(me.has)} ${name} was traded, not lost: ${me.is} got about as much for it.` : `${no}${capital(me.is)} did not lose a ${name} for nothing in this game${soFar}.`
       const cause = own.filter((m) => m.ply < gone.i && gone.i - m.ply <= 6 && weak(m)).sort((a, b) => b.loss - a.loss)[0], n = Number(played[gone.i].before.split(' ')[5])
-      return `${capital(foe.is)} took ${me.own} ${NAMES[gone.x.captured!]} with ${gone.x.san} on move ${n}.${cause ? ` It goes back to ${me.own} move ${cause.san} on move ${number(cause)}, ${verdict(cause)}. ${why(cause)}` : ''}${winner === who && !cause ? ` It was not for nothing: ${ended().charAt(0).toLowerCase()}${ended().slice(1)}` : ''}`
+      return `${free && !(winner === who && !cause) ? 'Yes. ' : ''}${capital(foe.is)} took ${me.own} ${NAMES[gone.x.captured!]} with ${gone.x.san} on move ${n}.${cause ? ` It goes back to ${me.own} move ${cause.san} on move ${number(cause)}, ${verdict(cause)}. ${why(cause)}` : ''}${winner === who && !cause ? ` It was not for nothing: ${ended().charAt(0).toLowerCase()}${ended().slice(1)}` : ''}`
     }
     case 'tradedQueens': {
       const could = own.flatMap((m) => { const t = new Chess(m.fenBefore).moves({ verbose: true }).find((x) => x.piece === 'q' && x.captured === 'q'); return t ? [{ m, t }] : [] })

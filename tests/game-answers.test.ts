@@ -69,6 +69,11 @@ describe('answers about the whole game', { timeout: 60000 }, () => {
     expect(ask('how did I lose my rook')).toMatch(/rook/)
     expect(ask('should i have traded queens earlier?', opera, o)).toBe('No. It was possible on moves 15 and 16, but it was not the best move there.')
   })
+  it('does not call a piece lost that was won back on another square', () => {
+    // 6.Bxd8 takes the queen, and 6...Bb4+ wins one back on another square.
+    const moves = play('d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8'), evals = [0, ...moves.map((_, i) => (i < 11 ? 20 : -300))].map((cp) => ({ cp, best: null as string | null }))
+    expect(ask('did i lose my queen for nothing', { moves, result: '*', ending: null, from: 0 }, evals, 'b')).toBe('No. Your queen was traded, not lost: you got about as much for it.')
+  })
   it('sees a win that repeated moves gave away', () => {
     // Black is winning, and lets the same position come up three times.
     const moves = play('e4 e5 Nf3 Nc6 Ng1 Nb8 Nf3 Nc6 Ng1 Nb8'), evals = [0, ...moves.map(() => -500)].map((cp) => ({ cp, best: null as string | null }))
