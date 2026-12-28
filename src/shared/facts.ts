@@ -52,23 +52,24 @@ const threatOn = (g: Chess, sq?: string): Move | null => {
   return wins.find((m) => !sq || m.to === sq) ?? null
 }
 
-/** A capture in words: what is taken, whose it is, and what it costs. */
-export function takes(fen: string, m: Move, v: Company, form: 'takes' | 'taking' = 'takes'): string {
+/** A capture in words: what is taken, whose it is, and what it costs. `after` is the move before it: taking something back is not winning it for free. */
+export function takes(fen: string, m: Move, v: Company, form: 'takes' | 'taking' = 'takes', after?: Move | null): string {
   const gain = gainOf(fen, m)
-  const price = gain === WORTH[m.captured!] ? ' for free' : gain > 0 ? ` for ${nameFor(m.color, v).has} ${NAMES[m.promotion ?? m.piece]}` : ''
+  const lostFirst = after?.captured && after.to === m.to ? after.captured : null
+  const price = lostFirst && gain - WORTH[lostFirst] < 1 ? ' in return' : lostFirst && gain === WORTH[m.captured!] ? ` for a ${NAMES[lostFirst]}` : gain === WORTH[m.captured!] ? ' for free' : gain > 0 ? ` for ${nameFor(m.color, v).has} ${NAMES[m.promotion ?? m.piece]}` : ''
   // En passant takes a pawn that is not on the square the move goes to.
   return `${form} ${nameFor(other(m.color), v).has} ${NAMES[m.captured!]} ${m.isEnPassant() ? 'in passing' : `on ${m.to}`}${price}`
 }
 
 /** What a move plainly does, worked out from the rules, so that nothing has to be guessed. */
-export function ideasOf(fen: string, san: string, v: Company): string[] {
+export function ideasOf(fen: string, san: string, v: Company, after?: Move | null): string[] {
   const g = new Chess(fen)
   const m = g.move(san)
   if (g.isCheckmate()) return ['is checkmate']
   const mine = nameFor(m.color, v).own, foe = other(m.color), theirs = nameFor(foe, v).has
   const out: string[] = []
   if (m.isKingsideCastle() || m.isQueensideCastle()) out.push(`gets ${mine} king to safety`)
-  if (m.captured) out.push(takes(fen, m, v))
+  if (m.captured) out.push(takes(fen, m, v, 'takes', after))
   if (m.promotion) out.push(`makes a new ${NAMES[m.promotion]}`)
   if (g.isCheck()) out.push(`puts ${theirs} king in check`)
   const piece = m.promotion ?? m.piece
@@ -108,7 +109,7 @@ export function standing(e: Evaluation, v: Company): string {
 }
 
 /** What went wrong with a move that was not good: how it can be answered, and what the better move does. */
-export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; was: Evaluation; now: Evaluation }, v: Company): string[] {
+export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; came?: Move | null; was: Evaluation; now: Evaluation }, v: Company): string[] {
   const out: string[] = []
   const me = nameFor(m.color, v), foe = other(m.color), them = nameFor(foe, v)
   const before = new Chess(m.fenBefore), moved = before.move(m.san)
@@ -126,13 +127,13 @@ export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; co
       if (reply.to !== moved.to && between(reply.from, reply.to, moved.from)) out.push(`${capital(me.has)} ${NAMES[moved.piece]} was shielding ${me.own} ${taken} on ${reply.to} from ${them.has} ${NAMES[reply.piece]} on ${reply.from}.`)
       else if (reply.to !== moved.to) { const free = passed(m.fenBefore); if (free && threatOn(free, reply.to)) out.push(`${capital(me.has)} ${taken} on ${reply.to} was already under attack.`) }
     }
-    out.push(`That lets ${them.to} play ${reply.san}, ${takes(m.fenAfter, reply, v, 'taking')}.`)
+    out.push(`That lets ${them.to} play ${reply.san}, ${takes(m.fenAfter, reply, v, 'taking', moved)}.`)
   } else if (reply) {
-    const ideas = ideasOf(m.fenAfter, reply.san, v).slice(0, 2)
+    const ideas = ideasOf(m.fenAfter, reply.san, v, moved).slice(0, 2)
     if (ideas.length) out.push(`The strongest answer is ${reply.san}, which ${list(ideas)}.`)
   }
   if (m.bestSan) {
-    const ideas = ideasOf(m.fenBefore, m.bestSan, v).slice(0, 2)
+    const ideas = ideasOf(m.fenBefore, m.bestSan, v, m.came).slice(0, 2)
     const g2 = new Chess(m.fenBefore), best = g2.move(m.bestSan)
     if (lost && !best.captured && best.from === lost.square && !ideas.some((i) => i.startsWith('moves'))) ideas.push(`moves ${me.own} ${NAMES[best.piece]} away`)
     else if (lost && best.from !== lost.square) {
@@ -141,16 +142,14 @@ export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; co
     }
     out.push(`${m.bestSan} was better${ideas.length ? `: it ${list(ideas)}` : ''}.`)
   }
-  // A queen can go and still change little. Without this, the mild verdict looks wrong.
-  if (m.verdict === 'inaccuracy' && lost && lost.gain >= 3 && lead(m.was) * (foe === 'w' ? 1 : -1) >= 180) out.push(`${capital(me.is)} ${me.is === 'you' ? 'were' : 'was'} already in trouble, so it changes less than it seems.`)
   return out
 }
 
 // Not the king in "kingside".
 const PIECE = '(?:king|queen|rook|bishop|knight|pawn)(?=s?\\b)'
 const SAN = /\b(?:O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8])/g
-const sansIn = (text: string): string[] => text.match(SAN) ?? []
-const squaresIn = (text: string): string[] => text.match(/(?<![a-z])[a-h][1-8](?![0-9])/g) ?? []
+export const sansIn = (text: string): string[] => text.match(SAN) ?? []
+export const squaresIn = (text: string): string[] => text.match(/(?<![a-z])[a-h][1-8](?![0-9])/g) ?? []
 /** Whose words these are, in the coach's terms. Null when they could mean either side. */
 const ownerOf = (word: string, v: Company): Color | 'either' => {
   const w = word.toLowerCase().replace(/’/g, "'").replace(/'s$/, '')
@@ -163,8 +162,8 @@ const ownerOf = (word: string, v: Company): Color | 'either' => {
 }
 const OWNER = "your opponent['’]s|the opponent['’]s|white['’]s|black['’]s|their|his|her|your|my"
 /** Every piece someone is said to have, as "w queen". */
-function owned(text: string, v: Company): Array<{ who: Color | 'either'; piece: string; square?: string }> {
-  return [...text.matchAll(new RegExp(`\\b(${OWNER})\\s+(?:[a-z]+\\s+){0,2}?(${PIECE})(?:s?\\s+on\\s+([a-h][1-8]))?`, 'gi'))].map((m) => ({ who: ownerOf(m[1], v), piece: m[2].toLowerCase(), square: m[3] }))
+export function owned(text: string, v: Company): Array<{ who: Color | 'either'; piece: string; square?: string }> {
+  return [...text.matchAll(new RegExp(`\\b(${OWNER})\\s+(?:[a-z]+\\s+){0,2}?(?:([a-h][1-8])[- ])?(${PIECE})(?:s?\\s+on\\s+([a-h][1-8]))?`, 'gi'))].map((m) => ({ who: ownerOf(m[1], v), piece: m[3].toLowerCase(), square: m[2] ?? m[4] }))
 }
 const SUBJECT = new RegExp(`\\b(your opponent['’]s|your opponent|the opponent|white['’]s|white|black['’]s|black|they|their|your|you|my|i)\\b`, 'gi')
 interface Deed { kind: 'takes' | 'loses' | 'misses'; who: Color | 'either'; piece?: string; when?: When }
@@ -173,7 +172,8 @@ type When = 'played' | 'better' | 'next'
 /** A capture that is part of the facts: whose piece took, and what. */
 export interface Capture { by: Color; piece: string; when: When }
 /** A move that is part of the facts. */
-export interface Known { san: string; by: Color; piece: string; when: When }
+export interface Known { san: string; by: Color; piece: string; from: string; to: string; when: When }
+export const knownMove = (m: Move, when: When): Known => ({ san: m.san, by: m.color, piece: NAMES[m.piece], from: m.from, to: m.to, when })
 /** Who is said to take, lose or miss something. */
 function deeds(text: string, v: Company): Deed[] {
   const out: Deed[] = []
@@ -181,7 +181,7 @@ function deeds(text: string, v: Company): Deed[] {
     for (const m of clause.matchAll(/\b(tak(?:e|es|ing|en)|captur(?:e|es|ing|ed)|grab(?:s|bing|bed)?|snatch(?:es|ing|ed)?|win(?:s|ning)? (?:a|an|the|your|my|their|his|her|white|black)\b|won (?:a|the|your|my|their)|los(?:e|es|ing|t)|giv(?:e|es|ing) up|gave up|gave away|giv(?:e|es|ing) away|miss(?:es|ed|ing)?)\b/gi)) {
       const head = clause.slice(0, m.index)
       const who = [...head.matchAll(SUBJECT)].at(-1)
-      if (!who || /^tak\w+ (space|control|time|care|advantage|over|away)/i.test(clause.slice(m.index))) continue
+      if (/^tak\w+ (space|control|time|care|advantage|over|away)/i.test(clause.slice(m.index))) continue
       const passive = /\b(?:be|been|being|is|are|was|were|get|gets|getting|got)\s+(?:\w+\s+)?$/i.test(head) && /en$|ed$|lost/i.test(m[1])
       // "win your queen" ends its match on "your", so the object starts right after the verb itself.
       const tail = clause.slice(m.index! + m[1].split(' ')[0].length).split(/\b(?:with|for|using|on|by|from|after)\b/i)[0]
@@ -189,6 +189,8 @@ function deeds(text: string, v: Company): Deed[] {
       const kind = /^miss/i.test(m[1]) ? 'misses' : passive || /^(los|giv|gave)/i.test(m[1]) ? 'loses' : 'takes'
       // "Take more control" takes nothing.
       if (kind !== 'misses' && !piece && !/^\s*(it|them|one|something|material|back)?\s*$/i.test(tail)) continue
+      // "Taking the bishop wins" names nobody, but the bishop still has to be there for the taking.
+      if (!who) { if (piece) out.push({ kind, who: 'either', piece: piece.toLowerCase() }); continue }
       const since = clause.slice(who.index, m.index)
       const when = /\bhave\b/i.test(since) ? 'better' : /\b(can|will)\b/i.test(since) || /\b(allow|let)\w*\s*$/i.test(clause.slice(0, who.index)) ? 'next' : undefined
       out.push({ kind, who: ownerOf(who[1], v), piece: piece?.toLowerCase(), when })
@@ -200,31 +202,49 @@ function deeds(text: string, v: Company): Deed[] {
 const CONCEPTS = [
   /\bpin(s|ned|ning)?\b|shield/, /\bfork|attacks [^.]* and |double attack/, /skewer/, /checkmate|\bmat(e|es|ed|ing)\b/, /\b(?:in|gives?|giving|with|a) check\b/, /castl|king to safety/, /sacrific/, /discovered/, /open file|diagonal|back rank/,
   /promot|new queen/, /stalemate/, /for free|\bhanging|undefended|unprotected|unguarded/, /passed pawn/, /outpost|weak square|doubled|isolated/, /tempo|initiative/,
-  /cent(er|ral)/, /develop|into the game|activ/, /threat|attack|pressure|danger|target|aim/, /protect|defend|guard|safe|shield|support/, /trap/, /endgame/, /trade|exchang|swap|in return|for (?:your|my|white's|black's|your opponent's) (?:queen|rook|bishop|knight|pawn)/
+  /cent(er|ral)/, /control/, /develop|into the game|activ/, /threat|attack|pressure|danger|target|aim/, /protect|defend|guard|safe|shield|support/, /trap/, /endgame/, /trade|exchang|swap|in return|for (?:your|my|white's|black's|your opponent's) (?:queen|rook|bishop|knight|pawn)/
 ]
 
 /** Whether moves and choices are put down to the right side. "You should have played dxc4" is wrong when it was the opponent's move. */
-function creditsMoves(text: string, about: { mover: Color; moves: Known[] }, v: Company): boolean {
+function creditsMoves(text: string, about: { mover: Color; moves: Known[]; turn?: Color }, v: Company): boolean {
   const plain = (s: string) => s.replace(/[+#]/g, '')
   const is = (word: string, c: Color) => { const who = ownerOf(word, v); return who === 'either' || who === c }
   const WHO = "your opponent|the opponent|white|black|they|you|i"
   for (const clause of text.split(/[.!?;]+(?=\s|$)|\s(?:but|while|because|since|so)\s/i)) {
-    for (const m of clause.matchAll(new RegExp(`\\b(${WHO})\\b(?!['’]s)\\s+(?:also\\s+|simply\\s+|just\\s+)?(should have|could have|would have|might have|had|played|moved|chose|allow(?:s|ed)?|let|lets|left|leaves|put|ignored|overlooked)\\b`, 'gi'))) if (!is(m[1], about.mover)) return false
-    // What can be done now is up to the other side.
-    for (const m of clause.matchAll(new RegExp(`\\b(${WHO})\\s+(?:can|should|could)\\s+(?:now\\s+)?(?!have\\b)[a-z]+`, 'gi'))) if (is(m[1], about.mover) && ownerOf(m[1], v) !== 'either') return false
+    for (const m of clause.matchAll(new RegExp(`\\b(${WHO})\\b(?!['’]s)\\s+(?:also\\s+|simply\\s+|just\\s+)?(should have|could have|would have|might have|had|played|moved|chose|allow(?:s|ed)?|let|lets|left|leaves|put|ignored|overlooked)\\b`, 'gi'))) if (!is(m[1], about.mover) && !about.moves.some((k) => k.when === 'played' && is(m[1], k.by) && clause.includes(k.san))) return false
+    // What can be done now is up to the other side. In an answer, only advice is: either side may be said to be able to take something.
+    for (const m of clause.matchAll(new RegExp(`\\b(${WHO})\\s+(?:can|should|could)\\s+(?:now\\s+)?(?!have\\b)[a-z]+`, 'gi'))) if (about.turn ? /should/i.test(m[0]) && !is(m[1], about.turn) : is(m[1], about.mover) && ownerOf(m[1], v) !== 'either') return false
     for (const m of clause.matchAll(/\b(your opponent['’]s|white['’]s|black['’]s|their|your|my) (?:last |own )?(?:move|choice|decision)\b/gi)) if (!is(m[1], about.mover)) return false
     // "with Bxd1": the closest side named before a move has to be the one that plays it.
-    for (const m of clause.matchAll(new RegExp(SAN.source, 'g'))) {
-      const known = about.moves.find((k) => plain(k.san) === plain(m[0]))
-      const who = [...clause.slice(0, m.index).matchAll(new RegExp(`\\b(${WHO})\\b(?!['’]s)`, 'gi'))].at(-1)
-      if (known && who && !is(who[1], known.by)) return false
+    const named = [...[...clause.matchAll(new RegExp(SAN.source, 'g'))].map((m) => ({ san: m[0], index: m.index })),
+      // A pawn move looks like any square, so only words around it tell.
+      ...[...clause.matchAll(/\b(?:play(?:ed|ing|s)?|push(?:ed|ing|es)?|with|instead of|your|their|my|['’]s)\s+(?:the\s+)?(?:pawn\s+)?(?:to\s+)?([a-h][1-8])\b(?![- ]?(?:king|queen|rook|bishop|knight|pawn))/gi)].map((m) => ({ san: m[1], index: m.index + m[0].length - 2 }))]
+    for (const m of named) {
+      const known = about.moves.filter((k) => plain(k.san) === plain(m.san))
+      const head = clause.slice(0, m.index)
+      // "Your Bxd1" names an owner. In "taking your pawn with dxc4" the owner is of the pawn.
+      const who = new RegExp(`\\b(${OWNER})\\s+(?:move\\s+)?$`, 'i').exec(head) ?? [...head.matchAll(new RegExp(`\\b(${WHO})\\b(?!['’]s)`, 'gi'))].at(-1)
+      if (known.length && who && !known.some((k) => is(who[1], k.by))) return false
     }
   }
   return true
 }
 
-/** Whether a comment says only what the facts say: the moves, whose pieces, who takes what, and who stands better. */
-export function staysTrue(text: string, facts: string[], v: Company, about: { verdict: Verdict; now: Evaluation; mover: Color; moves: Known[]; captures: Capture[] }): boolean {
+const STANDING = new RegExp([
+  // "Winning a pawn" is about the pawn. "Winning" alone is about the game.
+  "\\b(?:winning|losing|won|lost)\\b(?!\\s+(?:a|an|the|your|my|his|her|their|white['’]s|black['’]s|material|it|one|back)\\b)",
+  '\\b(?:positions?|advantage|upper hand|edge|trouble|ahead|behind|worse|dominat\\w*|superior|inferior|comfortable|balanced|hopeless|struggling|in control|in charge|on top|tide)\\b',
+  "(?:\\b(?:is|are|am|stay\\w*|remain\\w*|about|roughly|now|keep\\w*)|['’](?:re|m|s))\\s+(?:\\w+\\s+){0,3}(?:better|equal|even|level|stronger|weaker)\\b",
+  '\\b(?:better|good|great|strong|solid|bad|poor|difficult|tough|equal|level|clear|promising|lost|won)\\s+(?:game|chances|shape|standing|spot|place|situation|footing)\\b'
+].join('|'), 'i')
+/** Whether a text says who stands better. The model gets that wrong now and then, so it may never say it: ChessLab adds it from the score. */
+export const judges = (text: string) => STANDING.test(text)
+
+/** Pieces said to stand on a square, as "bishop f5", whether written "bishop on f5" or "f5 bishop". */
+const placed = (text: string) => [...text.matchAll(new RegExp(`\\b(${PIECE}) (?:on|from|at|to) ([a-h][1-8])\\b|\\b([a-h][1-8])[- ](${PIECE})`, 'gi'))].map((m) => `${m[1] ?? m[4]} ${m[2] ?? m[3]}`.toLowerCase())
+
+/** Whether a comment says only what the facts say: the moves, whose pieces, who takes what. Who stands better is not for the model to say. */
+export function staysTrue(text: string, facts: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
   const known = facts.join(' ')
   const plain = (s: string) => s.replace(/[+#]/g, '')
   if (sansIn(text).some((s) => !sansIn(known).map(plain).includes(plain(s)))) return false
@@ -234,58 +254,61 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
   // A move such as Qh4+ also says that this side has a queen.
   const have = [...owned(known, v), ...about.moves.map((m) => ({ who: m.by, piece: m.piece, square: undefined }))]
   if (owned(text, v).some((o) => !have.some((h) => h.piece === o.piece && (o.who === 'either' || h.who === 'either' || h.who === o.who) && (!o.square || !h.square || h.square === o.square)))) return false
+  const spots = [...placed(known), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
+  if (placed(text).some((p) => !spots.includes(p))) return false
   // Whose piece stood in the way of what.
   const stood = (t: string) => [...t.matchAll(new RegExp(`\\b(${OWNER}) (${PIECE}) (?:is|was|had been|has been) (?:also )?(shield|block|protect|guard|defend|pin)`, 'gi'))].map((m) => `${ownerOf(m[1], v)} ${m[2]}`.toLowerCase())
   if (stood(text).some((x) => !x.startsWith('either') && !stood(known).includes(x))) return false
   if (CONCEPTS.some((c) => c.test(low) && !c.test(lowKnown))) return false
-  if (deeds(text, v).some((d) => d.who !== 'either' && !(d.kind === 'misses' ? d.who === about.mover
-    : d.kind === 'takes' ? about.captures.some((c) => c.by === d.who && (!d.when || c.when === d.when) && (!d.piece || c.piece === d.piece))
+  if (deeds(text, v).some((d) => !(d.kind === 'misses' ? d.who === 'either' || d.who === about.mover
+    : d.kind === 'takes' ? about.captures.some((c) => (d.who === 'either' || c.by === d.who) && (!d.when || c.when === d.when) && (!d.piece || c.piece === d.piece))
       // The better move was not played, so nothing was lost to it.
-      : about.captures.some((c) => c.when !== 'better' && c.by !== d.who && (!d.piece || c.piece === d.piece))))) return false
+      : about.captures.some((c) => c.when !== 'better' && (d.who === 'either' || c.by !== d.who) && (!d.piece || c.piece === d.piece))))) return false
   if (!creditsMoves(text, about, v)) return false
   for (const word of ['inaccura', 'mistake', 'blunder']) if (low.includes(word) && !about.verdict.startsWith(word)) return false
-  return standsRight(text, about.now, v)
+  const good = about.verdict === 'best' || about.verdict === 'good'
+  if (good ? /\b(bad|poor|wrong|weak|careless|costly|slip|error|unfortunate\w*|missed|should have|could have|instead|better (?:move|choice|option))\b/i.test(text)
+    : /(?<!\b(?:a|the|been|was) (?:much |far )?)\b(good|great|excellent|strong|solid|best|perfect|correct|right|smart) (move|choice|idea|decision|play)\b(?! (?:was|is|would|for|here|now))/i.test(text)) return false
+  return !judges(text)
 }
-/** Whether what a text says about who is ahead fits the score. */
-export function standsRight(text: string, now: Evaluation, v: Company): boolean {
-  const by = lead(now), ahead: Color | null = Math.abs(by) < 60 ? null : by > 0 ? 'w' : 'b'
-  for (const m of text.matchAll(/\b(your opponent|the opponent|white|black|they|you|i)\b(?:['’](?:re|m|s)|\s+(?:is|are|am|stands?|remains?|stays?))\s+(?:(?:now|still|already|also|a little|slightly|much|clearly|completely|totally|in a|in the)\s+)*(winning|better|ahead|worse|losing|behind|lost)\b/gi)) {
-    const who = ownerOf(m[1], v)
-    if (who === 'either') continue
-    if (/winning|better|ahead/i.test(m[2]) ? ahead !== who : ahead !== other(who)) return false
+/** What is true on the board right now, for answering questions. */
+export interface BoardFacts { turn: string; best: string | null; moves: Known[]; captures: Capture[] }
+export function boardFacts(fen: string, now: Evaluation, v: Company, after?: Move | null): BoardFacts {
+  const g = new Chess(fen)
+  const me = nameFor(g.turn(), v), them = nameFor(other(g.turn()), v)
+  if (g.isGameOver()) return { turn: g.isCheckmate() ? `${capital(them.is)} won by checkmate.` : 'The game is a draw.', best: null, moves: [], captures: [] }
+  const best = now.best ? new Chess(fen).move(now.best) : null
+  const ideas = best ? ideasOf(fen, best.san, v, after) : []
+  return {
+    turn: `It is ${me.has} move.`, best: best && `The best move for ${me.to} is ${best.san}${ideas.length ? `. It ${list(ideas)}` : ''}.`,
+    moves: best ? [knownMove(best, 'next')] : [], captures: best?.captured ? [{ by: best.color, piece: NAMES[best.captured], when: 'next' }] : []
   }
-  if (/\b(about|roughly|still|is|stays|remains) (equal|even|level|balanced)\b/i.test(text) && Math.abs(by) >= 180) return false
-  return true
 }
 
-/** What is true on the board right now, for answering questions. */
-export function boardFacts(fen: string, now: Evaluation, v: Company): string[] {
+/** What can be taken, in ChessLab's own words. `about` narrows it to some pieces, as in "can they take my queen?". */
+export function dangerFacts(fen: string, v: Company, about: (p: { type: PieceSymbol; color: Color; square: string }) => boolean, narrow: boolean, after?: Move | null): string {
   const g = new Chess(fen)
-  if (g.isGameOver()) return [g.isCheckmate() ? `${capital(nameFor(other(g.turn()), v).is)} won by checkmate.` : 'The game is a draw.']
-  const me = nameFor(g.turn(), v), them = nameFor(other(g.turn()), v)
-  const out = [`It is ${me.has} move. Overall, ${standing(now, v)}.`]
-  if (g.isCheck()) out.push(`${capital(me.has)} king is in check.`)
-  const best = now.best ? new Chess(fen).move(now.best) : null
-  if (best) { const ideas = ideasOf(fen, best.san, v); out.push(`The best move is ${best.san}${ideas.length ? `. It ${list(ideas)}` : ''}.`) }
-  const mine = threatOn(g), theirs = passed(fen)
-  if (mine && mine.san !== best?.san) out.push(`${capital(me.is)} can play ${mine.san}, ${takes(fen, mine, v, 'taking')}.`)
-  const threat = theirs && threatOn(theirs)
-  if (threat) out.push(`If ${me.is} ${me.is === 'you' || me.is === 'I' ? 'do' : 'does'} nothing about it, ${them.is} can play ${threat.san}, ${takes(theirs!.fen(), threat, v, 'taking')}.`)
-  // What can be taken at all, worth it or not, so that "can they take my queen?" has an answer.
-  const inReach = (h: Chess) => [...new Set(h.moves({ verbose: true }).filter((m) => m.captured).map((m) => `the ${NAMES[m.captured!]} on ${m.isEnPassant() ? `${m.to[0]}${m.from[1]}` : m.to}`))]
-  const can = (h: Chess, who: Naming, whose: Naming, when: string) => { const xs = inReach(h); out.push(xs.length ? `Of ${whose.has} pieces, ${who.is} could take only ${list(xs)} ${when}.` : `${capital(who.is)} cannot take any of ${whose.has} pieces ${when}.`) }
-  can(g, me, them, 'now')
-  if (theirs) can(theirs, them, me, 'next')
-  return out
-}
-/** Whether an answer names only pieces that are there and moves that can be made, or were. */
-export function answerHolds(text: string, facts: string[], fen: string, played: string[], now: Evaluation, v: Company): boolean {
-  const g = new Chess(fen)
-  const plain = (s: string) => s.replace(/[+#]/g, '')
-  const known: string[] = [...g.moves(), ...played, ...sansIn(facts.join(' '))].map(plain)
-  if (sansIn(text).some((s) => !known.includes(plain(s)))) return false
-  const pieces = g.board().flat().filter((p) => p !== null)
-  for (const o of owned(text, v)) if (!pieces.some((p) => NAMES[p.type] === o.piece && (o.who === 'either' || p.color === o.who) && (!o.square || p.square === o.square)) && !(o.square && owned(facts.join(' '), v).some((h) => h.square === o.square && h.piece === o.piece && (o.who === 'either' || h.who === o.who)))) return false
-  for (const m of text.matchAll(new RegExp(`\\b(${PIECE}) on ([a-h][1-8])\\b`, 'gi'))) if (!pieces.some((p) => NAMES[p.type] === m[1].toLowerCase() && p.square === m[2]) && !facts.some((f) => f.includes(m[0].toLowerCase()))) return false
-  return standsRight(text, now, v)
+  const boards = [g, ...[passed(fen)].filter((x) => x !== null)]
+  const canTake = (by: Color) => { const h = boards.find((x) => x.turn() === by); return h ? { h, all: h.moves({ verbose: true }).filter((m) => m.captured) } : null }
+  const on = (m: Move) => (m.isEnPassant() ? `${m.to[0]}${m.from[1]}` : m.to)
+  const say = (h: Chess, m: Move) => `${capital(nameFor(m.color, v).is)} can play ${m.san}, ${takes(h.fen(), m, v, 'taking', h === g ? after : null)}.`
+  const later = (by: Color) => { const me = nameFor(g.turn(), v); return by === g.turn() ? '' : ` It is ${me.has} move first.` }
+  if (narrow) {
+    const out = g.board().flat().filter((p) => p !== null).filter(about).slice(0, 3).map((p) => {
+      const foe = other(p.color), who = nameFor(foe, v), its = `${nameFor(p.color, v).has} ${NAMES[p.type]} on ${p.square}`
+      if (p.type === 'k') return `${capital(its)} is ${g.isCheck() && p.color === g.turn() ? '' : 'not '}in check.`
+      const c = canTake(foe), hits = c?.all.filter((m) => on(m) === p.square) ?? []
+      if (!c) return `${capital(nameFor(p.color, v).has)} king is in check, so that comes first.`
+      if (!hits.length) return `${capital(who.is)} cannot take ${its} right now.`
+      const m = hits.sort((a, b) => gainOf(c.h.fen(), b) - gainOf(c.h.fen(), a))[0], gain = gainOf(c.h.fen(), m)
+      return (gain > 0 ? say(c.h, m) : `${capital(who.is)} could take ${its} with ${m.san}, but would win nothing by it, because ${gain < 0 ? 'more would be lost in return' : 'it would be taken back'}.`) + later(foe)
+    })
+    if (out.length) return out.join(' ')
+  }
+  const out = (['w', 'b'] as const).slice().sort((a) => (a === g.turn() ? -1 : 1)).flatMap((by) => {
+    const h = canTake(by)?.h, m = h && threatOn(h)
+    return m ? [say(h, m) + later(by)] : []
+  })
+  if (g.isCheck()) out.unshift(`${capital(nameFor(g.turn(), v).has)} king is in check.`)
+  return out.length ? out.join(' ') : 'Neither side can win anything by taking right now.'
 }

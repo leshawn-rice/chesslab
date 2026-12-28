@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Chess } from 'chess.js'
@@ -7,7 +7,8 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
-import { afterLead, answerIsTrue, commentPrompt, leadOf, leftOpening, momentOf, plainRest, questionFacts, questionPrompt, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
+import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
+import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
@@ -147,7 +148,7 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
       const { m } = await moment(view)
       if (stop.signal.aborted) return null
       let rest = plainRest(m, view)
-      if (!m.over) {
+      if (worthWords(m)) {
         const start = leftOpening(m, view)
         const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
         const lead = leadOf(m, view)
@@ -155,7 +156,7 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
         for (const heat of [0.3, 0.6]) {
           const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
           if (stop.signal.aborted) return null
-          if (text && staysOnFacts(text, m, view)) { rest = start + text; break }
+          if (text && staysOnFacts(text, m, view)) { rest = [start + text, closing(m, view)].filter(Boolean).join(' '); break }
         }
       }
       if (stop.signal.aborted) return null
@@ -301,14 +302,17 @@ const handlers: Handlers = {
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
     const now = await bots.look(g.fen())
-    const last = q.moves.length ? (await moment(q)).m : null
-    const facts = questionFacts(q, now, last)
-    const asked = { ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }
+    const asked = { ...q, question: q.question.slice(0, 500) }
+    const n = askedAbout(asked)
+    // A review's own scores belong to its last move only.
+    const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
+    const a = answerFor(asked, q.evals?.[1] ?? now, last)
+    if (settled(a)) return withVoice(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
-      const text = tidy(await chat(url, model, questionPrompt(asked, facts), heat, 90000))
-      if (text && answerIsTrue(text, asked, facts, now)) return withVoice(text)
+      const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
+      if (text && answerHolds(text, asked, a)) return withVoice(whole(a, text))
     }
-    return withVoice(`I am not sure enough to answer that in my own words. Here is what I know. ${facts.slice(last ? 1 : 0).join(' ')}`)
+    return withVoice(plainAnswer(a))
   },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()
@@ -376,7 +380,9 @@ const handlers: Handlers = {
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
     const r = await dialog.showSaveDialog(win!, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `chesslab-backup-${day}.json`), filters: JSON_FILE })
     if (r.canceled || !r.filePath) return null
-    writeFileSync(r.filePath, writeBackup(store.dump(), now))
+    // Written beside the old file first, so that a full disk cannot ruin a good backup.
+    const half = `${r.filePath}.part`
+    try { writeFileSync(half, writeBackup(store.dump(), now)); renameSync(half, r.filePath) } catch (e) { rmSync(half, { force: true }); throw e }
     return basename(r.filePath)
   },
   'backup:open': async () => {
