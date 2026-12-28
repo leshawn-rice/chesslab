@@ -1,12 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { eloBucket, encodeBoard, MAIA_MOVES, mirrorFen, movePolicy, samplePolicy } from '@shared/maia'
+import { askFor, eloBucket, encodeBoard, MAIA_MOVES, mirrorFen, movePolicy, samplePolicy } from '@shared/maia'
 
 const ref = JSON.parse(readFileSync('tests/fixtures/maia-reference.json', 'utf8'))
 const model = 'models/maia2-rapid.onnx'
 
 describe('Maia-2', () => {
+  it('asks for more or less than the rating, as measured', () => {
+    expect([1000, 1225, 1300, 1450, 1500, 1600, 2000].map(askFor)).toEqual([1000, 1000, 1167, 1500, 1700, 2000, 2000])
+  })
+
   it('uses the original move list and rating groups', () => {
     expect(MAIA_MOVES).toHaveLength(ref.moves)
     expect([999, 1100, 1199, 1500, 1999, 2000].map(eloBucket)).toEqual([0, 1, 1, 5, 9, 10])

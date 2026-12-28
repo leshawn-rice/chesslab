@@ -37,6 +37,17 @@ export function encodeBoard(fen: string): Float32Array {
   return t
 }
 
+/**
+ * What to ask the network for, so that Maia plays at a rating. In 299 games, most against bots of known strength, asking for 1000, 1500 and
+ * 2000 gave play of about 1225, 1450 and 1575: it plays a likely move every time, so it blunders less than a weak person, and it does
+ * not calculate, so it stays behind a strong one.
+ */
+export function askFor(rating: number): number {
+  const seen = [[1225, 1000], [1450, 1500], [1575, 2000]]
+  const [[a, x], [b, y]] = rating < 1450 ? seen.slice(0, 2) : seen.slice(1)
+  return Math.max(1000, Math.min(2000, Math.round(x + ((rating - a) / (b - a)) * (y - x))))
+}
+
 /** Rating group: 0 is under 1100, 10 is 2000 and up, in steps of 100. */
 export const eloBucket = (elo: number) => (elo < 1100 ? 0 : elo >= 2000 ? 10 : Math.floor((elo - 1000) / 100))
 

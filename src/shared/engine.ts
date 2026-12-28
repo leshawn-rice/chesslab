@@ -2,7 +2,7 @@
 // house bots, which need to be weaker and more characterful than Stockfish allows.
 // Pieces are 1..6 (pawn, knight, bishop, rook, queen, king); negative means Black.
 
-import { deepSearch, Halt } from './strong'
+import { deepSearch, Halt, type Clock } from './strong'
 
 const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6
 const VALUE = [0, 100, 320, 330, 500, 900, 0]
@@ -65,9 +65,23 @@ export class Board {
     this.low ^= NUMBERS[i]
     this.high ^= NUMBERS[i + 1]
   }
-  /** A number that is the same for the same position, whoever got there and how. */
+  /** Whether a pawn can really take en passant now. Two positions that differ only in a right nobody can use are the same. */
+  private canPass(): boolean {
+    const me = this.turn
+    for (const d of [-1, 1]) {
+      const from = this.ep - 16 * me + d
+      if (from & 0x88 || this.sq[from] !== P * me) continue
+      const m: Move = { from, to: this.ep, promo: 0, flag: Flag.EnPassant, captured: -me * P }
+      const u = this.make(m)
+      const ok = !this.inCheck(me)
+      this.unmake(m, u)
+      if (ok) return true
+    }
+    return false
+  }
+  /** A number that is the same for the same position, whoever got there and how. This is what decides a repetition. */
   key(): number {
-    const i = (EXTRA + (this.ep < 0 ? 0 : 1 + (this.ep & 7)) * 2 + (this.turn === 1 ? 0 : 1)) * 2
+    const i = (EXTRA + (this.ep < 0 || !this.canPass() ? 0 : 1 + (this.ep & 7)) * 2 + (this.turn === 1 ? 0 : 1)) * 2
     const j = (EXTRA + 32 + this.castling) * 2
     return ((this.high ^ NUMBERS[i + 1] ^ NUMBERS[j + 1]) & 0x1fffff) * 4294967296 + ((this.low ^ NUMBERS[i] ^ NUMBERS[j]) >>> 0)
   }
@@ -254,14 +268,27 @@ export function perft(b: Board, depth: number): number {
   return n
 }
 
+/** Whether neither side can ever give checkmate: bare kings, one knight or bishop, or only bishops on squares of one color. Two knights can, if the other side helps. */
+export function dead(b: Board): boolean {
+  let minors = 0, knights = 0, light = 0
+  for (let s = 0; s < 128; s++) {
+    if (s & 0x88) { s += 7; continue }
+    const k = Math.abs(b.sq[s])
+    if (!k || k === K) continue
+    if (k !== N && k !== B) return false
+    minors++
+    if (k === N) knights++
+    else if ((s + (s >> 4)) & 1) light++
+  }
+  return minors < 2 || (!knights && (!light || light === minors))
+}
+
 /** Material, plus a little credit for centralized, advanced and safely placed pieces. */
 export function evaluate(b: Board): number {
   let score = 0
   let heavy = 0
-  let pawns = false
-  for (let s = 0; s < 128; s++) if (!(s & 0x88)) { const k = Math.abs(b.sq[s]); if (k === P) pawns = true; else if (k && k < K) heavy += VALUE[k] }
-  // Bare kings, or one knight or bishop, can never mate.
-  if (!pawns && heavy <= VALUE[B]) return 0
+  for (let s = 0; s < 128; s++) if (!(s & 0x88)) { const k = Math.abs(b.sq[s]); if (k > P && k < K) heavy += VALUE[k] }
+  if (heavy <= 4 * VALUE[B] && dead(b)) return 0
   const endgame = heavy < 2600
   for (let s = 0; s < 128; s++) {
     if (s & 0x88) { s += 7; continue }
@@ -293,6 +320,7 @@ export interface HouseLevel {
   noise: number
   /** Chance of playing any legal move at all. */
   blunder: number
+  /** Time to stop looking deeper. The first look, one move ahead, may take up to four times this, so that every move gets a real score. */
   timeMs: number
   /** Uses the faster search and the better informed judgment. */
   strong?: boolean
@@ -303,8 +331,8 @@ export interface HouseLevel {
 }
 
 /** pawns: pushes pawns. grab: takes things, or goes after them. attack: goes for the king. trade: swaps equal pieces. defend: keeps its king safe and its pieces protected.
- *  queen: brings the queen out. knights: moves its knights and keeps them. squeeze: leaves the other side fewer moves. active: gives its own pieces more moves. */
-export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend' | 'queen' | 'knights' | 'squeeze' | 'active'
+ *  queen: brings the queen out. knights: moves its knights and keeps them. bishops: gives its bishops long diagonals and keeps them. squeeze: leaves the other side fewer moves. active: gives its own pieces more moves. */
+export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend' | 'queen' | 'knights' | 'bishops' | 'squeeze' | 'active'
 
 const distance = (a: number, b: number) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)))
 const alike = (a: number, b: number) => a !== K && b !== K && Math.abs(VALUE[a] - VALUE[b]) <= 10
@@ -316,15 +344,30 @@ function loose(b: Board, side: number): number {
   return n
 }
 
-/** How much a style likes a legal move, from -1 to 1. */
-export function liking(b: Board, m: Move, style: Style): number {
+/** Whether taking there gives up more than it gets, if the other side takes back. */
+const greedy = (b: Board, m: Move, kind: number) => VALUE[Math.abs(m.captured)] < VALUE[kind] - 10 && b.attacked(m.to, -b.turn)
+
+/** How much a style likes a legal move, from -1 to 1. A `careful` bot, one that follows trades to the end, does not grab what costs more than it wins. */
+export function liking(b: Board, m: Move, style: Style, careful = false): number {
   const me = b.turn
   const kind = b.sq[m.from] * me
   const taken = Math.abs(m.captured)
   if (style === 'pawns') return kind === P ? 1 : 0
-  if (style === 'grab' && taken) return 0.6 + (0.4 * VALUE[taken]) / VALUE[Q]
+  if (style === 'grab' && taken) return careful && greedy(b, m, kind) ? 0 : 0.6 + (0.4 * VALUE[taken]) / VALUE[Q]
   if (style === 'queen') return kind === Q ? 1 : 0
   if (style === 'knights') return kind === N ? (taken ? (taken === N ? 0 : -0.4) : 0.5 + 0.5 * Number(distance(m.to, b.kings[me === 1 ? 1 : 0]) < distance(m.from, b.kings[me === 1 ? 1 : 0]))) : 0
+  if (style === 'bishops') {
+    if (kind !== B) return 0
+    if (taken) return taken === B ? 0 : -0.4
+    const reach = (s: number) => b.pseudo(false, s, s).length
+    const before = reach(m.from)
+    const undo = b.make(m)
+    b.turn = me
+    const after = reach(m.to)
+    b.turn = -me
+    b.unmake(m, undo)
+    return Math.max(-1, Math.min(1, (after - before) / 6))
+  }
   const mine = style === 'active' ? b.pseudo().length : 0
   let theirs = 0
   if (style === 'squeeze') { b.turn = -me; theirs = b.pseudo().length; b.turn = me }
@@ -372,8 +415,6 @@ export function liking(b: Board, m: Move, style: Style): number {
 
 class OutOfTime extends Error {}
 
-const boardKey = (b: Board) => `${b.sq.join()} ${b.turn} ${b.castling}`
-
 /** `seen` holds the position keys of the game so far, so that a bot that is winning does not repeat itself into a draw. */
 export function chooseMove(fen: string, level: HouseLevel, random: () => number = Math.random, seen: string[] = []): string | null {
   const b = new Board(fen)
@@ -386,21 +427,24 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
     const [x, y] = [any(), any()]
     return moveToUci(style && liking(b, y, style) > liking(b, x, style) ? y : x)
   }
-  const likes = new Map(root.map((m) => [m, style ? liking(b, m, style) * taste : 0]))
+  const likes = new Map(root.map((m) => [m, style ? liking(b, m, style, level.quiesce) * taste : 0]))
   const spread = Math.max(...likes.values()) - Math.min(...likes.values())
 
-  // Playing a move and asking chess.js for the FEN would be slow, so compare boards instead.
-  const past = new Set(seen.map((k) => boardKey(new Board(k))))
-  const deadline = Date.now() + level.timeMs
-  const clock = { timed: false }
+  // Positions of the game so far, this one included. Coming back to one counts as a draw, anywhere in the search.
+  const past = new Set([...seen.map((k) => new Board(k).key()), b.key()])
+  const start = Date.now()
+  const clock: Clock = { until: start + 4 * level.timeMs, past }
+  const path: number[] = []
   let nodes = 0
   const order = (ms: Move[]) =>
-    ms.sort((x, y) => Math.abs(y.captured) * 10 - Math.abs(b.sq[y.from]) + y.promo * 5 - (Math.abs(x.captured) * 10 - Math.abs(b.sq[x.from]) + x.promo * 5))
+    ms.map((m) => ({ m, v: (m.captured ? VALUE[Math.abs(m.captured)] * 10 - VALUE[Math.abs(b.sq[m.from])] : 0) + VALUE[m.promo] * 10 })).sort((x, y) => y.v - x.v).map((x) => x.m)
 
   const plain = (depth: number, alpha: number, beta: number, ply: number): number => {
-    if ((++nodes & 1023) === 0 && clock.timed && Date.now() > deadline) throw new OutOfTime()
+    if ((++nodes & 1023) === 0 && Date.now() > clock.until) throw new OutOfTime()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
+    const key = b.key()
+    if (b.half >= 4 && (past.has(key) || path.includes(key))) return 0
     const quiet = depth <= 0 && !check
     if (quiet) {
       if (!b.hasMove()) return 0
@@ -411,31 +455,35 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
     if (ply > 30) return b.hasMove() ? evaluate(b) : check ? -MATE + ply : 0
     const me = b.turn
     let any = false
-    for (const m of order(b.pseudo(quiet))) {
-      const u = b.make(m)
-      if (b.inCheck(me)) { b.unmake(m, u); continue }
-      any = true
-      let v: number
-      try {
-        v = -plain(depth - 1, -beta, -alpha, ply + 1)
-      } finally {
-        b.unmake(m, u)
+    path.push(key)
+    try {
+      for (const m of order(b.pseudo(quiet))) {
+        const u = b.make(m)
+        if (b.inCheck(me)) { b.unmake(m, u); continue }
+        any = true
+        let v: number
+        try {
+          v = -plain(depth - 1, -beta, -alpha, ply + 1)
+        } finally {
+          b.unmake(m, u)
+        }
+        if (v >= beta) return v
+        if (v > alpha) alpha = v
       }
-      if (v >= beta) return v
-      if (v > alpha) alpha = v
-    }
+    } finally { path.pop() }
     if (!any && !quiet) return check ? -MATE + ply : 0
     return alpha
   }
 
-  const search = level.strong ? deepSearch(b, deadline, clock) : plain
+  const search = level.strong ? deepSearch(b, clock) : plain
 
   let scores = root.map((m) => ({ m, v: 0 }))
   try {
     for (let d = 1; d <= level.depth; d++) {
-      // The first look always finishes, so there is a real score for every move.
-      clock.timed = d > 1
-      if (clock.timed && Date.now() > deadline) break
+      if (d > 1) {
+        clock.until = start + level.timeMs
+        if (Date.now() > clock.until) break
+      }
       const next: typeof scores = []
       let best = -Infinity
       for (const { m } of scores) {
@@ -443,7 +491,15 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
         try {
           // A window as wide as the noise and the style keeps near-best moves comparable.
           const floor = best - level.noise * 2 - spread - 1
-          const v = past.has(boardKey(b)) ? 0 : -search(d - 1, -Infinity, floor === -Infinity ? Infinity : -floor, 1)
+          let v: number
+          if (past.has(b.key())) v = 0
+          else {
+            try { v = -search(d - 1, -Infinity, floor === -Infinity ? Infinity : -floor, 1) } catch (e) {
+              // Only a very slow computer gets here. The board alone then has to do for the moves that are left.
+              if (d > 1 || !(e instanceof OutOfTime || e instanceof Halt)) throw e
+              v = -evaluate(b)
+            }
+          }
           next.push({ m, v })
           best = Math.max(best, v)
         } finally {

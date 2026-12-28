@@ -9,10 +9,12 @@ import { useApp } from './state'
 
 type Start = { startFen: string; moves: string[]; color: 'w' | 'b'; bot: Bot; rating: number | null; drill?: Omit<NonNullable<GameRecord['drill']>, 'from'>; plan?: GameRecord['plan'] }
 
-/** A bot near a rating: ours for beginners, Maia above that. */
+/** A bot near a rating: Maia where it can play at that level, one of the characters below and above that, and Stockfish for the strongest. */
 export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {
   const maia = bots.find((b) => b.id === 'maia')
-  if (maia?.range && rating >= maia.range.min) return { bot: maia, rating: Math.min(maia.range.max, Math.round(rating / 100) * 100) }
+  if (maia?.range && rating >= maia.range.min && rating <= maia.range.max) return { bot: maia, rating: Math.round(rating / 100) * 100 }
+  const stockfish = bots.find((b) => b.id === 'stockfish')
+  if (stockfish?.range && rating > 2200) return { bot: stockfish, rating: Math.min(stockfish.range.max, Math.round(rating / 20) * 20) }
   const bot = bots.filter((b) => b.kind === 'house').sort((a, b) => Math.abs(a.rating! - rating) - Math.abs(b.rating! - rating))[0]
   return { bot, rating: bot.rating ?? null }
 }

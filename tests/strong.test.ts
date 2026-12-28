@@ -41,14 +41,13 @@ describe('strong search', () => {
     // Mate in two: a queen sacrifice on the back rank.
     expect(chooseMove('2r3k1/5ppp/8/8/8/8/2Q2PPP/2R3K1 w - - 0 1', strong)).toBe('c2c8')
     const b = new Board('7k/8/5KQ1/8/8/8/8/8 b - - 0 1')
-    expect(deepSearch(b, Infinity, { timed: false })(3, -Infinity, Infinity, 0)).toBe(0)
+    expect(deepSearch(b, { until: Infinity, past: new Set() })(3, -Infinity, Infinity, 0)).toBe(0)
     const mated = new Board('7k/6Q1/5K2/8/8/8/8/8 b - - 0 1')
-    expect(deepSearch(mated, Infinity, { timed: false })(3, -Infinity, Infinity, 0)).toBe(-MATE)
+    expect(deepSearch(mated, { until: Infinity, past: new Set() })(3, -Infinity, Infinity, 0)).toBe(-MATE)
   })
   it('plays legal games and does not stalemate a bare king', () => {
     for (const fen of [new Chess().fen(), '7k/8/8/8/8/8/3Q4/K7 w - - 0 1']) {
       // The number of random values used in the first game depends on the computer's speed, so each game starts afresh.
-      // The engine does not know earlier positions, so with some seeds it repeats moves and draws.
       const random = seeded(9)
       // Checkmate needs the full depth, also on a busy computer.
       const ending = fen.startsWith('7k')
