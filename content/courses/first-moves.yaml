@@ -266,3 +266,87 @@ lessons:
         fen: 8/8/8/3k4/7R/R7/8/6K1 w - - 0 1
         goal: mate
         hint: Give check on the fifth rank with the rook that is not guarding the fourth.
+  - id: fm-draws
+    title: Five ways to draw
+    summary: When nobody wins, and how to use it or avoid it.
+    minutes: 8
+    themes: [stalemate, defense]
+    steps:
+      - type: text
+        title: Half a point each
+        md: |
+          A game can end without a winner. That is a **draw**, and each player gets half a point. There are five ways to get there:
+
+          - **Stalemate:** the player to move has no legal move and is not in check.
+          - **Too few pieces:** nobody has enough left to give checkmate.
+          - **Repetition:** the same position comes up three times.
+          - **The 50-move rule:** nothing has been captured and no pawn has moved for a long time.
+          - **Agreement:** both players accept a draw.
+      - type: move
+        prompt: Checkmate in one move. Be careful, because one tempting move is only a draw.
+        fen: k7/8/1K6/8/8/8/8/2Q5 w - - 0 1
+        line: [Qc8#]
+        hint: Your move has to give check. Which row can the black king not leave?
+        wrong:
+          Qc7: The black king has no move left, but it is not in check. That is stalemate, a draw.
+        explain: The queen gives check along the last row, and your king guards the squares in front. One step short, on c7, it would have been stalemate.
+      - type: text
+        title: Too few pieces
+        fen: 4k3/8/8/8/3KB3/8/8/8 w - - 0 1
+        md: |
+          A king and a bishop cannot checkmate a lone king, and neither can a king and a knight. When only that is left, the game is a draw at once.
+
+          A single pawn is different. It may become a queen, so the game goes on.
+      - type: move
+        prompt: You are Black, and White is about to get a queen. Save the draw.
+        fen: 8/6P1/4n2B/8/8/8/1k2K3/8 b - - 0 1
+        line: [Nxg7]
+        only: true
+        hint: What can White still win with if the pawn is gone?
+        explain: White can take your knight, but then only a bishop is left. Giving up a piece for the last pawn is a good trade when you are behind.
+      - type: choice
+        prompt: White has a king and one more piece, and Black has only a king. In which case is the game a draw at once?
+        options: [The piece is a rook, The piece is a knight, The piece is a pawn]
+        answer: 1
+        explain: A king and a knight can never give checkmate to a lone king. A rook can, and a pawn can become a queen.
+      - type: text
+        title: The same position three times
+        md: |
+          If the same position comes up for the **third time**, with the same player to move and the same moves possible, the game can be drawn. The three times do not have to come right after each other.
+
+          At a tournament you have to claim this draw. ChessLab ends the game for you.
+
+          The most common case is **perpetual check**: one side gives check again and again, and the king cannot get away.
+      - type: move
+        prompt: You are a rook behind. Use your queen to save the game.
+        fen: 6k1/5p2/8/4Q3/8/7P/qr4P1/7K w - - 0 1
+        line: [Qg5+, Kh7, Qh5+, Kg8, Qg5+]
+        only: true
+        notes: ["Keep checking. The king has no pawns to hide behind."]
+        hint: Your opponent's king has lost most of its pawns. Give a check that comes from the side of the king without pawns.
+        wrong:
+          Qe8+: The king goes to g7, and Black can soon block a check with the f-pawn.
+          Qg3+: The king slips away, and the checks run out.
+        explain: This is the same position as after your first check. If it comes up once more, the game is a draw.
+      - type: text
+        title: Fifty quiet moves
+        md: |
+          If both players make 50 moves in a row **without a capture and without a pawn move**, the game can be drawn. This keeps a game from going on forever.
+
+          Every capture and every pawn move starts the count again. At a tournament you have to claim this draw too, and ChessLab again does it for you.
+      - type: choice
+        prompt: You have a king and a queen against a king, and 30 quiet moves have been played. What does the 50-move rule mean for you?
+        options: ["You have 20 moves left to give checkmate", "You have already won", "The count starts again with every check"]
+        answer: 0
+        explain: Checks do not start the count again. Only a capture or a pawn move does. With a queen, 20 moves are plenty if you know the way.
+      - type: text
+        title: Agreeing on a draw
+        md: |
+          You can offer your opponent a draw, and the game ends if they accept. At a tournament you make your move first, then offer, and then press the clock.
+
+          In a game against a bot, use the **Draw** button when it is your turn. The bot decides whether to accept.
+      - type: choice
+        prompt: Which of these is not a draw?
+        options: ["The player to move has no legal move and is not in check", "The player to move has no legal move and is in check", "A king and a bishop are left against a king"]
+        answer: 1
+        explain: No legal move while in check is checkmate. Without the check it would be stalemate.

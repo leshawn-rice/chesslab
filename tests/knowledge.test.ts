@@ -75,8 +75,23 @@ describe('what the coach knows about chess', () => {
     ['Where do my knights belong?', 'knight-square'],
     ['What do I do when I’m ahead?', 'won-position'],
     ['How do I get out of a pin?', 'break-pin'],
-    ['What are opposite colored bishops?', 'opposite-bishops']
+    ['What are opposite colored bishops?', 'opposite-bishops'],
+    ['What is the 50-move rule?', 'fifty-moves'],
+    ['What is the fifty move rule?', 'fifty-moves'],
+    ['When is a game a draw?', 'draws'],
+    ['How can a chess game end in a draw?', 'draws'],
+    ['What is threefold repetition?', 'threefold'],
+    ['Can I repeat moves to get a draw?', 'threefold'],
+    ['What is insufficient material?', 'too-few-pieces'],
+    ['Can I checkmate with just a king and a bishop?', 'too-few-pieces'],
+    ['How do I offer a draw?', 'offer-draw'],
+    ['Should I accept a draw?', 'offer-draw'],
+    ['What is perpetual check?', 'perpetual-check'],
+    ['What is stalemate?', 'stalemate'],
+    ['How do I draw a lost endgame?', 'drawn-endings'],
+    ['What should I do when I am losing?', 'defend'],
+    ["What do I do if I'm losing?", 'defend']
   ])('%s', (q, id) => expect(ids(q)[0]).toBe(id))
   it('names both things a question asks about', () => expect(ids('What is the difference between a pin and a skewer?')).toEqual(expect.arrayContaining(['pin', 'skewer'])))
-  it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Grünfeld Defense?', 'What is the 50-move rule?', 'Can two knights checkmate?', 'What is the King’s Indian Attack?', 'How do I checkmate with bishop and knight?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))
+  it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Grünfeld Defense?', 'Can two knights checkmate?', 'What is the King’s Indian Attack?', 'How do I checkmate with bishop and knight?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))
 })

@@ -542,7 +542,7 @@
 - id: defend
   kind: plan
   title: "Defend a difficult position"
-  asks: [defend position, how defend, better at defending, hold position, bad position, worse position, under attack]
+  asks: [defend position, how defend, better at defending, hold position, bad position, worse position, under attack, what do losing, when losing]
   lesson: pp-defense
   says: "Stay calm and go through a list. What exactly is the threat? Can you trade an attacker, queens first? Can the king step aside? What can you give back? A damaged pawn is cheaper than the king."
 - id: counterattack
@@ -711,7 +711,7 @@
 - id: perpetual-check
   kind: endgame
   title: "Perpetual check"
-  asks: [perpetual, perpetual check, threefold, repetition, endless check]
+  asks: [perpetual, perpetual check, endless check]
   lesson: eq-perpetual
   says: "In a perpetual check, one side gives check again and again and the king cannot escape. The same position three times is enough for a draw. When you are behind, look for checks. When you are ahead, give your king shelter first."
 - id: queen-endgames
@@ -753,7 +753,7 @@
 - id: drawn-endings
   kind: endgame
   title: "Endings you can hold when you are behind"
-  asks: [draw a lost, save a draw, drawn ending, drawn endgame, insufficient material, last pawn, behind in material]
+  asks: [draw a lost, save a draw, drawn ending, drawn endgame, last pawn, behind in material]
   lesson: pe-last-pawn
   says: "When you are behind, try to trade off the last pawn. A king and a bishop, or a king and a knight, cannot give mate against a lone king. A rook against a bishop or a knight is also a draw in most positions."
 - id: chess-goal
@@ -990,3 +990,34 @@
   asks: [pawn in front king, push pawn king, move pawn king]
   lesson: op-king
   says: "Leave the pawns in front of your castled king where they are, unless you have a good reason to move them. Pawns can't go back, and every step can open a way in."
+- id: draws
+  kind: rule
+  title: "When a game is a draw"
+  asks: [game a draw, game drawn, what draw, how draw, get a draw, way to draw, draw rule, end in a draw, tie, tied]
+  lesson: fm-draws
+  says: "A game can be drawn in five ways. The player to move has no legal move and is not in check, there are too few pieces left to give checkmate, the same position comes up three times, 50 moves pass without a capture or a pawn move, or both players agree."
+- id: threefold
+  kind: rule
+  title: "Threefold repetition"
+  asks: [threefold, threefold repetition, repetition, repeat move, repeat move draw, repeat position, same position three]
+  lesson: fm-draws
+  says: "If the same position comes up for the third time, with the same player to move and the same moves possible, the game can be drawn. The three times do not have to come right after each other. At a tournament you have to claim it, but ChessLab ends the game for you."
+- id: fifty-moves
+  kind: rule
+  title: "The 50-move rule"
+  asks: [50 move, 50 move rule, fifty move, fifty move rule]
+  lesson: fm-draws
+  says: "If both players make 50 moves in a row without a capture and without a pawn move, the game can be drawn. Every capture and every pawn move starts the count again. At a tournament you have to claim it, but ChessLab ends the game for you."
+- id: too-few-pieces
+  kind: rule
+  title: "Too few pieces to checkmate"
+  asks: [insufficient material, enough material, too few pieces, enough pieces, only king left, just king left, checkmate king bishop, checkmate king knight]
+  not: [two knight, bishop and knight, knight and bishop]
+  lesson: fm-draws
+  says: "A king and a bishop cannot checkmate a lone king, and neither can a king and a knight. When only that is left, the game is a draw at once. With a single pawn it goes on, because the pawn may become a queen."
+- id: offer-draw
+  kind: rule
+  title: "Offering a draw"
+  asks: [offer draw, draw offer, agree draw, accept draw, ask for a draw]
+  lesson: fm-draws
+  says: "You can offer a draw, and the game ends if your opponent accepts. At a tournament you make your move first, then offer, and then press the clock. Against a bot in ChessLab, use the Draw button when it is your turn."
