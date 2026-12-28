@@ -77,7 +77,7 @@ lessons:
         wrong:
           Qxe1+: Without queens, White's king is safe in the center, and you are simply a pawn down.
           Bg5: The bishop leaves the square where it shuts in White's king. White plays g3 and is out of trouble.
-        explain: White has an extra pawn, and Black has a king to attack. The bishop on e3 stops White from castling, and your rooks are about to join in. A trade would end all of that, so the queen steps aside and stays near the king. Alekhine won.
+        explain: White has an extra pawn, and Black has a king to attack. The bishop on e3 takes squares from White's king, which is stuck on f1, and your rooks are about to join in. A trade would end all of that, so the queen steps aside and stays near the king. Alekhine won.
       - type: choice
         prompt: You are a pawn ahead, and your opponent offers several trades. Which one should make you suspicious?
         options: ["One that leaves only bishops of opposite colors and a few pawns", "One that leaves only pawns, when your king is closer to them", "One that removes your opponent's last active piece"]
