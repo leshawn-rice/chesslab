@@ -103,7 +103,7 @@ export function Calculate() {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice" label="Practice" /><h2>Think it through</h2></div>
+          <div><Back to="/practice" label="Practice" /><h1>Think it through</h1></div>
           {p && <Bar value={round - 1 + (weighed ? 1 : 0)} max={total} label={`Position ${round} of ${total}`} />}
           {p && <p className="small muted" data-testid="level">Level {asked}: {rules.name}</p>}
         </div>

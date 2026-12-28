@@ -30,8 +30,8 @@ export function WeekPage() {
         {week.changed && <p className="small muted">New results changed this plan on {day(week.changed)}.</p>}
         {week.last && <p className="small muted">Last week you finished {week.last.done} of {week.last.of}.</p>}
         <div className="row wrap">
-          {week.goal === 'auto' && week.focus.key !== 'start' && <Link className="small" to="/stats">See your statistics</Link>}
-          {week.focus.key === 'start' && !settings.placement?.includes('"rating"') && <Link className="small" to="/placement">Find my level first</Link>}
+          {week.goal === 'auto' && week.focus.key !== 'start' && <Link className="small start" to="/stats">See your statistics</Link>}
+          {week.focus.key === 'start' && !settings.placement?.includes('"rating"') && <Link className="small start" to="/placement">Find my level first</Link>}
         </div>
       </section>
       <section className="card stack" aria-labelledby="week-list">

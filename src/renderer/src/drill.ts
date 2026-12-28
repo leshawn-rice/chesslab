@@ -1,23 +1,15 @@
 import { useNavigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
-import type { Bot } from '@shared/bots'
+import { botNear, type Bot } from '@shared/bots'
 import { setUp, type PracticePosition } from '@shared/practice'
 import { readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { api } from './api'
 import { useApp } from './state'
 
-type Start = { startFen: string; moves: string[]; color: 'w' | 'b'; bot: Bot; rating: number | null; drill?: Omit<NonNullable<GameRecord['drill']>, 'from'>; plan?: GameRecord['plan'] }
+export { botNear }
 
-/** A bot near a rating: Maia where it can play at that level, one of the characters below and above that, and Stockfish for the strongest. */
-export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {
-  const maia = bots.find((b) => b.id === 'maia')
-  if (maia?.range && rating >= maia.range.min && rating <= maia.range.max) return { bot: maia, rating: Math.round(rating / 100) * 100 }
-  const stockfish = bots.find((b) => b.id === 'stockfish')
-  if (stockfish?.range && rating > 2200) return { bot: stockfish, rating: Math.min(stockfish.range.max, Math.round(rating / 20) * 20) }
-  const bot = bots.filter((b) => b.kind === 'house').sort((a, b) => Math.abs(a.rating! - rating) - Math.abs(b.rating! - rating))[0]
-  return { bot, rating: bot.rating ?? null }
-}
+type Start = { startFen: string; moves: string[]; color: 'w' | 'b'; bot: Bot; rating: number | null; drill?: Omit<NonNullable<GameRecord['drill']>, 'from'>; plan?: GameRecord['plan'] }
 
 /** Starts games from set positions. They are saved like other games, but never rated. */
 export function useDrill() {

@@ -114,6 +114,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
       <aside className="side panel chapter">
         <div className="panel-head">
           <div><Back to={`/notebooks/${book.id}`} label={book.name} />
+            <h1 className="sr">{title}</h1>
             <input className="chapter-title" aria-label="Chapter title" maxLength={LONGEST_NAME} value={title} onChange={(e) => { setTitle(e.target.value); if (e.target.value.trim()) later({ title: e.target.value }) }} onBlur={() => { if (!title.trim()) setTitle(chapter.title) }} />
             {!here.isGameOver() && <Turn side={here.turn()} small>{here.turn() === 'w' ? 'White' : 'Black'} to move</Turn>}</div>
           {chapter.link && <Link className="small" to={chapter.link}>{chapter.link.startsWith('/review') ? 'Open the game review' : 'Open the lesson'}</Link>}

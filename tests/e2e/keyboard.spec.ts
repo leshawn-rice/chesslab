@@ -33,11 +33,22 @@ test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: tru
 test('a game can be started and played without a mouse', async () => {
   await tabTo(page.getByRole('button', { name: 'Skip for now' }))
   await press('Enter')
-  await tabTo(page.getByRole('link', { name: 'Play', exact: true }))
+  // F6 goes to the menu, and the new screen starts at its heading, so a game takes few presses.
+  await expect(page.getByRole('heading', { level: 1, name: /^Welcome/ })).toBeFocused()
+  await press('F6')
+  await expect(page.getByRole('link', { name: 'Home', exact: true })).toBeFocused()
+  await press('Tab', 'Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeFocused()
+  await expect(page).toHaveTitle('Play - ChessLab')
+  await press('Tab')
+  const pip = page.getByRole('button', { name: /^Pip/ })
+  for (let i = 0; i < 20 && !(await pip.evaluate((e) => e === document.activeElement)); i++) await press('ArrowUp')
+  await expect(pip).toBeFocused()
   await press('Enter')
-  await tabTo(page.getByRole('button', { name: /^Pip/ }))
-  await press('Enter')
-  await tabTo(page.getByRole('button', { name: 'Start game' }))
+  await expect(pip).toHaveAttribute('aria-pressed', 'true')
+  // Two links, the color and the clock are in between.
+  await press('Tab', 'Tab', 'Tab', 'ArrowRight', 'ArrowLeft', 'Tab', 'Tab')
+  await expect(page.getByRole('button', { name: 'Start game' })).toBeFocused()
   await press('Enter')
 
   // Typed moves.
@@ -116,6 +127,39 @@ test('typing in a field does not reach the board, and less motion can be chosen'
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', 'true')
   await shot('keyboard-settings')
+})
+
+test('every screen has one heading, shows the focus, and keeps it when a button goes away', async () => {
+  const go = (r: string) => page.evaluate((to) => { location.hash = to }, r)
+  for (const route of ['/', '/play', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/visualize', '/practice/think', '/week', '/stats', '/settings']) {
+    await go(route)
+    await page.waitForTimeout(150)
+    await expect(page.locator('main h1'), route).toHaveCount(1)
+    await expect.poll(() => page.evaluate(() => document.title === `${document.querySelector('main h1')?.textContent?.trim()} - ChessLab`), route).toBe(true)
+    await press('Tab')
+    const seen = await page.evaluate(() => { const e = document.activeElement!, c = getComputedStyle(e); return e.matches('[role=application]') || (e.closest('main') !== null && c.outlineStyle === 'solid' && parseFloat(c.outlineWidth) >= 2) })
+    expect(seen, `${route} shows the focus`).toBe(true)
+  }
+  await go('/practice/attacks')
+  await tabTo(page.getByRole('button', { name: 'Start', exact: true }))
+  await press('Enter')
+  await expect(page.getByTestId('prompt')).toBeVisible()
+  await expect(board()).toBeFocused()
+})
+
+test('text can be made larger, and stays that way', async () => {
+  await page.evaluate(() => { location.hash = '/settings' })
+  const width = () => page.evaluate(() => innerWidth)
+  const before = await width()
+  const group = page.getByRole('group', { name: 'Text size' })
+  await group.getByRole('button', { name: 'Larger' }).click()
+  await expect.poll(async () => Math.round((before / (await width())) * 10) / 10).toBe(1.3)
+  await page.reload()
+  await expect(group.getByRole('button', { name: 'Larger' })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(async () => Math.round((before / (await width())) * 10) / 10).toBe(1.3)
+  expect(await page.evaluate(() => { const m = document.querySelector('main')!; return m.scrollWidth - m.clientWidth })).toBeLessThanOrEqual(1)
+  await group.getByRole('button', { name: 'Normal' }).click()
+  await expect.poll(width).toBe(before)
 })
 
 test('nothing was logged as an error', () => { expect(problems).toEqual([]) })

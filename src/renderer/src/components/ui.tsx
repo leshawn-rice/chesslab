@@ -1,10 +1,11 @@
 import { SectionBadge, type Section } from './sections'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useRef, type ReactNode } from 'react'
 import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, VenetianMask, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import type { Bot } from '@shared/bots'
 import { PIECES } from './pieces'
+import { useArrows } from './useArrows'
 
 /** Bold and italics in a line of lesson text. Builds elements, never raw HTML. */
 function inline(text: string): ReactNode[] {
@@ -62,8 +63,10 @@ export const gameTitle = (g: Pick<GameRecord, 'botId' | 'botName' | 'drill'>) =>
 
 /** One choice out of a few, always visible. */
 export function Segmented<T extends string | number>({ label, value, options, onChange, fill }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; fill?: boolean }) {
+  const box = useRef<HTMLDivElement>(null)
+  const keys = useArrows(box)
   return (
-    <div className={`seg ${fill ? 'fill' : ''}`} role="group" aria-label={label}>
+    <div ref={box} {...keys} className={`seg ${fill ? 'fill' : ''}`} role="group" aria-label={label}>
       {options.map(([v, l]) => <button type="button" key={v} className={`btn ${v === value ? 'on' : ''}`} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}
     </div>
   )
