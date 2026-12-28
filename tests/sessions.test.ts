@@ -46,6 +46,8 @@ describe('Stockfish with many things to do', { timeout: 120000 }, () => {
       // The coach's look at a position agrees with the review of the same one.
       expect(look).toEqual(quiet[asked % (at.length - 1)])
       asked++
+      // The review steps aside for each of these and starts its position over, so without a pause it might never get through one.
+      await new Promise((r) => setTimeout(r, 400))
     }
     expect(asked).toBeGreaterThan(3)
     expect(await busy).toEqual(quiet)
