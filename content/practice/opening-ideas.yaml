@@ -389,7 +389,7 @@
       play: e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Be7 d4 d6 dxe5 Nxe5 Nxe5 dxe5
       find: Qh5 g6 Qxe5
       why: "The trades on e5 left f7 and e5 weak at the same time. You threaten mate on f7, and after g6 you take the pawn back and attack the rook on h8."
-    - name: "Too greedy"
+    - name: "The Compromised Defense"
       kind: idea
       play: e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O dxc3
       find: Qb3
@@ -431,7 +431,7 @@
 - id: dutch
   plans:
     - "Put a knight on e4 when you can protect it."
-    - "Prepare the push e5, or build the Stonewall with pawns on d5, e6 and f5."
+    - "Prepare the push e5, or build the Stonewall with pawns on c6, d5, e6 and f5."
     - "Castle early. The move f5 opens a diagonal to your own king."
   theirs: "White wants to open the center with e4, and to use the squares that f5 left behind."
   spots:
@@ -469,7 +469,7 @@
     - "Prepare b5 with a6 or with a knight on c7. Your pawn majority is on the queenside."
     - "Put a rook on e8 and make White protect e4."
     - "Keep the bishop on g7. It is your best piece, and the long diagonal is open."
-  theirs: "White wants the push e5, and to put a knight on c4, where it attacks d6. The most dangerous try is f4 followed by a check on b5. Many players avoid it by playing e6 first, and c5 only after White's knight is on f3."
+  theirs: "White wants the push e5, and to put a knight on c4, where it attacks d6. The most dangerous try is f4 followed by a check on b5. Many players avoid it by playing e6 first, and c5 only after White's knight is on f3. If White plays the other knight to c3 instead, you need a second opening, usually the Nimzo-Indian with Bb4."
   spots:
     - name: "The pawn comes back with check"
       kind: idea

@@ -545,7 +545,7 @@ lessons:
           Black controls **e4** with the f-pawn and often plays for an attack on the king. There are three main setups:
 
           - **Classical:** pawns on e6 and d6, bishop on e7
-          - **Stonewall:** pawns on d5, e6 and f5
+          - **Stonewall:** pawns on c6, d5, e6 and f5
           - **Leningrad:** the bishop goes to g7
 
           The price is a weaker king, so castle early.
@@ -588,7 +588,7 @@ lessons:
         line: [Na6, Bxa6, Qxg2]
         notes: ["White took the knight. Your queen has something better than taking back at once."]
         hint: "Attack the bishop with a knight, even if White can take it."
-        explain: "White cannot hold everything. After the queen moves away from the rook, you take back on a6."
+        explain: "White cannot hold everything. White usually offers a queen trade with Qf3. Trade, and then take back on a6."
       - type: text
         title: "The Modern Benoni"
         after: 1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6
@@ -596,7 +596,7 @@ lessons:
         md: |
           White has more space, and Black has more pawns on the queenside. The bishop on **g7** has an open diagonal.
 
-          Black's plans are the push **b5** and pressure on **e4**. White plays for the push e5. The game is sharp, and the computer prefers White a little.
+          Black's plans are the push **b5** and pressure on **e4**. White plays for the push e5. The game is sharp, and the computer prefers White.
       - type: move
         prompt: "White took the pawn on b5. Get it back with a check."
         after: 1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6 6. e4 g6 7. Nf3 Bg7 8. h3 O-O 9. Bd3 b5 10. Bxb5

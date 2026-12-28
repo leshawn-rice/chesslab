@@ -354,7 +354,7 @@
         d4 f5 g3 Nf6 Bg2 g6 {The bishop goes to g7, as in the King's Indian.} Nf3 Bg7 O-O O-O c4 d6 Nc3 Qe8 {Supports the push e5.}
     - name: "Staunton Gambit"
       pgn: >-
-        d4 f5 e4 {White gives a pawn for quick play.} fxe4 Nc3 Nf6 Bg5 Nc6 {Develops, and attacks d4.} d5 Ne5 {The knight stands well in the center.} Qe2 Nf7 {Chases the bishop.}
+        d4 f5 e4 {White gives a pawn for quick play.} fxe4 Nc3 Nf6 Bg5 Nc6 {Develops, and attacks d4.} d5 Ne5 {The knight stands well in the center.} Qe2 Nf7 {Chases the bishop. The traditional move for White was Qd4, and Nf7 is a good answer to that too.}
 - id: grunfeld
   name: Grünfeld Defense
   side: black
@@ -385,6 +385,6 @@
     - name: "Modern, with h3"
       pgn: >-
         d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 h3 {Keeps your bishop off g4.} O-O Bd3 b5 {A pawn sacrifice for quick play.} Bxb5 Nxe4 {The point: you take back in the center.} Nxe4 Qa5+ {Check, and the bishop on b5 falls.} Nfd2 Qxb5
-    - name: "Wait for Nf3"
+    - name: "Fianchetto, with g3"
       pgn: >-
         d4 Nf6 c4 e6 Nf3 c5 {White's knight now stands in front of the f-pawn, so the dangerous plan with f4 is gone.} d5 exd5 cxd5 d6 Nc3 g6 g3 {White's bishop will look at the center from g2.} Bg7 Bg2 O-O O-O a6 {Prepares b5.} a4 {White stops it for now.} Nbd7 {Heads for e5.}

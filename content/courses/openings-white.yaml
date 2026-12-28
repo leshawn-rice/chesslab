@@ -512,7 +512,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Bc5
         line: [Nxe5, Nxe5, d4]
         good: [Bc4, Bb5, Be2]
-        notes: ["The knight took back. Fork it with the bishop."]
+        notes: ["The knight took back. Now attack the knight and the bishop with one pawn."]
         hint: "Give a knight for a moment, and get a piece back with a pawn."
         explain: "The pawn attacks the bishop and the knight. This is called the fork trick, and Black can use it as well."
       - type: move
