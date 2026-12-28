@@ -12,6 +12,11 @@ const bridge: Bridge = {
     ipcRenderer.on('review-progress', listener)
     return () => ipcRenderer.removeListener('review-progress', listener)
   },
+  onImportProgress(cb) {
+    const listener = (_e: IpcRendererEvent, done: number, total: number | null) => cb(done, total)
+    ipcRenderer.on('import-progress', listener)
+    return () => ipcRenderer.removeListener('import-progress', listener)
+  },
   onAnalysis(cb) {
     const listener = (_e: IpcRendererEvent, id: number, analysis: Analysis) => cb(id, analysis)
     ipcRenderer.on('analysis', listener)

@@ -2,7 +2,7 @@ import { Search } from 'lucide-react'
 import type { GameQuery } from '@shared/find-games'
 
 const RESULTS: Array<[GameQuery['result'], string]> = [['all', 'Any result'], ['won', 'Won'], ['lost', 'Lost'], ['draw', 'Draw'], ['open', 'In progress']]
-const KINDS: Array<[GameQuery['kind'], string]> = [['all', 'All games'], ['bots', 'Against bots'], ['coach', 'With the coach'], ['practice', 'From a position'], ['imported', 'Imported']]
+const KINDS: Array<[GameQuery['kind'], string]> = [['all', 'All games'], ['bots', 'Against bots'], ['coach', 'With the coach'], ['practice', 'From a position'], ['imported', 'Imported'], ['chesscom', 'From Chess.com'], ['lichess', 'From Lichess']]
 const SORTS: Array<[GameQuery['sort'], string]> = [['newest', 'Newest first'], ['oldest', 'Oldest first'], ['longest', 'Longest first'], ['strongest', 'Strongest opponent']]
 
 export function GameFilter({ query, onChange }: { query: GameQuery; onChange: (q: GameQuery) => void }) {

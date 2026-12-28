@@ -4,7 +4,8 @@ import type { GameRecord } from '@shared/api'
 import { takesDraw } from '@shared/draw'
 import { findGames, NO_FILTER, searchable } from '@shared/find-games'
 import { EMPTY_FEN, phaseOf, piecesOf, placementOf, problemWith, readPasted, START_FEN, tidyFen } from '@shared/position'
-import { addMove, inMainLine, lineThrough, movesTo, promote, removeMove, treeOf, treeToPgn } from '@shared/tree'
+import { lineProblem, ownCourses, readLine, writeLine } from '@shared/practice'
+import { addMove, allLines, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, treeOf, treeToPgn } from '@shared/tree'
 
 describe('analysis tree', () => {
   const base = treeOf(START_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6'])
@@ -72,6 +73,7 @@ describe('positions', () => {
 describe('draw offers', () => {
   it('are taken by a losing bot, or late in an equal game', () => {
     expect(takesDraw({ cp: 0 }, 'b', 12)).toBe(false)
+    expect(takesDraw({ cp: 300 }, 'b', 2)).toBe(false)
     expect(takesDraw({ cp: 0 }, 'b', 45)).toBe(true)
     expect(takesDraw({ cp: -60 }, 'b', 45)).toBe(false)
     expect(takesDraw({ cp: 150 }, 'b', 12)).toBe(true)
@@ -97,5 +99,38 @@ describe('finding games', () => {
     expect(ids({ sort: 'oldest' })).toBe('1234')
     expect(ids({ sort: 'longest' })).toBe('3421')
     expect(ids({ sort: 'strongest' })).toBe('1234')
+  })
+})
+
+describe('variations in a PGN', () => {
+  const names = (t: ReturnType<typeof readTree>) => allLines(t).map((l) => l.map((id) => t.nodes[id].san).join(' '))
+  it('are read with comments, nesting and marks', () => {
+    const t = readTree('[Event "x"]\n[White "(odd) 1. a4"]\n\n1. e4 {[%clk 0:03] Best by test} e5 $1 (1... c5!? 2. Nf3 (2. c3 d5) 2... d6 ; a note\n) 2. Nf3 Nc6 3.Bb5 a6 0-1')
+    expect(names(t)).toEqual(['e4 e5 Nf3 Nc6 Bb5 a6', 'e4 c5 Nf3 d6', 'e4 c5 c3 d5'])
+    expect(t.nodes[1].note).toBe('Best by test')
+    // Writing it out and reading it again changes nothing.
+    expect(names(readTree(treeToPgn(t)))).toEqual(names(t))
+    expect(readTree(treeToPgn(t)).nodes[1].note).toBe('Best by test')
+  })
+  it('cuts a bad variation short but not a bad game', () => {
+    expect(names(readTree('1. e4 e5 (1... c5 2. Ke8 d6 (2. a3) ) 2. d4'))).toEqual(['e4 e5 d4', 'e4 c5'])
+    expect(() => readTree('1. e4 e5 2. Ke8')).toThrow()
+    expect(names(readTree('[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 b - - 0 7"]\n\n7... Kd7 (7... Kf7 8. e4) 8. e3 *'))).toEqual(['Kd7 e3', 'Kf7 e4'])
+  })
+})
+
+describe('own opening lines', () => {
+  it('end with a move of the person, keep notes and group by opening', () => {
+    const moves = [{ san: 'e4', note: 'Go' }, { san: 'c5' }, { san: 'Nf3' }, { san: 'd6' }]
+    expect(writeLine(moves, 'white')).toBe('e4 {Go} c5 Nf3')
+    expect(writeLine(moves, 'black')).toBe('e4 {Go} c5 Nf3 d6')
+    expect(writeLine(moves.slice(0, 1), 'black')).toBe('')
+    expect(readLine('e4 {Go} c5 Nf3')[0].note).toBe('Go')
+    expect(lineProblem({ side: 'white', pgn: 'e4 c5' })).toContain('your own move')
+    expect(lineProblem({ side: 'white', pgn: 'e4 Ke4' })).toContain('not legal')
+    expect(lineProblem({ side: 'white', pgn: '' })).not.toBeNull()
+    expect(lineProblem({ side: 'black', pgn: 'e4 c5' })).toBeNull()
+    const l = (id: string, opening: string, side: 'white' | 'black') => ({ id, opening, side, name: id, pgn: 'e4' })
+    expect(ownCourses([l('a', 'Mine', 'white'), l('b', 'mine', 'white'), l('c', 'Mine', 'black')]).map((c) => c.lines.length)).toEqual([2, 1])
   })
 })

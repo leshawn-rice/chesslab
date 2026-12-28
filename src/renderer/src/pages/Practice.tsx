@@ -7,6 +7,7 @@ import { knows, readPlacement } from '@shared/placement'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
 import { api } from '../api'
 import { useApp } from '../state'
+import { WhichPlayer } from '../components/WhichPlayer'
 import { LineChart } from '../components/LineChart'
 import { Bar, Empty, PageHeader, THEMES } from '../components/ui'
 
@@ -14,7 +15,7 @@ const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame
 const COURSE_AREA: Partial<Record<Area, 'openings' | 'middlegame' | 'endgames'>> = { opening: 'openings', middlegame: 'middlegame', endgame: 'endgames' }
 
 export function Practice() {
-  const { progress, reloadGames, setSetting } = useApp()
+  const { progress, reloadGames } = useApp()
   const [report, setReport] = useState<PracticeReport | null>(null)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState<{ left: number; done: number; total: number } | null>(null)
@@ -99,14 +100,7 @@ export function Practice() {
       </div>
 
       {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
-      {!report.name && report.names.length > 0 && (
-        <label className="field">Which player are you in the games you imported?
-          <select value="" onChange={(e) => void setSetting('playerName', e.target.value).then(load)}>
-            <option value="" disabled>Choose your name</option>
-            {report.names.map((n) => <option key={n}>{n}</option>)}
-          </select>
-        </label>
-      )}
+      {report.names.length > 0 && <WhichPlayer onDone={load} />}
 
       <h2>What to work on</h2>
       {!enough && <Empty title="Nothing to show yet"><p>Finish a game or solve a few puzzles, and your weak spots will show up here.</p><Link className="btn" to="/play">Play a game</Link></Empty>}

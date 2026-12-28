@@ -1,20 +1,48 @@
 # ChessLab
 
-A Windows app for learning chess, from the first move to about 2000. It is free software, needs no account, and keeps your games and progress on your computer. Only the videos and online models use the internet.
+A Windows app for learning chess, from the first move to about 2000. It is free software, needs no account, and keeps your games and progress on your computer. Only the videos, online models and fetching your games from another site use the internet.
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
-- **Bots**: five of our own from about 250 to 1450, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
+- **Bots**: nine of our own, from about 250 to 2000 and each with its own habits, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
-- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles and a drill for square names.
-- **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. It stays silent in games against other bots.
-- **Game review** with Stockfish.
+- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles, a drill for square names, and an opening trainer that takes your own lines.
+- **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. ChessLab works out the facts of each move with Stockfish and checks what the model says against them. The coach can speak, with voices that run on your computer. It stays silent in games against other bots.
+- **Game review** with Stockfish: a summary of each side, comments from the coach, and your mistakes to try again.
+- **Import** of your games from Chess.com and Lichess, or from any PGN file or text.
+- **Keyboard play**: type a move such as `Nf3`, or move around the board with the arrow keys. Right-click a square to mark it red, or drag to draw an arrow.
 - **An analysis board** with variations, live evaluation and the best three lines. Build a position by hand, or paste a FEN or PGN, then study it or play a bot from there.
 - **Backup** of everything but API keys to one file, in Settings.
 
-## Run it
+## Install it
+
+Run `ChessLab-Setup-<version>.exe` from the `release` folder. It is not signed, so Windows shows a warning the first time: choose **More info**, then **Run anyway**. To update, run a newer installer over the old version. Your games and settings stay.
+
+The installer includes Stockfish, Maia, llama.cpp and the coach voices. It leaves out language models, because they are large.
+
+## Set up the coach
+
+The coach works without a language model, with plain comments. To let it understand requests in your own words, answer more freely and vary its comments, open **Coach** and choose one of these:
+
+- **A model file on your computer**, in GGUF format. Gemma 4 12B did best in our tests. It is 7 GB and needs a graphics card with about 10 GB of memory to be quick.
+- **A local server** such as Ollama or LM Studio.
+- **An online service**, with your own API key.
+
+Choose the voice, its speed and the sounds under **Settings**.
+
+## Import your games
+
+Open **My games** and choose **Import**. Type your username on Chess.com or Lichess, or choose PGN files, or paste the text of a game. ChessLab sends only the username, and only when you ask for the games. Imported games can be reviewed and add to your practice. You can undo an import.
+
+## Your data
+
+Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account.
+
+**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. Before restoring, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
+
+## Run it from the source
 
 You need Node.js 22 or newer.
 
@@ -25,11 +53,11 @@ node scripts/fetch-voice.mjs
 npm run dev
 ```
 
-The second line downloads llama.cpp and Google's Gemma 4 12B (7 GB), which needs a graphics card with about 10 GB of memory to be quick. Leave out `--model` to download only llama.cpp and choose your own model later.
+The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia network is made by `scripts/export-maia.py`.
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
-`npm run package` makes an installer in `release`. It is not signed, so Windows shows a warning the first time.
+`npm run package` makes an installer in `release`.
 
 ## Add your own bots
 
@@ -75,8 +103,6 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | `src/main` | Storage, bots and engines |
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
-
-Your games and progress are in `%APPDATA%\chesslab\chesslab.sqlite`.
 
 Bot ratings are estimates and have not been measured against rated players.
 

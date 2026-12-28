@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { findGames, isFiltered, NO_FILTER, searchable, type GameQuery } from '@shared/find-games'
+import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
 import { useApp } from '../state'
 import { GameFilter } from '../components/GameFilter'
@@ -10,7 +11,7 @@ import { openingOf } from '../components/OpeningLine'
 import { Badge, Empty, PageHeader } from '../components/ui'
 
 function outcome(g: GameRecord): [string, string] {
-  if (g.botId === 'imported') return [g.result === '*' ? 'Imported' : g.result, '']
+  if (g.botId === 'imported' && (g.result === '*' || !g.side)) return [g.result === '*' ? 'Imported' : g.result.replaceAll('1/2', '½'), '']
   if (g.result === '*') return ['In progress', '']
   if (g.result === '1/2-1/2') return ['Draw', '']
   return (g.result === '1-0') === (g.playerColor === 'w') ? ['Won', 'good'] : ['Lost', 'bad']
@@ -20,7 +21,6 @@ const PAGE = 50
 
 export function Games() {
   const { bots, games, reloadGames } = useApp()
-  const navigate = useNavigate()
   const [message, setMessage] = useState<{ kind: string; text: string } | null>(null)
   const [removing, setRemoving] = useState('')
   const [query, setQuery] = useState<GameQuery>(NO_FILTER)
@@ -31,7 +31,7 @@ export function Games() {
   return (
     <div className="page">
       <PageHeader title="My games" sub="Every game you play is saved here. Review one to see where it turned.">
-        <button className="btn" onClick={() => run(async () => { const { games: g, skipped } = await api('games:import'); if (!g.length) return; await reloadGames(); if (g.length === 1 && !skipped) navigate(`/review/${g[0].id}`); else setMessage({ kind: 'good', text: `Imported ${g.length} ${g.length === 1 ? 'game' : 'games'}.${skipped ? ` Skipped ${skipped} with no moves, or that ChessLab could not read.` : ''}` }) })}><Upload size={17} /> Import a PGN file</button>
+        <Link className="btn" to="/games/import"><Upload size={17} /> Import games</Link>
       </PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}
       {games.length === 0 && <Empty title="No games yet"><p>Play a bot at your level, or import a game from Lichess or Chess.com.</p><Link className="btn primary" to="/play">Play your first game</Link></Empty>}
@@ -45,7 +45,7 @@ export function Games() {
           return (
             <div key={g.id} className="lesson-row" data-testid="game-row">
               {g.botId === 'imported' ? <span className="badge sm blue" aria-hidden><FileText size={18} /></span> : <Badge size="sm" bot={bots.find((b) => b.id === g.botId) ?? { kind: 'uci' }} />}
-              <span className="grow"><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}</span><br />
+              <span className="grow"><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}{g.imported && [SITE_NAMES[g.imported.site], g.imported.pace].filter(Boolean).join(', ')}</span><br />
                 <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} {g.moves.length > 2 || !g.moves.length ? 'moves' : 'move'} · {g.drill?.title ?? openingOf(g.startFen, g.moves)?.name ?? 'Other opening'}</span></span>
               {removing !== g.id && <span className={`tag ${cls}`} style={{ minWidth: 82, justifyContent: 'center' }}>{label}</span>}
               {removing === g.id

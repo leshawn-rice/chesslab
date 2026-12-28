@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 
 /** One position of an analysis, reached by a move. Number 0 is the start and has no move. */
-export interface TreeNode { id: number; parent: number; uci: string; san: string; fen: string; /** The first one continues the main line. */ children: number[] }
+export interface TreeNode { id: number; parent: number; uci: string; san: string; fen: string; /** The first one continues the main line. */ children: number[]; note?: string }
 export interface Tree { nodes: Record<number, TreeNode>; next: number }
 
 export const newTree = (startFen: string): Tree => ({ nodes: { 0: { id: 0, parent: -1, uci: '', san: '', fen: startFen, children: [] } }, next: 1 })
@@ -83,8 +83,10 @@ export function treeToPgn(tree: Tree, headers: Record<string, string> = {}): str
       const number = moveNumber(tree, id)
       out.push(fresh || !number.endsWith('...') ? `${number} ${node.san}` : node.san)
       const [main, ...others] = tree.nodes[node.parent].children
+      if (node.note) out.push(`{${node.note.replace(/[{}]/g, '')}}`)
       fresh = main === id && others.length > 0
       if (fresh) out.push(...others.map((o) => `(${line(o)})`))
+      fresh ||= !!node.note
     }
     return out.join(' ')
   }
@@ -92,4 +94,45 @@ export function treeToPgn(tree: Tree, headers: Record<string, string> = {}): str
   const all = { Event: 'ChessLab analysis', Site: '?', Date: '????.??.??', Round: '-', White: '?', Black: '?', Result: '*', ...headers, ...(start === new Chess().fen() ? {} : { SetUp: '1', FEN: start }) }
   const first = tree.nodes[0].children[0]
   return `${Object.entries(all).map(([k, v]) => `[${k} "${v.replace(/["\\]/g, "'")}"]`).join('\n')}\n\n${first === undefined ? '' : `${line(first)} `}${all.Result}\n`
+}
+
+/** Reads one game with its variations and comments. A variation is cut short at a move that is not legal; a bad move in the game itself throws. */
+export function readTree(pgn: string): Tree {
+  const header = /^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]\s*$/
+  let fen = new Chess().fen()
+  const body = pgn.split(/\r?\n/).filter((l) => {
+    const h = header.exec(l)
+    if (h?.[1].toUpperCase() === 'FEN') fen = new Chess(h[2]).fen()
+    return !h && !l.startsWith('%')
+  }).join('\n')
+  let tree = newTree(fen)
+  let at = 0
+  /** Where each open variation goes back to, and whether the rest of it is being skipped. */
+  const open: Array<{ at: number; skip: boolean }> = []
+  let skip = false
+  for (const [token] of body.matchAll(/\{[^}]*\}?|;[^\n]*|[()]|\$\d+|[^\s(){};]+/g)) {
+    if (token === '(') { open.push({ at, skip }); skip ||= at === 0; at = Math.max(0, tree.nodes[at].parent); continue }
+    if (token === ')') { const back = open.pop(); if (back) ({ at, skip } = back); continue }
+    if (skip) continue
+    if (token[0] === '{' || token[0] === ';') {
+      const text = token.replace(/^[{;]|\}$/g, '').replace(/\[%[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()
+      if (text && at) { const n = tree.nodes[at]; tree = { ...tree, nodes: { ...tree.nodes, [at]: { ...n, note: n.note && n.note !== text ? `${n.note} ${text}` : text } } } }
+      continue
+    }
+    const san = token.replace(/^\d+\.*/, '').replace(/[!?]+$/, '').replace(/^\.+/, '')
+    if (!san || token[0] === '$' || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) continue
+    try { ({ tree, id: at } = addMove(tree, at, san.replace(/0-0-0/, 'O-O-O').replace(/0-0/, 'O-O'))) } catch (e) {
+      if (!open.length) throw e
+      skip = true
+    }
+  }
+  return tree
+}
+
+/** Every line from the start to an end, the main line first. */
+export function allLines(tree: Tree): number[][] {
+  const ends: number[] = []
+  const walk = (id: number) => { const { children } = tree.nodes[id]; if (children.length) children.forEach(walk); else if (id) ends.push(id) }
+  walk(0)
+  return ends.map((id) => pathTo(tree, id).slice(1))
 }

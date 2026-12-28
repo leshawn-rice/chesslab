@@ -10,7 +10,7 @@ const like = (fen: string, uci: string, style: Style) => {
 describe('house bot styles', () => {
   it('gives every house bot a style of its own', () => {
     const styles = BUILT_IN_BOTS.flatMap((b) => (b.kind === 'house' ? [b.level.style] : []))
-    expect(new Set(styles).size).toBe(5)
+    expect(new Set(styles).size).toBe(styles.length)
     expect(styles).not.toContain(undefined)
   })
 
