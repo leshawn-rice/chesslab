@@ -5,14 +5,16 @@ import { BUILT_IN_BOTS } from '@shared/bots'
 import { chooseMove, positionKey, type HouseLevel } from '@shared/engine'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
-import { maiaMove } from '../src/main/maia'
+import { samplePolicy } from '@shared/maia'
+import { maiaPolicy } from '../src/main/maia'
 import { UciEngine } from '../src/main/uci'
 
 export interface Player { key: string; id: string; kind: 'house' | 'stockfish' | 'maia'; start: number; anchor?: boolean; level?: HouseLevel; openings?: string[] }
 export const PLAYERS: Player[] = [
   ...BUILT_IN_BOTS.flatMap((b): Player[] => (b.kind === 'house' ? [{ key: `${b.id} ${JSON.stringify([b.level, b.openings])}`, id: b.id, kind: 'house', start: b.rating!, level: b.level, openings: b.openings }] : [])),
   ...[1320, 1450, 1600, 1750, 1900, 2050, 2200].map((elo): Player => ({ key: `stockfish-${elo}`, id: `stockfish-${elo}`, kind: 'stockfish', start: elo, anchor: true })),
-  ...[1000, 1500, 2000].map((r): Player => ({ key: `maia-${r}`, id: `maia-${r}`, kind: 'maia', start: r })),
+  // Set to these ratings, without the correction that the app makes with askFor.
+  ...['maia', 'maia3'].flatMap((id) => [1000, 1500, 2000].map((r): Player => ({ key: `${id}-${r}`, id: `${id}-${r}`, kind: 'maia', start: r }))),
   // Levels to try out before a bot gets them: BOTS='[{"key":"try-1","id":"try-1","kind":"house","start":1500,"level":{…}}]'
   ...(JSON.parse(process.env.BOTS ?? '[]') as Player[])
 ]
@@ -32,7 +34,12 @@ if (process.argv.includes('--play')) {
       if (book) return book
     }
     if (p.kind === 'house') return chooseMove(game.fen(), p.level!, Math.random, seen)!
-    if (p.kind === 'maia') return moves.length < 10 ? chooseMove(game.fen(), OFF_BOOK, Math.random, seen)! : (await maiaMove('models/maia2-rapid.onnx', game.fen(), game.moves({ verbose: true }).map((m) => m.lan), p.start))!
+    if (p.kind === 'maia') {
+      const three = p.id.startsWith('maia3')
+      if (!three && moves.length < 10) return chooseMove(game.fen(), OFF_BOOK, Math.random, seen)!
+      const g = new Chess(), fens = [g.fen(), ...moves.map((m) => { g.move(m); return g.fen() })]
+      return samplePolicy(await maiaPolicy({ maia3: three ? 'models/maia3-5m.onnx' : '', maia2: 'models/maia2-rapid.onnx' }, fens, game.moves({ verbose: true }).map((m) => m.lan), p.start))
+    }
     // At these strengths Stockfish settles on its move within the first few depths, so a deeper look only costs time.
     return (await engine.search(start, moves, 'go depth 12', { UCI_LimitStrength: 'true', UCI_Elo: String(p.start) })).best!
   }

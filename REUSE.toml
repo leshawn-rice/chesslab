@@ -4,7 +4,7 @@
 # When two blocks match a file, the later one counts. Data, sounds, fonts, models and pictures are listed one by one on purpose:
 # a new file of that kind fails `reuse lint` until someone writes down where it came from.
 #
-# This covers only the files in Git. Programs and models that are downloaded or installed (Stockfish, Maia-2, llama.cpp,
+# This covers only the files in Git. Programs and models that are downloaded or installed (Stockfish, Maia-3, Maia-2, llama.cpp,
 # Kokoro, the npm packages) are in THIRD-PARTY-NOTICES.md.
 
 version = 1
@@ -65,6 +65,20 @@ path = "src/shared/voice-vocab.json"
 SPDX-FileCopyrightText = "hexgrad"
 SPDX-License-Identifier = "Apache-2.0"
 SPDX-FileComment = "From https://huggingface.co/hexgrad/Kokoro-82M"
+
+# Maia-3: the board encoding and move order match its dataset.py and utils.py, and the reference results come from its network
+[[annotations]]
+path = ["src/shared/maia3.ts", "scripts/export-maia3.py"]
+SPDX-FileCopyrightText = ["2026 Leshawn Rice", "2026 CSSLab"]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND AGPL-3.0-only"
+SPDX-FileComment = "Follows https://github.com/CSSLab/maia3"
+
+[[annotations]]
+path = "tests/fixtures/maia3-reference.json"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 CSSLab"
+SPDX-License-Identifier = "AGPL-3.0-only"
+SPDX-FileComment = "From https://github.com/CSSLab/maia3"
 
 # Maia-2: the board encoding matches its board_to_tensor
 [[annotations]]

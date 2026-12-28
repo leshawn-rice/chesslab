@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { Chess, type Square } from 'chess.js'
 import { Board, chooseMove, evaluate, moveToUci, positionKey } from '@shared/engine'
-import { encodeBoard, MAIA_MOVES, mirrorFen, mirrorMove, movePolicy, samplePolicy } from '@shared/maia'
+import { encodeBoard, MAIA_MOVES, mirrorFen, mirrorMove, maia2Index, policyOf, samplePolicy } from '@shared/maia'
 import { bookMove, OPENINGS } from '@shared/openings'
 import { loadPuzzles } from '../src/main/content'
 
@@ -109,9 +109,10 @@ describe('Maia', () => {
   })
   it('stops with a clear message instead of playing on bad numbers', () => {
     const logits = new Float32Array(MAIA_MOVES.length)
-    expect(() => movePolicy(logits, ['a1c4'], false)).toThrow(/a1c4/)
-    expect(() => movePolicy(new Float32Array(10), ['e2e4'], false)).toThrow(/1880/)
-    expect(() => movePolicy(logits.fill(NaN), ['e2e4'], false)).toThrow()
+    const index = (uci: string) => maia2Index(uci, false)
+    expect(() => policyOf(logits, 1880, ['a1c4'], index)).toThrow(/a1c4/)
+    expect(() => policyOf(new Float32Array(10), 1880, ['e2e4'], index)).toThrow(/1880/)
+    expect(() => policyOf(logits.fill(NaN), 1880, ['e2e4'], index)).toThrow()
     expect(() => samplePolicy([])).toThrow()
   })
 })

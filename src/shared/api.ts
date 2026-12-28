@@ -85,7 +85,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -189,9 +189,12 @@ export interface ApiMap {
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
   'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number } & How], { due: string | null }]
   /** Saves everything but API keys to a file the person picks. Returns its name. */
-  'backup:save': [[], string | null]
+  /** With a password, the file is encrypted. */
+  'backup:save': [[password?: string], string | null]
   /** Lets the person pick a backup and checks it. Nothing changes until backup:restore. */
-  'backup:open': [[], BackupSummary | null]
+  'backup:open': [[], BackupSummary | 'locked' | null]
+  /** Opens the protected backup that was picked last. */
+  'backup:unlock': [[password: string], BackupSummary]
   /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again. */
   'backup:restore': [[], { copy: string; skipped: string[] }]
   'backup:undo': [[], void]
@@ -205,7 +208,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

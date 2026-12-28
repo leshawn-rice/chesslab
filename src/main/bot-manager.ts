@@ -7,12 +7,11 @@ import { bookMove } from '@shared/openings'
 import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } from '@shared/review'
 import { RANK, UciEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
-import { askFor } from '@shared/maia'
-import { maiaMove } from './maia'
+import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
 const START = new Chess().fen()
 const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, timeMs: 500 }
-/** Maia-2 never saw the first moves of games, so off the book it can walk its king out on move two. Our own engine plays those. */
+/** Maia-2 never saw the first moves of games, so off the book it can walk its king out on move two. Our own engine plays those. Maia-3 did see them. */
 const UNTRAINED = 10
 const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
 
@@ -30,7 +29,7 @@ export class BotManager {
   private waiting = new Map<number, { resolve: (uci: string | null) => void; reject: (e: Error) => void }>()
   private nextId = 1
 
-  constructor(private readonly paths: { stockfish: UciCommand; maiaModel: string; houseWorker: string }) {
+  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)
@@ -66,13 +65,12 @@ export class BotManager {
       return this.move(as.bot, as.rating, startFen, moves)
     }
     const game = new Chess(startFen)
-    const seen: string[] = []
-    for (const m of moves) { seen.push(positionKey(game.fen())); game.move(m) }
+    const seen: string[] = [], fens = [game.fen()]
+    for (const m of moves) { seen.push(positionKey(game.fen())); game.move(m); fens.push(game.fen()) }
     if (game.isGameOver()) throw new Error('The game is already over.')
     const legal = game.moves({ verbose: true }).map((m) => m.lan)
     const fen = game.fen()
 
-    // Maia-2 was not trained on the first moves of games, so it needs the book most of all.
     const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && bot.level.blunder < 0.5) || (bot.kind === 'stockfish' && !bot.full)
     if (usesBook && startFen === START) {
       const book = bookMove(moves, bot.openings, Math.random, rating ?? bot.rating ?? 1500)
@@ -82,8 +80,8 @@ export class BotManager {
     let uci: string | null = null
     let note: string | undefined
     if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
-    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED) uci = await this.house(fen, OFF_BOOK, seen)
-    else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maiaModel, fen, legal, askFor(rating ?? 1500))
+    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await this.house(fen, OFF_BOOK, seen)
+    else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
       uci = (await this.stockfish.search(startFen, moves, 'go movetime 700', limits)).best

@@ -30,7 +30,7 @@ export function CoachSetup() {
   }
   return (
     <>
-      <ModelPicker url={coach.url} model={coach.model} onChange={setCoach} />
+      <ModelPicker use="coach" url={coach.url} model={coach.model} onChange={setCoach} />
       {status && <div className={`note ${status.kind}`} role="status">{status.text}</div>}
       <div className="row">
         <button className="btn primary" disabled={busy || !coach.model} onClick={turnOn}>{busy ? 'Testing…' : on ? 'Save and test' : 'Turn on and test'}</button>

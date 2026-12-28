@@ -18,7 +18,7 @@ if (process.argv.includes('--built')) {
 const needed = [
   ...Object.keys(FILES).map((name) => [`models/voice/${name.split('/')[1]}`, 'node scripts/fetch-voice.mjs']),
   ['vendor/llama/llama-server.exe', 'node scripts/fetch-local-ai.mjs'],
-  ['models/maia2-rapid.onnx', 'scripts/export-maia.py (see the README)']
+  ['models/maia3-5m.onnx', 'scripts/export-maia3.py (see the README)']
 ]
 const missing = needed.filter(([file]) => !existsSync(file) || !statSync(file).size)
 if (missing.length) {

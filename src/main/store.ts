@@ -172,7 +172,8 @@ export class Store {
   }
 
   puzzleRating(): number {
-    return Number(this.settings().puzzleRating ?? START_RATING)
+    const saved = Number(this.settings().puzzleRating ?? START_RATING)
+    return saved > 0 && saved < 5000 ? saved : START_RATING
   }
 
   /** Missed puzzles that are ready for another try, longest waiting first. */

@@ -1,10 +1,11 @@
 import { Chess } from 'chess.js'
-import { LEGALITY_TRIES, LLAMA_CPP, movePrompt, parseMove } from '@shared/bots'
+import { isLocal, LEGALITY_TRIES, LLAMA_CPP, movePrompt, parseMove } from '@shared/bots'
 
 type Message = { role: 'system' | 'user'; content: string }
 
 /** Where keys and the built-in llama.cpp come from. The main process fills this in. */
-export const llmAccess: { key: (origin: string) => string | undefined; llama: (model: string) => Promise<{ url: string; key: string }> } = {
+export const llmAccess: { /** The person wants nothing sent to other computers. */ offline: () => boolean; key: (origin: string) => string | undefined; llama: (model: string) => Promise<{ url: string; key: string }> } = {
+  offline: () => false,
   key: () => undefined,
   llama: () => Promise.reject(new Error('llama.cpp is not set up.'))
 }
@@ -15,6 +16,7 @@ async function endpoint(baseUrl: string, path: string, model = ''): Promise<{ ur
   let u: URL
   try { u = new URL(base) } catch { throw new Error('That server address is not valid.') }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('The server address must start with http:// or https://.')
+  if (llmAccess.offline() && !isLocal(base)) throw new Error('Internet is off under Privacy in Settings, so ChessLab does not use this model.')
   const key = local?.key ?? llmAccess.key(u.origin)
   const headers: Record<string, string> = {}
   if (key) {
@@ -53,7 +55,7 @@ async function readStream(res: Response, onText: (soFar: string) => void): Promi
 async function request(url: string, init: RequestInit, timeoutMs: number, stop?: AbortSignal, onText?: (soFar: string) => void): Promise<any> {
   let res: Response
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(stop ? [stop] : [])]) })
+    res = await fetch(url, { ...init, ...(llmAccess.offline() ? { redirect: 'error' as const } : {}), signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(stop ? [stop] : [])]) })
   } catch (e) {
     throw new Error((e as Error).name === 'TimeoutError' ? 'The model took too long to answer.' : `Nothing answered at ${new URL(url).origin}. Is the model server running?`)
   }

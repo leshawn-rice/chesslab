@@ -93,6 +93,8 @@ export class UciEngine {
     proc.stderr.resume()
     proc.on('close', () => { if (this.proc === proc) this.proc = null })
     createInterface({ input: proc.stdout }).on('line', (line) => {
+      // An engine that was stopped may still have words on the way, and they are not for the next one.
+      if (this.proc !== proc) return
       if (line.startsWith('id name ')) this.name = line.slice(8).trim()
       for (const l of [...this.listeners]) l(line)
     })

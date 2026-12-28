@@ -2,7 +2,8 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { cleared, mayReturn, newServers, readBackup, startOf, writeBackup } from '../src/main/backup'
+import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup } from '../src/main/backup'
+import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
 
 const game: GameRecord = {
@@ -28,6 +29,20 @@ function filled(): Store {
 const at = new Date('2026-12-28T00:00:00Z')
 
 describe('backup', () => {
+  it('can be protected with a password', async () => {
+    const file = writeBackup(filled().dump(), at), locked = await lockBackup(file, 'correct horse')
+    expect([isLocked(locked), isLocked(file), isLocked('no')]).toEqual([true, false, false])
+    expect(locked).not.toMatch(/QuietKnight|e2e4|custom-1/)
+    expect(await unlockBackup(locked, 'correct horse')).toBe(file)
+    // The same backup looks different each time.
+    expect(await lockBackup(file, 'correct horse')).not.toBe(locked)
+    await expect(unlockBackup(locked, 'correct horsf')).rejects.toThrow('does not open')
+    const x = JSON.parse(locked)
+    await expect(unlockBackup(JSON.stringify({ ...x, data: 'AAAA' + x.data.slice(4) }), 'correct horse')).rejects.toThrow('damaged')
+    for (const bad of [{ tag: 'AAAA' }, { iv: '' }, { salt: 5 }, { data: '%' }]) await expect(unlockBackup(JSON.stringify({ ...x, ...bad }), 'correct horse')).rejects.toThrow('left your data as it is')
+    // Without its password it cannot be mistaken for an ordinary one.
+    expect(() => readBackup(locked, () => true)).toThrow()
+  })
   it('brings everything back, and never holds API keys', () => {
     const from = filled()
     const file = writeBackup(from.dump(), at)
@@ -76,6 +91,32 @@ describe('backup', () => {
     expect(read({ ...good, data: { ...good.data, cards: undefined } })).toThrow('damaged')
     expect(() => readBackup(JSON.stringify(good), () => false)).toThrow('damaged')
   })
+  it('is either refused or still works, wherever it is damaged', async () => {
+    const s = filled(), best = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'c6e5', 'd2d4']
+    s.saveGame({ ...game, id: 'h', moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5', 'c6e5'], result: '0-1', drill: undefined, plan: undefined, evals: best.map((b, i) => ({ cp: i > 4 ? -800 : 0, best: b, line: [b] })) })
+    const good = JSON.parse(writeBackup(s.dump(), at)), places: string[][] = []
+    const walk = (o: any, path: string[]) => { if (o && typeof o === 'object') for (const k of Object.keys(o)) { places.push([...path, k]); walk(o[k], [...path, k]) } }
+    walk(good.data, [])
+    let refused = 0, loaded = 0
+    for (const path of places) for (const odd of [undefined, null, '', -1, 1e300, [], {}, 'e2e5', '8/8/8/8/8/8/8/8 w - - 0 1', true]) {
+      const broken = structuredClone(good), key = path.at(-1)!
+      const at = path.slice(0, -1).reduce((o, k) => o[k], broken.data)
+      if (odd === undefined) delete at[key]
+      else at[key] = odd
+      const where = `${path.join('.')} = ${JSON.stringify(odd)}`
+      let data
+      try { ({ data } = readBackup(JSON.stringify(broken), (b) => typeof (b as CustomBot | null)?.id === 'string')) } catch (e) { expect((e as Error).message, where).toContain('damaged'); refused++; continue }
+      const into = new Store(':memory:'), trainer = new Trainer(into, () => [])
+      try {
+        into.load(data)
+        await trainer.ready()
+        for (const use of [() => trainer.report(), () => trainer.stats(null), () => trainer.goals([]), () => trainer.openingResults(), () => trainer.problems(), () => trainer.session('daily'), () => into.progress(), () => into.dump()]) use()
+      } catch (e) { throw new Error(`${where}: ${(e as Error).stack}`) }
+      loaded++
+    }
+    expect(refused).toBeGreaterThan(500)
+    expect(loaded).toBeGreaterThan(100)
+  }, 120_000)
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
     expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'custom_bots', 'findings', 'games', 'lesson_progress', 'own_lines', 'puzzle_state', 'repertoire', 'scores', 'settings', 'sites'])

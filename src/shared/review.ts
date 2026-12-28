@@ -124,7 +124,8 @@ export function turningPoint(moves: ReviewedMove[], evals: Evaluation[]): Turnin
     return ahead !== 0 && Math.sign(chances[m.ply] - 50) !== ahead && chances.slice(m.ply + 1).every((c) => Math.sign(c - 50) === ahead)
   }
   const big = slips.filter((m) => m.loss >= 20)
-  const m = big.filter(forGood).at(-1) ?? big.sort((a, b) => b.loss - a.loss)[0] ?? slips.filter(forGood).at(-1)
+  // A win that ends in a draw by repetition was decided there.
+  const m = slips.find((x) => evals[x.ply + 1].draw) ?? big.filter(forGood).at(-1) ?? big.sort((a, b) => b.loss - a.loss)[0] ?? slips.filter(forGood).at(-1)
   if (!m) return null
   const white = m.fenBefore.split(' ')[1] === 'w'
   const own = (c: number) => (white ? c : 100 - c)

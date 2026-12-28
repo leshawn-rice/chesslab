@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChessSites, importGames, undoImport } from '../src/main/chess-sites'
 import { Store } from '../src/main/store'
@@ -49,6 +52,25 @@ describe('reading games from other sites', () => {
     const g = fromPgn(chesscom({ moves: MATE }), ids)
     expect(g).toMatchObject({ botId: 'imported', botName: 'PawnStormer vs. QuietKnight', ending: 'Checkmate', clock: { minutes: 15, increment: 10 }, assisted: true, botRating: null, imported: { site: 'chesscom', whiteRating: 512, blackRating: 498, pace: 'Rapid' } })
     expect(new Date(g.createdAt).toDateString()).toBe('Sun Dec 20 2026')
+  })
+  it('reads games with unusual notes, moves and starting positions', () => {
+    const H = '[White "A"]\n[Black "B"]\n[Result "1-0"]\n', four = 'e2e4 e7e5 g1f3 b8c6'
+    const read = (moves: string, more = '') => { const parts = splitPgn(`${H}${more}\n${moves}`); expect(parts, moves).toHaveLength(1); return fromPgn(parts[0], ids) }
+    for (const moves of [
+      '1. e4 $1 e5 $6 {a (note) [%cal Ge2e4] [%eval 0.3]} 2. Nf3!? (2. f4 exf4 (2... d5 3. exd5) 3. Nf3) Nc6 1-0',
+      '1. e4 ; the best (really {odd\ne5 2. Nf3 Nc6 1-0', '% from a program {\n1. e4 e5 2. Nf3 Nc6 1-0', '1. e4 e5\n\n2. Nf3 Nc6\n\n1-0', 'e4 e5 Nf3 Nc6 1-0', '1. e2e4 e7e5 2. Ng1-f3 Nb8-c6 1-0',
+      '1. e4 (1. -- e5) e5 2. Nf3 Nc6 1-0', '1. e4 {see\n[Event "Another game"]\nfor more} e5 2. Nf3 Nc6 1-0', '1. e4 e5 2. ♘f3 ♞c6 1-0', '(1. d4 d5) 1. e4 e5 2. Nf3 Nc6 1-0'
+    ]) expect(read(moves).moves.join(' '), moves).toBe(four)
+    expect(read('1. e4 a6 2. e5 d5 3. exd6 e.p. cxd6 1-0').moves).toContain('e5d6')
+    expect(read('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. 0–0 Nf6 1-0').moves).toContain('e1g1')
+    const from = (fen: string, moves: string) => read(moves, `[SetUp "1"]\n[FEN "${fen}"]\n`)
+    expect(from('4k3/8/8/8/8/8/4p3/K7 b - - 0 40', '40... e1=Q+ 41. Ka2 Qe2+ 1-0')).toMatchObject({ startFen: '4k3/8/8/8/8/8/4p3/K7 b - - 0 40', moves: ['e2e1q', 'a1a2', 'e1e2'] })
+    expect(from('4k3/8/8/8/8/8/4P3/4K3 w - -', '1. e4 Ke7 1-0').startFen).toBe('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1')
+    for (const [fen, moves] of [['8/8/8/8/8/8/8/8 w - - 0 1', '1. e4 1-0'], ['4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', '1. e4 -- 2. e5 1-0']]) expect(() => from(fen, moves)).toThrow('could not read')
+  })
+  it('does not lose the games after a comment that was never closed', () => {
+    const text = '[White "A"]\n[Black "B"]\n\n1. e4 {oops e5\n\n[White "C"]\n[Black "D"]\n\n1. d4 d5 *\n'
+    expect(splitPgn(text).map((p) => fromPgn(p, ids).botName)).toEqual(['A vs. B', 'C vs. D'])
   })
   it('reads promotions, on both sides', () => {
     const g = fromPgn('[Result "1/2-1/2"]\n\n1. h4 g5 2. hxg5 h6 3. gxh6 a5 4. h7 a4 5. hxg8=Q a3 6. Qg3 axb2 7. Qg4 bxa1=N *', ids)
@@ -232,6 +254,44 @@ describe('chess sites', () => {
     const t = setup((p) => (p.endsWith('rating-history') ? json([]) : p.startsWith('/api/user') ? json({ perfs: {} }) : endless()))
     expect(JSON.stringify(await t.get('lichess', 'quiet_k').catch((e: Error) => e.message))).toContain('far more')
     expect(sent).toBeLessThan(80)
+  })
+  // Two games end at the same second, because a stop between them is the easiest place to lose one.
+  const month = ['1. e4 e5 0-1', '1. d4 d5 0-1', '1. c4 e5 0-1', '1. Nf3 d5 0-1'].map((m, i) => game(['2026-12-05', '2026-12-10', '2026-12-10', '2026-12-20'][i], m))
+  const monthly = (path: string) => (path.endsWith('2026/12') ? json({ games: month }) : path.endsWith('2026/11') ? json({ games: [] }) : usual(path))
+  const stream = ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4'].map((id, i) => lichess(id, ['01:00:00', '02:00:00', '02:00:00', '03:00:00'][i], ['1. e4 c5 0-1', '1. d4 d5 0-1', '1. c4 e5 0-1', '1. Nf3 d5 0-1'][i])).join('')
+  const flow = (path: string) => (path.startsWith('/api/games') ? new Response(stream) : json(path.endsWith('rating-history') ? [] : { perfs: {} }))
+  const openings = (s: Store) => s.ownGames().map((g) => g.moves[0]).sort()
+  it.each([['chesscom', 'quietknight', monthly], ['lichess', 'quiet_k', flow]] as const)('lose nothing and double nothing when a %s import is stopped after any game and tried again', async (site, name, answer) => {
+    for (let stopAt = 1; stopAt <= 4; stopAt++) {
+      const t = setup(answer)
+      const first = await t.sites.once((s) => t.sites.fetch(site, name, 30, (n) => { if (n === stopAt) t.sites.cancel() }, s))
+      expect(first.ids.length, `stopped after ${stopAt}`).toBeGreaterThanOrEqual(stopAt)
+      t.wait(5000)
+      await t.get(site, name)
+      expect(openings(t.store), `stopped after ${stopAt}`).toEqual(['c2c4', 'd2d4', 'e2e4', 'g1f3'])
+      t.wait(5000)
+      expect((await t.get(site, name)).ids).toEqual([])
+    }
+  })
+  it('go on where they were when ChessLab was closed in the middle', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chesslab-import-')), file = join(dir, 'x.sqlite')
+    let clock = now
+    const run = async (store: Store, onGame: (n: number) => void) => { const sites = new ChessSites(() => store, async (u) => monthly(new URL(u).pathname), undefined, () => (clock += 1000)); return sites.once((s) => sites.fetch('chesscom', 'quietknight', 30, onGame, s)) }
+    const before = new Store(file)
+    // The data is closed under the import, as when the window goes away.
+    await expect(run(before, (n) => { if (n === 2) before.close() })).rejects.toThrow()
+    const after = new Store(file)
+    try {
+      expect(after.ownGames()).toHaveLength(2)
+      await run(after, () => {})
+      expect(openings(after)).toEqual(['c2c4', 'd2d4', 'e2e4', 'g1f3'])
+    } finally { after.close(); rmSync(dir, { recursive: true, force: true }) }
+  })
+  it('do not double games that also came from a file', async () => {
+    const t = setup(monthly)
+    await importGames(t.store, month.slice(0, 2).map((g) => g.pgn), () => {})
+    expect(await t.get('chesscom', 'quietknight')).toMatchObject({ ids: { length: 2 }, duplicateIds: { length: 2 } })
+    expect(openings(t.store)).toHaveLength(4)
   })
   it('run one at a time', async () => {
     const t = setup(usual)

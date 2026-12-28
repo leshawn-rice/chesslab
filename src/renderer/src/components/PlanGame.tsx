@@ -1,3 +1,4 @@
+import { canUseModel } from '@shared/bots'
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { describePlan, ideasFor, levelFor, openingChoices, settleSide, sideFor, STYLE_LIMIT, STYLES, type Broad, type Idea, type PlanDraft } from '@shared/plan'
@@ -22,7 +23,7 @@ export function PlanGame() {
   /** The rest of what the coach could have picked, and things to click when nothing matched. */
   const [more, setMore] = useState<Idea[]>([])
   const [offers, setOffers] = useState<Idea[]>([])
-  const on = !!settings.coachModel && !!settings.coachUrl
+  const on = canUseModel(settings)
   useEffect(() => { api('practice:content').then(setPractice).catch((e) => setError((e as Error).message)) }, [])
   const choices = useMemo(() => (practice ? openingChoices(practice) : []), [practice])
   if (!practice) return error ? <div className="note bad" role="alert">{error}</div> : null

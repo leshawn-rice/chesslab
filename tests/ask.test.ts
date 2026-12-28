@@ -5,7 +5,7 @@ import { Chess } from 'chess.js'
 import { answerNow } from '@shared/ask'
 import { BotManager } from '../src/main/bot-manager'
 
-const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maiaModel: '', houseWorker: '' })
+const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
 afterAll(() => bots.close())
 const play = (line: string) => { const g = new Chess(); return line.split(' ').filter(Boolean).map((m) => g.move(m).lan) }
 const ask = (line: string, question: string, color: 'w' | 'b' | null = 'w', playing = true) =>
@@ -65,6 +65,20 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     expect(await ask('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5', 'did I lose a pawn for nothing?', 'b')).toBe('I took your pawn with Nxe5 on move 5. You can win it back, starting with Qd4.')
     expect(await ask('e4 e5 Nf3 Qf6 Nc3 Qg6 d4 Qxe4+ Nxe4', 'how did i lose my queen', 'b')).toMatch(/^I took your queen with Nxe4 on move 5\. .*Qxe4\+, was a blunder\./)
   })
+  it('does not save a piece by losing a bigger one', async () => {
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 h6 Nxf7', 'can i save my rook', 'b', false)).toMatch(/^No, there is no move that keeps the rook on h8 safe without losing as much/)
+    const bishop = await ask('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4', 'how do i save my bishop', 'w', false)
+    expect(bishop).toMatch(/^There is no move that keeps the bishop on b3 safe/)
+    expect(bishop).not.toMatch(/Qxc4/)
+    expect(await ask('e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+', 'how do i save my queen', 'b', false)).toMatch(/^There is no move that keeps the queen on d8 safe/)
+  })
+  it('turns yes and no around when a question asks whether something is bad', async () => {
+    const line = 'd4 d5 c4 dxc4 e3 e5 dxe5'
+    expect(await ask(line, 'would swapping queens hurt me', 'b', false)).toMatch(/^No\. Qxd1\+ is the best move/)
+    expect(await ask(line, 'is trading queens good', 'b', false)).toMatch(/^Yes\. Qxd1\+ is the best move/)
+    expect(await ask(line, 'is trading queens good or bad', 'b', false)).toMatch(/^Qxd1\+ is the best move/)
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'was castling a mistake', 'w', false)).toMatch(/^No\. Castling on move 4/)
+  })
   it('says so when it does not understand', async () => {
     expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'should i have castled earlier')).toMatch(/^I am not sure what you mean/)
   })
@@ -85,7 +99,7 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     }
   })
   it('gives the same answer every time', async () => {
-    const other = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maiaModel: '', houseWorker: '' })
+    const other = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
     const fens = [PIN, FORK, QUIET, NAJDORF].map((l) => { const g = new Chess(); play(l).forEach((m) => g.move(m)); return g.fen() })
     const first = [], second = []
     for (const f of fens) first.push(await bots.look(f))

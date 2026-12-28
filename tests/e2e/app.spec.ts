@@ -306,8 +306,13 @@ test('the window cannot make the app run a program the person did not choose', a
   const exe = await page.evaluate(() => (window as any).chesslab.invoke('bots:pickProgram'))
   const start = (args: string[]) => page.evaluate(([c, a]) => (window as any).chesslab.invoke('bots:save', { id: 'custom-x', kind: 'uci', name: 'x', badge: 'x', blurb: '', command: c, args: a, moveTimeMs: 100, options: {} }).then(() => 'saved', (e: Error) => e.message), [exe, args] as const)
   expect(await start(['-e', 'evil'])).toContain('not changed')
-  expect(await app.evaluate(() => (globalThis as any).asked)).toEqual([expect.stringContaining('evil')])
+  expect(await start([])).toContain('not changed')
+  expect(await app.evaluate(() => (globalThis as any).asked)).toEqual([expect.stringContaining('evil'), expect.stringContaining(process.execPath)])
+  await app.evaluate(({ dialog }) => { const no = dialog.showMessageBox; dialog.showMessageBox = (async (...a: unknown[]) => { await (no as any)(...a); return { response: 0, checkboxChecked: false } }) as any })
   expect(await start([])).toBe('saved')
+  // Once trusted, it is not asked about again.
+  expect(await start([])).toBe('saved')
+  expect(await app.evaluate(() => (globalThis as any).asked.length)).toBe(3)
   await page.evaluate(() => (window as any).chesslab.invoke('bots:delete', 'custom-x'))
 })
 
