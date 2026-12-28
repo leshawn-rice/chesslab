@@ -11,6 +11,7 @@ import { GamePage } from './pages/Game'
 import { Puzzles } from './pages/Puzzles'
 import { Practice } from './pages/Practice'
 import { PracticeSession } from './pages/PracticeSession'
+import { Squares } from './pages/Squares'
 import { TimedPuzzles } from './pages/TimedPuzzles'
 import { Positions } from './pages/Positions'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
@@ -70,6 +71,7 @@ export function App() {
           <Route path="/practice/openings" element={<Openings />} />
           <Route path="/practice/openings/:id" element={<OpeningPage />} />
           <Route path="/practice/timed" element={<TimedPuzzles />} />
+          <Route path="/practice/squares" element={<Squares />} />
           <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/placement" element={<PlacementPage />} />
           <Route path="/games" element={<Games />} />

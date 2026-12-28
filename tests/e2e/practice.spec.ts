@@ -212,4 +212,28 @@ test('a reviewed game can be played on from any position', async () => {
   await expect(page.getByRole('heading', { name: 'Game with Pip', exact: true })).toBeVisible()
 })
 
+test('square names can be drilled from either side', async () => {
+  test.setTimeout(60000)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await shot('practice-cards')
+  await page.getByRole('link', { name: 'Find squares' }).click()
+  await page.getByRole('button', { name: 'Black', exact: true }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const target = page.getByTestId('target')
+  const first = (await target.innerText()).trim()
+  const other = first === 'a1' ? 'b2' : 'a1'
+  await page.locator(`[data-square="${other}"]`).click()
+  await expect(page.getByText(`That is ${other}.`, { exact: false })).toBeVisible()
+  await expect(target).toHaveText(first)
+  await shot('squares')
+  for (let i = 1; i <= 5; i++) {
+    await page.locator(`[data-square="${(await target.innerText()).trim()}"]`).click()
+    await expect(page.getByTestId('score')).toHaveText(String(i))
+  }
+  await expect(page.locator('.note[role=status]')).toContainText('You found 5 squares, with 1 miss.', { timeout: 35000 })
+  await expect(page.getByTestId('best')).toHaveText('5')
+  await page.getByRole('button', { name: 'White', exact: true }).click()
+  await expect(page.getByTestId('best')).toHaveText('0')
+})
+
 test('nothing was logged as an error', () => expect(problems).toEqual([]))

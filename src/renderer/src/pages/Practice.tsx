@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Crosshair, Flag, Target, Timer } from 'lucide-react'
+import { BookOpen, Crosshair, Flag, Grid3x3, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -85,6 +85,11 @@ export function Practice() {
           <div className="row"><span className="badge sm orange" aria-hidden><Timer size={19} /></span><h3>Timed puzzles</h3></div>
           <p className="muted">Solve as many as you can before the clock or three misses stop you.</p>
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/timed">Race the clock</Link>
+        </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm pink" aria-hidden><Grid3x3 size={19} /></span><h3>Square names</h3></div>
+          <p className="muted">Learn to find e4 or g7 at a glance, so written moves are easy to follow.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/squares">Find squares</Link>
         </div>
       </div>
 

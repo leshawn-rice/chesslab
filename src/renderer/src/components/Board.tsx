@@ -17,7 +17,7 @@ export type Arrow = { from: string; to: string; color?: string }
 const corner = (square: string, view: 'white' | 'black'): CSSProperties => {
   const file = square.charCodeAt(0) - 97, rank = Number(square[1]) - 1
   const [x, y] = view === 'white' ? [file, 7 - rank] : [7 - file, rank]
-  return { left: `${(x + 1) * 12.5}%`, top: `${Math.max(y * 12.5, 2.2)}%` }
+  return { left: `${Math.min((x + 1) * 12.5, 97.8)}%`, top: `${Math.max(y * 12.5, 2.2)}%` }
 }
 
 interface Props {
@@ -31,9 +31,15 @@ interface Props {
   highlight?: string[]
   /** A verdict pinned to a square's corner. */
   badge?: { square: string; kind: string; text: string }
+  /** Shows no pieces. */
+  empty?: boolean
+  /** Whether the edge shows letters and numbers. */
+  labels?: boolean
+  /** Hears every click on a square, whatever is on it. */
+  onSquare?: (square: string) => void
 }
 
-export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge }: Props) {
+export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge, empty, labels = true, onSquare }: Props) {
   const { settings } = useApp()
   useMoveSound(fen, lastMove)
   const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
@@ -69,11 +75,12 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 30, 20, 0.28) 58%)' : 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)' })
 
   return (
-    <div className={`board-wrap ${active ? '' : 'off'}`} data-testid="board" data-fen={fen}>
+    <div className={`board-wrap ${active || onSquare ? '' : 'off'}`} data-testid="board" data-fen={fen}>
       <Chessboard
         options={{
           id: 'board',
-          position: fen,
+          position: empty ? {} : fen,
+          showNotation: labels,
           pieces: PIECES,
           boardOrientation: orientation,
           allowDragging: active,
@@ -88,7 +95,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#f0921e' })),
           canDragPiece: ({ piece }) => active && piece.pieceType[0] === movable,
           onPieceDrop: ({ sourceSquare, targetSquare }) => !!targetSquare && active && attempt(sourceSquare, targetSquare),
-          onSquareClick: ({ square }) => click(square)
+          onSquareClick: ({ square }) => (onSquare ? onSquare(square) : click(square))
         }}
       />
       {badge && <span className={`board-badge ${badge.kind}`} aria-hidden style={corner(badge.square, orientation)}>{badge.text}</span>}
