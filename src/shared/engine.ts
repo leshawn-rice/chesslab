@@ -249,6 +249,65 @@ export interface HouseLevel {
   /** Chance of playing any legal move at all. */
   blunder: number
   timeMs: number
+  /** What the bot likes to do when moves are about equally good. */
+  style?: Style
+  /** The most that liking can add to a move's score, in hundredths of a pawn. */
+  taste?: number
+}
+
+/** pawns: pushes pawns. grab: takes things, or goes after them. attack: goes for the king. trade: swaps equal pieces. defend: keeps its king safe and its pieces protected. */
+export type Style = 'pawns' | 'grab' | 'attack' | 'trade' | 'defend'
+
+const distance = (a: number, b: number) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 4) - (b >> 4)))
+const alike = (a: number, b: number) => a !== K && b !== K && Math.abs(VALUE[a] - VALUE[b]) <= 10
+
+/** Own pieces, not counting pawns and the king, that nothing protects. */
+function loose(b: Board, side: number): number {
+  let n = 0
+  for (let s = 0; s < 128; s++) if (!(s & 0x88) && b.sq[s] * side > P && b.sq[s] * side < K && !b.attacked(s, side)) n++
+  return n
+}
+
+/** How much a style likes a legal move, from -1 to 1. */
+export function liking(b: Board, m: Move, style: Style): number {
+  const me = b.turn
+  const kind = b.sq[m.from] * me
+  const taken = Math.abs(m.captured)
+  if (style === 'pawns') return kind === P ? 1 : 0
+  if (style === 'grab' && taken) return 0.6 + (0.4 * VALUE[taken]) / VALUE[Q]
+  const looseBefore = style === 'defend' ? loose(b, me) : 0
+  const king = b.kings[me === 1 ? 0 : 1]
+  const foe = b.kings[me === 1 ? 1 : 0]
+  const u = b.make(m)
+  try {
+    if (style === 'grab') {
+      // Going after something: the moved piece now hits one that is worth more or that nothing protects.
+      if (kind === K) return 0
+      b.turn = me
+      const hits = b.pseudo(true, m.to, m.to).some((x) => x.captured && Math.abs(x.captured) !== K && (VALUE[Math.abs(x.captured)] > VALUE[kind] + 10 || !b.attacked(x.to, -me)))
+      b.turn = -me
+      return hits ? 0.5 : 0
+    }
+    if (style === 'attack') {
+      if (b.inCheck()) return 1
+      if (kind === K) return 0
+      const near = distance(m.to, foe)
+      return (distance(m.from, foe) - near) * 0.15 + (near <= 2 ? 0.3 : 0)
+    }
+    if (style === 'trade') {
+      if (taken) return alike(kind, taken) ? 1 : 0
+      // Offering a trade: the moved piece now faces one of the same worth that could take it.
+      if (kind === P || kind === K) return 0
+      return b.pseudo(true).some((x) => x.to === m.to && alike(Math.abs(b.sq[x.from]), kind)) ? 0.5 : 0
+    }
+    if (m.flag === Flag.Castle) return 1
+    let v = (looseBefore - loose(b, me)) * 0.4
+    if (kind === K && u.castling & (me === 1 ? 3 : 12)) v -= 0.7
+    if (kind === P && distance(m.from, king) === 1) v -= 0.5
+    return Math.max(-1, Math.min(1, v))
+  } finally {
+    b.unmake(m, u)
+  }
 }
 
 class OutOfTime extends Error {}
@@ -260,7 +319,15 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   const b = new Board(fen)
   const root = b.legal()
   if (!root.length) return null
-  if (random() < level.blunder) return moveToUci(root[Math.floor(random() * root.length)])
+  const any = () => root[Math.floor(random() * root.length)]
+  const { style, taste = 0 } = level
+  if (random() < level.blunder) {
+    // Even a careless move leans toward the bot's style: the better liked of two.
+    const [x, y] = [any(), any()]
+    return moveToUci(style && liking(b, y, style) > liking(b, x, style) ? y : x)
+  }
+  const likes = new Map(root.map((m) => [m, style ? liking(b, m, style) * taste : 0]))
+  const spread = Math.max(...likes.values()) - Math.min(...likes.values())
 
   // Playing a move and asking chess.js for the FEN would be slow, so compare boards instead.
   const past = new Set(seen.map((k) => boardKey(new Board(k))))
@@ -312,8 +379,8 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
       for (const { m } of scores) {
         const u = b.make(m)
         try {
-          // A window as wide as the noise keeps near-best moves comparable.
-          const floor = best - level.noise * 2 - 1
+          // A window as wide as the noise and the style keeps near-best moves comparable.
+          const floor = best - level.noise * 2 - spread - 1
           const v = past.has(boardKey(b)) ? 0 : -search(d - 1, -Infinity, floor === -Infinity ? Infinity : -floor, 1)
           next.push({ m, v })
           best = Math.max(best, v)
@@ -327,7 +394,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   } catch (e) {
     if (!(e instanceof OutOfTime)) throw e
   }
-  const ranked = scores.map(({ m, v }) => ({ m, v: v + (Math.abs(v) > MATE - 100 ? 0 : (random() * 2 - 1) * level.noise) + random() * 0.01 }))
+  const ranked = scores.map(({ m, v }) => ({ m, v: v + (Math.abs(v) > MATE - 100 ? 0 : (random() * 2 - 1) * level.noise + likes.get(m)!) + random() * 0.01 }))
   ranked.sort((x, y) => y.v - x.v)
   return moveToUci(ranked[0].m)
 }
