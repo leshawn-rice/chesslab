@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { api } from '../api'
 import { Speak } from '../components/Speak'
+import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { LineChart } from '../components/LineChart'
@@ -16,7 +17,8 @@ const WORDS = { best: 'Best move', good: 'Good move', inaccuracy: 'Inaccuracy', 
 
 export function ReviewPage() {
   const { id } = useParams()
-  const { games, settings, reloadGames } = useApp()
+  const { bots, games, settings, reloadGames } = useApp()
+  const { start, myRating } = useDrill()
   const game = games.find((g) => g.id === id)
   const [evals, setEvals] = useState<Evaluation[] | null>(game?.evals ?? null)
   const [progress, setProgress] = useState<[number, number]>([0, 1])
@@ -26,6 +28,7 @@ export function ReviewPage() {
   /** The move whose better alternative is on the board, if any. */
   const [better, setBetter] = useState(0)
   const [flipped, setFlipped] = useState(false)
+  const [starting, setStarting] = useState(false)
   const total = game?.moves.length ?? 0
 
   useEffect(() => {
@@ -68,6 +71,22 @@ export function ReviewPage() {
       const text = await api('coach:explain', { fen: current.fenBefore, played: current.san, best: current.bestSan ?? '', evalBefore: formatEval(evals[at - 1]), evalAfter: formatEval(evals[at]), reply: evals[at].best ?? undefined })
       setCoach((c) => (c?.ply === at ? { ply: at, text } : c))
     } catch (e) { setCoach((c) => (c?.ply === at ? { ply: at, error: (e as Error).message } : c)) }
+  }
+  // While the better move is on the board, the position before the mistake is the one to play.
+  const fromPly = showBetter ? ply - 1 : ply
+  const here = new Chess(positions.fens[fromPly])
+  const playFrom = async () => {
+    const same = bots.find((b) => b.id === game.botId)
+    const pieces = here.board().flat().filter((p) => p && p.type !== 'p' && p.type !== 'k').length
+    const title = imported ? game.botName : game.drill?.title ?? `Game with ${game.botName}`
+    setStarting(true)
+    try {
+      await start({
+        startFen: game.startFen, moves: game.moves.slice(0, fromPly), color: imported ? here.turn() : game.playerColor,
+        ...(same ? { bot: same, rating: game.botRating } : botNear(bots, myRating)),
+        drill: { id: `review:${game.id}`, title: `Replay: ${title.replace(/^Replay: /, '')}`, goal: 'play', area: pieces <= 6 ? 'endgame' : fromPly < 20 ? 'opening' : 'middlegame', brief: fromPly ? `From the position after ${positions.numbers[fromPly - 1]}${positions.sans[fromPly - 1]}.` : 'From the start.', plan: [] }
+      })
+    } catch (e) { setError((e as Error).message); setStarting(false) }
   }
   const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
   const chance = evals ? winChance(evals[ply]) : 50
@@ -124,6 +143,7 @@ export function ReviewPage() {
         <div className="panel-foot">
           <BoardNav ply={ply} total={total} onPly={setPly} onFlip={() => setFlipped(!flipped)} />
           {mistakes.length > 0 && <button className="btn primary block" disabled={!nextKey} onClick={() => nextKey && setPly(nextKey.ply + 1)}>{nextKey ? 'Next key moment' : 'No more key moments'}</button>}
+          <button className="btn block" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
         </div>
       </aside>
     </div>

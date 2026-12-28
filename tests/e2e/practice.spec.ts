@@ -192,4 +192,24 @@ test('timed puzzles count solves, end after three misses and keep the best score
   await expect(page.getByTestId('best')).toHaveText('0')
 })
 
+test('a reviewed game can be played on from any position', async () => {
+  await page.evaluate(() => { location.hash = '#/review/seed' })
+  await page.getByRole('button', { name: 'Next key moment' }).click()
+  await page.getByRole('button', { name: 'Show the better move' }).click()
+  const before = (await fen())!
+  expect(before).toContain(' w ')
+  await shot('review-play-from-here')
+  await page.getByRole('button', { name: 'Play from here' }).click()
+  await expect(page.getByRole('heading', { name: 'Replay: Game with Pip' })).toBeVisible()
+  await expect.poll(fen).toBe(before)
+  await expect(page.getByText('Practice positions are never rated.')).toBeVisible()
+  await move('a2', 'a3')
+  await expect.poll(async () => { const now = (await fen())!; return now !== before && now.split(' ')[1] === 'w' }, { timeout: 15000 }).toBe(true)
+  await page.getByRole('button', { name: 'Resign' }).click()
+  await page.getByRole('button', { name: 'Yes, resign' }).click()
+  await expect(page.locator('.note[role=status]')).not.toContainText('rating')
+  await page.getByRole('link', { name: 'Back to the review' }).click()
+  await expect(page.getByRole('heading', { name: 'Game with Pip', exact: true })).toBeVisible()
+})
+
 test('nothing was logged as an error', () => expect(problems).toEqual([]))
