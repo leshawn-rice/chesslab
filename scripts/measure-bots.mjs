@@ -1,6 +1,6 @@
 // Measures ChessLab's bots by letting them play each other and Stockfish at limited strengths.
 //
-//   node scripts/measure-bots.mjs [--games 200] [--minutes 60] [--workers 6] [--only pip,greta] [--maia] [--fresh]
+//   node scripts/measure-bots.mjs [--games 200] [--minutes 60] [--workers 6] [--only pip,greta] [--maia] [--fresh] [--file out/bot-games.json]
 //
 // Stockfish's own ratings are the fixed points; everything else is fitted to the results. The games
 // are kept in out/bot-games.json, so a later run adds to them. A bot whose settings changed starts over.
@@ -19,7 +19,7 @@ const target = Number(arg('games', 200))
 const until = Date.now() + Number(arg('minutes', 60)) * 60000
 const workers = Math.max(1, Math.min(Math.floor(availableParallelism() / 2), Number(arg('workers', 6))))
 const only = arg('only', '')?.split(',').filter(Boolean)
-const FILE = 'out/bot-games.json', STOP = 'out/stop-measuring'
+const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring'
 
 mkdirSync('out', { recursive: true })
 rmSync(STOP, { force: true })

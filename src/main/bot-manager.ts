@@ -7,6 +7,7 @@ import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Analysis, type Evaluation } from '@shared/review'
 import { UciEngine, type UciCommand } from './uci'
 import { llmMove } from './llm'
+import { askFor } from '@shared/maia'
 import { maiaMove } from './maia'
 
 const START = new Chess().fen()
@@ -82,7 +83,7 @@ export class BotManager {
     let note: string | undefined
     if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
     else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED) uci = await this.house(fen, OFF_BOOK, seen)
-    else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maiaModel, fen, legal, rating ?? 1500)
+    else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maiaModel, fen, legal, askFor(rating ?? 1500))
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
       uci = (await this.stockfish.search(startFen, moves, 'go movetime 700', limits)).best
