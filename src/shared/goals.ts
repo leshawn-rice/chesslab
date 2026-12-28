@@ -1,6 +1,7 @@
 // Daily goals and achievements. Everything here is worked out from games, answers and lessons that ChessLab saves anyway.
 import type { GameRecord } from './api'
 import { dayStreak, longestStreak } from './insights'
+import { neverRated } from './rating'
 import { accuracyOf, winChance } from './review'
 
 export interface Goal { id: 'exercises' | 'game' | 'study'; name: string; done: number; target: number; to: string }
@@ -51,8 +52,8 @@ export function buildGoals(f: GoalFacts): Goals {
   const active = new Set(stamps.map((s) => new Date(s).toDateString()))
   const goal = (id: Goal['id'], name: string, done: number, target: number, to: string): Goal => ({ id, name, done: Math.min(done, target), target, to })
 
-  // Coach games and practice positions are for learning, and hints decide games, so none of those count as beating someone.
-  const wins = played.filter((g) => won(g) && !g.assisted && !g.drill && g.botId !== 'coach')
+  // Games with the coach or the double and practice positions are for learning, and hints decide games, so none of those count as beating someone.
+  const wins = played.filter((g) => won(g) && !g.assisted && !g.drill && !neverRated(g.botId))
   const strongest = Math.max(0, ...wins.map((g) => g.botRating ?? 0))
   const long = played.filter((g) => !g.drill && !g.assisted && g.moves.length >= 40)
   const longest = longestStreak(stamps)

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import type { GameRecord } from '@shared/api'
+import type { DoubleView } from '@shared/double'
 import { botRating, type Bot } from '@shared/bots'
 import { api } from '../api'
 import { readPlacement } from '@shared/placement'
@@ -11,7 +12,7 @@ import { ClockPicker, type Clock } from '../components/ClockPicker'
 import { Badge, PageHeader, Segmented } from '../components/ui'
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
-  { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' },
+  { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' || b.kind === 'double' },
   { title: 'Characters', about: 'Opponents with their own habits, from first steps to strong club player', has: (b) => b.kind === 'house' },
   { title: 'Adjustable engines', about: 'Set the strength yourself', has: (b) => b.kind === 'maia' || b.kind === 'stockfish' },
   { title: 'Your bots', about: 'Engines and models you added', has: (b) => b.kind === 'uci' || b.kind === 'llm' }
@@ -29,6 +30,9 @@ export function Play() {
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w')
   const [clock, setClock] = useState<Clock>(null)
   const [error, setError] = useState('')
+  const [double, setDouble] = useState<DoubleView | null>(null)
+  useEffect(() => { api('double:get').then((d) => { setDouble(d); setRatings((r) => ({ double: d.rating, ...r })) }).catch(() => {}) }, [])
+  const learning = bot.kind === 'double' && !!double?.missing
   const rating = botRating(bot, ratings[bot.id])
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
 
@@ -72,8 +76,9 @@ export function Play() {
         <div className="card stack" style={{ gap: 18 }}>
           <div className="row" style={{ gap: 14 }}>
             <Badge bot={bot} size="lg" />
-            <div><h2>{bot.name}</h2><p className="muted num">{rating ? `${bot.kind === 'coach' ? 'Plays at' : 'Rated'} about ${rating}` : 'Unrated'}</p></div>
+            <div><h2>{bot.name}</h2><p className="muted num">{rating ? `${bot.kind === 'coach' || bot.kind === 'double' ? 'Plays at' : 'Rated'} about ${rating}` : 'Unrated'}</p></div>
           </div>
+          {bot.kind === 'double' && double && <p className="small muted">{learning ? `It needs ${double.missing} more of your games to learn your openings from.` : `Learned from ${double.games} of your games.`} <Link to="/double">{learning ? 'How to add them' : 'What it plays'}</Link></p>}
           {bot.range && (
             <label className="field"><span className="row"><span className="grow">Strength</span><b className="num" style={{ color: 'var(--text)' }}>{rating}</b></span>
               <input type="range" aria-label="Strength" {...bot.range} value={rating} onChange={(e) => setRatings({ ...ratings, [bot.id]: Number(e.target.value) })} />
@@ -84,7 +89,7 @@ export function Play() {
           </div>
           <ClockPicker onChange={setClock} />
           {error && <div className="note bad" role="alert">{error}</div>}
-          <button className="btn primary lg block" onClick={start}>Start game</button>
+          <button className="btn primary lg block" disabled={bot.kind === 'double' && (!double || learning)} onClick={start}>Start game</button>
         </div>
       </div>
     </div>

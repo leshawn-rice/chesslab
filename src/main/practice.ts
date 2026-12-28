@@ -4,6 +4,7 @@ import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, stu
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
 import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
+import { doubleMove, learn, viewDouble, type DoubleView, type Habits } from '@shared/double'
 import { cardId } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
@@ -107,6 +108,24 @@ export class Trainer {
     const { finished, everything } = this.look()
     const found = new Map(everything.map((x) => [x.game.id, x.found]))
     return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
+  }
+
+  private habits: Habits | null = null
+  /** The games the double learns from, newest first. Practice positions were not the person's own choice. */
+  private doubleGames() {
+    const { all, finished, everything } = this.look()
+    const found = new Map(everything.map((x) => [x.game.id, x.found]))
+    const games = finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) ?? null }))
+    this.habits = learn(games)
+    return { all, games, habits: this.habits }
+  }
+  double(): DoubleView {
+    const { all, games, habits } = this.doubleGames()
+    return viewDouble(habits, games, all, this.store.settings().placement)
+  }
+  /** The double's move after these, or null once it has left the person's games. What it knows is read again when a game starts. */
+  doubleMove(moves: string[]): ReturnType<typeof doubleMove> {
+    return doubleMove(moves.length < 2 || !this.habits ? this.doubleGames().habits : this.habits, moves, this.random)
   }
 
   private openings() {

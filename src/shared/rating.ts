@@ -8,9 +8,12 @@ export const expectedScore = (mine: number, theirs: number) => 1 / (1 + 10 ** ((
 export const updateRating = (mine: number, theirs: number, score: number, k = 40) =>
   Math.max(100, Math.round(mine + k * (score - expectedScore(mine, theirs))))
 
+/** Opponents for learning. Games against them never count. */
+export const neverRated = (botId: string | undefined) => botId === 'coach' || botId === 'double'
+
 export interface RatedGame { result: string; playerColor: 'w' | 'b'; botRating: number | null; createdAt: string; assisted: boolean; moves: string[]; drill?: unknown; botId?: string }
 
-/** Rating after each game that counts: finished, against a rated bot, without hints or takebacks. Practice positions and games with the coach never count.
+/** Rating after each game that counts: finished, against a rated bot, without hints or takebacks. Practice positions and games with the coach or the double never count.
  *  A placement sets the rating from its date on, and the first games after it move the rating faster. */
 export function ratingHistory(games: RatedGame[], placement?: { at: string; rating?: number } | null): number[] {
   const out = [START_RATING]
@@ -25,7 +28,7 @@ export function ratingHistory(games: RatedGame[], placement?: { at: string; rati
   }
   for (const g of games) {
     if (placement && g.createdAt >= placement.at) place()
-    if (g.result === '*' || g.assisted || g.drill || g.botId === 'coach' || g.botRating == null || g.moves.length < 2) continue
+    if (g.result === '*' || g.assisted || g.drill || neverRated(g.botId) || g.botRating == null || g.moves.length < 2) continue
     const score = g.result === '1/2-1/2' ? 0.5 : (g.result === '1-0') === (g.playerColor === 'w') ? 1 : 0
     out.push(updateRating(out[out.length - 1], g.botRating, score, quick-- > 0 ? 100 : 40))
   }

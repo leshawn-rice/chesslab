@@ -26,6 +26,7 @@ import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
 import { ideasOf, list } from '@shared/facts'
+import { timesOf } from '@shared/double'
 import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, qualityOf, type Evaluation } from '@shared/review'
 import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData } from './backup'
@@ -321,7 +322,11 @@ const handlers: Handlers = {
     }
     return aiStatus()
   },
-  'bots:move': ({ botId, rating, startFen, moves, plan }) => bots.move(findBot(botId), rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }),
+  'bots:move': async ({ botId, rating, startFen, moves, plan }) => {
+    const own = botId === 'double' && startFen === START_FEN ? trainer.doubleMove(moves) : null
+    if (own) return { uci: own.uci, note: `From your games: you played this ${timesOf(own)} you were here.` }
+    return bots.move(findBot(botId), rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) })
+  },
   'engine:hint': (fen) => bots.hint(fen),
   'engine:review': async (id, how) => {
     const g = store.game(id)
@@ -569,6 +574,7 @@ const handlers: Handlers = {
   'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
   'repertoire:results': () => store.repertoireResults(),
   'openings:results': async () => { await trainer.ready(); return trainer.openingResults() },
+  'double:get': async () => { await trainer.ready(); return trainer.double() },
   'openings:surprise': async (q) => {
     const { fen, known, rating } = z.object({ rating: z.number(), fen: z.string().max(100), known: z.array(z.string()).max(200) }).parse(q)
     const san = (uci: string) => new Chess(fen).move(uci).san
