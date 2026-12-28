@@ -18,6 +18,8 @@ import { Positions } from './pages/Positions'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { PlacementPage } from './pages/Placement'
 import { ImportGames } from './pages/ImportGames'
+import { Drill } from './pages/Drill'
+import { KnightRoutes } from './pages/KnightRoutes'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
@@ -84,6 +86,9 @@ export function App() {
           <Route path="/practice/openings/:id" element={<OpeningPage />} />
           <Route path="/practice/timed" element={<TimedPuzzles />} />
           <Route path="/practice/squares" element={<Squares />} />
+          <Route path="/practice/knight" element={<KnightRoutes />} />
+          <Route path="/practice/threats" element={<Drill key="t" kind="threats" />} />
+          <Route path="/practice/visualize" element={<Drill key="v" kind="visualize" />} />
           <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/placement" element={<PlacementPage />} />
           <Route path="/games" element={<Games />} />

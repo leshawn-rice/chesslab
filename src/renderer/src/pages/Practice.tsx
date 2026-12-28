@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Crosshair, Flag, GraduationCap, Grid3x3, Target, Timer } from 'lucide-react'
+import { BookOpen, Crosshair, Eye, ShieldAlert, Flag, GraduationCap, Grid3x3, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -88,9 +88,19 @@ export function Practice() {
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/timed">Race the clock</Link>
         </div>
         <div className="card stack">
-          <div className="row"><span className="badge sm pink" aria-hidden><Grid3x3 size={19} /></span><h3>Square names</h3></div>
-          <p className="muted">Learn to find e4 or g7 at a glance, so written moves are easy to follow.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/squares">Find squares</Link>
+          <div className="row"><span className="badge sm pink" aria-hidden><Grid3x3 size={19} /></span><h3>Know the board</h3></div>
+          <p className="muted">Find e4 or g7 at a glance, and the quickest way for a knight.</p>
+          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/squares">Find squares</Link><Link className="btn" to="/practice/knight">Knight routes</Link></div>
+        </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm red" aria-hidden><ShieldAlert size={19} /></span><h3>Spot the threat</h3></div>
+          <p className="muted">Notice what your opponent is up to, and which of your pieces needs help.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/threats">Find threats</Link>
+        </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm blue" aria-hidden><Eye size={19} /></span><h3>See ahead</h3></div>
+          <p className="muted">Follow written moves in your head, and say what the position looks like.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/visualize">Picture moves</Link>
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm gold" aria-hidden><GraduationCap size={19} /></span><h3>Practice with the coach</h3></div>

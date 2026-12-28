@@ -409,6 +409,7 @@ const handlers: Handlers = {
   'goals:get': (courses) => trainer.goals(courses),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),
   'practice:rush': () => trainer.rush(),
+  'practice:drill': () => trainer.drill(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
   'practice:record': (a) => trainer.record(a),
   'backup:save': async () => {

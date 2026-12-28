@@ -1,3 +1,4 @@
+import { knightRoute } from '../../src/shared/drills'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -264,6 +265,45 @@ test('square names can be drilled from either side', async () => {
   await expect(page.getByTestId('best')).toHaveText('5')
   await page.getByRole('button', { name: 'White', exact: true }).click()
   await expect(page.getByTestId('best')).toHaveText('0')
+})
+
+test('the thinking drills ask, judge and keep the best score', async () => {
+  test.setTimeout(90000)
+  const practice = () => page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  for (const [link, name] of [['Find threats', 'threats'], ['Picture moves', 'visualize']]) {
+    await practice()
+    await page.getByRole('link', { name: link }).click()
+    await page.getByRole('button', { name: 'Start', exact: true }).click()
+    for (let i = 1; i <= 10; i++) {
+      const prompt = await page.getByTestId('prompt').innerText()
+      if (i === 1) await shot(`drill-${name}`)
+      if (prompt.includes('Play the checkmate')) {
+        const c = new Chess((await page.getByTestId('board').getAttribute('data-fen'))!)
+        const m = c.moves({ verbose: true }).find((x) => x.san.endsWith('#'))!
+        await page.locator(`[data-square="${m.from}"]`).click()
+        await page.locator(`[data-square="${m.to}"]`).click()
+        if (m.promotion) await page.getByRole('button', { name: { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[m.promotion as 'q'], exact: true }).click()
+      } else if (/Click/.test(prompt) || prompt.includes('nothing protect')) await page.locator('[data-square="e4"]').click()
+      else await page.locator('.btn.option').first().click()
+      await expect(page.locator('.note[role=status]')).toBeVisible()
+      if (i === 2) await shot(`drill-${name}-answer`)
+      await page.getByRole('button', { name: i === 10 ? 'See how you did' : 'Next', exact: true }).click()
+    }
+    await expect(page.locator('.note[role=status]')).toContainText('of 10 right')
+  }
+})
+
+test('a knight finds the shortest way', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Knight routes' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const task = page.getByTestId('task')
+  for (let i = 1; i <= 2; i++) {
+    const route = knightRoute((await task.getAttribute('data-from'))!, (await task.getAttribute('data-to'))!)
+    if (i === 1) await shot('knight')
+    for (const s of route) await page.locator(`[data-square="${s}"]`).click()
+    await expect(page.getByTestId('score')).toHaveText(String(i))
+  }
 })
 
 test('nothing was logged as an error', () => expect(problems).toEqual([]))
