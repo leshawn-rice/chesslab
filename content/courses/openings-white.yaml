@@ -41,7 +41,7 @@ lessons:
         prompt: Now you are Black. White has played the natural knight to c3. Use the fork trick to win back a piece with a good center.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3
         line: [Nxe4, Nxe4, d5]
-        accept: [Bc5, Bb4]
+        good: [Bc5, Bb4]
         notes: ["White took back. Now fork two pieces with a pawn."]
         hint: Take on e4 first. Then look for a pawn move that attacks two pieces.
         explain: The pawn attacks the bishop and the knight, so you regain the piece and own the center. Watch for this trick when you play White.
@@ -49,7 +49,7 @@ lessons:
         prompt: Black took on d4 and then moved the bishop back without a check. Your center can run. Gain time.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb6
         line: [e5]
-        accept: [d5]
+        good: [d5]
         hint: Both center pawns can attack a knight.
         wrong:
           Bxf7+: The attack is not ready. Your center is worth more than this check.
@@ -58,7 +58,8 @@ lessons:
         prompt: Black has castled, and the slow Italian is under way. The bishop on c4 is a target for Na5. What is a useful waiting move?
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O
         line: [Re1]
-        accept: [h3, a4, Bb3, Nbd2, Re1, Bg5, b4]
+        accept: [h3, a4, Bb3, Nbd2]
+        good: [Bg5, b4]
         hint: Bring a rook to the center, or make room for the bishop.
         wrong:
           d4: Too early. Black takes twice and then e4 needs help.
@@ -91,7 +92,7 @@ lessons:
         prompt: You are Black. White has taken on c6 and then on e5, thinking a pawn was won. Win it back.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nxe5
         line: [Qd4, Nf3, Qxe4+]
-        accept: [Qg5]
+        good: [Qg5]
         notes: ["The knight retreats and attacks you, but there is something to take with check."]
         hint: Find a queen move that attacks both the knight and the pawn on e4.
         wrong:
@@ -127,7 +128,7 @@ lessons:
         prompt: Black took on e4 in the Berlin. Go after the pawn's neighbor on e5, now that the e-file is open.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4
         line: [Re1, Nd6, Nxe5]
-        accept: [d4]
+        good: [d4]
         notes: ["The knight has gone back and attacks your bishop. Take in the center."]
         hint: A rook belongs on the open file.
         explain: You have your pawn back, and the open file is yours. The sharper d4 leads to the famous Berlin endgame.
@@ -151,7 +152,7 @@ lessons:
         prompt: Play the main line against the Queen's Gambit Declined.
         after: 1. d4 d5 2. c4 e6
         line: [Nc3, Nf6, Bg5, Be7, e3, O-O, Nf3]
-        accept: [Nf3]
+        good: [Nf3]
         notes: ["Black protects d5 again. Pin the defender.", "Black breaks the pin. Open the way for your other bishop.", "Black has castled. Finish with the last knight."]
         hint: Add pressure to d5, first with the knight and then by pinning Black's knight.
         explain: White has easy development. The next moves are Rc1, Bd3 and castling, with pressure on d5 and the c-file.
@@ -172,7 +173,7 @@ lessons:
         prompt: Black defended d5 with a knight instead of a pawn, and you traded. Take over the center.
         after: 1. d4 d5 2. c4 Nf6 3. cxd5 Nxd5
         line: [e4]
-        accept: [Nf3]
+        good: [Nf3]
         hint: The knight on d5 has no pawn to hold it there.
         explain: White has the ideal center, and the knight has to move again. Nf3 first, stopping e5, is even more careful. Support d5 with a pawn when you play Black.
       - type: move
@@ -213,7 +214,7 @@ lessons:
         prompt: Build the London.
         after: 1. d4 d5
         line: [Bf4, Nf6, e3, c5, c3, Nc6, Nd2, e6, Ngf3]
-        accept: [Nf3, c4]
+        good: [Nf3, c4]
         notes: ["The bishop is out. Now you may close the door behind it.", "Black attacks d4. Support the pyramid.", "Develop the queen's knight, but do not block the c3 pawn.", "And the other knight."]
         hint: Bishop first, then the small pawn moves.
         explain: Next come Bd3 and castling. A knight on e5, backed by the pawn on f4 or by the bishop, is the start of an attack on the king.
@@ -227,7 +228,7 @@ lessons:
         prompt: You are set up, and Black has not challenged your knight. Put it on its best square.
         after: 1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Bd6 5. Bg3 O-O 6. Bd3 b6 7. Nbd2 Bb7
         line: [Ne5]
-        accept: [O-O, c3, Qe2, a4]
+        good: [O-O, c3, Qe2, a4]
         hint: Which central square do your pawn and bishop both cover?
         wrong:
           Bxh7+: There is no knight ready for g5 and no queen ready for h5, so you are only giving up a bishop.
@@ -246,7 +247,7 @@ lessons:
         prompt: Black's knights crowd e4 and d7 and have left the king alone. Trade off a defender.
         after: 1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Be7 5. Nbd2 O-O 6. Bd3 b6 7. Ne5 Bb7 8. h4 Nbd7 9. c3 c5 10. Ndf3 Ne4
         line: [Nxd7, Qxd7, Ne5]
-        accept: [h5, Ng5]
+        good: [h5, Ng5]
         notes: ["Your other knight takes over, and gains time."]
         hint: Two knights want the square e5, but only one is needed there.
         wrong:
@@ -273,7 +274,7 @@ lessons:
         prompt: Open the Sicilian.
         after: 1. e4 c5
         line: [Nf3, d6, d4, cxd4, Nxd4, Nf6, Nc3]
-        accept: [Nc3, c3]
+        good: [Nc3, c3]
         notes: ["Now strike in the center.", "Take back with the knight.", "Black attacks e4. Protect it and develop."]
         hint: Bring out the knight, then push the queen pawn two squares.
         explain: Nearly every main line starts here. Your plans include castling queenside and pushing the g- and h-pawns.
@@ -293,7 +294,7 @@ lessons:
         prompt: You played the Smith-Morra Gambit, giving a pawn for quick development. Black has put the knight on f6 too soon. Open the position.
         after: 1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 d6 6. Bc4 Nf6
         line: [e5, dxe5, Qxd8+, Nxd8, Nb5]
-        accept: [O-O, Bf4]
+        good: [O-O, Bf4]
         notes: ["Black took the pawn. Now trade queens. It costs Black the right to castle or a move with the knight.", "Two threats at once. Look at c7."]
         hint: A pawn sacrifice opens the d-file.
         wrong:
@@ -303,14 +304,14 @@ lessons:
         prompt: Black kicked your knight at once with e5. Go where it hurts.
         after: 1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 e5
         line: [Nb5]
-        accept: [Nf3]
+        good: [Nf3]
         hint: Black can no longer guard d6 with a pawn.
         explain: The threat is a check on d6. After d6, White has a lasting grip on the d5 square.
       - type: move
         prompt: White against the Scheveningen setup, with kings on opposite sides. How do you begin?
         after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e6 7. f3 Be7 8. Qd2 O-O 9. O-O-O Nc6
         line: [g4]
-        accept: [h4, Kb1, Nxc6]
+        good: [h4, Kb1, Nxc6]
         hint: Your pawns on the kingside have no king to protect.
         explain: This is the English Attack. Next come g5, chasing the knight, and h4-h5.
   - id: ow-french-caro
@@ -334,7 +335,7 @@ lessons:
         prompt: Play the Advance against the French.
         after: 1. e4 e6 2. d4 d5
         line: [e5, c5, c3, Nc6, Nf3]
-        accept: [Nc3, Nd2]
+        good: [Nc3, Nd2]
         notes: ["Black hits the base of the chain. Support it.", "Another attacker on d4. Add a defender."]
         hint: Push the king pawn past Black's pawn.
         explain: Your center holds. You will look for play on the kingside, where your pawn on e5 points.
@@ -349,7 +350,7 @@ lessons:
         prompt: Against the Caro-Kann, take space as well and develop quietly.
         after: 1. e4 c6 2. d4 d5
         line: [e5, Bf5, Nf3, e6, Be2]
-        accept: [Nc3, exd5, Nd2]
+        good: [Nc3, exd5, Nd2]
         notes: ["Black's bishop gets out, unlike in the French. Develop.", "Prepare to castle."]
         hint: The same push as against the French.
         explain: This is the Short Variation. White castles and keeps a small, lasting space advantage.
@@ -377,7 +378,7 @@ lessons:
         prompt: Against the French Exchange idea, you want a quiet life. Which recapture and setup avoids trouble?
         after: 1. e4 e6 2. d4 d5 3. exd5 exd5
         line: [Nf3, Nf6, Bd3, Be7, O-O]
-        accept: [Bd3, Nc3, c4, Bf4]
+        good: [Bd3, Nc3, c4, Bf4]
         notes: ["Next, the bishop toward h7.", "And the king."]
         hint: Simple development is enough.
         explain: The position is even and open. The side that develops with more purpose will be better.
@@ -411,7 +412,7 @@ lessons:
         prompt: Black pins your knight and then keeps the bishop on the board. Chase it, and use the time you win.
         after: 1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 Bg4 6. h3 Bh5
         line: [g4, Bg6, Ne5]
-        accept: [b4, Bd2]
+        good: [b4, Bd2]
         notes: ["The knight is free. Put it where it threatens the bishop and eyes c4."]
         hint: Push the pawn at the bishop.
         wrong:
@@ -421,7 +422,7 @@ lessons:
         prompt: Black checked on e5 with the queen. Block in a way that develops.
         after: 1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+
         line: [Be2]
-        accept: [Nge2]
+        good: [Nge2]
         hint: The knight on g1 would like to come to f3 with an attack on the queen.
         wrong:
           Qe2: A queen trade throws away your lead in development.
@@ -430,7 +431,7 @@ lessons:
         prompt: Black plays the knight first and takes back on d5 with it. Chase it and take space.
         after: 1. e4 d5 2. exd5 Nf6
         line: [d4, Nxd5, c4]
-        accept: [Nf3, Bb5+, Be2, Nc3]
+        good: [Nf3, Bb5+, Be2, Nc3]
         notes: ["The knight stands in the center without support."]
         hint: Do not cling to the extra pawn.
         explain: White has a broad center and easy moves. Continue with Nf3 and Be2.
@@ -438,7 +439,7 @@ lessons:
         prompt: Meet the Pirc with the 150 Attack. Aim a queen and bishop at h6.
         after: 1. e4 d6 2. d4 Nf6
         line: [Nc3, g6, Be3, Bg7, Qd2]
-        accept: [Bd3, f3]
+        good: [Bd3, f3]
         notes: ["Black's plan is clear. Yours is Be3 and Qd2.", "Line up with the bishop."]
         hint: Protect e4 first.
         wrong:
@@ -448,7 +449,7 @@ lessons:
         prompt: Black jumped at your bishop with the knight. Do not let it take for free.
         after: 1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 Ng4
         line: [Bg5]
-        accept: [Bf4]
+        good: [Bf4]
         hint: The bishop can step to a square where it attacks something.
         wrong:
           O-O-O: You allow Black to take the bishop you need for the attack.
@@ -509,7 +510,7 @@ lessons:
         prompt: White to move. Black has castled in a slow Italian and just pushed the h-pawn. Prepare the center.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O Nf6 5. d3 d6
         line: [c3]
-        accept: [Nc3, a4, h3, Re1, Nbd2, Be3, Bg5]
+        good: [Nc3, a4, h3, Re1, Nbd2, Be3, Bg5]
         hint: One pawn move prepares d4 and gives the bishop a retreat.
         wrong:
           Bxf7+: A bishop for one pawn, and the king gets to g8 later.

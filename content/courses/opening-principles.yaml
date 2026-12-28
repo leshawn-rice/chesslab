@@ -48,7 +48,7 @@ lessons:
         prompt: Black protected e5 with the d-pawn, which shuts in the bishop on f8. Challenge the center before Black is ready.
         after: 1. e4 e5 2. Nf3 d6
         line: [d4]
-        accept: [Bc4, Nc3]
+        good: [Bc4, Nc3]
         hint: You already have one pawn in the center. Bring its neighbor.
         wrong:
           g3: There is no hurry to put the bishop on g2. Black has given you a chance in the center.
@@ -115,7 +115,7 @@ lessons:
         prompt: Black protected e5 with the f-pawn. That weakens the king and takes the knight's best square. Punish it.
         after: 1. e4 e5 2. Nf3 f6
         line: [Nxe5, fxe5, Qh5+, Ke7, Qxe5+, Kf7, Bc4+]
-        accept: [d4, Bc4]
+        good: [d4, Bc4]
         notes: ["Black took the knight. Now the king has no pawn on f7 in front of it.", "Take a pawn with check.", "Bring in the bishop with another check."]
         hint: Give up the knight for an open road to the king.
         wrong:
@@ -125,7 +125,7 @@ lessons:
         prompt: Black's queen has already moved twice. Do what Black did not, and get a piece out.
         after: 1. e4 e5 2. Nf3 Qf6 3. Bc4 Qg6
         line: [Nc3]
-        accept: [d4, O-O, d3]
+        good: [d4, O-O, d3]
         hint: The pawn on e4 is attacked. Protect it with a new piece.
         wrong:
           Nxe5: Black plays Qxg2 and your rook is under fire.
@@ -153,7 +153,7 @@ lessons:
         prompt: White threatens mate on f7. Stop it and gain time.
         after: 1. e4 e5 2. Qh5 Nc6 3. Bc4
         line: [g6, Qf3, Nf6]
-        accept: [Qe7]
+        good: [Qe7]
         notes: ["The queen is attacked. White renews the threat on f7 from f3."]
         hint: Block the queen's line to f7 with a pawn that attacks her.
         wrong:
@@ -172,7 +172,7 @@ lessons:
         prompt: White brings the queen out on move two and attacks e5. Protect the pawn.
         after: 1. e4 e5 2. Qh5
         line: [Nc6]
-        accept: [d6]
+        good: [d6]
         hint: Develop a piece that guards e5.
         wrong:
           g6: "Careful: the queen takes on e5 with check, and then takes the rook on h8."
@@ -201,7 +201,7 @@ lessons:
         prompt: Your king is ready to leave the center. Make it safe.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
         line: [O-O]
-        accept: [c3, d3]
+        good: [c3, d3]
         hint: One move tucks the king away and brings a rook toward the center.
         explain: Castling is safe and useful at any point here. Quiet center moves such as c3 and d3 are fine too, with castling next.
       - type: move
@@ -274,7 +274,7 @@ lessons:
         prompt: Black has recaptured on d5 with the knight, which is risky. Drag the king out.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5
         line: [Nxf7, Kxf7, Qf3+, Ke6, Nc3]
-        accept: [d4]
+        good: [d4]
         notes: ["The king had to take, because the queen and rook were forked. Now check and hit d5 as well.", "The king steps up to hold the knight. Add another attacker to the pinned knight."]
         hint: Give up the knight to bring the king into the open.
         explain: The knight on d5 is pinned to the king and attacked again and again. White has a strong attack for the piece. The calmer d4 is also good.
@@ -340,7 +340,7 @@ lessons:
         prompt: You are White again. Black has just played the knight to d4. Answer calmly.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4
         line: [Nxd4]
-        accept: [O-O]
+        good: [O-O]
         hint: Trade off Black's only developed piece.
         wrong:
           Nxe5: This walks into Qg5, attacking the knight and g2.
@@ -415,7 +415,7 @@ lessons:
         hint: Trade or develop. Leave e5 alone.
         wrong:
           Nxe5: Black plays Qg5 and attacks the knight and g2 at once.
-        explain: A simple trade keeps your lead in development.
+        explain: A simple trade keeps your lead in development, and castling does the same.
       - type: move
         prompt: White to move. Black has developed the knight to d7 in front of the bishop.
         after: 1. e4 g6 2. d4 Bg7 3. Nf3 d6 4. Bc4 Nd7
@@ -428,7 +428,7 @@ lessons:
         prompt: Black to move. White wants to win a pawn in the center.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3
         line: [Nxe4, Nxe4, d5]
-        accept: [Bc5, Bb4, Be7]
+        good: [Bc5, Bb4, Be7]
         notes: ["Fork the two pieces."]
         hint: You can give up a piece for one move, because a pawn will win it back.
         explain: The fork trick again. Your center is now better than White's.

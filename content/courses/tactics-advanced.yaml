@@ -122,7 +122,7 @@ lessons:
         fen: rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1
         after: 1. Bxh7+ Kxh7 2. Ng5+ Kg6
         line: [h4]
-        accept: [Qg4, Qd3+]
+        good: [Qg4, Qd3+]
         hint: Bring one more attacker. Your rook on h1 can support a pawn.
         explain: The threat is h5 with check, which drives the king further out. Queen moves to g4 and d3 also win, but more slowly. This is the line to calculate before you sacrifice, because the king survives longer here.
       - type: choice

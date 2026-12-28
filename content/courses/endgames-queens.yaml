@@ -147,7 +147,7 @@ lessons:
         prompt: Black moved the rook to h7. Find the fork.
         fen: 1k6/7r/2K5/Q7/8/8/8/8 w - - 0 1
         line: [Qe5+, Ka8, Qa1+, Kb8, Qb1+, Ka8, Qxh7]
-        accept: [Qb5+, Qd8+, Qb4+, Qd5]
+        good: [Qb5+, Qd8+, Qb4+, Qd5]
         notes: ["Check again, closer to the target.", "Now one square covers both the king and h7."]
         hint: Use checks to reach the diagonal from b1 to h7.
         explain: The rook was far from its king, so it could not be protected. Queen against king is an easy win.

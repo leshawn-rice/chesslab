@@ -275,7 +275,7 @@ lessons:
         prompt: White to move. Carlsen against Fedoseev, 2021. Your pawn on e5 cramps Black. Which push brings the bishop on a2 into the game?
         fen: 3r1k1r/ppb1qpp1/4p2p/2p1Pb1P/3P4/P1B2Q2/BP4P1/R4RK1 w - - 0 27
         line: [d5]
-        accept: [Rf2]
+        good: [Rf2]
         shows: [chain d4 e5]
         hint: The pawn on e6 is all that holds the diagonal from a2 to f7.
         wrong:
