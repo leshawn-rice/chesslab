@@ -27,18 +27,18 @@ lessons:
           The story goes that he had saved the idea for years to use against Capablanca. Historians doubt it, but the idea was certainly new to his opponent. You sit in Capablanca's chair. Can you defend?
         moves: |
           1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
-          {White prepares d4. The usual reply is the quiet 8... d6, which protects the pawn on e5.}
+          {White prepares d4. The usual reply is the quiet 8... d6, which keeps the center solid.}
           d5 {Marshall gives the pawn away. White's queenside pieces are all at home, and he wants to attack the king before they come out.}
-          9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 {White has won a pawn, but the rook is the only white piece on that side of the board.}
+          9. exd5 Nxd5 10. Nxe5 Nxe5 11. Rxe5 {White has won a pawn, but his queenside is still at home, and the rook will lose time going back.}
           Nf6 {Marshall's own move. Today nearly everyone plays 11... c6 and keeps the knight in the center.}
           12. Re1 Bd6 13. h3 Ng4 {The knight jumps in front of the white king and offers itself.}
           14. Qf3 Qh4 15. d4 Nxf2 16. Re2 Bg4 {One more piece joins, with an attack on the queen and the rook behind it.}
           17. hxg4 Bh2+ 18. Kf1 Bg3 19. Rxf2 Qh1+ 20. Ke2 Bxf2 21. Bd2
           Bh4 22. Qh3 {White offers a trade of queens. When you are ahead and under attack, every trade helps.}
           Rae8+ 23. Kd3 Qf1+ 24. Kc2 {The king has walked from g1 to c2, and it is safe there. The attack is over, and White has two pieces for a rook.}
-          Bf2 25. Qf3 Qg1 {The black queen and bishop stand deep in White's position with nothing to attack. White's bishop and knight at home hold everything.}
-          26. Bd5 c5 27. dxc5 Bxc5 28. b4 Bd6 29. a4 a5 30. axb5 axb4 31. Ra6 {The last white piece to move enters the game with great strength.}
-          bxc3 32. Nxc3 Bb4 33. b6 {The passed pawn decides. Black has no piece left to stop it.}
+          Bf2 25. Qf3 Qg1 {The black queen and bishop stand deep in White's position with little to attack, and nothing comes to help them.}
+          26. Bd5 c5 27. dxc5 Bxc5 28. b4 Bd6 29. a4 a5 30. axb5 axb4 31. Ra6 {The rook that slept on a1 enters the game with great strength.}
+          bxc3 32. Nxc3 Bb4 33. b6 {The passed pawn decides. Black cannot hold it back for long.}
           Bxc3 34. Bxc3 h6 35. b7 Re3 36. Bxf7+
         stops:
           - at: 14. Qf3
@@ -46,10 +46,10 @@ lessons:
             prompt: Black has left the knight on g4 to be taken. What happens if White takes it at once with 14. hxg4?
             options:
               - Black plays 14... Bxg4 and wins the queen
-              - Black plays 14... Qh4 and threatens mate on h2
+              - Black plays 14... Qh4, and the queen and the bishop go after the king together
               - Nothing. White is simply a piece ahead
             answer: 1
-            explain: The pawn on h3 closed the h-file. Once it leaves, the queen comes to h4 and works together with the bishop on d6 against h2. White may survive, but Black's attack is very dangerous.
+            explain: The pawn on h3 closed the h-file. Once it leaves, the queen comes to h4 and works together with the bishop on d6 against h2. The attack is worth more than the knight.
           - at: 14. Qf3
             ask: move
             prompt: So the knight stays for now. Find a developing move that also makes threats of your own.
@@ -60,8 +60,8 @@ lessons:
             prompt: Black's queen has arrived. Stay calm. Which move brings more help?
             hint: The bishop on c1 has not seen the board yet.
             wrong:
-              hxg4: The queen goes to h2 and h1 with check, your king has to step to e2, and then the bishop takes on g4 and pins your queen to it.
-            explain: The bishop on c1 can now reach the kingside, and White threatens to take the knight at a better moment. Development is a defensive weapon too.
+              hxg4: Black gives a check on h2 with the bishop and then takes on g4 with the other one. That attacks your queen, and the open lines decide.
+            explain: The bishop on c1 can now join the defense, and the pawn takes space in the center. Development is a defensive weapon too.
           - at: 15... Nxf2
             ask: why
             prompt: Marshall gives up the knight for the f-pawn. What is he after?
@@ -70,11 +70,11 @@ lessons:
               - He wants to trade queens
               - He wants to strip the cover from the king, and hopes the queen takes, so that his bishop can come to g3 with an attack on it
             answer: 2
-            explain: After 16. Qxf2 Bh2+ 17. Kf1 Bg3 the bishop hits the queen, and Black wins time for the attack. White can still survive that way, but there is a move that gives Black less.
+            explain: After 16. Qxf2 Bh2+ 17. Kf1 Bg3 the bishop hits the queen, and Black wins time for the attack. White can defend that way too, but Capablanca chose another.
           - at: 16. Re2
             ask: move
             prompt: The knight on f2 threatens to take on h3 with check, and more black pieces are coming. What would you play?
-            hint: Protect f2 a second time with a piece that is already in play.
+            hint: Attack the knight once more, with a piece that is already in play.
             accept: [Qxf2]
             explain: The rook guards f2 along the second rank and the knight is still attacked. Capablanca had never seen this position before, and found the way through at the board.
           - at: 19. Rxf2
@@ -82,20 +82,20 @@ lessons:
             prompt: Black has just put the bishop on g3. What is the threat?
             options:
               - 19... Qh1 checkmate
-              - 19... Bxf2, which wins the rook
+              - 19... Qxg4, which trades queens
               - 19... Nxg4, which wins back the pawn
             answer: 0
-            explain: On h1 the queen would give check along the first rank. The rook blocks e2, the bishop and knight cover f2 and e1, and White would be mated.
+            explain: On h1 the queen would give check along the first rank. The knight and the bishop hold f2, White's own rook stands on e2, and there is no way out.
           - at: 19. Rxf2
             ask: move
             prompt: Stop the mate, even if it costs something.
             hint: Give the king a square to run to.
-            explain: The rook takes the knight, and e2 is free for the king. White gives back a rook for the knight and a bishop, and the king walks out of danger.
+            explain: The rook takes the knight, and e2 is free for the king. Black will win the rook, but he has paid a bishop and a knight for it, and the king walks out of danger.
           - at: 21. Bd2
             ask: move
             prompt: Black attacks the bishop on c1. What would you play?
-            hint: The bishop on f2 will not run away. Your queenside needs to wake up.
-            explain: The bishop leaves the attacked square, blocks nothing the king needs, and the first rank is guarded. Black still cannot take on d4 safely, and the white king will go to d3 and c2.
+            hint: Do not take on f2 yet, or the queen takes on c1. Move the bishop and develop at the same time.
+            explain: The bishop leaves the attacked square, and now the rook on a1 protects the knight on b1. The white king can go on to d3 and c2.
           - at: 29. a4
             ask: plan
             prompt: White is ahead and the king is safe. Black's queen and bishop are far from the queenside. What is the right plan?
@@ -109,7 +109,7 @@ lessons:
             ask: move
             prompt: The pawn on b7 is one step from a new queen. Finish the game.
             hint: Which black piece guards b8?
-            explain: If the rook takes, it leaves the back rank and 37. b8=Q+ gives White a second queen with check. Marshall resigned.
+            explain: If the rook takes, it leaves the back rank and 37. b8=Q+ gives White a second queen with check. Moving the king away does not help either. Marshall resigned.
       - type: text
         title: What to take with you
         fen: r4rk1/2p2ppp/p7/1p6/3P2Pb/1BP4Q/PP1BK1P1/RN5q b - - 3 22
@@ -141,19 +141,19 @@ lessons:
         moves: |
           1. d4 e6 2. Nf3 f5 3. c4 Nf6 {The Dutch Defense. Black takes control of e4 with a pawn from the side.}
           4. Bg5 Be7 5. Nc3 O-O 6. e3 b6 7. Bd3 Bb7 8. O-O Qe8 {The queen often goes to g6 or h5 in the Dutch, to look at the white king.}
-          9. Qe2 Ne4 10. Bxe7 Nxc3 11. bxc3 Qxe7 {Several pieces are gone. The question for both sides is who can use the e-file, and White's lever is the push e4.}
+          9. Qe2 Ne4 10. Bxe7 Nxc3 11. bxc3 Qxe7 {Several pieces are gone, and the center comes next. White wants to push his pawn to e4.}
           12. a4 Bxf3 13. Qxf3 Nc6 14. Rfb1 Rae8 15. Qh3 Rf6 16. f4 Na5 {The knight attacks the pawn on c4. Remember where it stands.}
           17. Qf3 d6 18. Re1 Qd7 19. e4 fxe4 20. Qxe4 g6 21. g3 Kf8 22. Kg2 Rf7 23. h4 d5 24. cxd5 exd5 25. Qxe8+
           Qxe8 26. Rxe8+ Kxe8 27. h5 Rf6 28. hxg6 hxg6 29. Rh1 {The h-file is open, and White's rook is the one that uses it.}
           Kf8 30. Rh7 {On the seventh rank the rook attacks pawns from the side and keeps the black king on the last rank.}
           Rc6 {Tartakower attacks the weak pawn on c3. Both sides have a target.}
-          31. g4 Nc4 32. g5 Ne3+ 33. Kf3 Nf5 {This looks strong, because it blocks everything. But it allows a trade that White wants. Going to d1 with the knight kept more chances.}
+          31. g4 Nc4 32. g5 Ne3+ 33. Kf3 Nf5 {The knight looks well placed here. But it allows a trade that White wants. Going to d1 with the knight kept more chances.}
           34. Bxf5 gxf5 35. Kg3
           Rxc3+ 36. Kh4 {The point. Any other king move lets the win slip away.}
           Rf3 37. g6
           Rxf4+ 38. Kg5 Re4 39. Kf6
           Kg8 40. Rg7+ Kh8 41. Rxc7 {White starts to collect pawns, and Black's king still cannot move freely.}
-          Re8 42. Kxf5 Re4 43. Kf6 Rf4+ 44. Ke5 Rg4 45. g7+ Kg8 46. Rxa7 Rg1 47. Kxd5 {The material is even better than level now, and the white king stands in the middle of the board.}
+          Re8 42. Kxf5 Re4 43. Kf6 Rf4+ 44. Ke5 Rg4 45. g7+ Kg8 46. Rxa7 Rg1 47. Kxd5 {White is two pawns ahead now, and his king stands in the middle of the board.}
           Rc1 48. Kd6 Rc2 49. d5 Rc1 50. Rc7 Ra1 51. Kc6 Rxa4 52. d6 {The d-pawn cannot be stopped.}
         stops:
           - at: 19. e4
@@ -166,7 +166,7 @@ lessons:
             prompt: White has strong pieces but no target yet. The black king stands on f8, and the pawns in front of it are on g6 and h7. What is the right plan?
             options:
               - Push the h-pawn to h5 and open the h-file
-              - Push the a-pawn to a5 and trade it
+              - Move the bishop back to f1 and wait
               - Move the king to the center
             answer: 0
             explain: The pawn on g6 is a hook. After h5 a file opens on the side where Black's king lives, and the rook on a1 can swing over to it.
@@ -177,7 +177,7 @@ lessons:
               - Move away. White should not trade an active queen
               - Trade. In the ending White's rook gets the h-file, while Black's knight is far from the kingside
             answer: 1
-            explain: The trade is right because of what stays on the board. White keeps the plan with h5 and the better minor piece, and Black's rook has no open file.
+            explain: The trade is right because of what stays on the board. White keeps the plan with h5 and the better minor piece, and Black's knight needs time to come back.
           - at: 27. h5
             ask: piece
             prompt: Look at the ending. Which black piece is poorly placed?
@@ -201,7 +201,7 @@ lessons:
             only: true
             hint: Do not count pawns. The king wants to reach f6.
             wrong:
-              Rd7: The rook wins a pawn, but Black takes on c3 with check and gets a passed pawn and active pieces as well.
+              Rd7: The rook attacks a pawn, but Black takes on c3 with check and his rook becomes active.
             explain: White lets the pawn on c3 go, and even allows it to be taken with check. The king heads for h4, g5 and f6, where it helps the rook and the g-pawn. An active king is worth more than two pawns.
           - at: 37. g6
             ask: move
@@ -214,14 +214,14 @@ lessons:
             prompt: The king has reached g5. Where does it belong?
             only: true
             hint: From which square does it threaten mate together with the rook on h7?
-            explain: White threatens 40. Rh8 checkmate. The black pawn on f5 blocks the file, so that Black's rook cannot chase the king away from the front. That is why White does not hurry to take it.
+            explain: White threatens 40. Rh8 checkmate. The black pawn on f5 blocks the file, so that Black's rook cannot chase the king away with checks along it. That is why White does not hurry to take it.
       - type: text
         title: What to take with you
         fen: 5k2/p1p4R/1p4P1/3p1pK1/P2P1r2/8/8/8 b - - 1 38
         view: white
         md: |
           - In an ending the king is a strong piece. Ask where it would like to be, and go there.
-          - Count activity before pawns. White gave two pawns and got a winning attack with three pieces.
+          - Count activity before pawns. White gave two pawns and got a winning attack with his king, his rook and one pawn.
           - An enemy pawn can be a shield. The pawn on f5 protected White's king from checks.
           - A rook on the seventh rank ties down the king and the pawns together.
 
@@ -249,17 +249,17 @@ lessons:
           Nc6 7. Ngf3 O-O 8. O-O d6 9. Qb3 Kh8 10. Qc3 e5
           11. e3 a5 {Black stops White from gaining space with b4.}
           12. b3 Qe8 {The queen is on its way to h5.}
-          13. a3 Qh5 14. h4 {This stops ...Ng4 with a threat on h2, but the pawn move leaves holes around the white king.}
+          13. a3 Qh5 14. h4 {This closes the h-file to the queen, but the pawn move leaves holes around the white king.}
           Ng4 15. Ng5 Bd7 16. f3 {White chases the knight away, and weakens e3 and g3. From here on Black is better.}
           Nf6 17. f4 e4
           18. Rfd1 h6 19. Nh3 d5 20. Nf1 Ne7 {The knight looks for a better square. In a closed position there is time for such trips.}
           21. a4 Nc6
           22. Rd2 Nb4 23. Bh1 {White makes room for the rook on g2. The bishop has gone from bad to worse.}
-          Qe8 24. Rg2 dxc4 25. bxc4 Bxa4 26. Nf2 Bd7 {Black has won a pawn. The bishop goes back, and the a-file and the b-pawn are ready to roll.}
+          Qe8 24. Rg2 dxc4 25. bxc4 Bxa4 26. Nf2 Bd7 {Black has won a pawn. The bishop goes back, and the pawns on the queenside are ready to advance.}
           27. Nd2 b5 28. Nd1 Nd3 29. Rxa5
-          b4 30. Rxa8 bxc3 31. Rxe8 c2 32. Rxf8+ Kh7 {White is a queen and more ahead, and the pawn on c2 cannot be stopped.}
+          b4 30. Rxa8 bxc3 31. Rxe8 c2 32. Rxf8+ Kh7 {White is two rooks ahead, but the pawn on c2 cannot be stopped.}
           33. Nf2 c1=Q+ 34. Nf1 Ne1
-          35. Rh2 Qxc4 36. Rb8 Bb5 37. Rxb5 Qxb5 {White has given back a rook for the bishop to stop a mating attack.}
+          35. Rh2 Qxc4 36. Rb8 Bb5 37. Rxb5 Qxb5 {White has given back a rook for the bishop to slow down the attack.}
           38. g4 Nf3+ 39. Bxf3 exf3 40. gxf5 Qe2
           41. d5 Kg8 {White has only pawn moves left, and Black can wait.}
           42. h5 Kh7 43. e4 Nxe4 44. Nxe4 Qxe4 45. d6 cxd6 46. f6 gxf6 47. Rd2 Qe2
@@ -276,7 +276,7 @@ lessons:
             prompt: White has pushed the pawn to f4. Black can open the center, keep the tension, or close it. What would you play?
             only: true
             hint: Think about the bishop on g2.
-            explain: The center is closed, and it is closed in Black's favor. The bishop on g2 looks at a wall of pawns, and White's knights have no good squares.
+            explain: The center is closed, and it is closed in Black's favor. The bishop on g2 looks at a wall of pawns, and White's knights have few good squares.
           - at: 20. Nf1
             ask: piece
             prompt: Black has played ...d5. Which white piece is the worst placed now?
@@ -327,7 +327,7 @@ lessons:
             ask: move
             prompt: Black is winning. How do you leave White without useful moves?
             hint: Put the queen on a square where the rook and both knights have to watch it.
-            explain: If the knight on f2 moves away from the wrong square, Black takes the rook or mates. The queen, the pawn on f3 and the knight hold White's whole army in place. White can only push pawns, and those will run out.
+            explain: The queen, the pawn on f3 and the knight hold White's whole army in place. White has hardly a useful move with a piece. He can only push pawns, and those will run out.
           - at: 47... Qe2
             ask: why
             prompt: Alekhine puts his queen where the rook can take it. Why?
@@ -367,13 +367,13 @@ lessons:
           Here he feels it himself. There is no sacrifice in this game. Look for the one weak point, and count who attacks it and who protects it.
         moves: |
           1. e4 e6 2. d4 d5 3. Nc3 Bb4 {The French Defense in the line that is often named after Nimzowitsch or Winawer.}
-          4. e5 c5 5. Bd2 Ne7 6. Nb5 Bxd2+ 7. Qxd2 {Black has traded the dark-squared bishop, so the squares d6 and c5 have lost their guard.}
+          4. e5 c5 5. Bd2 Ne7 6. Nb5 Bxd2+ 7. Qxd2 {Black has traded the dark-squared bishop, so the square d6 has lost its best guard.}
           O-O 8. c3 b6 9. f4 Ba6 10. Nf3 Qd7 11. a4 {White keeps the strong knight on b5 protected.}
           Nbc6 12. b4 cxb4 13. cxb4 Bb7 14. Nd6 {A knight in the heart of Black's position, supported by the pawn on e5.}
           f5 15. a5 Nc8 16. Nxb7 Qxb7 17. a6
           Qf7 18. Bb5 {The bishop attacks the knight on c6. The pawn on a6 makes sure that no black pawn can chase it away.}
           N8e7 19. O-O h6 20. Rfc1
-          Rfc8 21. Rc2 Qe8 {A mistake in a difficult position. Moving the knight to d8 and trading rooks was a better try.}
+          Rfc8 21. Rc2 Qe8 {Black is already in deep trouble. Moving the knight to d8 to trade rooks was another try.}
           22. Rac1 Rab8 23. Qe3 Rc7 24. Rc3 Qd7 25. R1c2 Kf8 26. Qc1
           Rbc8 27. Ba4
           b5 {Black gives a pawn, so that the king has time to reach d8.}
@@ -403,7 +403,7 @@ lessons:
               - Pile up on the open c-file against the knight on c6
               - Trade the bishop for the knight and win a pawn
             answer: 1
-            explain: The knight on c6 cannot leave without letting White into c7 or d7. When a target cannot move, there is no hurry. Bring every piece.
+            explain: The knight on c6 is hard to move and hard to protect. When a target cannot get away, there is no hurry. Bring every piece.
           - at: 26. Qc1
             ask: move
             prompt: Both rooks are doubled on the c-file. How do you make the pressure even stronger?
@@ -429,7 +429,7 @@ lessons:
             explain: Black's pieces protect each other and none can move without loss. As long as Black has pawn moves on the kingside he can wait. Alekhine makes sure that these run out. This is called zugzwang.
       - type: text
         title: What to take with you
-        fen: 2r2k2/p1rqn1p1/Ppn1p2p/1B1pPp2/1P1P1P2/2R2N2/2R3PP/2Q3K1 b - - 6 26
+        fen: 1r3k2/p1rqn1p1/Ppn1p2p/1B1pPp2/1P1P1P2/2R2N2/2R3PP/2Q3K1 b - - 13 26
         view: white
         md: |
           - Look for a target that cannot move, and then add attackers one at a time.
@@ -530,14 +530,14 @@ lessons:
           - at: 33... Ne4
             ask: move
             prompt: White attacks your queen with the rook. What do you see?
-            hint: Leave the queen where it is, and count what happens if White takes the knight on d3.
-            explain: The second knight joins, and the first one is offered. If the rook takes on d4, Black takes the queen on d2. If the queen takes on d3, a fork is waiting.
+            hint: Block the attack with a piece that makes a threat of its own.
+            explain: The second knight shields the queen and attacks White's queen on d2 at the same time. If White's queen takes the knight on d3, a fork is waiting.
           - at: 34... Nf2+
             ask: move
             prompt: White has finally taken the knight on d3. Punish it.
             only: true
             hint: One check attacks the king and the queen.
-            explain: The knight forks king and queen, and whichever way White answers, the bishop on g6 gets the queen on d3.
+            explain: The knight forks king and queen. If the rook takes it, the bishop on g6 takes the queen on d3.
           - at: 40... Re1+
             ask: move
             prompt: Finish the game.
@@ -575,8 +575,8 @@ lessons:
           Take your time at each stop. Several of the winning moves are quiet ones.
         moves: |
           1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 c6 6. f3 b5 7. Nge2 Nbd7 8. Bh6 {White trades the bishop that would protect a black king on g8.}
-          Bxh6 9. Qxh6 {Black cannot castle short any more, so his king will have to go to the queenside.}
-          Bb7 10. a3 e5 11. O-O-O Qe7 12. Kb1 a6 13. Nc1 {A slow trip to b3 and a5. White wants to trouble the black king there.}
+          Bxh6 9. Qxh6 {Black cannot castle short while the queen stands there, so his king will go to the queenside.}
+          Bb7 10. a3 e5 11. O-O-O Qe7 12. Kb1 a6 13. Nc1 {A slow trip to b3 and a5. White wants to trouble the black king once it gets there.}
           O-O-O 14. Nb3 exd4 15. Rxd4 c5 16. Rd1 Nb6 17. g3 Kb8 18. Na5
           Ba8 19. Bh3 d5 {Topalov breaks in the center. He has equalized, and even has a little more.}
           20. Qf4+ Ka7 21. Rhe1 d4 {The pawn attacks the knight on c3. A retreat would leave Black comfortable.}
@@ -619,14 +619,14 @@ lessons:
             ask: move
             prompt: Black accepted. Give up the second rook as well.
             only: true
-            hint: The black queen protects d4 and b6. Pull it away.
+            hint: If you take on d4 at once, the black queen blocks on b6. Pull it away first.
             explain: The queen may not take, because after 25... Qxe7 26. Qxd4+ Kb8 27. Qb6+ Bb7 28. Nc6+ Ka8 29. Qa7 is mate. So the king has to come out.
           - at: 27. b4+
             ask: move
             prompt: The king has taken the knight on a5. Keep it out in the open.
             only: true
             hint: A pawn can give the check that takes away its way home.
-            explain: If the king went back, White's queen would give check after check. On a4 it is cut off from every black piece.
+            explain: The way back is closed, because White's queen controls b6. The king has to go forward to a4, where it is cut off from its own pieces.
           - at: 28. Qc3
             ask: move
             prompt: You are far behind in material. You do not need a check here. Which quiet move makes a deadly threat?
@@ -648,7 +648,7 @@ lessons:
             explain: Without queens White would simply be losing. The attacker keeps the queens on. From f6 the queen attacks a6 and the rook on d8.
           - at: 33. c3+
             ask: move
-            prompt: The king stands on b4 with White's king right next to it. Drive it further.
+            prompt: The king has eaten its way to b4. Drive it further.
             accept: [Bd7]
             hint: One more pawn can be given up with check.
             explain: The king is pulled onto c3 and from there down to the first rank. Every check costs Black a move he would need for his defense.
@@ -662,11 +662,11 @@ lessons:
             ask: move
             prompt: Black's rook has blocked on d2 and hits your queen. How do you break the defense?
             only: true
-            hint: The rook on d2 is protected by the other rook. Attack along the d-file.
-            explain: The rook on d2 is pulled away from its post. After 37... Rxd7 38. Bxc4 bxc4 39. Qxh8 White has won the queen and a rook.
+            hint: The rook on d2 holds Black's position together. Attack it along the d-file.
+            explain: The rook on d2 is pulled away and no longer attacks your queen. After 37... Rxd7 38. Bxc4 bxc4 39. Qxh8 White has won the queen and a rook.
       - type: text
         title: What to take with you
-        fen: 3r3r/1R3p1p/5Qp1/1p6/2q5/5PPB/7P/1K1k4 w - - 0 36
+        fen: 3r3r/1R3p1p/6p1/1p6/2q5/5PPB/1Q5P/1K1k4 w - - 4 36
         view: white
         md: |
           - A king in the open is worth a lot of material, but only while the queens stay on the board.
@@ -705,7 +705,7 @@ lessons:
           36. Bb1 Rb5 37. Kc3 c5 38. Rb2 e5 39. Rg6 a4 40. Rxg5 Rxb3+ 41. Rxb3 Bxb3 42. Rxe5+ Kd6 43. Rh5 Rd1 44. e5+ Kd5 45. Bh7
           Rc1+ {A natural check, and the first real mistake. Moving the rook to a1 or e1 would have held the balance.}
           46. Kb2 Rg1 47. Bg8+ Kc6 48. Rh6+ {First a check, so that Black's king has to choose a side.}
-          Kd7 49. Bxb3 axb3 50. Kxb3 Rxg2 51. Rxh4 {White is a pawn ahead, but rook endings are often drawn.}
+          Kd7 49. Bxb3 axb3 50. Kxb3 Rxg2 51. Rxh4 {White is two pawns ahead, but the pawn on e5 is weak, and rook endings are often drawn.}
           Ke6 {The losing move. With 51... Re2 Black would have attacked the pawn on e5 and kept the white king busy, with good chances to draw.}
           52. a4
           Kxe5 53. a5 Kd6 54. Rh7
@@ -766,7 +766,7 @@ lessons:
             ask: move
             prompt: Use the skewer that you saw.
             hint: Which diagonal do the king and the bishop share?
-            explain: The bishop on b3 is lost for the bishop on g8, and Black's a-pawn turns into a weak pawn on b3. White wins a pawn.
+            explain: Black's king has to move, and White takes the bishop on b3. The a-pawn takes back, and White's king picks up that pawn.
           - at: 52. a4
             ask: move
             prompt: Black's king attacks the pawn on e5. What is most important?
@@ -811,7 +811,7 @@ lessons:
           1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. f3 {White protects e4 with a pawn, so that the c-pawn can still go to c4.}
           e5 6. Nb3 Be7 7. c4
           a5 8. Be3 a4 9. Nc1 O-O 10. Nc3 Qa5 11. Qd2 Na6 12. Be2 Nc5 13. O-O Bd7 14. Rb1 {White gets ready to push the b-pawn and drive the knight away.}
-          Rfc8 15. b4 axb3 16. axb3 Qd8 17. Nd3 Ne6 18. Nb4 {White's knights watch the hole on d5. Black cannot chase them away.}
+          Rfc8 15. b4 axb3 16. axb3 Qd8 17. Nd3 Ne6 18. Nb4 {White's knights watch the hole on d5. Black cannot easily chase them away.}
           Bc6 19. Rfd1 h5 {Karjakin needs a win, so he starts something on the kingside.}
           20. Bf1 h4 21. Qf2 Nd7 22. g3 Ra3 23. Bh3
           Rca8 24. Nc2 R3a6 25. Nb4 Ra5 26. Nc2 {White repeats moves. He is in no hurry, because a draw makes him champion.}
@@ -819,7 +819,7 @@ lessons:
           Nf4 30. Bxf4 exf4 31. Bxd7
           Qxd7 32. Nb4 Ra3 33. Nxc6 Qxc6 34. Nb5 Rxb3 {Black takes a pawn that he should have left alone.}
           35. Nd4
-          Qxc4 36. Nxb3 Qxb3 {White has won a rook for a knight and a pawn. Now he needs to open lines for the rooks.}
+          Qxc4 36. Nxb3 Qxb3 {White has won a rook for a knight and two pawns. Now he needs to open lines for the rooks.}
           37. Qe2 Be7 38. Kg2 Qe6 39. h5 Ra3 40. Rd3 Ra2 41. R3d2 Ra3 42. Rd3 Ra7 43. Rd5
           Rc7 44. Qd2 Qf6 45. Rf5 Qh4 46. Rc1
           Ra7 47. Qxf4 Ra2+ 48. Kh1 Qf2 49. Rc8+ Kh7 50. Qh6+
@@ -841,7 +841,7 @@ lessons:
               - The rook on d1, which has no open file
               - The knight on b4, which is far from the king
             answer: 0
-            explain: The pawns on c4 and e4 stand in the bishop's way. With g3 White gives it a new road, to h3 and the long diagonal to c8.
+            explain: The pawns on c4 and e4 stand in the bishop's way. With g3 White gives it a new road, to h3 and the diagonal that leads to c8.
           - at: 31. Bxd7
             ask: tension
             prompt: White can trade the bishop on h3 for the knight on d7. Should he?
@@ -874,7 +874,7 @@ lessons:
             ask: move
             prompt: Black gives check and wants to win the game. Where do you go?
             only: true
-            hint: Only one square keeps your queen protected and avoids mate.
+            hint: Go through every answer to the check. Only one avoids mate.
             explain: In the corner the king is safe for the moment. Every other answer loses to a mating attack. With little time on the clock you still have to check each move.
           - at: 49. Rc8+
             ask: threat
@@ -892,7 +892,7 @@ lessons:
               - Yes. White has to defend g2 now
               - No. The rooks on c8 and f5 both have a mating square, if the king or the g-pawn can be moved
             answer: 1
-            explain: The rook on c8 wants to reach h8, and the rook on f5 wants to take on f7. The king covers one and the pawn on g7 blocks nothing yet. White needs a move that forces Black to choose.
+            explain: If the king is pulled to h6, the rook gives mate on h8. If the pawn leaves g7, the other rook gives mate on f7. White needs a move that forces Black to choose.
           - at: 50. Qh6+
             ask: move
             prompt: Finish the match. White to move.
@@ -901,7 +901,7 @@ lessons:
             explain: If the king takes, 51. Rh8 is mate. If the pawn takes, 51. Rxf7 is mate. Karjakin resigned, and Carlsen stayed world champion.
       - type: text
         title: What to take with you
-        fen: 2R5/r4ppk/1p1p3Q/5R1P/4P3/5P2/r4q1P/7K b - - 2 50
+        fen: 2R5/4bppk/1p1p4/5R1P/4PQ2/5P2/r4q1P/7K w - - 5 50
         view: white
         md: |
           - Know what you need. A solid setup was right for a player who could be happy with a draw.

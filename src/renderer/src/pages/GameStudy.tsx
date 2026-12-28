@@ -96,7 +96,9 @@ export function GameStudy({ step, onReady, onAnswer, head, footer }: { step: Gam
         const judged = await api('openings:judge', { moves: [...moves.slice(0, q.ply).map((x) => x.uci), uci], color: mover })
         if (!alive.current) return
         if (judged.verdict === 'best' || judged.verdict === 'good') { setTried(null); return playOn(`${m.san} is good too. The game went ${q.played.san}.`) }
-        bad = { kind: 'bad', title: `${m.san} is not it`, text: judged.says }
+        // What went wrong, without giving the answer away.
+        const says = judged.says.split(/(?<=[.!?]) (?=[A-Z])/).filter((x) => ![judged.best?.san, q.played.san].some((a) => a && x.includes(a))).join(' ')
+        bad = { kind: 'bad', title: `${m.san} is not it`, text: says || 'There is something better.' }
       } catch (e) { console.error(e) }
     } else await new Promise((r) => setTimeout(r, 700))
     if (!alive.current) return
@@ -127,7 +129,7 @@ export function GameStudy({ step, onReady, onAnswer, head, footer }: { step: Gam
       <p className="small muted">{step.white} against {step.black}. {step.event}.</p>
       <div className="stack" aria-live="polite">
         {ply === 0 && !asking && <Prose md={step.intro} />}
-        {at?.note && !solved && <Prose md={at.note} />}
+        {at?.note && !(here && solved) && <Prose md={at.note} />}
         {asking && <><h3>{STOP_KINDS[asking.ask]}</h3><p className="prose">{asking.prompt}</p></>}
         {asking?.options.map((o, i) => (
           <button key={o} className={`btn option ${picked.includes(i) ? (i === asking.answer ? 'right' : 'wrong') : ''}`} disabled={solved || picked.includes(i)} onClick={() => pick(i)}>{o}</button>
