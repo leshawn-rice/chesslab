@@ -39,7 +39,7 @@ export function GameSummary({ sides, opening, turning, slow, retries, onRetry, o
         <dd>{turning ? <><button className="link" onClick={() => onPly(turning.ply + 1)}>{turning.label}</button> took {turning.white ? 'White' : 'Black'}’s chances from {Math.round(turning.from)}% to {Math.round(turning.to)}%.</> : 'No single move decided this game.'}</dd>
       </dl>
       {slow.length > 0 && <div className="stack" style={{ gap: 8 }} data-testid="slow-changes">
-        <h3 className="small faint" style={{ margin: 0 }}>What changed slowly</h3>
+        <h3 className="small faint" style={{ margin: 0 }}>What changed over several moves</h3>
         {slow.map((s) => <p key={s.ply} className="small" style={{ margin: 0 }}>{s.text} <button className="link" onClick={() => onPly(s.ply)}>Show where it started</button></p>)}
       </div>}
       {retries > 0

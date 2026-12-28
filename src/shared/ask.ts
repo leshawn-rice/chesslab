@@ -259,12 +259,20 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const balance = (c: Chess) => c.board().flat().reduce((sum, p) => sum + (p ? WORTH[p.type] * (p.color === me ? 1 : -1) : 0), 0)
     const x = played[i], down = balance(new Chess(q.startFen)) - balance(g), n = x.before.split(' ')[5]
     const out = [`${capital(them.is)} took ${you.own} ${NAMES[x.captured!]} with ${x.san} on move ${n}.`]
+    // Asked whether it was for nothing, the answer starts with yes or no.
+    const plain = /\bfor (nothing|free)\b/i.test(text) && !/^\W*how\b/i.test(text), say = (yes: boolean) => { if (plain) out[0] = `${yes ? 'Yes' : 'No'}. ${out[0]}` }
+    if (down <= 0) say(false)
     if (down <= 0) out.push(`${capital(you.is)} got as much for it, so nothing is lost.`)
     else if (!over) {
       const e = await tools.look(fen), line = e.line ?? [], from = g.turn() === me ? 0 : 1, l = new Chess(fen)
       if (from && line[0]) l.move(line[0])
-      if (line.length > from && lineWins(l.fen(), line.slice(from)) >= Math.min(down, WORTH[x.captured!])) { l.move(line[from]); out.push(`${capital(you.is)} can win it back, starting with ${l.history().at(-1)}.`) }
-      else out.push(`I do not see a way to win it back by force.`)
+      if (line.length > from && lineWins(l.fen(), line.slice(from)) >= Math.min(down, WORTH[x.captured!])) { l.move(line[from]); say(false); out.push(`${capital(you.is)} can win it back, starting with ${l.history().at(-1)}.`) }
+      else {
+        // Whoever stands well without it got something else for it, as in a gambit.
+        const fine = chance(e, me) >= 45
+        say(!fine)
+        out.push(`I do not see a way to win it back by force${plain && fine ? `, but ${standing(e, q)}` : ''}.`)
+      }
     }
     const slip = i > 0 && played[i - 1].color === me ? await moment(q.startFen, q.moves.slice(0, i)) : null
     if (slip && slip.verdict !== 'best' && slip.verdict !== 'good') out.push(`The move before it, ${slip.san}, was ${slip.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${slip.verdict}`}.${slip.bestSan ? ` ${slip.bestSan} was better.` : ''}`)
