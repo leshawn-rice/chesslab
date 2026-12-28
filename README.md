@@ -4,7 +4,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
-- **Bots**: nine of our own, from about 100 to 2100 and each with its own habits, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
+- **Bots**: ten of our own, from about 100 to 2150 and each with its own habits, Maia (a neural network that learned from games between people, from about 1200 to 1600), and Stockfish.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
@@ -112,7 +112,7 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
 
-“Played like” in a review is a rough estimate from that game's moves, calibrated on 200 games between bots of known strength. On games held back it was typically off by about 300 points from the moves alone. Bot ratings are approximate. Those of our own bots come from 1,295 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
+“Played like” in a review is a rough estimate from that game's moves, fitted to 540 Lichess games between people rated 400 to 2200. On other games it was typically off by about 350 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it stays within about 150 points of it. Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
 
 ## License
 

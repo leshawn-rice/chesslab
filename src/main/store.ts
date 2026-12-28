@@ -6,7 +6,7 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import type { Attempt } from '@shared/insights'
+import type { Attempt, GameFindings } from '@shared/insights'
 import { cardId, lineProblem, type OwnLine } from '@shared/practice'
 import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
 import { namesOf, withSide, type Names } from '@shared/imports'
@@ -48,7 +48,9 @@ export const MIGRATIONS = [
   ['puzzle_state', 'cards'].map((t) => `ALTER TABLE ${t} ADD COLUMN stability REAL; ALTER TABLE ${t} ADD COLUMN difficulty REAL; ALTER TABLE ${t} ADD COLUMN reps INTEGER; ALTER TABLE ${t} ADD COLUMN lapses INTEGER;`).join(' ') +
     ['ms INTEGER', 'hints INTEGER', 'idea INTEGER', 'tries INTEGER', 'shown INTEGER', 'gap REAL'].map((c) => ` ALTER TABLE attempts ADD COLUMN ${c};`).join(''),
   // Moves of the person's repertoire. Each belongs to the position it is played from.
-  `CREATE TABLE repertoire (side TEXT NOT NULL, key TEXT NOT NULL, uci TEXT NOT NULL, san TEXT NOT NULL, next TEXT NOT NULL, note TEXT NOT NULL, hard INTEGER NOT NULL, ord INTEGER NOT NULL, PRIMARY KEY (side, key, uci));`
+  `CREATE TABLE repertoire (side TEXT NOT NULL, key TEXT NOT NULL, uci TEXT NOT NULL, san TEXT NOT NULL, next TEXT NOT NULL, note TEXT NOT NULL, hard INTEGER NOT NULL, ord INTEGER NOT NULL, PRIMARY KEY (side, key, uci));`,
+  // What was found in reviewed games. It can always be worked out again, so backups leave it out.
+  'CREATE TABLE findings (game_id TEXT PRIMARY KEY, stamp TEXT NOT NULL, found TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -151,6 +153,18 @@ export class Store {
   }
   deleteGame(id: string): void {
     this.db.prepare('DELETE FROM games WHERE id = ?').run(id)
+    this.db.prepare('DELETE FROM findings WHERE game_id = ?').run(id)
+  }
+
+  /** Findings saved for a game, with the stamp that says what they were made from. */
+  findings(): Map<string, { stamp: string; found: GameFindings }> {
+    return new Map((this.db.prepare('SELECT game_id, stamp, found FROM findings').all() as { game_id: string; stamp: string; found: string }[]).map((r) => [r.game_id, { stamp: r.stamp, found: JSON.parse(r.found) }]))
+  }
+  saveFindings(list: { id: string; stamp: string; found: GameFindings }[]): void {
+    if (!list.length) return
+    // Only for games that are still there: one may have been deleted since it was studied.
+    const s = this.db.prepare('INSERT INTO findings SELECT id, ?, ? FROM games WHERE id = ? ON CONFLICT(game_id) DO UPDATE SET stamp = excluded.stamp, found = excluded.found')
+    this.together(() => { for (const f of list) s.run(f.stamp, JSON.stringify(f.found), f.id) })
   }
 
   saveLesson(p: { id: string; step: number; done: boolean }): void {
@@ -225,7 +239,7 @@ export class Store {
     return (this.db.prepare('SELECT at, kind FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string; kind: string }[]).map((r) => ({ at: r.at, kind: r.kind }))
   }
   openingsLearned(): number {
-    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND id NOT LIKE 'opening:rep:%' AND streak > 0").get() as { n: number }).n)
+    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND id NOT LIKE 'opening:rep:%' AND id NOT LIKE 'opening:spot:%' AND streak > 0").get() as { n: number }).n)
   }
 
   /** Cards seen before. due is null once a card is learned for good. */
@@ -323,7 +337,7 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)

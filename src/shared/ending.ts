@@ -9,3 +9,9 @@ const WORDS: Array<[RegExp, Ending]> = [
 /** How a game ended, in a word, or null when that is not known or it is still being played. */
 export const endingWord = (g: Pick<GameRecord, 'result' | 'ending' | 'botId'>): Ending | null =>
   g.result === '*' ? (g.botId === 'imported' ? 'Unfinished' : null) : WORDS.find(([said]) => said.test(g.ending))?.[1] ?? null
+
+/** What White and Black are called, for questions that use a name. */
+export function sides(g: Pick<GameRecord, 'botId' | 'botName' | 'playerColor'>): [string, string] | undefined {
+  const names = g.botId === 'imported' ? g.botName.split(' vs. ') : g.playerColor === 'w' ? ['', g.botName] : [g.botName, '']
+  return names.length === 2 ? [names[0], names[1]] : undefined
+}

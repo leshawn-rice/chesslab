@@ -291,6 +291,32 @@ test('patterns over several games show how sure they are, and missed chances can
   await page.evaluate(async () => { for (const i of [0, 1, 2]) await (window as any).chesslab.invoke('games:delete', `gift${i}`) })
 })
 
+test('statistics analyze games, name a weak spot and lead to its practice', async () => {
+  test.setTimeout(90000)
+  // Six recent games with a queen that White does not take, one of them not analyzed yet, and one old game.
+  await page.evaluate(async (startFen) => {
+    const line = (cp: number, ...l: string[]) => ({ cp, best: l[0], line: l })
+    const evals = [line(20, 'e2e4'), line(20, 'e7e5'), line(20, 'g1f3'), line(20, 'b8c6'), line(900, 'f3h4', 'd7d5', 'e4d5'), line(30, 'h4e7', 'd2d4'), line(30, 'd2d4')]
+    for (const i of [0, 1, 2, 3, 4, 5, 6]) await (window as any).chesslab.invoke('games:save', {
+      id: `stat${i}`, createdAt: new Date(Date.now() - (i === 6 ? 200 : i + 1) * 86400000).toISOString(), updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
+      moves: ['e2e4', 'e7e5', 'g1f3', 'd8h4', 'b1c3', 'h4e7'], result: '0-1', ending: 'You resigned', clock: { minutes: 10, increment: 0 }, timeLeft: null, assisted: false, evals: i ? evals : null
+    })
+  }, new Chess().fen())
+  await page.getByRole('navigation').getByRole('link', { name: 'Statistics' }).click()
+  await page.getByRole('button', { name: /^Analyze/ }).click()
+  await expect(page.getByRole('button', { name: /^Analyze/ })).toHaveCount(0, { timeout: 40000 })
+  await expect(page.getByTestId('figure').first()).toContainText('The 30 days before have no games, which is too few to compare with.')
+  await shot('statistics')
+  await page.getByRole('heading', { name: 'By phase' }).scrollIntoViewIfNeeded()
+  await shot('statistics-more')
+  await page.getByRole('radio', { name: 'All time' }).or(page.getByRole('button', { name: 'All time' })).first().click()
+  await expect(page.getByTestId('figure').first()).not.toContainText('trend')
+  await expect(page.getByTestId('advice')).toContainText('You miss pieces you could take')
+  await page.getByTestId('advice').getByRole('link').click()
+  await expect(page.getByText(/You played/)).toBeVisible()
+  await page.evaluate(async () => { for (const i of [0, 1, 2, 3, 4, 5, 6]) await (window as any).chesslab.invoke('games:delete', `stat${i}`) })
+})
+
 test('square names can be drilled from either side', async () => {
   test.setTimeout(60000)
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()

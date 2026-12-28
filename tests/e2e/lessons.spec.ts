@@ -6,14 +6,14 @@ import { expect, test } from '@playwright/test'
 import { launchApp } from './launch'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
-import { CourseSchema } from '../../src/shared/content'
+import { CourseSchema, readGame } from '../../src/shared/content'
 
 const courses = readdirSync('content/courses').filter((f) => f.endsWith('.yaml') && !f.startsWith('video-')).map((f) => CourseSchema.parse(parse(readFileSync(`content/courses/${f}`, 'utf8'))))
 test.describe.configure({ mode: 'parallel' })
 
 for (const course of courses)
   test(`every lesson in ${course.title} can be finished`, async () => {
-    test.setTimeout(420000)
+    test.setTimeout(600000)
     const profile = mkdtempSync(join(tmpdir(), 'chesslab-lessons-'))
     const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
     delete env.ELECTRON_RUN_AS_NODE
@@ -30,6 +30,25 @@ for (const course of courses)
           await expect(page.getByRole('heading', { name: lesson.title, exact: true, level: 2 })).toBeVisible()
           for (const [i, s] of lesson.steps.entries()) {
             const at = `${lesson.id} step ${i + 1}`
+            if (s.type === 'game') {
+              const { moves, stops } = readGame(s)
+              // The first game runs by itself, as a person would let it. The others are stepped through, which is quicker.
+              const on = page.getByRole('button', { name: lesson === course.lessons[0] ? /^(Start the game|Play on)$/ : 'Next move' })
+              const forward = async () => { if (await on.isEnabled({ timeout: 100 }).catch(() => false)) await on.click({ timeout: 1000 }).catch(() => {}); else await page.waitForTimeout(50) }
+              const done = page.getByText(`You answered ${stops.length} of ${stops.length} questions at the first try.`)
+              for (const q of stops) {
+                const asks = page.getByText(q.prompt, { exact: true })
+                while (!(await asks.isVisible())) await forward()
+                await expect.poll(fen, { message: `${at}, ${q.at}` }).toBe(q.ask === 'why' ? q.played.after : q.played.before)
+                if (q.ask === 'move') {
+                  await click(q.played.uci.slice(0, 2))
+                  await click(q.played.uci.slice(2, 4))
+                } else await page.getByRole('button', { name: q.options[q.answer], exact: true }).click()
+                await expect(page.getByText('Correct.'), `${at}, ${q.at}`).toBeVisible()
+              }
+              while (!(await done.isVisible())) await forward()
+              await expect.poll(fen).toBe(moves.at(-1)!.after)
+            }
             if (s.type === 'choice') await page.getByRole('button', { name: s.options[s.answer], exact: true }).click()
             if (s.type === 'move') {
               const g = new Chess(s.fen)

@@ -30,21 +30,24 @@ export function playOf(startFen: string, moves: string[], evals: Evaluation[], f
   return sides.map((s) => { const n = Math.max(1, s.moves); return { moves: s.moves, loss: s.loss / n, best: s.best / n } }) as [Play, Play]
 }
 
-/** Terms of the fit. Four average moves are mixed in, so that a few lucky ones count for less. scripts/fit-game-rating.mjs works out the weights from games between bots of known strength. */
+/** Terms of the fit. Four average moves are mixed in, so that a few lucky ones count for less. scripts/fit-game-rating.mjs works out the weights from 540 Lichess games between people rated 400 to 2200, so estimates are on Lichess's scale. */
 export const terms = ({ moves, loss, best }: Play) => [1, Math.log((loss * moves + 20) / (moves + 4) + 1), (best * moves + 1.5) / (moves + 4)]
-export const WEIGHTS = [2431, -912, 1409]
-/** How far off the play alone is: a part that stays, and a part that shrinks with more moves. */
-export const SPREAD = { always: 333, perMove: 1133 }
+export const WEIGHTS = [3371, -1759, 3128]
+/** How far off the play alone is: a part that stays, and a part that shrinks with more moves. The fit gives 514 and 3019, but that counts a
+ * player's good and bad days as error. Lower numbers let one game stand out from the player's rating. */
+export const SPREAD = { always: 400, perMove: 1800 }
 /** How far a player's form in one game may be from their rating. */
 export const FORM = 300
+/** Where players' ratings are, for someone nothing is known about. Wider than the 495 measured, so that weak and strong players are pulled less to the middle. */
+export const PEOPLE = { middle: 1300, width: 700 }
 
 /** The rating that play looks like, pulled toward the rating the player is known to have, more so in short games. */
-export function estimate(p: Play, known: number | null): number | null {
+export function estimate(p: Play, known: number | null, weights = WEIGHTS): number | null {
   if (p.moves < FEWEST) return null
-  const seen = terms(p).reduce((sum, t, i) => sum + t * WEIGHTS[i], 0)
+  const seen = terms(p).reduce((sum, t, i) => sum + t * weights[i], 0)
   const off = SPREAD.always ** 2 + SPREAD.perMove ** 2 / p.moves
-  const trust = known === null ? 1 : FORM ** 2 / (FORM ** 2 + off)
-  const mixed = known === null ? seen : known + trust * (seen - known)
+  const [middle, width] = known === null ? [PEOPLE.middle, PEOPLE.width] : [known, FORM]
+  const mixed = middle + (width ** 2 / (width ** 2 + off)) * (seen - middle)
   return Math.round(Math.max(100, Math.min(2500, mixed)) / 50) * 50
 }
 

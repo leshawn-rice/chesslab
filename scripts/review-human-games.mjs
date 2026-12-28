@@ -1,8 +1,8 @@
 // Reviews games between people the way the app does, to check on real play what is found in it.
 //
-//   node scripts/review-human-games.mjs <games.pgn from https://database.lichess.org (CC0)> [--games 240] [--minutes 20]
+//   node scripts/review-human-games.mjs <games.pgn from https://database.lichess.org (CC0)> [--games 240] [--minutes 20] [--from 800] [--out out/human-games.json]
 //
-// Writes out/human-games.json, without names. Runs at low priority on at most half the cores.
+// Writes the games without names. Runs at low priority on at most half the cores.
 import { fork } from 'node:child_process'
 import { createReadStream, writeFileSync } from 'node:fs'
 import { availableParallelism, constants, setPriority } from 'node:os'
@@ -29,6 +29,7 @@ if (process.argv[2] === '--work') {
   const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : Number(process.argv[i + 1]) }
   const want = arg('games', 240), until = Date.now() + arg('minutes', 20) * 60000
   await build({ entryPoints: ['src/main/uci.ts'], outfile: 'out/uci.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+  const low = Math.floor(arg('from', 800) / 200), named = process.argv.indexOf('--out'), OUT = named < 0 ? 'out/human-games.json' : process.argv[named + 1]
   // The same number from each stretch of 200 points.
   const bands = new Map(), picked = []
   let h = {}
@@ -37,7 +38,7 @@ if (process.argv[2] === '--work') {
     if (m) { if (m[1] === 'Event') h = {}; h[m[1]] = m[2]; continue }
     if (!l.startsWith('1.')) continue
     const [w, b] = [Number(h.WhiteElo), Number(h.BlackElo)], band = Math.floor((w + b) / 400)
-    if (!w || !b || Math.abs(w - b) > 200 || band < 4 || band > 10 || (bands.get(band) ?? 0) >= want / 7 || /bullet/i.test(h.Event) || h.Termination === 'Abandoned') continue
+    if (!w || !b || Math.abs(w - b) > 200 || band < low || band > 10 || (bands.get(band) ?? 0) >= want / (11 - low) || /bullet/i.test(h.Event) || h.Termination === 'Abandoned') continue
     const c = new Chess()
     try { c.loadPgn(l) } catch { continue }
     const moves = c.history({ verbose: true }).map((x) => x.lan)
@@ -52,7 +53,7 @@ if (process.argv[2] === '--work') {
   await Promise.all(Array.from({ length: Math.min(6, Math.floor(availableParallelism() / 2)) }, () => new Promise((end) => {
     const child = fork(fileURLToPath(import.meta.url), ['--work'])
     const next = () => { const g = Date.now() < until && picked.pop(); if (g) child.send(g); else { child.kill(); end() } }
-    child.on('message', (g) => { done.push(g); writeFileSync('out/human-games.json', JSON.stringify(done)); if (done.length % 40 === 0) console.log(done.length); next() })
+    child.on('message', (g) => { done.push(g); writeFileSync(OUT, JSON.stringify(done)); if (done.length % 40 === 0) console.log(done.length); next() })
     next()
   })))
   console.log(`Done: ${done.length}`)

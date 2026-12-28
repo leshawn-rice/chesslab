@@ -454,6 +454,7 @@ const handlers: Handlers = {
   'repertoire:get': () => store.repertoire(),
   'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
   'repertoire:results': () => store.repertoireResults(),
+  'openings:results': async () => { await trainer.ready(); return trainer.openingResults() },
   'openings:surprise': async (q) => {
     const { fen, known, rating } = z.object({ rating: z.number(), fen: z.string().max(100), known: z.array(z.string()).max(200) }).parse(q)
     const san = (uci: string) => new Chess(fen).move(uci).san
@@ -467,7 +468,7 @@ const handlers: Handlers = {
     return { uci: best, san: san(best), share: null }
   },
   'openings:judge': async (q) => {
-    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(80), color: z.enum(['w', 'b']) }).parse(q)
+    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(400), color: z.enum(['w', 'b']) }).parse(q)
     const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
     const { m } = await moment(view)
     const best = m.was.best ? new Chess(m.fenBefore).move(m.was.best) : null
@@ -480,9 +481,10 @@ const handlers: Handlers = {
     writeFileSync(r.filePath, treeToPgn(treeOfMoves(store.repertoire(), side).tree, { Event: `Repertoire for ${side === 'white' ? 'White' : 'Black'}` }))
     return basename(r.filePath)
   },
-  'practice:report': () => trainer.report(),
+  'practice:report': async () => { await trainer.ready(); return trainer.report() },
+  'stats:get': async (days) => { await trainer.ready(); return trainer.stats(days) },
   'goals:get': (courses) => trainer.goals(courses),
-  'practice:session': ({ mode, area, detail }) => trainer.session(mode, area, detail),
+  'practice:session': async ({ mode, area, detail }) => { await trainer.ready(); return trainer.session(mode, area, detail) },
   'practice:rush': () => trainer.rush(),
   'practice:drill': () => trainer.drill(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
@@ -594,7 +596,11 @@ function createWindow(): void {
     icon: existsSync(icon) ? icon : undefined,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   })
-  win.once('ready-to-show', () => win?.show())
+  win.once('ready-to-show', () => {
+    win?.show()
+    // Usually nothing to do. After an update or a restored backup, this saves waiting on the first page that needs it.
+    setTimeout(() => void trainer.ready().catch((e) => console.error('Games could not be studied:', e)), 3000)
+  })
   win.on('closed', () => (win = null))
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e, url) => { if (!isAppUrl(url)) e.preventDefault() })

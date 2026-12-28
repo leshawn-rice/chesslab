@@ -26,7 +26,8 @@ export function loadCourses(dir: string): { courses: Course[]; errors: string[] 
 
 export function loadPractice(dir: string): PracticeContent {
   const read = (f: string) => parse(readFileSync(join(dir, 'practice', f), 'utf8'))
-  return { openings: OpeningSchema.array().parse(read('openings.yaml')), positions: PositionSchema.array().parse(read('positions.yaml')) }
+  const ideas = read('opening-ideas.yaml') as { id: string }[]
+  return { openings: OpeningSchema.array().parse((read('openings.yaml') as { id: string }[]).map((o) => ({ ...o, ideas: ideas.find((i) => i.id === o.id) }))), positions: PositionSchema.array().parse(read('positions.yaml')) }
 }
 
 export const loadPuzzles = (dir: string): Puzzle[] => JSON.parse(readFileSync(join(dir, 'puzzles.json'), 'utf8'))

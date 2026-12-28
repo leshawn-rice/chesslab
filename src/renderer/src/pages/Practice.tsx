@@ -170,6 +170,7 @@ export function Practice() {
                   <span className="muted">{o.points} of {o.games} {o.games === 1 ? 'point' : 'points'}{o.chance !== null && `, ${Math.round(o.chance)}% winning chances after ten moves`}</span>
                 </div>
               ))}
+              <Link className="btn sm start" to="/practice/openings/results">All openings</Link>
             </div>
           )}
         </div>

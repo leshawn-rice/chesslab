@@ -2,8 +2,8 @@
 // lessons and practice, and each finding says what it is based on.
 import { Chess, type Move } from 'chess.js'
 import type { GameRecord } from './api'
-import { openingAt } from './opening-names'
 import { expectedScore } from './rating'
+import { openingResults, type OpeningResult } from './results'
 import type { Motif } from './motifs'
 import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
 import { accuracyOf, winChance, type Evaluation } from './review'
@@ -35,11 +35,21 @@ export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPh
   /** Every tactic that was there for the person, and whether they kept its gain. */
   chances: { motif: Motif; ply: number; found: boolean }[]
   /** The opponent's mistakes that offered something. */
-  gifts: { kind: Gift; ply: number; taken: boolean }[] }
+  gifts: { kind: Gift; ply: number; taken: boolean }[]
+  /** Loss by kind of endgame, and the biggest lead the person kept for three moves in one. */
+  endgame: { kinds: Partial<Record<EndKind, { moves: number; loss: number }>>; ahead: 'pawn' | 'piece' | null } }
+export type EndKind = 'pawn' | 'rook' | 'minor' | 'queen' | 'mixed'
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const officers = (fen: string) => fen.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length
 export const phaseOf = (fen: string): Phase => (officers(fen) <= 4 ? 'endgame' : Number(fen.split(' ')[5]) <= 10 ? 'opening' : 'middlegame')
+
+export function endKind(fen: string): EndKind {
+  const left = new Set(fen.split(' ')[0].toLowerCase().replace(/[^qrbn]/g, '').replace(/[bn]/g, 'm'))
+  return left.size > 1 ? 'mixed' : left.has('r') ? 'rook' : left.has('q') ? 'queen' : left.has('m') ? 'minor' : 'pawn'
+}
+/** Material lead for White, in pawns. */
+const lead = (fen: string) => [...fen.split(' ')[0]].reduce((n, x) => { const v = VALUE[x.toLowerCase()]; return !v || v === 100 ? n : n + (x === x.toLowerCase() ? -v : v) }, 0)
 
 /** Points a capture wins, counting only a single recapture. */
 function gain(m: Move): number {
@@ -60,6 +70,15 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 }
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
+/** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
+export const STUDY = 1
+/** Changes when a game is analyzed again or its side changes. */
+export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
+  let h = 0
+  for (const e of g.evals!) h = Math.imul(h ^ (e.cp + (e.mate ?? 0) * 7919 + (e.line ? e.line.length + 1 : 0) * 104729 + (e.best ? (e.best.charCodeAt(2) * 8 + e.best.charCodeAt(3)) * 65537 : 0)), 16777619) + 1
+  return [STUDY, color, g.moves.length, g.drill?.from ?? 0, h].join(' ')
+}
+
 /** Studies one analyzed game from the player's side. */
 export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): GameFindings {
   const evals = g.evals!
@@ -73,6 +92,9 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
   let wasWinning = false
   let afterOpening: number | null = null
   const chances: GameFindings['chances'] = []
+  const endgame: GameFindings['endgame'] = { kinds: {}, ahead: null }
+  let kept = 0
+  let keeping: 'pawn' | 'piece' | null = null
   const gifts: GameFindings['gifts'] = []
   let last: { to: string; captured: boolean } | undefined
   const from = g.drill?.from ?? 0
@@ -83,15 +105,21 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     // Three positions in a row, so that a single engine blip does not count.
     if (winning >= 3) wasWinning = true
     const own = game.turn() === color && ply >= from
-    const m = game.move(uci)
+    const m = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
     const before = last
     last = { to: m.to, captured: !!m.captured }
+    const by = phaseOf(m.after) === 'endgame' ? lead(m.after) * (color === 'w' ? 1 : -1) : 0
+    const size = by >= 3 ? 'piece' : by >= 1 ? 'pawn' : null
+    kept = size && size === keeping ? kept + 1 : size ? 1 : 0
+    keeping = size
+    if (kept === 6 && endgame.ahead !== 'piece') endgame.ahead = size
     if (!own) return
     const loss = game.isCheckmate() || uci === evals[ply].best ? 0 : Math.max(0, chance(evals[ply]) - chance(evals[ply + 1]))
     losses.push(loss)
     const phase = phaseOf(fen)
     lossByPhase[phase].moves++
     lossByPhase[phase].loss += loss
+    if (phase === 'endgame') { const k = (endgame.kinds[endKind(fen)] ??= { moves: 0, loss: 0 }); k.moves++; k.loss += loss }
     const bestUci = evals[ply].best
     const there = winningMotifs(fen, evals[ply], before)
     for (const motif of there) chances.push({ motif, ply, found: loss < 10 })
@@ -107,7 +135,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const best = new Chess(fen).move(bestUci)
     slips.push({ ply, phase, loss, fen, san: m.san, uci, bestSan: best.san, bestUci, before: evals[ply], previous: g.moves[ply - 1] ?? null, details, gift, ...classifySlip(fen, m.after, evals[ply], evals[ply + 1], mine, best) })
   })
-  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening, chances, gifts }
+  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening, chances, gifts, endgame }
 }
 
 export const importedNames = (g: GameRecord): string[] => (g.botId === 'imported' ? g.botName.split(' vs. ') : [])
@@ -141,7 +169,7 @@ export interface Insights {
   areas: AreaReport[]
   accuracy: { label: string; value: number }[]
   phases: { phase: Phase; moves: number; lossPerMove: number }[]
-  openings: { name: string; color: 'w' | 'b'; games: number; points: number; chance: number | null }[]
+  openings: OpeningResult[]
   habits: string[]
   details: DetailReport[]
   gifts: GiftReport
@@ -203,17 +231,6 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     return { label: l, games: list.length, lossPerMove: total.moves ? total.loss / total.moves : 0 }
   }).sort((a, b) => b.lossPerMove - a.lossPerMove)
 
-  const byOpening = new Map<string, Insights['openings'][number] & { chances: number[] }>()
-  for (const { game, color, found } of real) {
-    const name = openingAt(game.moves)?.family
-    if (!name || game.result === '*') continue
-    const key = name + color
-    const o = byOpening.get(key) ?? byOpening.set(key, { name, color, games: 0, points: 0, chance: null, chances: [] }).get(key)!
-    o.games++; o.points += points(game, color)
-    if (found.afterOpening !== null) o.chances.push(found.afterOpening)
-  }
-  const openings = [...byOpening.values()].map(({ chances, ...o }) => ({ ...o, chance: chances.length ? chances.reduce((a, b) => a + b, 0) / chances.length : null })).sort((a, b) => b.games - a.games)
-
   const habits: string[] = []
   const finished = real.filter((s) => s.game.result !== '*')
   const winning = finished.filter((s) => s.found.wasWinning)
@@ -230,7 +247,7 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     answers: attempts.length,
     areas,
     accuracy: [...real].sort((a, b) => a.game.createdAt.localeCompare(b.game.createdAt)).filter((s) => s.found.accuracy !== null).map((s) => ({ label: s.game.botName, value: s.found.accuracy! })),
-    phases, openings, habits, details: detailsOf(details.filter((s) => !s.game.drill)), gifts: giftsOf(real), splits: { color: split((s) => (s.color === 'w' ? 'White' : 'Black')), pace: split((s) => paceOfGame(s.game)) }
+    phases, openings: openingResults(real), habits, details: detailsOf(details.filter((s) => !s.game.drill)), gifts: giftsOf(real), splits: { color: split((s) => (s.color === 'w' ? 'White' : 'Black')), pace: split((s) => paceOfGame(s.game)) }
   }
 }
 

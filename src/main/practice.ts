@@ -1,10 +1,12 @@
 // Turns stored games and answers into a report and practice sessions.
 import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
-import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
+import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
+import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
 import { isMine } from '@shared/repertoire'
+import { openingResults, type OpeningResult } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Store } from './store'
@@ -15,30 +17,62 @@ const RECENT = 30
 const PATTERNS = 100
 type Studied = { game: GameRecord; color: 'w' | 'b'; found: GameFindings }
 
+const isReviewed = (g: GameRecord) => g.evals?.length === g.moves.length + 1
+
 /** Good first themes, easiest first, for someone with no history yet. */
 const FIRST_THEMES: [number, string[]][] = [[900, ['mateIn1', 'hangingPiece']], [1300, ['fork', 'mateIn2', 'hangingPiece']], [1700, ['pin', 'discoveredAttack', 'mateIn2']], [9999, ['deflection', 'defensiveMove', 'quietMove']]]
 
 export class Trainer {
-  /** Findings never change once a game is analyzed. */
-  private readonly studied = new Map<string, GameFindings>()
+  private known: Map<string, { stamp: string; found: GameFindings }> | null = null
+  private getting: Promise<void> | null = null
 
   constructor(private readonly store: Store, private readonly puzzles: () => Puzzle[], private readonly now: () => Date = () => new Date(), private readonly random: () => number = Math.random) {}
 
-  private look() {
-    const all = this.store.ownGames()
-    const finished = all.flatMap((game) => {
+  /**
+   * Studies the games that were reviewed since the last time, a few at a time so that the app keeps answering. Everything below
+   * is quick once this is done. The findings are saved, so each game is studied only once.
+   */
+  ready(): Promise<void> {
+    return (this.getting ??= this.studyAll().finally(() => { this.getting = null }))
+  }
+  private async studyAll(): Promise<void> {
+    const saved = this.saved()
+    const waiting = this.finished(this.store.ownGames()).filter((x) => isReviewed(x.game) && saved.get(x.game.id)?.stamp !== studyStamp(x.game, x.color))
+    let batch: { id: string; stamp: string; found: GameFindings }[] = []
+    const save = () => { this.store.saveFindings(batch); batch = [] }
+    let since = performance.now()
+    for (const { game, color } of waiting) {
+      const f = { stamp: studyStamp(game, color), found: studyGame(game, color) }
+      saved.set(game.id, f)
+      batch.push({ id: game.id, ...f })
+      if (batch.length >= 20) save()
+      if (performance.now() - since < 10) continue
+      await new Promise((r) => setImmediate(r))
+      since = performance.now()
+    }
+    save()
+  }
+  private saved() { return (this.known ??= this.store.findings()) }
+
+  private finished(all: GameRecord[]): Omit<Studied, 'found'>[] {
+    return all.flatMap((game) => {
       const color = myColor(game)
       return color && (game.result !== '*' || game.botId === 'imported') && game.moves.length - (game.drill?.from ?? 0) >= 6 ? [{ game, color }] : []
     })
+  }
+  private look() {
+    const all = this.store.ownGames()
+    const finished = this.finished(all)
     const recent = [...finished.filter((x) => !x.game.drill).slice(0, RECENT), ...finished.filter((x) => x.game.drill).slice(0, RECENT)]
-    return { all, recent, studied: this.study(recent), everything: this.study(finished) }
+    return { all, finished, recent, studied: this.study(recent), everything: this.study(finished) }
   }
 
   private study(games: Omit<Studied, 'found'>[]): Studied[] {
-    return games.filter((x) => x.game.evals?.length === x.game.moves.length + 1).map((x) => {
-      // Lines may be added to a game later.
-      const key = `${x.game.id}${x.color}${hasLines(x.game.evals!)}${x.game.quality ?? ''}`
-      const found = this.studied.get(key) ?? this.studied.set(key, studyGame(x.game, x.color)).get(key)!
+    return games.filter((x) => isReviewed(x.game)).map((x) => {
+      const stamp = studyStamp(x.game, x.color), had = this.saved().get(x.game.id)
+      if (had?.stamp === stamp) return { ...x, found: had.found }
+      const found = studyGame(x.game, x.color)
+      this.saved().set(x.game.id, { stamp, found })
       return { ...x, found }
     })
   }
@@ -54,6 +88,12 @@ export class Trainer {
       .sort((a, b) => b.slip.loss - a.slip.loss)
   }
 
+  openingResults(): OpeningResult[] {
+    const { finished, everything } = this.look()
+    const found = new Map(everything.map((x) => [x.game.id, x.found]))
+    return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
+  }
+
   report(): PracticeReport {
     const { all, recent, studied, everything } = this.look()
     const due = this.mistakes(everything)
@@ -67,7 +107,7 @@ export class Trainer {
     const start = this.now()
     start.setHours(0, 0, 0, 0)
     return {
-      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.slice(0, PATTERNS)),
+      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.filter((x) => hasLines(x.game.evals!)).slice(0, PATTERNS)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
       unlined: recent.filter((x) => x.game.evals && !x.game.drill && x.game.evals.length === x.game.moves.length + 1 && !hasLines(x.game.evals)).map((x) => x.game.id),
       giftsDue: this.mistakes(everything, 10).filter((m) => m.slip.gift).length,
@@ -81,6 +121,13 @@ export class Trainer {
       memory: this.store.memory(),
       names: unclaimedNames(all)
     }
+  }
+
+  /** Numbers for the Statistics page. Imported games count, and practice positions do not. */
+  stats(days: Days): Stats {
+    const { finished } = this.look()
+    const found = new Map(this.study(finished.filter((x) => !x.game.drill)).map((x) => [x.game.id, x.found]))
+    return buildStats({ games: finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) ?? null })), attempts: this.store.attempts(20000), days, now: this.now() })
   }
 
   goals(courses: { done: number; of: number }[]): Goals {

@@ -50,6 +50,7 @@
   --sec-videos: #f4716a;
   --sec-practice: #f078b8;
   --sec-puzzles: #ff9a4a;
+  --sec-stats: #4fc3d9;
   --sec-settings: #a3b1c0;
 
   --link: var(--blue);
@@ -112,6 +113,7 @@
   --sec-videos: #cf3f35;
   --sec-practice: #c13683;
   --sec-puzzles: #c2570a;
+  --sec-stats: #0b7285;
   --sec-settings: #5b6876;
 
   --link: var(--blue);

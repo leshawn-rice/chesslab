@@ -12,10 +12,13 @@ const view = (moves: string[], playing = true): CoachView => ({ startFen: START,
 describe('coach', () => {
   it('finds a player for every level', () => {
     const kinds = Array.from({ length: 19 }, (_, i) => coachOpponent(400 + i * 100).bot.kind)
-    expect(kinds.slice(0, 6)).toEqual(Array(6).fill('house'))
-    expect(kinds.slice(6, 17)).toEqual(Array(11).fill('maia'))
-    expect(kinds.slice(17)).toEqual(['stockfish', 'stockfish'])
+    expect(kinds.slice(0, 8)).toEqual(Array(8).fill('house'))
+    expect(kinds.slice(8, 13)).toEqual(Array(5).fill('maia'))
+    expect(kinds.slice(13)).toEqual(Array(6).fill('stockfish'))
     const blunders = [400, 500, 600, 700, 800, 900].map((r) => { const { bot } = coachOpponent(r); return bot.kind === 'house' ? bot.level.blunder : 0 })
+    // Close to Otto it looks as far ahead as Otto does.
+    const { bot } = coachOpponent(1900, 'attack')
+    expect(bot.kind === 'house' && bot.level.depth).toBe(6)
     expect([...blunders].sort((a, b) => b - a)).toEqual(blunders)
   })
 
