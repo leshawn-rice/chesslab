@@ -131,7 +131,7 @@ test('typing in a field does not reach the board, and less motion can be chosen'
 
 test('every screen has one heading, shows the focus, and keeps it when a button goes away', async () => {
   const go = (r: string) => page.evaluate((to) => { location.hash = to }, r)
-  for (const route of ['/', '/play', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/openings', '/practice/repertoire', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/visualize', '/practice/think', '/week', '/stats', '/settings']) {
+  for (const route of ['/', '/play', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/visualize', '/practice/think', '/week', '/stats', '/settings']) {
     await go(route)
     await page.waitForTimeout(150)
     await expect(page.locator('main h1'), route).toHaveCount(1)

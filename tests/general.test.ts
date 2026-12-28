@@ -15,7 +15,8 @@ describe('questions about chess in general', () => {
     'what is the best move', 'what are the best moves', 'how do I save my knight', 'what does Bb4 do', 'is a draw possible', 'what is under attack', 'how should I play this endgame', 'what is wrong with my position', 'what should I do'])('not %s', (q) => expect(aboutChess(q)).toBe(false))
   it('are answered from a lesson, and both halves of a comparison are explained', () => {
     expect(fromLessons('What is the Lucena position?', entries)).toMatchObject({ lesson: expect.any(String), text: expect.stringMatching(/rook/i) })
-    expect(fromLessons('What is the difference between a pin and a skewer?', entries)!.text).toMatch(/pin[\s\S]*skewer/i)
+    const both = fromLessons('What is the difference between a pin and a skewer?', entries)!.text
+    for (const word of [/\bpin\b/i, /\bskewer\b/i]) expect(both).toMatch(word)
     expect(fromLessons('Who invented chess?', entries)).toBeNull()
   })
   it('do not get the best move of the game as an answer, also when no lesson knows', async () => {

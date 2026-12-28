@@ -212,8 +212,8 @@ lessons:
         hint: The knight on f3 is pinned to the queen, not to the king, so it is allowed to move.
         wrong:
           h3: Black just takes on f3 or steps back. You have something much stronger.
-          Bxf7+: Tempting, but the king steps to g7 or takes, and you have only one piece in the attack.
-        explain: This is Legal's mate. If Black takes on e5 instead, Qxg4 leaves you a pawn ahead.
+          Bxf7+: Tempting, but the king simply takes the bishop, and you have too few pieces in the attack.
+        explain: This is Legal's mate. If Black takes on e5 instead, Qxg4 leaves you a pawn ahead. Most pins are broken in quieter ways. You can put a piece in between, chase the bishop with a pawn, or move the queen away.
       - type: choice
         prompt: When is it most dangerous to leave the king in the center?
         options: [When the center is open and queens are on the board, When the center is blocked by pawns, When queens have been traded]
@@ -269,7 +269,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5
         view: white
         arrows: [g5f7, c4f7]
-        md: White breaks a rule by moving the knight twice, but there is a concrete reason. Two pieces attack **f7** and only the king protects it. Black has to play d5 to block the bishop.
+        md: White breaks a rule by moving the knight twice, but there is a concrete reason. Two pieces attack **f7** and only the king protects it. Black's best answer is d5, which blocks the bishop.
       - type: move
         prompt: Black has recaptured on d5 with the knight, which is risky. Drag the king out.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5

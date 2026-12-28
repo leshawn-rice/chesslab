@@ -4,7 +4,7 @@ import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, stu
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
 import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
-import { cardId } from '@shared/practice'
+import { cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
 import { isMine } from '@shared/repertoire'
@@ -14,6 +14,8 @@ import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Course } from '@shared/content'
 import { readPlacement } from '@shared/placement'
 import { firstOf, planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
+import { ownStarts, pickStart, reportOf, setStarts, sparOf, stepOf, subjectOf, type SparReport, type SparView } from '@shared/spar'
+import { ratingHistory } from '@shared/rating'
 import type { Store } from './store'
 
 /** What a game shows. One damaged game, say from an edited backup, must not take all of practice and the statistics with it. */
@@ -266,6 +268,28 @@ export class Trainer {
       if (worthThinking(fen)) puzzles.push({ ref: `${CALC}p:${p.id}`, fen, before: { fen: p.fen, uci: p.moves[0] }, game: null })
     }
     return Array.from({ length: 12 }, (_, i) => [own[i], puzzles[i]]).flat().filter(Boolean).slice(0, 12)
+  }
+
+  /** A sparring position: what stands out most, or what the person chose instead. */
+  spar(positions: PracticePosition[], chosen?: string, skip: string[] = []): SparView {
+    const { all, studied, everything } = this.look()
+    const { areas, details } = buildInsights(studied, this.store.attempts(), [], everything.filter((x) => hasLines(x.game.evals!)).slice(0, PATTERNS))
+    const first = firstOf(this.stats(30), () => this.stats(null))
+    const keys = [...new Set([...(first ? [first.key] : []), ...details.slice(0, 5).map((d) => `detail:${d.key}`), ...areas.map((a) => `area:${a.area}`)])]
+    const worst = areas.find((a) => a.slips > 0)
+    // With nothing to go by, a middlegame is a fair start.
+    const key = [chosen, first?.key, worst && `area:${worst.area}`].find((k) => k && subjectOf(k)) ?? 'area:middlegame'
+    const games = all.filter(sparOf)
+    const rating = ratingHistory([...all].reverse(), readPlacement(this.store.settings().placement)).at(-1)!
+    const own = ownStarts(key, everything)
+    const start = pickStart(own.length ? own : setStarts(key, positions, rating), new Set(games.map((g) => g.drill!.id)), skip)
+    if (!start) throw new Error('There is no position to spar from.')
+    return { subjects: keys.flatMap((k) => subjectOf(k) ?? []), key, first: first && { key: first.key, text: first.text }, start, step: stepOf(games), played: games.filter((g) => g.result !== '*').length }
+  }
+  /** Null while the game is not finished or not analyzed yet. */
+  sparred(id: string): SparReport | null {
+    const game = this.store.game(id)
+    return game && isReviewed(game) && game.result !== '*' ? reportOf(game, this.study([{ game, color: game.playerColor }])[0].found) : null
   }
 
   /** Puzzles that start easy and get harder, for solving against the clock. */
