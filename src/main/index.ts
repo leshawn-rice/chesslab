@@ -12,7 +12,7 @@ import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel,
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
-import { aboutChess, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
+import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
@@ -418,7 +418,7 @@ const handlers: Handlers = {
     // Most questions are answered from the board and Stockfish alone.
     const checked = fromLessons(asked.question, knowledge())
     const lesson = async () => ({ text: await withVoice(checked!.text), lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
-    if (checked && aboutChess(asked.question)) return lesson()
+    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
     const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
     if (own) return { text: await withVoice(own) }
     if (checked && !tied(asked.question)) return lesson()

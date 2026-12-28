@@ -205,16 +205,18 @@ function tableSays(table: TableResult, san: string): { fine: boolean; text: stri
   return { fine: false, text: { 'win to draw': `${san} lets your opponent draw.`, 'win to loss': `${san} loses, and you were winning.`, 'draw to loss': `${san} loses, and you could hold a draw.` }[lost] }
 }
 
-/** Whether a move the lesson did not expect is good all the same: from the endgame tables when they know, and otherwise from Stockfish. Null when nothing can tell. */
-async function judge(before: string, after: string, san: string, mating: boolean): Promise<{ fine: boolean; text?: string } | null> {
+/** Whether a move the lesson did not expect is good all the same: from the endgame tables when they know, then from the lesson's own list, and otherwise from Stockfish. Null when nothing can tell. */
+async function judge(before: string, after: string, san: string, mating: boolean, listed: boolean): Promise<{ fine: boolean; text?: string } | null> {
+  const good = { fine: true, text: `${san} is a good move too, but it is not the idea of this lesson. Look for another one.` }
   try {
     const table = inTables(before) ? await api('table:look', before).catch(() => null) : null
     const said = table && tableSays(table, san)
     if (said) return said
+    if (listed) return good
     if (mating) return null
     const [was, now] = [await api('engine:hint', before), await api('engine:hint', after)]
-    return closeToBest(was, now, before.split(' ')[1] as 'w' | 'b') ? { fine: true, text: `${san} is a good move too, but it is not the idea of this lesson. Look for another one.` } : { fine: false }
-  } catch { return null }
+    return closeToBest(was, now, before.split(' ')[1] as 'w' | 'b') ? good : { fine: false }
+  } catch { return listed ? good : null }
 }
 
 function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) {
@@ -244,7 +246,7 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
       const turn = ++moved.current
       setNote({ kind: 'info', text: 'Checking your move…' })
       const shown = new Promise((r) => { timer.current = window.setTimeout(r, 900) })
-      void judge(fen, g.fen(), m.san, step.line.some((x) => x.endsWith('#'))).then(async (said) => {
+      void judge(fen, g.fen(), m.san, step.line.some((x) => x.endsWith('#')), ply === 0 && step.good.includes(m.san)).then(async (said) => {
         if (turn !== moved.current) return
         if (!said?.fine) answer(false)
         playSound(said?.fine ? 'move' : 'wrong', 0.15)

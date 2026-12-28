@@ -4,6 +4,7 @@ import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { factsOf, knownOf, NO_JUDGING, VOICE, type CoachQuestionAsked, type Message, type Moment } from './coach'
 import { boardFacts, capital, dangerFacts, knownMove, nameFor, other, owned, sansIn, squaresIn, standing, staysTrue, type Capture, type Known } from './facts'
+import { aboutChess } from './general'
 import type { Evaluation } from './review'
 
 type Topic = 'move' | 'danger' | 'next' | 'standing'
@@ -33,24 +34,24 @@ const WORDS: Array<[RegExp, string]> = [
   [/\bpin/, 'A pin is an attack along a line on a piece that shields something more valuable behind it. If the king is behind it, the pinned piece may not leave that line at all.'],
   [/en passant/, 'En passant is a special pawn capture. When a pawn moves two squares and lands beside an enemy pawn, that pawn may take it as if it had moved only one square, but only on the very next move.'],
   [/stalemate/, 'Stalemate is when the player to move has no legal move and is not in check. The game is then a draw.'],
-  [/checkmate/, 'Checkmate is when a king is in check and there is no way out of it. That ends the game.'],
+  [/\b(what|whats|mean|means|explain|define|work|works)\b.*checkmate|^\W*checkmate\W*$/, 'Checkmate is when a king is in check and there is no way out of it. That ends the game.'],
   [/castl/, 'Castling moves the king two squares toward a rook, and the rook jumps to its other side. Neither may have moved before, nothing may stand between them, and the king may not be in check, cross an attacked square or land on one. It is usually good to castle early, before the center opens.'],
   [/promot/, 'A pawn that reaches the far end of the board becomes a queen, rook, bishop or knight. A queen is nearly always the best choice.'],
   [/zugzwang/, 'Zugzwang is when any move makes things worse, but you still have to move. It mostly comes up in endgames.'],
   [/tempo/, 'A tempo is one turn. You gain a tempo when your move forces a reply, so that you get something useful done for free.'],
-  [/gambit/, 'A gambit is an opening that offers material, usually a pawn, for faster development or space.'],
+  [/\b(an?|the|does|is|word|explain|define) gambit\b|\bgambits\b|^\W*gambit\W*$/, 'A gambit is an opening that offers material, usually a pawn, for faster development or space.'],
   [/outpost/, 'An outpost is a square that enemy pawns can no longer attack, guarded by a pawn of your own. Knights are very strong there.'],
   [/passed pawn/, 'A passed pawn has no enemy pawns in front of it on its own file or the files beside it, so only pieces can stop it from promoting.'],
   [/open file/, 'An open file is a column with no pawns on it. Rooks work best there.'],
   [/develop/, 'Developing means bringing your knights and bishops out from the back row early, so that they can take part in the game.'],
-  [/how (?:do|does|can|should).*\bknight/, 'A knight moves two squares in one direction and one to the side, and it jumps over other pieces. It reaches the most squares near the center.'],
-  [/how (?:do|does|can|should).*\bbishop/, 'A bishop moves any distance diagonally and stays on its own color of square. It likes long diagonals without pawns in the way.'],
-  [/how (?:do|does|can|should).*\brook/, 'A rook moves any distance along rows and columns. It works best on columns without pawns, and later on the row where the enemy pawns started.'],
-  [/how (?:do|does|can|should).*\bqueen/, 'A queen moves any distance in a straight line, along rows, columns and diagonals. Do not bring it out too early, because weaker pieces can chase it around.'],
-  [/how (?:do|does|can|should).*\bking/, 'A king moves one square in any direction and may never step into check. Keep it safe behind pawns early on, and bring it out in the endgame.'],
-  [/how (?:do|does|can|should).*\bpawn/, 'A pawn moves one square forward, or two from where it started, and it takes one square diagonally forward.']
+  [/how (?:do|does|can|should) (?:an? |the |my )?knights? (?:move|go|jump|take|capture|attack|work)/, 'A knight moves two squares in one direction and one to the side, and it jumps over other pieces. It reaches the most squares near the center.'],
+  [/how (?:do|does|can|should) (?:an? |the |my )?bishops? (?:move|go|jump|take|capture|attack|work)/, 'A bishop moves any distance diagonally and stays on its own color of square. It likes long diagonals without pawns in the way.'],
+  [/how (?:do|does|can|should) (?:an? |the |my )?rooks? (?:move|go|jump|take|capture|attack|work)/, 'A rook moves any distance along rows and columns. It works best on columns without pawns, and later on the row where the enemy pawns started.'],
+  [/how (?:do|does|can|should) (?:an? |the |my )?queens? (?:move|go|jump|take|capture|attack|work)/, 'A queen moves any distance in a straight line, along rows, columns and diagonals. Do not bring it out too early, because weaker pieces can chase it around.'],
+  [/how (?:do|does|can|should) (?:an? |the |my )?kings? (?:move|go|jump|take|capture|attack|work)/, 'A king moves one square in any direction and may never step into check. Keep it safe behind pawns early on, and bring it out in the endgame.'],
+  [/how (?:do|does|can|should) (?:an? |the |my )?pawns? (?:move|go|jump|take|capture|attack|work)/, 'A pawn moves one square forward, or two from where it started, and it takes one square diagonally forward.']
 ]
-export const wordFor = (question: string) => (/\b(this|that|here|my|their|now)\b.*\?/i.test(question) && !/how (do|does|can|should)|when/i.test(question) ? undefined : WORDS.find(([r]) => r.test(question.toLowerCase()))?.[1])
+export const wordFor = (question: string) => (/^\W*((is|are|was|were) there|was|were|did|do i|have i)\b/i.test(question) || /\b(this|that|here|my|their|now)\b.*\?/i.test(question) && !/how (do|does|can|should)|when/i.test(question) ? undefined : WORDS.find(([r]) => r.test(question.toLowerCase()))?.[1])
 
 /** How many moves into the game the move in question was. In a game with the coach, "that" is the player's own move, because the comments are about those. */
 export function askedAbout(q: CoachQuestionAsked): number {
@@ -88,7 +89,8 @@ export interface Answer {
 export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment | null): Answer {
   const g = new Chess(q.startFen)
   const played: Move[] = q.moves.map((m) => g.move(m))
-  const topics = topicsOf(q.question)
+  // "How long should I study?" has nothing to do with the next move.
+  const topics = aboutChess(q.question) && /^\W*how (long|often)\b/i.test(q.question) ? [] : topicsOf(q.question)
   const spots = squaresIn(q.question)
   if (!topics.length && !wordFor(q.question) && (spots.length || sansIn(q.question).length)) topics.push('move')
   if (!topics.length) return { start: wordFor(q.question) ?? '', danger: '', facts: [], general: true, about: null }

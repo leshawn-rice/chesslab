@@ -76,11 +76,12 @@ async function checkStep({ at, s, strict }, evaluate) {
       // An opponent's reply may be a natural mistake, so only a real blunder there is worth a look.
       if (mine.drop > (ply % 2 ? 25 : 6) && !s.human) flag(at, `${ply % 2 ? 'reply' : 'answer'} ${m} ${show(mine.r.score)}, best ${show(best.score)} ${san(fen, best.pv)}  ${fen}`)
       if (ply === 0) {
-        for (const a of s.accept) { const x = await lost(a); if (x.drop > 6) flag(at, `accepted ${a} ${show(x.r.score)}, best ${show(best.score)}`) }
+        const named = [...s.accept, ...(s.good ?? [])]
+        for (const a of named) { const x = await lost(a); if (x.drop > 6) flag(at, `accepted ${a} ${show(x.r.score)}, best ${show(best.score)}`) }
         for (const w of Object.keys(s.wrong)) { const x = await lost(w); if (x.drop < (strict ? 8 : 4)) flag(at, `"wrong" ${w} ${show(x.r.score)} is ${x.drop < 4 ? 'as good as' : 'not clearly worse than'} ${m} ${show(mine.r.score)}`) }
         if (strict && !s.only) {
           // Take away the answers one by one. If a fourth other move is still as good, the position does not test much.
-          let left = g.moves({ verbose: true }).filter((v) => v.san !== m && !s.accept.includes(v.san)).map((v) => v.from + v.to + (v.promotion ?? '')), as = []
+          let left = g.moves({ verbose: true }).filter((v) => v.san !== m && !named.includes(v.san)).map((v) => v.from + v.to + (v.promotion ?? '')), as = []
           while (left.length && as.length < 4) {
             const next = await evaluate(fen, left.join(' '))
             if (chance(best.score) - chance(next.score) > 4) break
@@ -89,7 +90,7 @@ async function checkStep({ at, s, strict }, evaluate) {
           if (as.length) flag(at, `${as.length > 3 ? 'solved without its idea' : 'could be accepted'}: ${as.join(', ')} as good as ${m} ${show(mine.r.score)}`)
         }
         if (s.only) {
-          const rest = new Chess(fen).moves({ verbose: true }).filter((v) => v.san !== m && !s.accept.includes(v.san)).map((v) => v.from + v.to + (v.promotion ?? ''))
+          const rest = new Chess(fen).moves({ verbose: true }).filter((v) => v.san !== m && !named.includes(v.san)).map((v) => v.from + v.to + (v.promotion ?? ''))
           if (rest.length) { const second = await evaluate(fen, rest.join(' ')); if (chance(mine.r.score) - chance(second.score) < 6) flag(at, `another move is as good: ${san(fen, second.pv)} ${show(second.score)} against ${m} ${show(mine.r.score)}`) }
         }
       }

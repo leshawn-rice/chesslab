@@ -60,7 +60,7 @@ test('the result points Home, lessons and the first game at the right place', as
   await expect(page.getByRole('heading', { name: 'Three special moves' })).toBeVisible()
   await page.getByRole('navigation').getByRole('link', { name: 'Lessons' }).click()
   await page.getByRole('link', { name: /First Moves/ }).click()
-  await expect(page.getByText('You know this')).toHaveCount(6)
+  await expect(page.getByText('You know this')).toHaveCount(7)
   await shot('placement-course')
   await page.getByRole('navigation').getByRole('link', { name: 'Puzzles' }).click()
   await expect(page.getByTestId('puzzle-rating')).toHaveText('1600')

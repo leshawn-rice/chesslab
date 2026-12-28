@@ -127,7 +127,7 @@ export function choicesIn(q: CoachQuestionAsked, given?: Typed[]): Choices | nul
     if (found.length > 1) notes.push(t.text === 'castling' ? `${capital(me.is)} can castle on either side.` : `${t.text} could mean ${found.map((m) => m.san).join(' or ')}, so I looked at ${found.length === 2 ? 'both' : 'all of them'}.`)
     else if (!found.length && near.length) notes.push(`${t.text} is not a legal move here, but ${sans(near)} ${near.length > 1 ? 'are' : 'is'}.`)
     else if (!found.length && t.text !== 'castling' && theirs.some(t.fits)) notes.push(`${t.text} is a move for ${them.to}, and it is ${me.has} move now.`)
-    else if (!found.length) notes.push(t.text === 'castling' ? `${capital(q.color ? 'you' : me.is)} cannot castle right now${whyNoCastle(g, q)}.` : `${t.text} is not a legal move here${whyNot(g, t, q)}.`)
+    else if (!found.length) notes.push(t.text === 'castling' ? `${capital(q.color ? 'you' : me.is)} ${otherSide(g, q) ?? `cannot castle right now${whyNoCastle(g, q)}`}.` : `${t.text} is not a legal move here${whyNot(g, t, q)}.`)
     moves.push(...found, ...near)
   }
   return { before: q.moves, moves: once(moves), kinds, notes: [...new Set(notes)], played: null }
@@ -183,6 +183,12 @@ function wide(text: string): Typed[] {
   return out
 }
 /** Why castling is not possible, checked from the rules. */
+/** Asked about one side of castling when only the other is possible. */
+function otherSide(g: Chess, { question, color }: CoachQuestionAsked): string | null {
+  const long = /\b(queenside|long)\b/i.test(question), legal = g.moves({ verbose: true })
+  if ((color && g.turn() !== color) || (!long && !/\b(kingside|short)\b/i.test(question))) return null
+  return legal.some((m) => (long ? m.isKingsideCastle() : m.isQueensideCastle())) ? `cannot castle ${long ? 'queenside' : 'kingside'} right now, but can castle ${long ? 'kingside' : 'queenside'}` : null
+}
 function whyNoCastle(g: Chess, q: CoachQuestionAsked): string {
   const c = q.color ?? g.turn(), row = c === 'w' ? '1' : '8', foe = other(c), whose = nameFor(c, q)
   if (g.turn() !== c) return `, because it is ${nameFor(g.turn(), q).has} move`
