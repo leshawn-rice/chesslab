@@ -1,4 +1,4 @@
-import { knightRoute } from '../../src/shared/drills'
+import { attackedBy, bishopHops, knightRoute, pieceName, shortest } from '../../src/shared/drills'
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -455,6 +455,74 @@ test('a knight finds the shortest way', async () => {
     for (const s of route) await page.locator(`[data-square="${s}"]`).click()
     await expect(page.getByTestId('score')).toHaveText(String(i))
   }
+})
+
+test('a bishop finds its way around the pawns', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Bishop routes' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const task = page.getByTestId('task')
+  for (let i = 1; i <= 3; i++) {
+    const [from, to, pawns] = await Promise.all(['data-from', 'data-to', 'data-pawns'].map((a) => task.getAttribute(a)))
+    if (i === 1) await shot('bishop')
+    for (const s of shortest(from!, to!, bishopHops(pawns!.split(' ').filter(Boolean)))) await page.locator(`[data-square="${s}"]`).click()
+    await expect(page.getByTestId('score')).toHaveText(String(i))
+  }
+})
+
+test('attacked squares are marked, checked and get harder', async () => {
+  test.setTimeout(90000)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Attacked squares' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const status = page.locator('.note[role=status]')
+  for (let i = 1; i <= 10; i++) {
+    // Pieces slide to their squares first.
+    await page.waitForTimeout(400)
+    const text = await page.locator('.panel-body').innerText()
+    const pieces = Object.fromEntries([...text.matchAll(/(white|black) (king|queen|rook|bishop|knight|pawn) on ([a-h][1-8])/g)].map((m) => [m[3], m[1][0] + { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' }[m[2]]]))
+    const from = Object.keys(pieces)[0]
+    // While the pieces are on the board, they are read from it.
+    if (!/on the board/.test(text)) Object.assign(pieces, await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-testid=board] [data-piece]')].map((e) => [e.closest<HTMLElement>('[data-square]')!.dataset.square, (e as HTMLElement).dataset.piece!]))))
+    const squares = attackedBy(pieces, from)
+    for (const s of i === 9 ? squares.slice(1).concat(squares.length === 1 ? ['a1', 'h8'].filter((x) => x !== from && x !== squares[0]).slice(0, 1) : []) : squares) await page.locator(`[data-square="${s}"]`).click()
+    if ([1, 8].includes(i)) await shot(`attacks-${i}`)
+    await page.getByRole('button', { name: 'Check', exact: true }).click()
+    await expect(status).toContainText(i === 9 ? 'Not quite' : 'Right')
+    if (i === 9) await shot('attacks-missed')
+    await page.getByRole('button', { name: i === 10 ? 'See how you did' : 'Next', exact: true }).click()
+  }
+  await expect(status).toContainText('9 of 10 right')
+  await expect(page.getByTestId('best')).toContainText('9')
+})
+
+test('a position can be rebuilt from memory', async () => {
+  test.setTimeout(90000)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await page.getByRole('link', { name: 'Rebuild a position' }).click()
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  const read = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-testid=board] [data-piece]')].map((e) => [e.closest<HTMLElement>('[data-square]')!.dataset.square!, (e as HTMLElement).dataset.piece!])))
+  const status = page.locator('.note[role=status]')
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.getByTestId('prompt')).toContainText('Remember these')
+    await page.waitForTimeout(400)
+    const all = Object.entries(await read())
+    expect(all.length).toBeGreaterThan(2)
+    if (i === 1) await shot('rebuild-look')
+    await page.getByRole('button', { name: 'Hide it now' }).click()
+    await expect.poll(async () => Object.keys(await read()).length).toBe(0)
+    for (const [s, p] of i === 5 ? all.slice(1) : all) {
+      await page.getByRole('button', { name: pieceName(p), exact: true }).click()
+      await page.locator(`[data-square="${s}"]`).click()
+    }
+    if (i === 2) await shot('rebuild-build')
+    await page.getByRole('button', { name: 'Check', exact: true }).click()
+    await expect(status).toContainText(i === 5 ? `${all.length - 1} of ${all.length} right` : `${all.length} of ${all.length} right`)
+    if (i === 5) await shot('rebuild-checked')
+    await page.getByRole('button', { name: i === 5 ? 'See how you did' : 'Next', exact: true }).click()
+  }
+  await expect(status).toContainText('4 of 5 all right')
+  await expect(page.getByTestId('best')).toContainText('pieces')
 })
 
 test('nothing was logged as an error', () => expect(problems).toEqual([]))

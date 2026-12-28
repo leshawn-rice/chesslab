@@ -3,6 +3,7 @@ import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode 
 import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
+import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
 import { cardId } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
@@ -230,6 +231,16 @@ export class Trainer {
     const mine = this.store.puzzleRating()
     const near = this.puzzles().filter((p) => p.fen.split(' ')[0].replace(/[^a-z]/gi, '').length > 6).sort((a, b) => Math.abs(a.rating - mine) - Math.abs(b.rating - mine))
     return [...new Set([...near.slice(0, 600), ...near.filter((p) => p.moves.length >= 6).slice(0, 300), ...near.filter((p) => p.moves.length >= 8).slice(0, 300)])]
+  }
+
+  /** A few positions from real games for each number of pieces, for rebuilding them from memory. */
+  boards(): Record<number, string[]> {
+    const out: Record<number, string[]> = {}
+    for (const p of this.puzzles().map((x) => ({ x, at: this.random() })).sort((a, b) => a.at - b.at)) {
+      const n = p.x.fen.split(' ')[0].replace(/[^a-z]/gi, '').length
+      if (n >= FEWEST_PIECES && n <= MOST_PIECES && (out[n] ??= []).length < 12) out[n].push(p.x.fen)
+    }
+    return out
   }
 
   /** Twelve positions to think about: the person's own games and puzzles in turn, leaving out those of the last month. */

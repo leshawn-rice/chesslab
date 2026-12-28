@@ -105,8 +105,8 @@ export function Practice() {
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm pink" aria-hidden><Grid3x3 size={19} /></span><h3>Know the board</h3></div>
-          <p className="muted">Find e4 or g7 at a glance, and the quickest way for a knight.</p>
-          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/squares">Find squares</Link><Link className="btn" to="/practice/knight">Knight routes</Link></div>
+          <p className="muted">Find e4 or g7 at a glance, and the quickest way for a knight or a bishop.</p>
+          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/squares">Find squares</Link><Link className="btn" to="/practice/knight">Knight routes</Link><Link className="btn" to="/practice/bishop">Bishop routes</Link></div>
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm red" aria-hidden><ShieldAlert size={19} /></span><h3>Spot the threat</h3></div>
@@ -115,8 +115,8 @@ export function Practice() {
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm blue" aria-hidden><Eye size={19} /></span><h3>See ahead</h3></div>
-          <p className="muted">Follow written moves in your head, and say what the position looks like.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/visualize">Picture moves</Link>
+          <p className="muted">Follow written moves in your head, see what a piece attacks, and rebuild a position from memory.</p>
+          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/visualize">Picture moves</Link><Link className="btn" to="/practice/attacks">Attacked squares</Link><Link className="btn" to="/practice/rebuild">Rebuild a position</Link></div>
         </div>
         <div className="card stack">
           <div className="row"><SectionBadge of="coach" /><h3>Practice with the coach</h3></div>
