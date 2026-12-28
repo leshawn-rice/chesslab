@@ -3,7 +3,7 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import type { CoachView, Moment } from './coach'
-import { capital, gainOf, ideasOf, nameFor, other, passed, type Naming } from './facts'
+import { capital, gainOf, ideasOf, nameFor, other, passed, threatOn, type Naming } from './facts'
 import { phaseOf } from './insights'
 import { motifsOf, pinnedBy } from './motifs'
 import type { Evaluation } from './review'
@@ -110,13 +110,14 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   if (had) return { idea: `${capital(me.is)} had ${had.what} here: ${had.line}.${had.held(them, me)}`, next: ADVICE[had.motif].use }
   if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has, moved)
   const took = moved.captured ? WORTH[moved.captured] : 0
-  // A line can win something and still be no good, so the score has to agree. When the score says far more than the material, the material is not the reason.
+  // A line can win something and still be no good, so the score has to agree. Winning back what was lost only has to even things out.
   const sign = m.color === 'w' ? 1 : -1, cp = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * 2000 : e.cp) * sign, swing = (cp(m.was) - cp(m.now)) / 100
-  const worth = (x: ReturnType<typeof follow>, good: number) => (x && good >= Math.max(80, x.points * 50) && swing < x.points + (x.points > 2 ? 3 : 1.4) ? x : null)
+  const worth = (x: ReturnType<typeof follow>, good: number) => (x && (x.back || good >= 80) ? x : null)
   const costs = worth(follow(m.fenAfter, m.now.line, took), -cp(m.now)), had2 = follow(m.fenBefore, m.was.line, 0), chance = worth(had2 && had2.points > took ? had2 : null, cp(m.was))
-  if (!costs && !chance && reply && chased(m.fenAfter, m.now.line) && cp(m.now) < -150) return { idea: `After ${reply.san}, ${me.own === 'their' ? me.has : me.own} king comes under attack, with one check after another.`, next: 'Before every move, look at the checks against your king, and count how many squares it could go to.' }
-  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.what} for ${them.to}${costs.later}.`, next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
-  if (chance) return { idea: chance.later ? `${chance.line} would have won ${chance.what}${chance.later}.` : `${chance.line.includes(',') ? 'The line ' : ''}${chance.line} would have won ${chance.what}.`, next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
+  // When the score says far more than the material, checks against the king are the reason.
+  if (reply && chased(m.fenAfter, m.now.line) && cp(m.now) < -150 && swing >= Math.max(costs?.points ?? 0, chance?.points ?? 0) + (Math.max(costs?.points ?? 0, chance?.points ?? 0) > 2 ? 3 : 1.4)) return { idea: `After ${reply.san}, ${me.own === 'their' ? me.has : me.own} king comes under attack, with one check after another.`, next: 'Before every move, look at the checks against your king, and count how many squares it could go to.' }
+  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.back}${costs.what} for ${them.to}${costs.later}.`, next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
+  if (chance) return { idea: chance.later ? `${chance.line} would have won ${chance.back}${chance.what}${chance.later}.` : `${chance.line.includes(',') ? 'The line ' : ''}${chance.line} would have won ${chance.back}${chance.what}.`, next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
   if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
   if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }
   if (reply && !reply.captured && !'kp'.includes(moved.piece) && after.get(moved.to)) {
@@ -135,22 +136,39 @@ function chased(fen: string, line: string[] | undefined): boolean {
   const g = new Chess(fen), moves = line.slice(0, 3).map((u) => g.move(u))
   return moves[0].san.includes('+') && moves[2].san.includes('+')
 }
+/** Material of the side to move minus the other's. */
+function ahead(fen: string): number {
+  const [board, turn] = fen.split(' ')
+  return [...board].reduce((sum, x) => sum + (WORTH[x.toLowerCase() as PieceSymbol] ?? 0) * ((x < 'a') === (turn === 'w') ? 1 : -1), 0)
+}
+/** Whether both sides have taken the same after two moves of a line, and still after four. */
+function even(fen: string, line: string[] | undefined): boolean {
+  if (!line || line.length < 2) return false
+  const g = new Chess(fen)
+  let sum = 0
+  return line.slice(0, 4).every((u, i) => {
+    const x = g.move(u)
+    sum += ((x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0)) * (i % 2 ? -1 : 1)
+    return i % 2 === 0 || sum === 0
+  })
+}
 /** Material that a line wins within its first moves, beyond what it has to make up for, and the moves that show it. */
-function follow(fen: string, line: string[] | undefined, owed: number): { line: string; what: string; points: number; later: string } | null {
+function follow(fen: string, line: string[] | undefined, owed: number): { line: string; what: string; points: number; /** Set when it only makes up for material that was lost before. */ back: string; later: string } | null {
   if (!line || line.length < 3 || lineWins(fen, line) <= owed) return null
   const g = new Chess(fen), me = g.turn(), sans: string[] = []
   let sum = -owed
-  for (const uci of line.slice(0, 9)) {
-    const x = g.move(uci)
+  const played = line.slice(0, 10).map((uci) => g.move(uci)), won = played.map((x) => (sum += ((x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0)) * (x.color === me ? 1 : -1)))
+  for (const [i, x] of played.slice(0, 9).entries()) {
     sans.push(x.san)
-    sum += ((x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0)) * (x.color === me ? 1 : -1)
+    sum = won[i]
     if (sum <= 0 || x.color !== me) continue
     // It has to last to the end of the line, or it is only the first half of a trade.
     const points = Math.min(sum, lineWins(fen, line) - owed)
     // The first capture is the whole story only when nothing more is won after it.
-    if (points < sum || (sans.length < 2 && lineWins(fen, line) - owed > sum)) continue
+    // What the other side takes right back is not won yet.
+    if (points < sum || (won[i + 1] ?? sum) < points || (sans.length < 2 && lineWins(fen, line) - owed > sum)) continue
     // A long line is hard to follow in a sentence, so only its first move is named.
-    return { line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, later: sans.length > 5 ? ' a few moves later' : '' }
+    return { line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, back: ahead(fen) - owed <= -points ? 'back ' : '', later: sans.length > 5 ? ' a few moves later' : '' }
   }
   return null
 }
@@ -168,12 +186,16 @@ function plans(m: Moment, v: CoachView, best: Move, my: string, moved: Move): Le
   if (has(/^moves .* out of danger/) && best.from === moved.from) return { idea: `${capital(my)} ${NAMES[best.piece]} on ${best.from} was in danger, so it had to move, but there was a better square for it.`, next: 'When a piece has to move, look at every safe square it has before you pick one.' }
   if (has(/^moves .* out of danger/)) return { idea: 'One of the pieces was in danger, and that needed an answer.', next: 'Start every turn by checking which of your pieces could be taken.' }
   if (phase === 'opening' && has(/center/)) return { idea: 'In the opening, pawns in the center give your pieces room and take squares from the other side.', next: 'When a center pawn can safely move up, look at that before moves on the side of the board.' }
+  if (phase === 'opening' && has(/into the game/) && 'nb'.includes(moved.piece) && moved.from[1] === (m.color === 'w' ? '1' : '8')) return { idea: 'Bringing out a piece was a good thought, but another one, or another square for it, was better.', next: 'Before you bring out a piece, compare the squares it could go to, and ask which piece needs to come out most.' }
   if (phase === 'opening' && has(/into the game/)) return { idea: `${moved.piece === 'q' ? 'The queen moved while other pieces were still at home.' : moved.piece === 'p' ? 'A pawn move does not bring a piece into the game.' : 'Pieces that are still at home cannot help.'}`, next: 'In the opening, bring out a new knight or bishop with each move, until all of them are in play.' }
   if (phase === 'endgame' && best.piece === 'k') return { idea: 'In the endgame the king is a strong piece, and it belongs near the action.', next: 'When most pieces are gone, ask on every move whether your king could take a step closer.' }
   if (phase === 'endgame' && best.piece === 'p') return { idea: 'In the endgame, a pawn that gets through becomes a queen, so every pawn move counts.', next: 'Look for the pawn that has no enemy pawns in its way, and push it when that is safe.' }
+  if (best.captured && !even(m.fenBefore, m.was.line)) return { idea: '', next: 'Look at every capture before you choose, and follow what each side takes until it is over.' }
   if (best.captured) return { idea: `An exchange on ${best.to} was the better choice here, though it wins nothing at once.`, next: 'Look at every capture before you choose, also the even trades. Ask whose pieces stand better after it.' }
   if (moved.san && new Chess(m.fenAfter).isCheck() === false && m.reply?.includes('x')) return { idea: '', next: 'Before each move, look at every capture the other side has afterward, and ask who stands better when the trades are over.' }
   if (best.san.includes('+')) return { idea: 'A check would have forced an answer, which gains time.', next: 'Look at checks first, then captures, then threats. They leave the other side the fewest choices.' }
   if (has(/^attacks/)) return { idea: 'The better move makes a threat, so the other side has to react.', next: 'When two moves look equally good, prefer the one that attacks something.' }
+  const threats = passed(m.fenBefore)
+  if (threats && threatOn(threats)) return { idea: '', next: 'Start every turn by checking which of your pieces could be taken. Then compare the ways to answer that.' }
   return { idea: '', next: { opening: 'In the opening, look for a move that brings out a piece, helps the center or makes your king safe.', middlegame: 'When nothing is under attack, find your piece that does the least, and give it a better square.', endgame: 'In the endgame, compare your king and your pawns with theirs before you move, and improve the weaker of the two.' }[phase] }
 }

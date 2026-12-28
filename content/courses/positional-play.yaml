@@ -27,7 +27,7 @@ lessons:
           - Which **pawns** lose their protector?
           - Whose **attack** disappears?
       - type: move
-        prompt: Capablanca against Alekhine, 1913. You have the only open file, and Black's knight is still on g8. Make a trade that lets your rook in.
+        prompt: Capablanca against Alekhine, 1913. Your rook already stands on the open c-file, and Black's knight is still on g8. Make a trade that lets your rook in.
         fen: r4rn1/1p3pkp/p2q2p1/Qb1pN3/3P4/5N2/PP3PPP/2R1R1K1 w - - 0 22
         line: [Qc7, Qxc7, Rxc7]
         shows: [open-file c]
@@ -35,7 +35,7 @@ lessons:
         hint: Offer the trade on the square where you want your rook.
         wrong:
           Qc3: Black gets time to put a rook on the c-file, and your advantage fades.
-          Rc7: The rook is alone there. Black chases it away with b6.
+          Rc7: The rook reaches the seventh row, but the queens stay on. Black gains time with b6, which attacks your queen.
         explain: The trade itself brought your rook to the seventh row. Now it attacks b7 and f7, and Black has no queen to help defend them.
       - type: move
         prompt: Johnson against Alekhine, 1924. Material is equal. Look at Black's rook on g5, and find the right trade.
@@ -45,19 +45,19 @@ lessons:
         notes: ["Your rook is behind Black's pawns. Now keep the black rook where it is."]
         hint: Black's queen is the only piece that holds the back row.
         wrong:
-          h4: Black answers Qd4+, and the queen comes to life with check.
+          h4: Black's rook steps back to g8. You are still a little better, but the queens stay on and the rook is out of trouble.
           exf5: You help the rook on g5 back into the game.
         explain: Without queens, one rook works and the other one stands behind its own pawns. That is worth more than a pawn.
       - type: move
         prompt: Romanishin against Kasparov, 1981. The queens face each other. What is Black's queen protecting?
         fen: 6k1/3qppbp/5np1/1Q6/8/P1P3P1/5P1P/4R1K1 w - - 0 25
         line: [Qxd7, Nxd7, Rxe7]
-        leads: [no-queens, passed a3, passed c3]
+        leads: [no-queens, passed a3]
         hint: Look along the e-file.
         wrong:
           a4: Black's queen goes to d2, and now it is the more active one.
           Qb8+: Black blocks with the bishop, and soon your queenside pawns are under attack.
-        explain: The queen guarded e7. After the trade your rook takes there, and two passed pawns on the queenside are ready to run.
+        explain: The queen guarded e7. After the trade your rook takes there. Black wins the pawn on c3 back, but your active rook and the passed a-pawn are worth more.
       - type: move
         prompt: Carlsen against Yu Yangyi, 2019. The queens face each other, and Black's queen also looks at the pawn on h2. What do you do?
         fen: r5k1/p1b2ppp/2pq1p2/8/3P4/Q1P2B2/P4PPP/3R2K1 w - - 1 22
@@ -68,6 +68,16 @@ lessons:
         wrong:
           Qc5: Black takes on h2 with check, and your king has to leave its shelter.
         explain: One trade ended Black's attack, and it also left you with two pawns side by side in the center. They will advance together with the king.
+      - type: move
+        prompt: Maroczy against Alekhine, 1924. You are Black and a pawn down. White has just offered a queen trade. Look at White's king before you answer.
+        fen: 2kr3r/ppp2ppp/2n5/4P3/4N2q/3PbB2/PPP3PP/R3QK1R b - - 1 13
+        line: [Qh6]
+        leads: [not no-queens]
+        hint: White's king can't get out of the center. Which side needs the queens?
+        wrong:
+          Qxe1+: Without queens, White's king is safe in the center, and you are simply a pawn down.
+          Bg5: The bishop leaves the square where it shuts in White's king. White plays g3 and is out of trouble.
+        explain: White has an extra pawn, and Black has a king to attack. The bishop on e3 takes squares from White's king, which is stuck on f1, and your rooks are about to join in. A trade would end all of that, so the queen steps aside and stays near the king. Alekhine won.
       - type: choice
         prompt: You are a pawn ahead, and your opponent offers several trades. Which one should make you suspicious?
         options: ["One that leaves only bishops of opposite colors and a few pawns", "One that leaves only pawns, when your king is closer to them", "One that removes your opponent's last active piece"]
@@ -99,7 +109,7 @@ lessons:
         wrong:
           Ng3: The knight is safe, and so is the bishop on e7. Black has time to push you back.
           Nxd6: You win a pawn and lose a piece.
-        explain: A fine knight for a passive bishop looks like a bad deal. But that bishop was the only piece that could cover f6, g7 and h6.
+        explain: A fine knight for a passive bishop looks like a bad deal. But that bishop was the only one that could fight yours for f6, g7 and h6.
       - type: move
         prompt: Carlsen against Nepomniachtchi, 2021. The rooks face each other on e4 and e6. Trade, or keep them?
         fen: 3q2k1/Q4pp1/2p1r3/1p6/3PR2p/7P/PP3PP1/6K1 w - - 0 27
@@ -132,7 +142,7 @@ lessons:
     objective: use the bishop pair by opening lines for it
     minutes: 12
     rating: [1500, 2100]
-    practice: bishopEndgame
+    practice: quietMove
     themes: [bishopPair, pawnBreak, pieceActivity]
     steps:
       - type: text
@@ -153,16 +163,17 @@ lessons:
         hint: Knights need squares that pawns cannot attack.
         wrong:
           Bxe5: You trade one of your bishops for a knight, and most of your advantage goes with it.
-        explain: One pawn move took the best square from the knights and opened the diagonals. Both bishops are still there, and now they have something to look at.
+        explain: One pawn move took the best square from the knights and opened the diagonals. If the knight jumps to d3, it is far from home. White soon gives a bishop for it and wins a pawn, which is a good deal. A bishop pair is there to be used, not only to be kept.
       - type: move
-        prompt: Kasparov against Amura, 1992. You have an isolated pawn and two bishops. Which move helps both bishops?
-        fen: r2q1rk1/p2nbpp1/1p2p2p/7n/2BP4/2N2PB1/PPQ2P1P/3R1RK1 w - - 1 16
-        line: [d5, exd5, Bxd5]
-        shows: [bishop-pair white, isolated d4]
-        hint: Your own pawn on d4 is in the way.
+        prompt: Alekhine against Alexander, 1936. Your bishops stand on b2 and h3. Black's pawn on f5 blocks one of them. Break it down.
+        fen: 1r3rk1/pbpn2qp/1p1p1np1/3P1pQ1/1P5N/5PPB/PB2P2P/3R1RK1 w - - 1 20
+        line: [e4, Nxe4, Qc1, Nef6, Bxf5]
+        shows: [bishop-pair white]
+        notes: ["Your queen was attacked. Step back, and look at what your bishop on b2 sees now.", "The knight came back to block the long diagonal. Now the other bishop gets its line."]
+        hint: Which pawn can attack f5?
         wrong:
-          Qb3: You add pressure on e6, but the center stays closed and Black finishes the queenside.
-        explain: The pawn was a weakness, and it closed the position. Now it is gone, the lines are open, and your pieces are the more active ones.
+          Qxg6: The h-pawn takes your queen.
+        explain: One push opened the lines for both bishops. The one on b2 looks through the center toward the king, and the one on h3 has come to life on f5. Black's bishop on b7 still stares at your pawn on d5.
       - type: move
         prompt: Yudasin against Kasparov, 1981. You are Black. Your two bishops are still asleep. Wake them up.
         fen: r1b2rk1/2q1npbp/p2pp3/5P1B/1p1N1PQ1/8/PPP1N1PP/2KR3R b - - 0 16
@@ -230,7 +241,7 @@ lessons:
         wrong:
           f6: Black takes the pawn, and the bishop comes back to defend.
           Bc2: Black gets time for Nf6, which attacks your queen.
-        explain: Black's bishop on d4 looks strong, but h6 is defended only by the knight and the king. Your bishop on b3 covers f7 at the same time, so the king cannot run there.
+        explain: Black's bishop on d4 looks strong, but h6 is defended only by the knight and the king. Your bishop on b3 attacks f7 at the same time, so Black has two weak points to defend.
       - type: choice
         prompt: You are being attacked, and there are bishops of opposite colors on the board. Which trade helps you the most?
         options: ["Queens", "A pair of pawns", "None, keep all pieces"]
@@ -252,7 +263,7 @@ lessons:
         shows: [weak-color dark black]
         highlight: [f6, g7, h6]
         md: |
-          Black has moved the pawn from g7 to g6 and has lost the dark-squared bishop. Nothing covers **f6**, **g7** and **h6** anymore. This is called a weak **color complex**.
+          Black has moved the pawn from g7 to g6 and has lost the dark-squared bishop. No bishop and no pawn covers **f6**, **g7** and **h6** anymore, so the other pieces have to do it. This is called a weak **color complex**.
 
           It happens whenever pawns stand on one color and the bishop of the other color is gone. The plan is simple. Keep your bishop of that color, and move in.
       - type: move
@@ -322,7 +333,7 @@ lessons:
         wrong:
           Bg2: Black answers Ne5, and the attack goes on without any loss of time.
           Nf4: Black gives up a rook on f4 and tears open your king's cover.
-        explain: The king protected the bishop, and then the queen attacked both h6 and c5. Capablanca gave up a piece to keep the attack and won later, but White's defense was sound up to here.
+        explain: The king protected the bishop, and then the queen attacked both h6 and c5. Capablanca gave up a piece to keep the attack, but the defense held, and Rubinstein won.
       - type: move
         prompt: Rotunno against Alekhine, 1939. You are Black. White threatens your king, your rook and the pawn on f7. Hold everything together.
         fen: 3r2k1/p3Qppp/6q1/1p1P2N1/2n5/8/P4PPP/3R2K1 b - - 3 26
@@ -383,7 +394,7 @@ lessons:
         hint: The white rook cannot run away, because the queen stands behind it.
         wrong:
           Bxd4: You win the rook for the bishop, but White takes back with the rook and all the lines stay under White's control.
-        explain: The pawn attacks the rook a second time and lets the bishop on c8 into the game. The rook has no way out, because it shields the queen. A strong center is the best defense.
+        explain: The pawn attacks the rook a second time and lets the bishop on c8 into the game. The rook cannot leave, because it shields the queen. White can take your queen, but then your bishop takes White's queen with check and your rook takes back on b4. You come out well ahead.
       - type: choice
         prompt: Your opponent storms your king with pawns, and the center is completely locked. What does this mean for you?
         options: ["You need play on the other wing, and fast", "You can take your time", "You should castle to the other side at any cost"]
@@ -493,7 +504,7 @@ lessons:
         line: [Kh1]
         hint: Which square takes your king off the g-file and keeps it behind its pawns?
         wrong:
-          Kf1: The king is off the g-file, but it stands in the open, and your rooks lose their connection.
+          Kf1: The king is off the g-file, but it stands in the open, and Black's pieces still reach it.
           Rf1: You protect f3, but Black plays Qh3 with a double attack on g2.
         explain: The threats on the g-file are gone, and White keeps a strong center. One quiet king move did more than any counterattack.
       - type: choice

@@ -1,0 +1,70 @@
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { loadCourses, loadKnowledge } from '../src/main/content'
+import { findKnowledge } from '../src/shared/knowledge'
+
+const dir = resolve('content')
+const { courses } = loadCourses(dir)
+const { entries, errors } = loadKnowledge(dir, courses)
+const ids = (q: string) => findKnowledge(q, entries).map((f) => f.entry.id)
+
+describe('what the coach knows about chess', () => {
+  it('matches the lessons it comes from', () => expect(errors).toEqual([]))
+  it('is short enough to be said', () => {
+    for (const e of entries) {
+      expect(e.says.length, e.id).toBeLessThan(420)
+      expect(e.says, e.id).toMatch(/^[A-Z][^—]*[.?”"]$/)
+    }
+  })
+  it('covers every interactive lesson that teaches an idea', () => {
+    const used = new Set(entries.map((e) => e.lesson))
+    const missing = courses.filter((c) => c.kind === 'interactive' && !['famous-games', 'master-games'].includes(c.id)).flatMap((c) => c.lessons.map((l) => l.id)).filter((l) => !used.has(l))
+    // Mixed exercises, and lessons whose idea another entry already covers.
+    expect(missing.filter((l) => !l.endsWith('-review'))).toEqual(['cm-famous', 'tp-pin', 'cw-in-between', 'cw-endings', 'em-outpost', 'pe-weaknesses'])
+  })
+  it('finds each entry by its own title', () => {
+    for (const e of entries) expect(ids(e.title), e.title).toContain(e.id)
+  })
+  it.each([
+    ['What is a fork?', 'fork'],
+    ['whats a skewer', 'skewer'],
+    ['How do I win with a king and queen against a king?', 'queen-mate'],
+    ['How do you checkmate with a rook and king?', 'rook-mate'],
+    ['When should I trade queens?', 'trade-queens'],
+    ['Should I trade pieces when I am ahead in material?', 'endgame-trades'],
+    ['What is the Lucena position?', 'lucena'],
+    ['how do i stop blundering pieces', 'stop-blundering'],
+    ['How do I stop hanging my pieces?', 'stop-blundering'],
+    ['What should I do against the London?', 'against-london'],
+    ['What is the idea of the London System?', 'london'],
+    ['How do I play against the Sicilian?', 'against-sicilian'],
+    ['How do I play the Caro-Kann?', 'caro-kann'],
+    ['How do I meet the Queen’s Gambit?', 'queens-gambit-declined'],
+    ['What is a good plan with an isolated pawn?', 'isolated-pawn'],
+    ['Are doubled pawns always bad?', 'doubled-pawns'],
+    ['Is a bishop better than a knight?', 'right-trade'],
+    ['Where do rooks belong?', 'open-file'],
+    ['What is zugzwang', 'zugzwang'],
+    ['what is a zugzwnag', 'zugzwang'],
+    ['How does en passant work?', 'en-passant'],
+    ['How do I attack a castled king?', 'attack-king'],
+    ['When should I castle?', 'king-safety'],
+    ['What is the difference between a pin and a skewer?', 'pin'],
+    ['How do I defend a bad position?', 'defend'],
+    ['How much is a rook worth?', 'piece-values'],
+    ['How do I find a plan in the middlegame?', 'make-a-plan'],
+    ['How do I get better at calculation?', 'calculate'],
+    ['Where should my king go in the endgame?', 'active-king'],
+    ['Do rooks go behind passed pawns?', 'rook-behind'],
+    ['How do I play a rook endgame?', 'rook-endgames'],
+    ['Why is f7 weak?', 'f7-weakness'],
+    ['What are opposite-coloured bishops?', 'opposite-bishops'],
+    ['Is rook and king against king and pawn a win?', 'rook-against-pawn'],
+    ['Can pawns move backwards?', 'pawn-moves'],
+    ['What is a backward pawn?', 'weak-pawns'],
+    ['Should I move my queen early?', 'scholars-mate'],
+    ['What are opposite colored bishops?', 'opposite-bishops']
+  ])('%s', (q, id) => expect(ids(q)[0]).toBe(id))
+  it('names both things a question asks about', () => expect(ids('What is the difference between a pin and a skewer?')).toEqual(expect.arrayContaining(['pin', 'skewer'])))
+  it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Philidor Defense?', 'What is the King’s Indian Attack?', 'How do I checkmate with bishop and knight?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))
+})

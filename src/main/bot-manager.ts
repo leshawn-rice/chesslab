@@ -28,6 +28,7 @@ export class BotManager {
   private worker: Worker | null = null
   private waiting = new Map<number, { resolve: (uci: string | null) => void; reject: (e: Error) => void }>()
   private nextId = 1
+  private closed = false
 
   constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app asks Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
@@ -175,14 +176,21 @@ export class BotManager {
     await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
   }
 
-  /** `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
+  /** If the engine crashes, it is started again and goes on from the same position, up to three times in a review. `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
   async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void, quality: Quality = 'normal', rank: () => Rank = () => RANK.watched): Promise<Evaluation[]> {
     const game = new Chess(startFen)
     const out: Evaluation[] = []
+    let spare = 3
+    const score = async (fen: string): Promise<Evaluation> => {
+      for (;;) {
+        if (this.closed) throw new Error('ChessLab is closing.')
+        try { return await this.analyst.search(fen, [], goAt(quality), {}, 60000, true, rank) } catch (e) { if (!spare--) throw e }
+      }
+    }
     for (let i = 0; i <= moves.length; i++) {
       if (game.isCheckmate()) out.push({ cp: game.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
       else if (game.isGameOver()) out.push({ cp: 0, best: null })
-      else out.push(await this.analyst.search(game.fen(), [], goAt(quality), {}, 60000, true, rank))
+      else out.push(await score(game.fen()))
       onProgress(i + 1, moves.length + 1)
       if (i < moves.length) game.move(moves[i])
     }
@@ -190,6 +198,7 @@ export class BotManager {
   }
 
   close(): void {
+    this.closed = true
     for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.stop()
     void this.worker?.terminate()
   }

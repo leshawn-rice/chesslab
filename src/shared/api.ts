@@ -127,7 +127,7 @@ export interface ApiMap {
   'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], string | null]
-  'coach:ask': [[CoachQuestionAsked], string]
+  'coach:ask': [[CoachQuestionAsked], { text: string; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string } }]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'coach:plan': [[string], PlanAnswer | null]
   /** Prepares comments the player is likely to want next, in order. Replaces what was asked before, so an empty list stops it. */

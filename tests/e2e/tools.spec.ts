@@ -80,6 +80,13 @@ test('a review opens on the analysis board at the same move, and can be played f
   await coach.getByLabel('Ask the coach').fill('Did my opponent make mistakes?')
   await coach.getByRole('button', { name: 'Send question' }).click()
   await expect(coach.locator('.coach-line').nth(1)).toContainText(/your opponent made/)
+  // A question about chess in general is answered from a lesson, which can be opened, and not from this game.
+  await coach.getByLabel('Ask the coach').fill('When should I trade queens?')
+  await coach.getByRole('button', { name: 'Send question' }).click()
+  await expect(coach.locator('.coach-line').nth(2).getByRole('link', { name: /^Lesson: / })).toHaveAttribute('href', /lesson\//)
+  await coach.getByLabel('Ask the coach').fill('Who invented chess?')
+  await coach.getByRole('button', { name: 'Send question' }).click()
+  await expect(coach.locator('.coach-line').nth(3)).toContainText('I have no checked answer to that.')
   await shot('review-questions')
   // A bad move of the person's own comes with something to do next time.
   await page.getByTestId('moves').getByRole('button', { name: /^Qxd7/ }).click()
