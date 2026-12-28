@@ -17,6 +17,7 @@ const answers = (n: number, ok: (i: number) => boolean, over: Partial<Attempt> =
 const item = (p: WeekPlan, f: WeekFacts, id: string) => viewWeek(p, f).items.find((i) => i.id === id)!
 const total = (p: WeekPlan) => p.items.reduce((n, i) => n + i.minutes, 0)
 
+const game = (days: number, reviewed = true, drill: string | null = null) => ({ id: `g${days}`, at: later(days).toISOString(), drill, reviewed })
 describe('a plan for the week', () => {
   it('works on what the statistics say, with a lesson on it, inside the time', () => {
     const p = planWeek(null, facts({ mistakesDue: 7, linesDue: 2 }))
@@ -54,10 +55,12 @@ describe('a plan for the week', () => {
   it('counts what is done, from when it was made', () => {
     const p = planWeek(null, facts())
     const lesson = p.items.find((i) => i.kind === 'lesson')!
-    const f = facts({ attempts: [...answers(4, () => true), ...answers(3, () => true, { at: later(-1).toISOString() }), ...answers(3, () => true, { themes: ['pin'] })], lessons: { [lesson.id.slice(7)]: { done: true } }, games: [{ at: later(2).toISOString(), drill: null }, { at: later(2).toISOString(), drill: 'endgame' }] })
+    const f = facts({ attempts: [...answers(4, () => true), ...answers(3, () => true, { at: later(-1).toISOString() }), ...answers(3, () => true, { themes: ['pin'] })], lessons: { [lesson.id.slice(7)]: { done: true } }, games: [game(2), game(2, false), game(-1), game(2, true, 'endgame')] })
     expect(item(p, f, 'practice').done).toBe(4)
     expect(item(p, f, lesson.id).done).toBe(1)
     expect(item(p, f, 'game').done).toBe(1)
+    // A game counts once the person went through its review, and the plan leads there until then.
+    expect(item(p, facts({ games: [game(1, false), game(2, false)] }), 'game')).toMatchObject({ done: 0, to: '/review/g2', note: 'You played 2 games that you have not reviewed yet.' })
     expect(viewWeek(p, f).left).toBeLessThan(viewWeek(p, facts()).left)
   })
   it('asks for more when the idea is still shaky, and only then', () => {
@@ -83,9 +86,9 @@ describe('a plan for the week', () => {
   })
   it('starts again on Monday, and tells how the last one went', () => {
     const p = planWeek(null, facts()), at = new Date(new Date(p.until).getTime() + 36 * 3600000)
-    const q = planWeek(p, facts({ now: at, games: [{ at: later(2).toISOString(), drill: null }] }))
+    const q = planWeek(p, facts({ now: at, games: [game(2)] }))
     expect(q).toMatchObject({ from: p.until, last: { done: 1, of: p.items.length }, focus: { again: true } })
-    expect(item(q, facts({ games: [{ at: later(2).toISOString(), drill: null }] }), 'game').done).toBe(0)
+    expect(item(q, facts({ games: [game(2)] }), 'game').done).toBe(0)
     expect(planWeek(p, facts({ now: new Date(at.getTime() + 21 * 86400000) })).last).toBeUndefined()
     // Starting on a Saturday would leave one day.
     const sat = new Date(2026, 11, 26, 12)

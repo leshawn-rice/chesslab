@@ -55,6 +55,8 @@ export const DataSchema = z.object({
     ratings: z.array(z.object({ pace: z.enum(PACES), rating: z.number(), best: z.number().optional(), games: z.number().optional(), rough: z.boolean().optional() })),
     history: z.array(z.object({ pace: z.enum(PACES), points: z.array(z.tuple([when, z.number()])) }))
   })).default([]),
+  /** Missing in backups from before it was kept which reviews the person went through. */
+  reviews: z.array(z.object({ game_id: text, at: when })).refine((all) => new Set(all.map((r) => r.game_id)).size === all.length).default([]),
   attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable(), ms: some, hints: some, idea: flag.nullable().default(null), tries: some, shown: flag.nullable().default(null), gap: some })),
   cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   scores: z.array(z.object({ mode: text, best: count }))
@@ -99,7 +101,7 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
-  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [] }
+  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [], reviews: [] }
   if (what === 'everything') return { ...none, settings: {}, bots: [] }
   const { puzzleRating: _p, playerName: _n, weekPlan: _w, placement, ...settings } = d.settings
   // Without its rating, the placement only says that the person has been asked before.

@@ -18,7 +18,7 @@ it('keeps the reviews of someone who had the fixed steps', () => {
   const db = new DatabaseSync(path)
   for (const t of ['puzzle_state', 'cards']) for (const c of ['stability', 'difficulty', 'reps', 'lapses']) db.exec(`ALTER TABLE ${t} DROP COLUMN ${c}`)
   for (const c of ['ms', 'hints', 'idea', 'tries', 'shown', 'gap']) db.exec(`ALTER TABLE attempts DROP COLUMN ${c}`)
-  db.exec(`DROP TABLE repertoire; DROP TABLE findings; DROP TABLE collections; DROP TABLE collection_puzzles; DROP TABLE notebooks; DROP TABLE chapters; PRAGMA user_version = 5;
+  db.exec(`DROP TABLE repertoire; DROP TABLE findings; DROP TABLE collections; DROP TABLE collection_puzzles; DROP TABLE notebooks; DROP TABLE chapters; DROP TABLE reviews; PRAGMA user_version = 5;
     INSERT INTO cards VALUES ('opening:x:0', 2, '2026-12-27T09:00:00.000Z', '2026-12-20T09:00:00.000Z'), ('opening:x:1', 5, NULL, '2026-12-01T09:00:00.000Z');
     INSERT INTO puzzle_state VALUES ('a', 1, 1, '2026-12-27T09:00:00.000Z', '2026-12-24T09:00:00.000Z');
     INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES ('2026-12-24T09:00:00.000Z', 'puzzle', 'a', '["fork"]', 0, 600, 600);`)

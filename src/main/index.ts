@@ -13,7 +13,7 @@ import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, 
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
 import { aboutChess, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
-import { lessonOf, type Lesson } from '@shared/lesson-of'
+import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
 import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
@@ -142,6 +142,8 @@ async function moment(view: CoachView) {
 
 /** What the person can learn from their own move. In a game, small slips pass without a lesson. */
 const taught = (m: Moment, v: CoachView): Lesson | null => (v.color && v.color !== m.color) || (!v.evals && m.verdict === 'inaccuracy') ? null : lessonOf(m, v)
+/** "Wins a pawn" is looked at once more from the other side, because the first look can miss the best defense. */
+const sure = async (l: Lesson | null) => (l?.claim ? settle(l, await bots.look(l.claim.fen, 'fast').catch(() => null)) : l)
 
 /** The voice the coach speaks with, or null when it is silent. */
 function speech(): { voice: string; speed: number } | null {
@@ -361,7 +363,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: taught(m, view) }
+    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
     const text = await write(view, false)
@@ -447,6 +449,7 @@ const handlers: Handlers = {
     return chessSites.once(() => importGames(store, list.flatMap(splitPgn), onImport))
   },
   'games:undoImport': (ids) => chessSites.once(async () => undoImport(store, z.array(z.string()).max(100_000).parse(ids))),
+  'games:reviewed': (id) => store.addReview(id),
   'games:side': (id, side) => {
     const g = store.game(id)
     if (g?.botId !== 'imported' || !['w', 'b'].includes(side)) throw new Error('Only imported games have a side to choose.')
