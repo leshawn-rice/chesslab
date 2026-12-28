@@ -3,6 +3,7 @@ import type { CoachQuestionAsked, CoachView } from './coach'
 import type { Course } from './content'
 import type { Goals } from './goals'
 import type { Area, Insights, Slip } from './insights'
+import type { DetailKey } from './weakness'
 import type { Answer, Memory } from './scheduler'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
@@ -45,11 +46,15 @@ export type SessionItem =
   | { kind: 'mistake'; slip: Slip; gameId: string; opponent: string; date: string; color: 'w' | 'b' }
 /** How an answer was given. The scheduler uses it to decide when to ask again. */
 export type How = Omit<Answer, 'ok'>
-export type SessionMode = 'daily' | 'mistakes' | 'weak'
+export type SessionMode = 'daily' | 'mistakes' | 'weak' | 'gifts'
 export interface PracticeReport {
   insights: Insights
   /** Finished games of the player's that Stockfish has not looked at yet, newest first. */
   unstudied: string[]
+  /** Reviewed games from before the engine's lines were kept, which detailed weaknesses need. */
+  unlined: string[]
+  /** Chances after an opponent's mistake that can be tried now. */
+  giftsDue: number
   mistakesDue: number
   /** Mistakes ready to try again in each area. */
   dueByArea: Partial<Record<Area, number>>
@@ -129,6 +134,8 @@ export interface ApiMap {
   'puzzles:next': [[{ theme?: string; review?: boolean; skip?: string }], Puzzle | null]
   'puzzles:record': [[{ id: string; solved: boolean } & How], { progress: Progress; due: string | null }]
   /** What is only known once a puzzle or mistake is over. */
+  /** Adds the engine's lines to a game reviewed before they were kept. Its scores stay as they are. */
+  'engine:lines': [[string], void]
   'practice:finish': [[{ ref: string; tries: number; ms: number; shown: boolean }], void]
   'lesson:save': [[{ id: string; step: number; done: boolean }], Progress]
   'placement:puzzle': [[{ rating: number; skip: string[] }], Puzzle | null]
@@ -141,7 +148,7 @@ export interface ApiMap {
   'practice:report': [[], PracticeReport]
   /** Takes how many lessons are finished in each interactive course. */
   'goals:get': [[{ done: number; of: number }[]], Goals]
-  'practice:session': [[{ mode: SessionMode; area?: Area }], SessionItem[]]
+  'practice:session': [[{ mode: SessionMode; area?: Area; detail?: DetailKey }], SessionItem[]]
   'practice:rush': [[], Puzzle[]]
   /** Positions around the person's level, for drill questions. */
   'practice:drill': [[], Puzzle[]]
@@ -164,7 +171,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:record', 'practice:finish', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

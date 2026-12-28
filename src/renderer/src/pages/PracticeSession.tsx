@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { How, SessionItem, SessionMode } from '@shared/api'
 import { AREAS, type Area } from '@shared/insights'
+import { describeDetail, type DetailKey } from '@shared/weakness'
 import { cardId } from '@shared/practice'
 import { api } from '../api'
 import { comesBack, useEffort } from '../comes-back'
@@ -14,25 +15,26 @@ import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
 import { Back, Empty, THEMES } from '../components/ui'
 
-const TITLES: Record<SessionMode, string> = { daily: "Today's practice", mistakes: 'Fix your mistakes', weak: 'Weak spots' }
+const TITLES: Record<SessionMode, string> = { daily: "Today's practice", mistakes: 'Fix your mistakes', weak: 'Weak spots', gifts: 'Punish their mistakes' }
 
 export function PracticeSession() {
   const [params] = useSearchParams()
   const mode = (Object.keys(TITLES) as SessionMode[]).find((m) => m === params.get('mode')) ?? 'daily'
   const area = (Object.keys(AREAS) as Area[]).find((a) => a === params.get('area'))
+  const detail = (params.get('detail') ?? undefined) as DetailKey | undefined
   const [items, setItems] = useState<SessionItem[] | null>(null)
   const [at, setAt] = useState(0)
   const [results, setResults] = useState<boolean[]>([])
   const [error, setError] = useState('')
   const start = useCallback(() => {
     setItems(null); setAt(0); setResults([]); setError('')
-    api('practice:session', { mode, area }).then(setItems).catch((e) => setError(e.message))
-  }, [mode, area])
+    api('practice:session', { mode, area, detail }).then(setItems).catch((e) => setError(e.message))
+  }, [mode, area, detail])
   useEffect(start, [start])
 
   if (error) return <div className="page"><Back to="/practice" label="Practice" /><div className="note bad" role="alert">{error}</div></div>
   if (!items) return <div className="page faint">Loading…</div>
-  const title = area ? AREAS[area].label : TITLES[mode]
+  const title = detail ? describeDetail(detail).label : area ? AREAS[area].label : TITLES[mode]
   const item = items[at]
   if (!item) {
     const right = results.filter(Boolean).length
@@ -41,7 +43,7 @@ export function PracticeSession() {
         <Empty piece="wN" title={items.length ? 'Practice complete' : 'Nothing to practice here right now'}>
           <p>{items.length ? `${right} of ${items.length} right on the first try.${right < items.length ? ' The ones you missed will come back soon.' : ''}` : 'Mistakes come back soon after you miss them, then less often the better you remember them.'}</p>
           <div className="row wrap" style={{ justifyContent: 'center' }}>
-            {items.length > 0 && mode !== 'mistakes' && <button className="btn primary" onClick={start}>Practice more</button>}
+            {items.length > 0 && mode !== 'mistakes' && mode !== 'gifts' && <button className="btn primary" onClick={start}>Practice more</button>}
             <Link className="btn" to="/practice">Back to Practice</Link>
           </div>
         </Empty>
@@ -192,6 +194,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
         {head}
         <div className="panel-body">
         <Turn side={color}>Find a better move for {color === 'w' ? 'White' : 'Black'}.</Turn>
+        {slip.gift && <p><b>Your opponent has just made a mistake.</b> Find what it offers.</p>}
         <p className="muted">From your game against {opponent} on {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. You played {slip.san}.</p>
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} due={due} wrong={!!tried} />}
         {error && <div className="note bad">{error}</div>}

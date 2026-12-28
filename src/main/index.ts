@@ -14,7 +14,7 @@ import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practi
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
-import type { Evaluation } from '@shared/review'
+import { hasLines, type Evaluation } from '@shared/review'
 import { cleared, readBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
@@ -280,6 +280,14 @@ const handlers: Handlers = {
     }
     return run
   },
+  'engine:lines': async (id) => {
+    const g = store.game(id)
+    if (!g?.evals || hasLines(g.evals)) return
+    const seen = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total))
+    const latest = store.game(id)
+    // A line for another best move would contradict the review the person has seen.
+    if (latest?.evals?.length === seen.length) store.saveGame({ ...latest, evals: latest.evals.map((e, i) => ({ ...e, line: seen[i].line?.[0] === e.best ? seen[i].line : e.best ? [e.best] : [] })) })
+  },
   'engine:explore': (want) => {
     if (!want) return bots.explore(null, () => {})
     const problem = problemWith(want.fen)
@@ -427,7 +435,7 @@ const handlers: Handlers = {
   },
   'practice:report': () => trainer.report(),
   'goals:get': (courses) => trainer.goals(courses),
-  'practice:session': ({ mode, area }) => trainer.session(mode, area),
+  'practice:session': ({ mode, area, detail }) => trainer.session(mode, area, detail),
   'practice:rush': () => trainer.rush(),
   'practice:drill': () => trainer.drill(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
