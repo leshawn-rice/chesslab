@@ -51,7 +51,7 @@ test.beforeAll(async () => {
       const text = JSON.parse(body).messages.at(-1).content as string
       const legal = /Legal moves: ([^\n,]+)/.exec(text)?.[1]
       const plan = text.includes('Request: ') && JSON.stringify({ opening: 'Italian Game', position: null, color: 'white', style: 'attack', level: 700, exact: true })
-      res.end(JSON.stringify({ choices: [{ message: { content: plan || legal || 'Your queen was left where it could be taken.' } }] }))
+      res.end(JSON.stringify({ choices: [{ message: { content: plan || legal || 'Nice and simple.' } }] }))
     })
   })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
@@ -215,7 +215,7 @@ test('a local language model can be added, played and used as the coach', async 
   await expect(page.getByText(/Blunder: Qxd7/)).toBeVisible()
   await expect(page.locator('.board-badge .verdict.blunder')).toBeVisible()
   await expect(page.locator('.coach-line.blunder')).toBeVisible()
-  await expect(page.getByText('Your queen was left where it could be taken.')).toBeVisible()
+  await expect(page.getByText('Nice and simple.')).toBeVisible()
   await shot('13-review')
 })
 
@@ -231,7 +231,7 @@ test('the coach plays, comments on every move and answers questions, and is sile
   await move('e2', 'e4'); await moved(2)
   await expect(page.getByTestId('moves')).toContainText('e5')
   await expect(coach.locator('.coach-line')).toHaveCount(1)
-  await expect(coach).toContainText('Your queen was left where it could be taken.')
+  await expect(coach).toContainText('Nice and simple.')
   await coach.getByLabel('Ask the coach').fill('What is my plan?')
   await coach.getByRole('button', { name: 'Send question' }).click()
   await expect(coach.getByText('What is my plan?')).toBeVisible()
