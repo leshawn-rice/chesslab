@@ -7,7 +7,7 @@ import { Store } from '../src/main/store'
 
 const game: GameRecord = {
   id: 'g', createdAt: '2026-12-27T10:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen: new Chess().fen(), moves: ['e2e4'], result: '*', ending: '',
-  clock: { minutes: 3, increment: 2 }, timeLeft: [180000, 180000], assisted: false, evals: [{ cp: 20, best: 'e2e4' }, { cp: 0, mate: 3, best: null }],
+  clock: { minutes: 3, increment: 2 }, timeLeft: [180000, 180000], assisted: false, evals: [{ cp: 20, best: 'e2e4', line: ['e2e4', 'e7e5'] }, { cp: 0, mate: 3, best: null }],
   drill: { id: 'custom', title: 'T', goal: 'play', area: 'opening', brief: '', plan: [], from: 0 }, plan: { style: 'attack', says: 'Hi' }
 }
 const bot = { id: 'custom-1', kind: 'uci', name: 'E', badge: 'E', blurb: '', command: 'C:\\e.exe', args: [], moveTimeMs: 100, options: {} } as CustomBot

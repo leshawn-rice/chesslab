@@ -9,7 +9,13 @@ export interface Evaluation {
   /** Moves to mate; positive when White mates. */
   mate?: number
   best: string | null
+  /** How the engine expects play to go on, starting with `best`. Missing in reviews from before it was kept. */
+  line?: string[]
 }
+/** Moves of a line worth keeping: enough to see what a tactic wins. */
+export const LINE = 7
+/** Whether a review kept the engine's lines. */
+export const hasLines = (evals: Evaluation[]) => evals.some((e) => e.line)
 /** The engine's best lines so far, best first. */
 export interface Analysis { depth: number; lines: Array<{ cp: number; mate?: number; moves: string[] }> }
 export type Verdict = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'

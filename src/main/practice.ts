@@ -3,11 +3,15 @@ import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode 
 import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
+import { hasLines } from '@shared/review'
 import { unclaimedNames } from '@shared/imports'
+import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Store } from './store'
 
 /** Enough games to show a pattern, recent enough to reflect how the person plays now. */
 const RECENT = 30
+/** Detailed patterns and trends need more games, and older ones still count. */
+const PATTERNS = 100
 type Studied = { game: GameRecord; color: 'w' | 'b'; found: GameFindings }
 
 /** Good first themes, easiest first, for someone with no history yet. */
@@ -31,18 +35,19 @@ export class Trainer {
 
   private study(games: Omit<Studied, 'found'>[]): Studied[] {
     return games.filter((x) => x.game.evals?.length === x.game.moves.length + 1).map((x) => {
-      const key = `${x.game.id}${x.color}`
+      // Lines may be added to a game later.
+      const key = `${x.game.id}${x.color}${hasLines(x.game.evals!)}`
       const found = this.studied.get(key) ?? this.studied.set(key, studyGame(x.game, x.color)).get(key)!
       return { ...x, found }
     })
   }
 
   /** Big mistakes ready to try, worst first. Pass every game, because old ones come back too. */
-  private mistakes(studied: Studied[]): Extract<SessionItem, { kind: 'mistake' }>[] {
+  private mistakes(studied: Studied[], least = 20): Extract<SessionItem, { kind: 'mistake' }>[] {
     const cards = this.store.cards()
     const now = this.now().toISOString()
     return studied.flatMap(({ game, color, found }) => found.slips
-      .filter((s) => s.loss >= 20)
+      .filter((s) => s.loss >= least)
       .filter((s) => { const c = cards.get(cardId.mistake(game.id, s.ply)); return !c || (c.due !== null && c.due <= now) })
       .map((slip) => ({ kind: 'mistake' as const, slip, gameId: game.id, opponent: game.botId === 'imported' ? importedNames(game)[color === 'w' ? 1 : 0] : game.botName, date: game.createdAt, color })))
       .sort((a, b) => b.slip.loss - a.slip.loss)
@@ -58,8 +63,10 @@ export class Trainer {
     const start = this.now()
     start.setHours(0, 0, 0, 0)
     return {
-      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill)),
+      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.slice(0, PATTERNS)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
+      unlined: recent.filter((x) => x.game.evals && !x.game.drill && x.game.evals.length === x.game.moves.length + 1 && !hasLines(x.game.evals)).map((x) => x.game.id),
+      giftsDue: this.mistakes(everything, 10).filter((m) => m.slip.gift).length,
       mistakesDue: due.length,
       dueByArea,
       openingsDue: [...this.store.cards()].filter(([id, c]) => id.startsWith('opening:') && c.due !== null && c.due <= now).map(([id]) => id),
@@ -90,8 +97,22 @@ export class Trainer {
     return out.length ? out : first.map((theme) => ({ theme, why: 'A good place to start' }))
   }
 
-  session(mode: SessionMode, area?: Area): SessionItem[] {
+  session(mode: SessionMode, area?: Area, detail?: DetailKey): SessionItem[] {
     const { studied, everything } = this.look()
+    // A narrow subject has few examples, so smaller mistakes count as well.
+    if (mode === 'gifts') return this.mistakes(everything, 10).filter((m) => m.slip.gift).slice(0, 10)
+    if (detail) {
+      const { label, theme } = describeDetail(detail)
+      const items: SessionItem[] = this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, theme ? 4 : 10)
+      const used = new Set<string>()
+      while (theme && items.length < 10) {
+        const puzzle = this.store.nextPuzzle(this.puzzles().filter((p) => !used.has(p.id)), { theme }, this.random)
+        if (!puzzle) break
+        used.add(puzzle.id)
+        items.push({ kind: 'puzzle', puzzle, why: label, review: false })
+      }
+      return items
+    }
     const own = this.mistakes(everything).filter((m) => !area || m.slip.area === area)
     if (mode === 'mistakes') return own.slice(0, 10)
     const items: SessionItem[] = []

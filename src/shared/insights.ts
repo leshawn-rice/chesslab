@@ -4,6 +4,8 @@ import { Chess, type Move } from 'chess.js'
 import type { GameRecord } from './api'
 import { openingAt } from './opening-names'
 import { expectedScore } from './rating'
+import type { Motif } from './motifs'
+import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
 import { accuracyOf, winChance, type Evaluation } from './review'
 
 export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
@@ -24,8 +26,16 @@ export interface Attempt { at: string; kind: 'puzzle' | 'review' | 'rush' | 'les
   ms?: number | null; hints?: number | null; idea?: boolean | null; tries?: number | null; shown?: boolean | null; gap?: number | null }
 
 /** A move in one of the player's games that gave away winning chances. */
-export interface Slip { ply: number; area: Area; phase: Phase; what: string; loss: number; fen: string; san: string; uci: string; bestSan: string; bestUci: string; before: Evaluation; previous: string | null }
-export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPhase: Record<Phase, { moves: number; loss: number }>; wasWinning: boolean; afterOpening: number | null }
+export interface Slip { ply: number; area: Area; phase: Phase; what: string; loss: number; fen: string; san: string; uci: string; bestSan: string; bestUci: string; before: Evaluation; previous: string | null
+  /** What the engine's lines show about it. Often empty. */
+  details: DetailKey[]
+  /** Set when the opponent's move before it was a mistake that this one let pass. */
+  gift: Gift | null }
+export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPhase: Record<Phase, { moves: number; loss: number }>; wasWinning: boolean; afterOpening: number | null
+  /** Every tactic that was there for the person, and whether they kept its gain. */
+  chances: { motif: Motif; ply: number; found: boolean }[]
+  /** The opponent's mistakes that offered something. */
+  gifts: { kind: Gift; ply: number; taken: boolean }[] }
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const officers = (fen: string) => fen.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length
@@ -62,6 +72,9 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
   let winning = 0
   let wasWinning = false
   let afterOpening: number | null = null
+  const chances: GameFindings['chances'] = []
+  const gifts: GameFindings['gifts'] = []
+  let last: { to: string; captured: boolean } | undefined
   const from = g.drill?.from ?? 0
   g.moves.forEach((uci, ply) => {
     const fen = game.fen()
@@ -71,6 +84,8 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     if (winning >= 3) wasWinning = true
     const own = game.turn() === color && ply >= from
     const m = game.move(uci)
+    const before = last
+    last = { to: m.to, captured: !!m.captured }
     if (!own) return
     const loss = game.isCheckmate() || uci === evals[ply].best ? 0 : Math.max(0, chance(evals[ply]) - chance(evals[ply + 1]))
     losses.push(loss)
@@ -78,11 +93,21 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     lossByPhase[phase].moves++
     lossByPhase[phase].loss += loss
     const bestUci = evals[ply].best
+    const there = winningMotifs(fen, evals[ply], before)
+    for (const motif of there) chances.push({ motif, ply, found: loss < 10 })
+    // The opponent's move just before was a mistake too, and offered something.
+    const was = ply > from ? chance(evals[ply - 1]) : null
+    const gift = was !== null && g.moves[ply - 1] !== evals[ply - 1].best && chance(evals[ply]) - was >= 10 ? giftIn(fen, evals[ply], was, before) : null
+    if (gift) gifts.push({ kind: gift, ply, taken: loss < 10 })
     if (loss < 10 || !bestUci) return
+    const now = evals[ply + 1]
+    const allowed = game.isGameOver() ? [] : winningMotifs(m.after, now, last)
+    const quiet = !!evals[ply].line && !!now.line && evals[ply].mate === undefined && now.mate === undefined && lineWins(fen, evals[ply].line!) < 2 && lineWins(m.after, now.line!) < 2
+    const details: DetailKey[] = [...there.map((x) => `missed:${x}` as const), ...allowed.map((x) => `allowed:${x}` as const), ...(quiet ? habitsOf(fen, uci, bestUci).map((x) => `habit:${x}` as const) : [])]
     const best = new Chess(fen).move(bestUci)
-    slips.push({ ply, phase, loss, fen, san: m.san, uci, bestSan: best.san, bestUci, before: evals[ply], previous: g.moves[ply - 1] ?? null, ...classifySlip(fen, m.after, evals[ply], evals[ply + 1], mine, best) })
+    slips.push({ ply, phase, loss, fen, san: m.san, uci, bestSan: best.san, bestUci, before: evals[ply], previous: g.moves[ply - 1] ?? null, details, gift, ...classifySlip(fen, m.after, evals[ply], evals[ply + 1], mine, best) })
   })
-  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening }
+  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening, chances, gifts }
 }
 
 export const importedNames = (g: GameRecord): string[] => (g.botId === 'imported' ? g.botName.split(' vs. ') : [])
@@ -118,7 +143,12 @@ export interface Insights {
   phases: { phase: Phase; moves: number; lossPerMove: number }[]
   openings: { name: string; color: 'w' | 'b'; games: number; points: number; chance: number | null }[]
   habits: string[]
+  details: DetailReport[]
+  gifts: GiftReport
+  /** Winning chances lost per move, by color and by time control. */
+  splits: { color: LossSplit[]; pace: LossSplit[] }
 }
+export interface LossSplit { label: string; games: number; lossPerMove: number }
 
 const times = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 /** Areas a theme list belongs to. "Endgame" tags half of all puzzles, so it counts only when it stands alone. */
@@ -128,7 +158,7 @@ export function areasOf(themes: string[]): Area[] {
   return found.length ? found : themes.includes('endgame') ? ['endgame'] : []
 }
 
-export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; found: GameFindings }[], attempts: Attempt[], drills: GameRecord[]): Insights {
+export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; found: GameFindings }[], attempts: Attempt[], drills: GameRecord[], details = studied): Insights {
   // Practice positions start from set situations, so they say little about whole games.
   const real = studied.filter((s) => !s.game.drill)
   const n = real.length
@@ -167,6 +197,12 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     return { phase, moves: t.moves, lossPerMove: t.moves ? t.loss / t.moves : 0 }
   })
 
+  const split = (label: (s: (typeof real)[number]) => string): LossSplit[] => [...new Set(real.map(label))].map((l) => {
+    const list = real.filter((s) => label(s) === l)
+    const total = list.flatMap((s) => Object.values(s.found.lossByPhase)).reduce((a, p) => ({ moves: a.moves + p.moves, loss: a.loss + p.loss }), { moves: 0, loss: 0 })
+    return { label: l, games: list.length, lossPerMove: total.moves ? total.loss / total.moves : 0 }
+  }).sort((a, b) => b.lossPerMove - a.lossPerMove)
+
   const byOpening = new Map<string, Insights['openings'][number] & { chances: number[] }>()
   for (const { game, color, found } of real) {
     const name = openingAt(game.moves)?.family
@@ -194,7 +230,7 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     answers: attempts.length,
     areas,
     accuracy: [...real].sort((a, b) => a.game.createdAt.localeCompare(b.game.createdAt)).filter((s) => s.found.accuracy !== null).map((s) => ({ label: s.game.botName, value: s.found.accuracy! })),
-    phases, openings, habits
+    phases, openings, habits, details: detailsOf(details.filter((s) => !s.game.drill)), gifts: giftsOf(real), splits: { color: split((s) => (s.color === 'w' ? 'White' : 'Black')), pace: split((s) => paceOfGame(s.game)) }
   }
 }
 
