@@ -50,6 +50,14 @@ describe('slow changes', () => {
     const line = 'Kf8 Rad1 Qc7 Rc1 Qd6 Rc3 a6 h3 b5 Ne5 b4 Nxf7 Kg8 Nxd6 bxc3'
     expect(tell(line, [...slope(11, 0, 300), ...slope(5, 300, 300)].slice(0, 16), fen).join()).toMatch(/White (won|got) a queen/)
   })
+  it('does not count a piece that is taken back at once', () => {
+    // The knight takes a knight after a quiet move, and the pawn takes back.
+    const fen = 'r3k3/pp3ppp/2n1p3/8/8/5N2/PP3PPP/R3R1K1 b - - 0 20'
+    const line = 'Kf8 Rad1 Kg8 Rc1 Kf8 Rc3 a6 h3 h6 a3 Kg8 Ne5 a5 Nxc6 bxc6'
+    const said = tell(line, [...slope(12, 0, 300), 300, 300, 300].map((e) => (typeof e === 'number' ? { cp: e, best: null } as unknown as Evaluation : e)), fen).join()
+    expect(said).toMatch(/White/)
+    expect(said).not.toMatch(/won|got a (knight|piece)/)
+  })
   it('does not call a knight still at home that came back there', () => {
     const line = 'e4 Na6 Nf3 Nb8 Bc4 Na6 Nc3 Nb8 d4 h6 Be3 h5 Qd2 Nf6 O-O Ng8 Rfe1 a6'
     expect(tell(line, slope(18, 0, 300), START).join()).toContain("while 2 of Black's were still at home")
