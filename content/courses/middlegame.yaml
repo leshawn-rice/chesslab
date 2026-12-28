@@ -178,7 +178,6 @@ lessons:
         notes: ["Black took. Chase the knight, and the file is open."]
         hint: A pawn can be worth less than an open line.
         wrong:
-          Kb1: Safe, but Black plays h5 and your attack is stopped.
           b3: You open your own king's cover while Black's rook is on c4.
         explain: One pawn bought an open h-file. In these positions a pawn matters less than a move.
       - type: move

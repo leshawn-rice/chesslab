@@ -123,11 +123,9 @@ lessons:
         prompt: Bring the queen into the attack with a mate threat.
         fen: r1r5/pp1qnkpp/4Np2/3p4/8/8/PP2QPPP/2R1R1K1 w - - 4 20
         line: [Qg4, g6, Ng5+]
-        only: true
+        accept: [Nc5]
         notes: ["Black stopped the mate on g7. Now uncover the e-file with check."]
         hint: The pawn on g7 has only one guard, the king.
-        wrong:
-          Nc5: You win a pawn perhaps, but the knight leaves its throne.
         explain: The queens now face each other on g4 and d7, and Black's king has to go back to e8.
       - type: move
         prompt: The most famous moment. Your queen is attacked, and so is the rook on c1. Ignore all that.
@@ -143,7 +141,7 @@ lessons:
         prompt: The rook on e7 still cannot be taken. Use it to chase the king.
         fen: r1r2k2/pp1qR2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1 w - - 1 23
         line: [Rf7+, Kg8, Rg7+]
-        only: true
+        accept: [Nxh7+]
         notes: ["If the king takes, your queen takes Black's for free. Go on with the same rook."]
         hint: Give check with the rook on a square next to the king.
         wrong:
@@ -211,7 +209,7 @@ lessons:
         prompt: White hurried to develop. Take another pawn with a threat.
         fen: r4rk1/pp2Bpbp/1qp3p1/8/2BPn1b1/Q1P2N2/P4PPP/3RK2R b K - 2 15
         line: [Nxc3, Bc5, Rfe8+]
-        only: true
+        accept: [Rfe8]
         notes: ["White attacks your queen instead of taking the knight. Check first."]
         hint: The knight cannot be taken, because a rook would come to e8 and win the bishop on e7.
         wrong:
@@ -558,7 +556,7 @@ lessons:
         prompt: Pull the rook away from the c-file.
         fen: 2r3k1/pp1bpp1p/3p1npQ/q1r5/4P1P1/2NR1P2/PPP1N3/2K4R w - - 3 20
         line: [g5, Rxg5, Rd5]
-        only: true
+        accept: [Nf4]
         notes: ["The rook is on the wrong side of d5. Shut the door."]
         hint: Offer a pawn that must be taken.
         explain: Black's rook on g5 and queen on a5 can no longer help each other.
