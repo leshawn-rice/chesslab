@@ -57,6 +57,14 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     expect(await ask(spanish, 'how do i get my pawn back', 'b')).toMatch(/^Qd4 is the way to do it\./)
     expect(await ask('e4 e5 Nf3 Qf6 Nc3 Qg6 d4 Qxe4+ Nxe4', 'can I win my queen back?', 'b')).toMatch(/^No\. I do not see a way to win the queen back by force right now\./)
   })
+  it('knows about trades, pieces to save, and pieces that are gone', async () => {
+    expect(await ask('e4 e5 d4 d6 dxe5 dxe5', 'Is trading queens good for me here?')).toMatch(/^Yes\. .*Qxd8\+.* Material is about even/)
+    expect(await ask(QUIET, 'would trading queens help me?')).toMatch(/^You cannot trade queens right now\./)
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6', 'can i save my bishop on c4?')).toMatch(/^Your bishop on c4 is not in danger right now\./)
+    expect(await ask(FORK, 'how do i save my knight and g2')).toMatch(/keeps/)
+    expect(await ask('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5', 'did I lose a pawn for nothing?', 'b')).toBe('I took your pawn with Nxe5 on move 5. You can win it back, starting with Qd4.')
+    expect(await ask('e4 e5 Nf3 Qf6 Nc3 Qg6 d4 Qxe4+ Nxe4', 'how did i lose my queen', 'b')).toMatch(/^I took your queen with Nxe4 on move 5\. .*Qxe4\+, was a blunder\./)
+  })
   it('says so when it does not understand', async () => {
     expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'should i have castled earlier')).toMatch(/^I am not sure what you mean/)
   })

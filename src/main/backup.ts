@@ -13,14 +13,14 @@ const count = z.number().int().min(0)
 const flag = z.number().int().min(0).max(1)
 const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
 /** A new setting has to be listed here, or this does not compile. */
-const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true }
+const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true }
 
 // Loose, so that fields added to games later are kept.
 const Game = z.looseObject({
   id: z.string().min(1).max(100), createdAt: when, updatedAt: z.string().max(40), botId: text, botName: text, botRating: z.number().nullable(), playerColor: z.enum(['w', 'b']),
   startFen: z.string().max(120), moves: z.array(move), result: z.enum(['*', '1-0', '0-1', '1/2-1/2']), ending: text,
   clock: z.object({ minutes: z.number().positive(), increment: z.number().min(0) }).nullable(), timeLeft: z.tuple([z.number(), z.number()]).nullable(), assisted: z.boolean(),
-  evals: z.array(z.object({ cp: z.number(), mate: z.number().optional(), best: move.nullable(), line: z.array(move).max(20).optional() })).nullable(),
+  evals: z.array(z.object({ cp: z.number(), mate: z.number().optional(), best: move.nullable(), line: z.array(move).max(20).optional(), shaky: z.number().min(0).max(100).optional() })).nullable(), quality: z.enum(['fast', 'normal', 'deep']).optional(),
   drill: z.looseObject({ id: text, title: text, goal: z.enum(['win', 'draw', 'play']), area: text, brief: text, plan: z.array(text), from: count }).optional(),
   imported: z.looseObject({ site: z.enum(['chesscom', 'lichess', 'pgn']), whiteRating: z.number().nullable(), blackRating: z.number().nullable(), url: z.string().regex(/^https:\/\/(www\.chess\.com|lichess\.org)\//).optional(), pace: z.enum(PACES).optional(), chosen: z.enum(['w', 'b']).optional() }).optional(),
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()

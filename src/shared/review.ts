@@ -9,9 +9,23 @@ export interface Evaluation {
   /** Moves to mate; positive when White mates. */
   mate?: number
   best: string | null
+  /** The same position comes up for the third time here, or can with the next move. Worked out from the game, never saved. */
+  draw?: true
   /** How the engine expects play to go on, starting with `best`. Missing in reviews from before it was kept. */
   line?: string[]
+  /** How far White's winning chances still moved in the last steps of the search, 0 to 100, when that was a lot. */
+  shaky?: number
 }
+/** How carefully Stockfish looks at every position of a review, and the most time it may take for one. */
+export const QUALITIES = {
+  fast: { label: 'Fast', depth: 11, ms: 1500 },
+  normal: { label: 'Normal', depth: 14, ms: 4000 },
+  deep: { label: 'Deep', depth: 18, ms: 10000 }
+} as const
+export type Quality = keyof typeof QUALITIES
+export const qualityOf = (v: string | undefined): Quality => (v && v in QUALITIES ? (v as Quality) : 'normal')
+/** Whether a look at this quality would be more careful than one at the other. */
+export const deeperThan = (a: Quality, b: Quality) => QUALITIES[a].depth > QUALITIES[b].depth
 /** Moves of a line worth keeping: enough to see what a tactic wins. */
 export const LINE = 7
 /** Whether a review kept the engine's lines. */
@@ -30,6 +44,8 @@ export interface ReviewedMove {
   bestSan: string | null
   bestUci: string | null
   practice?: { theme: string; label: string }
+  /** The scores had not settled, and enough so that a deeper look could judge the move differently. */
+  unsure?: boolean
 }
 
 const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
@@ -42,19 +58,43 @@ export function classify(loss: number, playedBest: boolean): Verdict {
   return loss >= 30 ? 'blunder' : loss >= 20 ? 'mistake' : loss >= 10 ? 'inaccuracy' : 'good'
 }
 
+/**
+ * Stockfish looks at each position on its own, so it does not know that a position came up before. When a game ends by repetition,
+ * the side that was losing could already claim half a point one move earlier.
+ */
+export function withRepetition(startFen: string, moves: string[], evals: Evaluation[]): Evaluation[] {
+  const n = moves.length
+  if (n < 8 || evals.length !== n + 1 || evals[n].draw) return evals
+  const g = new Chess(startFen)
+  for (const m of moves) g.move(m)
+  if (!g.isThreefoldRepetition()) return evals
+  // Some sites let a game go on for a move or two after the third time.
+  let first = n
+  for (;;) { g.undo(); if (!g.isThreefoldRepetition()) break; first-- }
+  const out = [...evals], white = g.turn() === 'w', c = winChance(evals[first - 1])
+  for (let i = first; i <= n; i++) out[i] = { cp: 0, best: null, draw: true }
+  if ((white ? c : 100 - c) < 50) out[first - 1] = { cp: 0, best: moves[first - 1], draw: true }
+  return out
+}
+
 /** evals[i] is the position before move i; the last entry is the final position. */
-export function reviewGame(startFen: string, moves: string[], evals: Evaluation[]): ReviewedMove[] {
+export function reviewGame(startFen: string, moves: string[], known: Evaluation[]): ReviewedMove[] {
+  const evals = withRepetition(startFen, moves, known)
   const game = new Chess(startFen)
   return moves.map((uci, ply) => {
     const fenBefore = game.fen()
     const white = game.turn() === 'w'
     const best = evals[ply].best
-    const bestSan = best ? new Chess(fenBefore).move(best).san : null
+    // Stockfish's own first choice can be the move that lets a win end in a draw.
+    const repeats = !!evals[ply + 1].draw && uci === best
+    const bestSan = best && !repeats ? new Chess(fenBefore).move(best).san : null
     const move = game.move(uci)
     const swing = winChance(evals[ply]) - winChance(evals[ply + 1])
     const loss = Math.max(0, white ? swing : -swing)
-    const verdict = game.isCheckmate() ? 'best' : classify(loss, uci === best)
-    const out: ReviewedMove = { ply, san: move.san, uci, fenBefore, verdict, loss, bestSan, bestUci: best }
+    const verdict = game.isCheckmate() ? 'best' : classify(loss, uci === best && !(repeats && loss >= 10))
+    const out: ReviewedMove = { ply, san: move.san, uci, fenBefore, verdict, loss, bestSan, bestUci: bestSan ? best : null }
+    const shaky = Math.max(evals[ply].shaky ?? 0, evals[ply + 1].shaky ?? 0)
+    if (shaky && !game.isCheckmate() && uci !== best && classify(Math.max(0, loss - shaky), false) !== classify(loss + shaky, false)) out.unsure = true
     if (verdict === 'mistake' || verdict === 'blunder') out.practice = practiceFor(fenBefore, game.fen(), evals[ply], evals[ply + 1], white)
     return out
   })
@@ -64,6 +104,7 @@ function practiceFor(before: string, after: string, was: Evaluation, now: Evalua
   const mine = white ? 1 : -1
   if (was.mate !== undefined && was.mate * mine > 0) return was.mate * mine === 1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
   if (now.mate !== undefined && now.mate * mine < 0) return now.mate * mine === -1 ? { theme: 'mateIn1', label: 'Mate in one' } : { theme: 'mateIn2', label: 'Mate in two' }
+  if (now.draw) return undefined
   if (now.best && new Chess(after).move(now.best).captured) return { theme: 'hangingPiece', label: 'Hanging pieces' }
   if (before.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length <= 4) return { theme: 'endgame', label: 'Endgames' }
   return undefined

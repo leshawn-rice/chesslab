@@ -45,7 +45,7 @@ export function Practice() {
         setChecking({ left, done: 0, total: 1 })
         const off = window.chesslab.onReviewProgress((game, done, total) => { if (game === id) setChecking({ left, done, total }) })
         // One game that cannot be checked must not hold up the rest.
-        try { await api(r.unstudied.includes(id) ? 'engine:review' : 'engine:lines', id) } catch (e) { failed = (e as Error).message } finally { off() }
+        try { await (r.unstudied.includes(id) ? api('engine:review', id, { background: true }) : api('engine:lines', id)) } catch (e) { failed = (e as Error).message } finally { off() }
         r = await api('practice:report')
       }
       if (failed && here.current) setError(`Some games could not be checked. ${failed}`)

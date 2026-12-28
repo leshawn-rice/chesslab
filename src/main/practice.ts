@@ -157,7 +157,7 @@ export class Trainer {
     if (mode === 'gifts') return this.mistakes(everything, 10).filter((m) => m.slip.gift).slice(0, 10)
     if (detail) {
       const { label, theme } = describeDetail(detail)
-      const items: SessionItem[] = this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, theme ? 4 : 10)
+      const items: SessionItem[] = this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, !theme ? 10 : detail.startsWith('allowed') ? 7 : 4)
       const used = new Set<string>()
       while (theme && items.length < 10) {
         const puzzle = this.store.nextPuzzle(this.puzzles().filter((p) => !used.has(p.id)), { theme }, this.random)

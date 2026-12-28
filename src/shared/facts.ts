@@ -118,7 +118,8 @@ export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; co
   const reply = m.reply ? g.moves({ verbose: true }).find((x) => x.san === m.reply) ?? null : null
   const matedBy = m.now.mate !== undefined && Math.sign(m.now.mate) === (foe === 'w' ? 1 : -1)
   let lost: { square: string; gain: number } | null = null
-  if (reply?.san.endsWith('#')) out.push(`That lets ${them.to} play ${reply.san}, which is checkmate.`)
+  if (m.now.draw) out.push(reply ? `That lets ${them.to} play ${reply.san}. The same position then comes up for the third time, so the game is a draw.` : 'The same position came up for the third time, so the game is a draw.')
+  else if (reply?.san.endsWith('#')) out.push(`That lets ${them.to} play ${reply.san}, which is checkmate.`)
   else if (matedBy) out.push(`That lets ${them.to} force checkmate${reply ? `, starting with ${reply.san}` : ''}.`)
   else if (reply?.captured) {
     const gain = gainOf(m.fenAfter, reply)

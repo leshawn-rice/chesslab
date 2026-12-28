@@ -6,7 +6,7 @@ import { expectedScore } from './rating'
 import { openingResults, type OpeningResult } from './results'
 import type { Motif } from './motifs'
 import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
-import { accuracyOf, winChance, type Evaluation } from './review'
+import { accuracyOf, winChance, withRepetition, type Evaluation } from './review'
 
 export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
 export type Phase = 'opening' | 'middlegame' | 'endgame'
@@ -71,7 +71,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
-export const STUDY = 1
+export const STUDY = 2
 /** Changes when a game is analyzed again or its side changes. */
 export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
   let h = 0
@@ -81,7 +81,7 @@ export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, col
 
 /** Studies one analyzed game from the player's side. */
 export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): GameFindings {
-  const evals = g.evals!
+  const evals = withRepetition(g.startFen, g.moves, g.evals!)
   const mine = color === 'w' ? 1 : -1
   const chance = (e: Evaluation) => (mine === 1 ? winChance(e) : 100 - winChance(e))
   const game = new Chess(g.startFen)
@@ -114,7 +114,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     keeping = size
     if (kept === 6 && endgame.ahead !== 'piece') endgame.ahead = size
     if (!own) return
-    const loss = game.isCheckmate() || uci === evals[ply].best ? 0 : Math.max(0, chance(evals[ply]) - chance(evals[ply + 1]))
+    const loss = game.isCheckmate() || (uci === evals[ply].best && !evals[ply + 1].draw) ? 0 : Math.max(0, chance(evals[ply]) - chance(evals[ply + 1]))
     losses.push(loss)
     const phase = phaseOf(fen)
     lossByPhase[phase].moves++
@@ -127,7 +127,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const was = ply > from ? chance(evals[ply - 1]) : null
     const gift = was !== null && g.moves[ply - 1] !== evals[ply - 1].best && chance(evals[ply]) - was >= 10 ? giftIn(fen, evals[ply], was, before) : null
     if (gift) gifts.push({ kind: gift, ply, taken: loss < 10 })
-    if (loss < 10 || !bestUci) return
+    if (loss < 10 || !bestUci || bestUci === uci) return
     const now = evals[ply + 1]
     const allowed = game.isGameOver() ? [] : winningMotifs(m.after, now, last)
     const quiet = !!evals[ply].line && !!now.line && evals[ply].mate === undefined && now.mate === undefined && lineWins(fen, evals[ply].line!) < 2 && lineWins(m.after, now.line!) < 2

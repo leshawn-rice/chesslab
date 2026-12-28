@@ -1,5 +1,6 @@
 import { readPlacement } from '@shared/placement'
 import { Link } from 'react-router-dom'
+import { QUALITIES, qualityOf, type Quality } from '@shared/review'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
@@ -18,6 +19,7 @@ export function SettingsPage() {
   const theme = settings.theme ?? 'dark'
   const board = settings.board ?? 'green'
   const pieces = settings.pieces ?? 'rounded'
+  const quality = qualityOf(settings.analysis)
   const colors = BOARD_COLORS[board] ?? BOARD_COLORS.green
   return (
     <div className="page narrow">
@@ -65,6 +67,13 @@ export function SettingsPage() {
         </div>
       </section>
       <AudioSettings />
+      <section className="card">
+        <h2 style={{ marginBottom: 4 }}>Analysis</h2>
+        <div className="setting">
+          <div><b>Game reviews</b><p className="small muted">{{ fast: 'A quick look at each move. Best for an older computer.', normal: 'Usually a few seconds for a game. Finds nearly every mistake.', deep: 'Often a minute or more for a game. Best for close and complicated games.' }[quality]} Games that are already reviewed stay as they are.</p></div>
+          <Segmented label="Analysis of game reviews" value={quality} onChange={(v) => void setSetting('analysis', v)} options={(Object.keys(QUALITIES) as Quality[]).map((q) => [q, QUALITIES[q].label] as const)} />
+        </div>
+      </section>
       <section className="card stack" style={{ gap: 14 }}>
         <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${settings.coachModel ? 'good' : ''}`}>{settings.coachModel ? 'On' : 'Off'}</span></div>
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>

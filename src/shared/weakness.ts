@@ -161,7 +161,7 @@ export function describeDetail(key: DetailKey): { label: string; about: string; 
   const lower = label[0].toLowerCase() + label.slice(1)
   return kind === 'missed'
     ? { label: name === 'hanging' ? 'Pieces you could have taken' : `Missed ${lower}`, about: 'These were there for you to play.', theme }
-    : { label: name === 'hanging' ? 'Pieces you left hanging' : `Walked into ${lower}`, about: 'Your move gave these to your opponent.', theme }
+    : { label: name === 'hanging' ? 'Pieces you left hanging' : `Walked into ${lower}`, about: 'Your move gave these to your opponent.', theme: name === 'hanging' ? 'defensiveMove' : theme }
 }
 
 /** Detailed weaknesses with at least three examples in at least two games, most costly first. `studied` may be in any order. */

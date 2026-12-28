@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { createServer } from 'node:net'
+import { availableParallelism } from 'node:os'
 import { basename, dirname } from 'node:path'
 
 const IDLE_MS = 10 * 60000
@@ -40,8 +41,9 @@ export class LlamaServer {
     const port = await freePort()
     // Only this app knows the key, so nothing else on the computer can use the server.
     const key = randomBytes(24).toString('hex')
+    // Two cores stay free for Stockfish and the voice. This matters for models that do not fit on the graphics card.
     // The idle setting frees the memory even if ChessLab crashed and could not stop it.
-    const args = ['-m', model, '--host', '127.0.0.1', '--port', String(port), '-c', '8192', '-np', '1', '--reasoning', 'off', '--no-ui', '--sleep-idle-seconds', '900']
+    const args = ['-m', model, '-t', String(Math.max(2, (availableParallelism() >> 1) - 2)), '--host', '127.0.0.1', '--port', String(port), '-c', '8192', '-np', '1', '--reasoning', 'off', '--no-ui', '--sleep-idle-seconds', '900']
     const proc = spawn(this.program, args, { cwd: dirname(this.program), windowsHide: true, env: { ...process.env, LLAMA_API_KEY: key }, stdio: ['ignore', 'ignore', 'pipe'] })
     this.proc = proc
     let log = ''
