@@ -404,6 +404,22 @@ lessons:
           - A defender can be **traded or chased away**.
           - A pawn in front of the king has moved, or can be forced to move.
           - A **rook** can join, on an open file or by a lift to the third row.
+      - type: text
+        title: Two pieces on one line
+        md: |
+          Two pieces that attack along the same line, one behind the other, are called a **battery**. It can be a queen and a bishop on a diagonal, or a queen and a rook, or two rooks, on a file.
+
+          Put the piece in front that should do the taking. To give mate on h7, the **queen** stands in front and the bishop protects her from behind.
+      - type: move
+        prompt: Form a battery that threatens mate, and attack a loose piece with the same move.
+        fen: r4rk1/pp2bppp/1q2p3/2p5/P1n5/2P2N2/1PB2PPP/R2QR1K1 w - - 0 18
+        line: [Qd3, g6, Qxc4]
+        only: true
+        notes: ["Black had to stop the mate on h7. Now take what is left over."]
+        hint: Your bishop already looks at h7. Which square for the queen is on the same diagonal, and also near the knight?
+        wrong:
+          Qe2: You attack the knight, but there is no threat of mate, so it simply moves away.
+        explain: One battery made two threats. Black could stop only one of them.
       - type: move
         prompt: Lasker against Bauer, 1889. Both of your bishops point at the king. One knight guards it. Deal with that knight.
         fen: r4rk1/1b2bppp/ppq1pn2/2ppB3/5P2/1P1BP1N1/P1PPQ1PP/R4RK1 w - - 0 14

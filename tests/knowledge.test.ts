@@ -117,7 +117,17 @@ describe('what the coach knows about chess', () => {
     ['Can two knights checkmate?', 'two-knights'],
     ['Why can two knights not force mate?', 'two-knights'],
     ['How do I checkmate with bishop and knight?', 'bishop-knight-mate'],
-    ['How do you mate with a knight and a bishop against a lone king?', 'bishop-knight-mate']
+    ['How do you mate with a knight and a bishop against a lone king?', 'bishop-knight-mate'],
+    ['What is a battery?', 'battery'],
+    ['What is a desperado?', 'desperado'],
+    ['What is a windmill?', 'windmill'],
+    ['What does compensation mean?', 'compensation'],
+    ['What is overextension?', 'overextension'],
+    ['What does it mean to be overextended?', 'overextension'],
+    ['What are pawn islands?', 'pawn-islands'],
+    ['What is a fortress in chess?', 'fortress'],
+    ['What is the initiative?', 'take-initiative'],
+    ['How do I keep the initiative?', 'take-initiative']
   ])('%s', (q, id) => expect(ids(q)[0]).toBe(id))
   it('names both things a question asks about', () => expect(ids('What is the difference between a pin and a skewer?')).toEqual(expect.arrayContaining(['pin', 'skewer'])))
   it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Grünfeld Defense?', 'What is the King’s Indian Attack?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))

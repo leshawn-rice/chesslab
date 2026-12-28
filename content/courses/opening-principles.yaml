@@ -239,6 +239,12 @@ lessons:
         wrong:
           Ng6+: A discovered check too, but it wins only a rook. Look for a bigger prize.
         explain: A discovered check won the queen. A king in the center on an open file makes this possible.
+      - type: text
+        title: Who asks the questions?
+        md: |
+          You have the **initiative** when you make threats and your opponent has to answer them. It often comes from a lead in development, and it does not last by itself. If you make a slow move, your opponent gets time to catch up.
+
+          So keep asking. Bring in new pieces with moves that also threaten something.
       - type: move
         prompt: Paul Morphy's most famous game. Black's king is stuck and every black piece is tied up. Bring in your last piece.
         fen: 4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R w k - 0 14

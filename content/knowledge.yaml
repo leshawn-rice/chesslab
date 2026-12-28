@@ -1099,7 +1099,54 @@
 - id: two-knights
   kind: endgame
   title: "Two knights against a king"
-  asks: [two knight, two knights checkmate, two knights mate, two knights win]
-  not: [two knights defense, two knights attack, two knights variation, two knights opening]
+  asks: [two knights endgame, two knights against king, two knights checkmate, two knights mate, two knights win]
   lesson: em-two-knights
   says: "Two knights and a king can give checkmate, but they cannot force it. Unless mate is there on the very next move, the lone king can always hold the draw. If the defender still has a pawn, two knights can sometimes win, though it can take very long."
+- id: battery
+  kind: tactic
+  title: "Battery"
+  asks: [battery, queen and bishop on diagonal, queen and rook on file]
+  lesson: mg-attack
+  says: "Two pieces that attack along the same line, one behind the other, are called a battery, such as a queen and a bishop on a diagonal. Put the piece in front that should do the taking. To give mate, that is usually the queen, with the bishop protecting her from behind."
+- id: desperado
+  kind: tactic
+  title: "Desperado"
+  asks: [desperado, piece is lost anyway, cannot save piece]
+  lesson: tp-between
+  says: "A desperado is a piece that is lost anyway and takes as much with it as it can. It also happens when both sides have a piece under attack. Before you move yours away, see whether it can take something first."
+- id: windmill
+  kind: tactic
+  title: "Windmill"
+  asks: [windmill, seesaw]
+  lesson: tp-discovered
+  says: "In a windmill, a rook and a bishop repeat a discovered check. The rook gives check, the king steps away, and the rook takes something while the bishop gives check. Then the rook comes back and does it again. The most famous one is Torre against Lasker, Moscow 1925."
+- id: compensation
+  kind: concept
+  title: "Compensation"
+  asks: [compensation, enough for the pawn, what get for sacrifice]
+  lesson: st-exchange
+  says: "Compensation is what you get in return for lost material. It can be open lines, a safer king than your opponent's, a lead in development or a strong square. Ask whether it lasts, because a short attack may run out."
+- id: overextension
+  kind: concept
+  title: "Overextension"
+  asks: [overextension, overextend, overextended, pawns too far]
+  lesson: st-space
+  says: "Pawns that run ahead of their pieces can become overextended. They leave squares behind them that no pawn can guard anymore, and pieces have to stay home to protect them. Before you push a pawn, ask, \"Can my pieces still protect it there?\""
+- id: pawn-islands
+  kind: concept
+  title: "Pawn islands"
+  asks: [pawn island, island]
+  lesson: st-weak-pawns
+  says: "A pawn island is a group of pawns with no friendly pawn on the files beside it. Fewer islands are usually easier to protect, because pawns on neighboring files can guard each other."
+- id: fortress
+  kind: endgame
+  title: "Fortress"
+  asks: [fortress]
+  lesson: em-wrong-bishop
+  says: "A fortress is a position that the weaker side can hold forever, because the stronger side has no way in. One example is a king in the corner against a rook pawn and the wrong bishop. An engine may still show a big number for the stronger side, because it counts the pieces."
+- id: take-initiative
+  kind: concept
+  title: "The initiative"
+  asks: [initiative]
+  lesson: op-king
+  says: "You have the initiative when you make threats and your opponent has to answer them. It often comes from a lead in development, and it does not last by itself. Keep it by bringing in new pieces with moves that also threaten something."

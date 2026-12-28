@@ -91,7 +91,7 @@ const FEATURES: Record<string, (s: Structure, a: string[]) => boolean> = {
   outpost: (s, [q, c]) => s.outpost(q, side(c)), 'open-file': (s, [f]) => s.open(f), 'half-open-file': (s, [f, c]) => s.halfOpen(f, side(c)),
   'bad-bishop': (s, [q]) => s.badBishop(q), 'bishop-pair': (s, [c]) => s.bishopPair(side(c)), 'opposite-bishops': (s) => s.oppositeBishops(),
   'opposite-castling': (s) => s.oppositeCastling(), 'locked-center': (s) => s.lockedCenter(), 'weak-color': (s, [x, c]) => s.weakColor(x as 'light', side(c)),
-  tension: (s, [a, b]) => s.tension(a, b), check: (s) => s.game.inCheck(),
+  tension: (s, [a, b]) => s.tension(a, b), check: (s) => s.game.inCheck(), checkmate: (s) => s.game.isCheckmate(), stalemate: (s) => s.game.isStalemate(),
   'no-queens': (s) => !s.game.board().flat().some((p) => p?.type === 'q'),
   /** "ahead white 2": more points on the board. "level": the same. */
   ahead: (s, [c, n]) => s.material(side(c)) - s.material(side(c) === 'w' ? 'b' : 'w') >= Number(n ?? 1), level: (s) => s.material('w') === s.material('b'),

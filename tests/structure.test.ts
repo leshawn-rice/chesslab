@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkObjective, LessonSchema } from '@shared/content'
+import { checkObjective, LessonSchema, checkCourse, CourseSchema } from '@shared/content'
 import { holds } from '@shared/structure'
 
 const yes = (fen: string, ...claims: string[]) => { for (const c of claims) { expect(holds(fen, c), c).toBe(true); expect(holds(fen, `not ${c}`), `not ${c}`).toBe(false) } }
@@ -40,4 +40,14 @@ describe('objectives', () => {
   it('reports a theme that no position shows', () => expect(checkObjective(lesson(['badBishop'], ...good)).join()).toContain('badBishop'))
   it('reports exercises that do not show anything, and the missing natural mistake', () => expect(checkObjective(lesson([], move, move))).toHaveLength(2))
   it('reports a lesson with one exercise', () => expect(checkObjective(lesson([], good[0]))).toHaveLength(1))
+})
+
+describe('a lesson that speaks of a checkmate on the board', () => {
+  const text = { type: 'text', md: 'Two knights can give checkmate, as you see on the board.' }
+  const errors = (step: object) => checkCourse(CourseSchema.parse({ id: 'c', title: 't', kind: 'interactive', order: 1, level: 'l', area: 'endgames', rating: [1, 2], summary: 's', lessons: [{ id: 'l', title: 't', summary: 's', minutes: 1, steps: [step] }] })).join()
+  it('has to say so, and the board has to agree', () => {
+    expect(errors({ ...text, fen: '7k/4NN2/6K1/8/8/8/8/8 b - - 0 1', shows: ['checkmate'] })).toBe('')
+    expect(errors({ ...text, fen: '7k/5N2/6K1/4N3/8/8/8/8 b - - 0 1', shows: ['checkmate'] })).toMatch(/does not have "checkmate"/)
+    expect(errors({ ...text, fen: '7k/5N2/6K1/4N3/8/8/8/8 b - - 0 1' })).toMatch(/needs shows/)
+  })
 })

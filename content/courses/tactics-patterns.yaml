@@ -135,6 +135,20 @@ lessons:
         notes: ["The file is open."]
         hint: The knight needs a check. It does not matter if it gets captured.
         explain: A queen for a knight.
+      - type: text
+        title: The windmill
+        md: |
+          Sometimes a rook and a bishop can repeat a discovered check. The rook gives check, the king steps away, and the rook moves off and takes something while the **bishop** gives check. Then the rook comes back and does it again. This is called a **windmill**.
+
+          The most famous one is from Moscow, 1925, where Carlos Torre beat the former world champion Emanuel Lasker with it. The next position uses the same idea.
+      - type: move
+        prompt: You are far behind in material. Start the windmill, and collect until you can take the queen.
+        fen: 2r2nk1/1b3pp1/pp3B1p/7q/3P4/2P3RP/P4PP1/R5K1 w - - 0 25
+        line: [Rxg7+, Kh8, Rxf7+, Kg8, Rg7+, Kh8, Rxb7+, Kg8, Rg7+, Kh8, Rg5+, Kh7, Rxh5]
+        only: true
+        notes: ["The rook can go anywhere now, and the bishop gives check. Take something.", "Back to g7, and the wheel turns again.", "Another discovered check. What is left to take?", "Once more.", "Now uncover the check on a square that attacks the queen."]
+        hint: Your bishop guards g7.
+        explain: Two pawns, a bishop and then the queen, and Black never had a free move. Before you take the biggest prize, see what else the windmill can pick up.
   - id: tp-pin
     title: Use the pin
     summary: A pinned piece is a poor defender.
@@ -248,6 +262,21 @@ lessons:
         notes: ["The guard of e6 has been removed. Use the square."]
         hint: Pull a defender away from e6.
         explain: The bishop sacrifice removed the guard of e6. The queen on d8 was trapped by her own pieces.
+      - type: text
+        title: A piece that is lost anyway
+        md: |
+          Sometimes you cannot save a piece. Then let it take as much with it as it can. A piece that sells itself like this is called a **desperado**.
+
+          It also happens when both sides have a piece under attack. Before you move yours away, see whether it can take something first.
+      - type: move
+        prompt: Your bishop has no way out, and the king is about to take it. Get the most for it.
+        fen: 8/Bkp2pp1/1p2n2p/8/PP2K3/6P1/5P1P/8 w - - 0 30
+        line: [Bxb6]
+        hint: The bishop can reach only one black pawn.
+        wrong:
+          Kd5: Black simply takes the bishop, and you have nothing for it.
+          f4: Black simply takes the bishop, and you have nothing for it.
+        explain: The bishop was lost in any case. This way Black pays a pawn for it, and your pawns on the queenside have a better chance.
   - id: tp-promotion
     title: Tactics that make a queen
     summary: A pawn on the seventh row changes everything.

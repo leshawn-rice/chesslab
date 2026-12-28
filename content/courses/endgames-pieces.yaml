@@ -32,6 +32,14 @@ lessons:
         accept: [Kh8]
         hint: Stay next to h8.
         explain: Shuffle between g8, g7 and h8. White can only stalemate you.
+      - type: text
+        title: This is a fortress
+        fen: 7k/8/8/6KP/4B3/8/8/8 w - - 0 1
+        view: white
+        md: |
+          A **fortress** is a position that the weaker side can hold forever, because the stronger side has no way in. White is a bishop and a pawn ahead and cannot make progress.
+
+          When you are losing, ask whether you can build one. Give up material if you have to, but keep the squares that your opponent needs. An engine may still show a big number for the stronger side, because it counts the pieces.
       - type: choice
         prompt: White has a pawn on the a-file, which promotes on a8. Which bishop does White need to win?
         options: ["A light-squared bishop, because a8 is light", "A dark-squared bishop, because a8 is dark", Either one]
@@ -281,14 +289,14 @@ lessons:
         fen: 8/8/8/3k4/8/8/8/3BKN2 w - - 0 1
         highlight: [a8, h1]
         md: |
-          A bishop and a knight can force checkmate, but only in a corner **of the bishop's color**. This bishop moves on light squares, so the king has to end up at a8 or h1.
+          A bishop and a knight can force checkmate, but only in a corner **of the bishop's color**. This bishop moves on light squares, so the king has to end up in the corner a8 or h1, or on a square right next to it.
 
           It seldom comes up, and it is hard. With best play it takes 33 moves at most, and the 50-move rule gives you 50. If you know the way, that is enough.
       - type: choice
         prompt: Your bishop moves on dark squares. Where can you force checkmate?
         options: [In any corner, "At a1 or h8", "At a8 or h1"]
         answer: 1
-        explain: The corners a1 and h8 are dark. In a light corner, your bishop could never give the last check.
+        explain: The corners a1 and h8 are dark. In a light corner the king is safe, because your bishop cannot attack the corner square. Mate is possible there only if the other side helps.
       - type: text
         title: Three stages
         fen: 8/8/8/3k4/8/8/8/3BKN2 w - - 0 1
@@ -326,7 +334,7 @@ lessons:
         line: [Nd7, Kb7, Bd3]
         notes: ["The next point of the W. The knight guards b6, and also b8 and c5."]
         hint: Continue the W with the knight first. Then put the bishop where it guards a6, b5 and c4.
-        explain: This is the moment that decides it. The king looks free, but the knight and the bishop hold every way out. It has to go back to the edge, and then to a8.
+        explain: This is the moment that decides it. The king looks free, but your three pieces hold every way out. It has to go back to the edge, and then to a8.
       - type: text
         title: How to learn it
         md: |
@@ -348,8 +356,9 @@ lessons:
     steps:
       - type: text
         title: Mate exists, but you cannot force it
-        fen: 7k/5N2/6K1/4N3/8/8/8/8 b - - 0 1
+        fen: 7k/4NN2/6K1/8/8/8/8/8 b - - 0 1
         view: white
+        shows: [checkmate]
         md: |
           Two knights and a king can give checkmate, as you see on the board. But they **cannot force it**. The other side has to make a mistake.
 
@@ -373,7 +382,7 @@ lessons:
 
           For real games, two rules are enough:
 
-          - If you are a piece behind, two knights against your bare king are a draw. Trading off the last pawns is a good way to get there.
+          - If you are losing to two knights, trade off the last pawns. Against your bare king they can only draw.
           - If you have the two knights, keep a pawn of your own. It wins much more often than the knights do.
       - type: choice
         prompt: You have a king against a king, two knights and one last pawn. What is worth the most to you?

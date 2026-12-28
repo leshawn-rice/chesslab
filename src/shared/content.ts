@@ -206,6 +206,8 @@ export function positionsIn(lesson: Lesson): string[] {
   })
 }
 
+/** Text that seems to call the position on the board a checkmate or a stalemate. */
+const ENDED = /\b(this|that|it|here) is (\*\*)?(checkmate|stalemate)|\b(is|are) (checkmated|stalemated)\b|\b(checkmate|stalemate|mate)\b[^.]*\b(on the board|you (can )?see|shown)\b|\b(on the board|you (can )?see|the board shows)\b[^.]*\b(checkmate|stalemate|mate)\b/i
 /** Whether a lesson does what it says: it shows its themes, and one with an objective has exercises that are about it. */
 export function checkObjective(lesson: Lesson): string[] {
   const errors: string[] = []
@@ -257,6 +259,8 @@ export function checkCourse(course: Course): string[] {
         if (!s.fen) throw new Error(`"${claim}" needs a position`)
         if (!holds(s.fen, claim)) throw new Error(`the position does not have "${claim}"`)
       })
+      if ((s.type === 'text' || s.type === 'choice') && s.fen && ENDED.test(s.type === 'text' ? s.md : `${s.prompt}\n${s.explain}`) && !s.shows.some((c) => /\b(check|stale)mate$/.test(c)))
+        errors.push(`${at}: it speaks of a checkmate or stalemate on the board, so it needs shows: [checkmate], [stalemate] or the same with "not"`)
       if (s.type === 'move' && s.leads.length) attempt('leads', () => {
         const g = new Chess(s.fen)
         s.line.forEach((m) => g.move(m))

@@ -15,6 +15,7 @@ lessons:
       - type: text
         title: Two armies, one goal
         fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        shows: [not checkmate]
         md: |
           Chess is a game for two. White moves first, then the players take turns, one move at a time.
 
@@ -170,6 +171,7 @@ lessons:
         title: No way out
         fen: R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1
         arrows: [a8g8]
+        shows: [checkmate]
         md: |
           If a king is in check and **none** of the three answers works, it is **checkmate** and the game is over.
 
@@ -193,6 +195,7 @@ lessons:
         prompt: Black is to move. What is the result?
         fen: 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1
         view: white
+        shows: [stalemate]
         options: [White wins by checkmate, Draw by stalemate, Black must pass the move]
         answer: 1
         explain: Black is not in check but has no legal move. That is stalemate, a draw. When you are far ahead, always leave the enemy king a move.
