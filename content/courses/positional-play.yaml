@@ -23,9 +23,9 @@ lessons:
 
           Before you trade, picture the board without queens and ask:
 
-          1. Whose **rook** or king becomes active first?
-          2. Which **pawns** lose their protector?
-          3. Whose **attack** disappears?
+          - Whose **rook** or king becomes active first?
+          - Which **pawns** lose their protector?
+          - Whose **attack** disappears?
       - type: move
         prompt: Capablanca against Alekhine, 1913. You have the only open file, and Black's knight is still on g8. Make a trade that lets your rook in.
         fen: r4rn1/1p3pkp/p2q2p1/Qb1pN3/3P4/5N2/PP3PPP/2R1R1K1 w - - 0 22
@@ -297,10 +297,10 @@ lessons:
         md: |
           Most attacks fail when the defender stays calm. Go through this list:
 
-          1. **What is the threat?** Find the exact move, not a feeling.
-          2. **Can you trade an attacker?** Queens first.
-          3. **Can the king step aside?** One square is often enough.
-          4. **What can you give back?** A damaged pawn or an extra piece is cheaper than the king.
+          - **What is the threat?** Find the exact move, not a feeling.
+          - **Can you trade an attacker?** Queens first.
+          - **Can the king step aside?** One square is often enough.
+          - **What can you give back?** A damaged pawn or an extra piece is cheaper than the king.
       - type: move
         prompt: Thelen against Alekhine, 1943. You are Black. Material is equal, but your king is in the center and White's pieces are close. Take the simplest way out.
         fen: r3k2r/5qp1/4p1Q1/pp1nPP2/2pP2pP/8/PP6/1K1RB1R1 b kq - 0 26

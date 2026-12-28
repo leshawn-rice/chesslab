@@ -123,7 +123,6 @@ lessons:
         prompt: Bring the queen into the attack with a mate threat.
         fen: r1r5/pp1qnkpp/4Np2/3p4/8/8/PP2QPPP/2R1R1K1 w - - 4 20
         line: [Qg4, g6, Ng5+]
-        accept: [Nc5]
         notes: ["Black stopped the mate on g7. Now uncover the e-file with check."]
         hint: The pawn on g7 has only one guard, the king.
         explain: The queens now face each other on g4 and d7, and Black's king has to go back to e8.

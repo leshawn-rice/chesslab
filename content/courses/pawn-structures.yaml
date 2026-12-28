@@ -26,7 +26,7 @@ lessons:
 
           The side with the pawns looks for the moment to **push** one of them. The other side attacks them, so that they must stay and be defended.
         fen: r1b2rk1/1pq2ppp/p2bp3/8/2PP4/1B3Q2/P4PPP/R1BR2K1 w - - 1 16
-        squares: [c4, d4]
+        highlight: [c4, d4]
         shows: [hanging c4 d4]
       - type: move
         prompt: Kasparov against Spangenberg, 1997. Your two pawns stand side by side. Which one do you push?
@@ -84,7 +84,7 @@ lessons:
 
           Here White's chain is e4 and d5, and its base is e4.
         fen: r1bq1rk1/pp3pbp/3p2p1/3Pp3/4Pn2/P3BQ1P/1PB2PP1/R3K1NR b KQ - 2 14
-        squares: [e4, d5]
+        highlight: [e4, d5]
         shows: [chain e4 d5]
       - type: move
         prompt: Chernin against Kasparov, 1994. You are Black. Attack the base of White's chain.
@@ -137,7 +137,7 @@ lessons:
 
           So don't ask "Are my pawns doubled?" Ask "Can anyone attack them, and do I use the open file?"
         fen: rr4k1/2p2pbp/2pp2p1/8/P1q1P3/2N1QP2/1PP3PP/1R1R2K1 b - - 4 23
-        squares: [c6, c7]
+        highlight: [c6, c7]
         shows: [doubled c6]
       - type: move
         prompt: Nimzowitsch against Capablanca, 1914. You are Black. Your c-pawns are doubled and you are a pawn down. What did you get for it?
@@ -191,7 +191,7 @@ lessons:
           - Put your rooks behind the pawns before you push, or push when it wins time.
           - A passed pawn far away from the kings ties down a piece.
         fen: 1nr4r/4k1pp/p3pp2/8/1P1N4/4P3/1P2P1KP/R2R4 w - - 3 27
-        squares: [b2, b4, a6]
+        highlight: [b2, b4, a6]
         shows: [majority white queenside]
       - type: move
         prompt: Petrovs against Alekhine, 1938. You have two queenside pawns against one. Black's knight on b8 is tied to the pawn on a6.
@@ -242,9 +242,9 @@ lessons:
         md: |
           In each position, look at the pawns before you look at the pieces:
 
-          1. Which pawns can no longer be protected by a pawn?
-          2. Which way does each side's chain point?
-          3. Which push opens a line for my pieces?
+          - Which pawns can no longer be protected by a pawn?
+          - Which way does each side's chain point?
+          - Which push opens a line for my pieces?
       - type: move
         prompt: White to move. Kasparov against Lutikov, 1978. Black's pawns on c5 and d5 look strong. Test them.
         fen: 4rn1r/p4kbp/4pnp1/1Ppp4/q4B2/3B3P/P1PQ1PP1/1N2RRK1 w - - 0 26
