@@ -447,6 +447,7 @@ const handlers: Handlers = {
   'repertoire:get': () => store.repertoire(),
   'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
   'repertoire:results': () => store.repertoireResults(),
+  'openings:results': () => trainer.openingResults(),
   'openings:surprise': async (q) => {
     const { fen, known, rating } = z.object({ rating: z.number(), fen: z.string().max(100), known: z.array(z.string()).max(200) }).parse(q)
     const san = (uci: string) => new Chess(fen).move(uci).san

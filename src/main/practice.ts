@@ -6,6 +6,7 @@ import { cardId } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
 import { isMine } from '@shared/repertoire'
+import { openingResults, type OpeningResult } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Store } from './store'
@@ -53,6 +54,12 @@ export class Trainer {
       .filter((s) => { const c = cards.get(cardId.mistake(game.id, s.ply)); return !c || (c.due !== null && c.due <= now) })
       .map((slip) => ({ kind: 'mistake' as const, slip, gameId: game.id, opponent: game.botId === 'imported' ? importedNames(game)[color === 'w' ? 1 : 0] : game.botName, date: game.createdAt, color })))
       .sort((a, b) => b.slip.loss - a.slip.loss)
+  }
+
+  openingResults(): OpeningResult[] {
+    const { finished, everything } = this.look()
+    const found = new Map(everything.map((x) => [x.game.id, x.found]))
+    return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
   }
 
   report(): PracticeReport {

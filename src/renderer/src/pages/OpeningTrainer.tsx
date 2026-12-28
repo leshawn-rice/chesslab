@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
-import { lineCard, ownCourses, readLine, type OpeningCourse } from '@shared/practice'
+import { lineCard, ownCourses, readLine, spotCard, type OpeningCourse } from '@shared/practice'
 import { api } from '../api'
 import { comesBack, useEffort } from '../comes-back'
 import { playSound, prepare } from '../audio'
@@ -33,6 +33,7 @@ export function Openings() {
       <section className="card row">
         <div className="grow"><h2>My repertoire</h2><p className="muted">The openings you play, for each color, with your own branches and notes.</p></div>
         {data.cards.openingsDue.some((x) => x.startsWith('opening:rep:')) && <Link className="tag gold" to="/practice/repertoire/practice">{data.cards.openingsDue.filter((x) => x.startsWith('opening:rep:')).length} due</Link>}
+        <Link className="btn" to="/practice/openings/results">My results</Link>
         <Link className="btn primary" to="/practice/repertoire">Open it</Link>
       </section>
       {(['white', 'black'] as const).map((side) => (
@@ -42,7 +43,7 @@ export function Openings() {
             {data.openings.filter((o) => o.side === side).sort((a, b) => a.level - b.level).map((o) => {
               const ids = o.lines.map((_, i) => lineCard(o, i))
               const seen = ids.filter((x) => data.cards.openingsSeen.includes(x)).length
-              const due = ids.filter((x) => data.cards.openingsDue.includes(x)).length
+              const due = [...ids, ...(o.ideas?.spots.map((s) => spotCard(o, s)) ?? [])].filter((x) => data.cards.openingsDue.includes(x)).length
               return (
                 <Link key={o.id} to={`/practice/openings/${encodeURIComponent(o.id)}`} className="card course">
                   <MiniBoard fen={readLine(o.lines[0].pgn).at(-1)!.after} orientation={o.side} />
@@ -158,6 +159,7 @@ function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: ()
           {!over && myTurn && !helped && <p className="small faint">{memory ? 'Your move.' : 'Play the move the arrow shows.'}</p>}
         </div>
         <Speak text={spoken} />
+        {opening.ideas && <Link className="btn sm start" to={`/practice/openings/${encodeURIComponent(opening.id)}/ideas`}>Plans and traps</Link>}
         {error && <div className="note bad">{error}</div>}
         {onRemove && (removing
           ? <div className="row"><span className="grow small muted">Delete this line?</span><button className="btn sm quiet" onClick={() => setRemoving(false)}>Keep</button><button className="btn sm danger" onClick={() => onRemove().catch((e) => setError((e as Error).message))}>Yes, delete</button></div>
