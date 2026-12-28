@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { inTables, slip, type TableResult } from '@shared/tablebase'
+import { closeToBest } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, playSound, prepare } from '../audio'
 import { spokenReplies, spokenStep } from '../lesson-voice'
@@ -197,6 +198,18 @@ function tableSays(table: TableResult, san: string): { fine: boolean; text: stri
   return { fine: false, text: { 'win to draw': `${san} lets your opponent draw.`, 'win to loss': `${san} loses, and you were winning.`, 'draw to loss': `${san} loses, and you could hold a draw.` }[lost] }
 }
 
+/** Whether a move the lesson did not expect is good all the same: from the endgame tables when they know, and otherwise from Stockfish. Null when nothing can tell. */
+async function judge(before: string, after: string, san: string, mating: boolean): Promise<{ fine: boolean; text?: string } | null> {
+  try {
+    const table = inTables(before) ? await api('table:look', before).catch(() => null) : null
+    const said = table && tableSays(table, san)
+    if (said) return said
+    if (mating) return null
+    const [was, now] = [await api('engine:hint', before), await api('engine:hint', after)]
+    return closeToBest(was, now, before.split(' ')[1] as 'w' | 'b') ? { fine: true, text: `${san} is a good move too, but it is not the idea of this lesson. Look for another one.` } : { fine: false }
+  } catch { return null }
+}
+
 function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) {
   const [fen, setFen] = useState(step.fen)
   const [ply, setPly] = useState(0)
@@ -222,14 +235,16 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
       const [backFen, backLast] = [fen, last]
       const known = ply === 0 ? step.wrong[m.san] : undefined
       const turn = ++moved.current
-      void (known || !inTables(fen) ? Promise.resolve(null) : api('table:look', fen).catch(() => null)).then((table) => {
+      setNote({ kind: 'info', text: 'Checking your move…' })
+      const shown = new Promise((r) => { timer.current = window.setTimeout(r, 900) })
+      void judge(fen, g.fen(), m.san, step.line.some((x) => x.endsWith('#'))).then(async (said) => {
         if (turn !== moved.current) return
-        const said = table && tableSays(table, m.san)
         if (!said?.fine) answer(false)
         playSound(said?.fine ? 'move' : 'wrong', 0.15)
         setNote({ kind: said?.fine ? 'info' : 'bad', text: known ?? said?.text ?? `${m.san} is legal, but it is not the move we are looking for.` })
+        await shown
+        if (turn === moved.current) { setFen(backFen); setLast(backLast) }
       })
-      timer.current = window.setTimeout(() => { setFen(backFen); setLast(backLast) }, 900)
       return
     }
     if (alternative || g.isCheckmate() || ply + 1 >= step.line.length) {
