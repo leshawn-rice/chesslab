@@ -2,18 +2,19 @@
 // It learns from a list of games and the player's color in each, so the games of somebody else would work too.
 import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
+import type { Bot } from './bots'
 import { play, START } from './opening-names'
 import { readPlacement } from './placement'
 import { START_FEN } from './position'
 import { ratingHistory } from './rating'
-import { SITE_NAMES } from './sites'
+import { SITE_NAMES, type Site } from './sites'
 import type { GameFindings, Slip } from './insights'
 import { openingResults, type OpeningResult, type PlayedGame } from './results'
 
 /** With fewer games it would leave them after a move or two. measure-double.ts in scripts shows what more games add. */
 export const FEWEST_FOR_DOUBLE = 10
 /** Habits reach this many half-moves into a game. */
-const REACH = 30
+export const REACH = 30
 /** In a position that came up often, only the latest times count, so that the double keeps up with the player. */
 const LATEST = 20
 
@@ -98,16 +99,29 @@ export function repeatsOf(habits: Habits, games: (PlayedGame & { found?: GameFin
 const fromLichess = (r: number) => Math.round(r <= 1000 ? r : r <= 1450 ? r - (150 * (r - 1000)) / 450 : r - Math.min(300, 150 + (r - 1450) / 2))
 /** Rated games in ChessLab before its rating says more than one from a chess site. */
 const SETTLED = 5
-/** How strong the player is, and where that comes from. Takes the games newest first. */
+/** From the newest game that has a rating. */
+function siteLevel(games: PlayedGame[]): { rating: number; site: Site | 'pgn' } | null {
+  for (const { game: { imported }, color } of games) {
+    const rating = color === 'w' ? imported?.whiteRating : imported?.blackRating
+    if (imported && rating) return { rating: imported.site === 'lichess' ? fromLichess(rating) : rating, site: imported.site }
+  }
+  return null
+}
+/** How strong the person is, and where that comes from. Takes the games newest first. */
 export function levelOf(games: PlayedGame[], everything: GameRecord[], placement?: string): { rating: number; from: string } {
   const placed = readPlacement(placement), history = ratingHistory([...everything].reverse(), placed), own = history.at(-1)!
   if (history.length > SETTLED || placed?.rating !== undefined) return { rating: own, from: 'your ChessLab rating' }
-  for (const { game: { imported }, color } of games) {
-    const rating = color === 'w' ? imported?.whiteRating : imported?.blackRating
-    if (imported && rating) return { rating: imported.site === 'lichess' ? fromLichess(rating) : rating, from: imported.site === 'pgn' ? 'the rating in your latest imported game' : `your latest ${SITE_NAMES[imported.site]} rating` }
-  }
+  const there = siteLevel(games)
+  if (there) return { rating: there.rating, from: there.site === 'pgn' ? 'the rating in your latest imported game' : `your latest ${SITE_NAMES[there.site]} rating` }
   return { rating: own, from: 'your ChessLab rating, which has few games behind it' }
 }
+
+/** Somebody else to copy. Only the openings of their games are kept, newest first, apart from the person's own games. */
+export interface Rival { id: string; name: string; site: Site | 'pgn'; /** When the games were read. */ at: string; games: { color: 'w' | 'b'; moves: string[]; result: GameRecord['result']; at: string; rating: number | null }[] }
+export const rivalGames = (r: Rival): PlayedGame[] => r.games.map(({ color, moves, result, rating }) => ({
+  color, game: { startFen: START_FEN, moves, result, imported: { site: r.site, whiteRating: rating, blackRating: rating } } as GameRecord
+}))
+export const rivalBot = (r: Rival): Bot => ({ id: r.id, kind: 'double', name: r.name, badge: 'Y', range: { min: 400, max: 2200, step: 100 }, blurb: `Opens the way ${r.name} does${r.site === 'pgn' ? '' : ` on ${SITE_NAMES[r.site]}`}, and then plays at their level. Never rated.` })
 
 export interface DoubleView {
   games: number
@@ -120,8 +134,17 @@ export interface DoubleView {
   repeats: Repeat[]
   /** Games that Stockfish has not looked at, where mistakes may still be hidden. */
   unreviewed: number
+  /** Where and when the games of somebody else were read. */
+  site?: Rival['site']
+  at?: string
+}
+const inRange = (rating: number) => Math.round(Math.min(2200, Math.max(400, rating)) / 100) * 100
+const UNKNOWN = 1500
+export function viewRival(r: Rival): DoubleView {
+  const games = rivalGames(r), there = siteLevel(games)
+  return { games: games.length, missing: 0, rating: inRange(there?.rating ?? UNKNOWN), from: there ? (there.site === 'pgn' ? 'the rating in their latest game' : `their latest ${SITE_NAMES[there.site]} rating`) : 'a guess, because these games have no ratings in them', openings: openingResults(games), repeats: [], unreviewed: games.length, site: r.site, at: r.at }
 }
 export function viewDouble(habits: Habits, games: (PlayedGame & { found?: GameFindings | null })[], everything: GameRecord[], placement?: string): DoubleView {
   const usual = games.filter((g) => g.game.startFen === START_FEN), { rating, from } = levelOf(games, everything, placement)
-  return { games: usual.length, missing: Math.max(0, FEWEST_FOR_DOUBLE - usual.length), rating: Math.round(Math.min(2200, Math.max(400, rating)) / 100) * 100, from, openings: openingResults(usual), repeats: repeatsOf(habits, usual), unreviewed: usual.filter((g) => !g.found).length }
+  return { games: usual.length, missing: Math.max(0, FEWEST_FOR_DOUBLE - usual.length), rating: inRange(rating), from, openings: openingResults(usual), repeats: repeatsOf(habits, usual), unreviewed: usual.filter((g) => !g.found).length }
 }

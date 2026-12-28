@@ -4,7 +4,7 @@ import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, stu
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
 import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
-import { doubleMove, learn, viewDouble, type DoubleView, type Habits } from '@shared/double'
+import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
 import { cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
@@ -121,12 +121,25 @@ export class Trainer {
     this.habits = learn(games)
     return { all, games, habits: this.habits }
   }
+  private readonly rivals = new Map<string, Habits>()
+  /** Read again when a game starts, as for the double. */
+  private rivalHabits(id: string, again: boolean): Habits {
+    let had = this.rivals.get(id)
+    if (!had || again) { const r = this.store.rival(id); this.rivals.set(id, (had = learn(r ? rivalGames(r) : []))) }
+    return had
+  }
+  rival(id: string): DoubleView {
+    const r = this.store.rival(id)
+    if (!r) throw new Error('That player is no longer here.')
+    return viewRival(r)
+  }
   double(): DoubleView {
     const { all, games, habits } = this.doubleGames()
     return viewDouble(habits, games, all, this.store.settings().placement)
   }
   /** The double's move after these, or null once it has left the person's games. What it knows is read again when a game starts. */
-  doubleMove(moves: string[]): ReturnType<typeof doubleMove> {
+  doubleMove(id: string, moves: string[]): ReturnType<typeof doubleMove> {
+    if (id !== 'double') return doubleMove(this.rivalHabits(id, moves.length < 2), moves, this.random)
     return doubleMove(moves.length < 2 || !this.habits ? this.doubleGames().habits : this.habits, moves, this.random)
   }
 

@@ -9,7 +9,7 @@ export const updateRating = (mine: number, theirs: number, score: number, k = 40
   Math.max(100, Math.round(mine + k * (score - expectedScore(mine, theirs))))
 
 /** Opponents for learning. Games against them never count. */
-export const neverRated = (botId: string | undefined) => botId === 'coach' || botId === 'double'
+export const neverRated = (botId: string | undefined) => botId === 'coach' || botId === 'double' || !!botId?.startsWith('rival:')
 
 export interface RatedGame { result: string; playerColor: 'w' | 'b'; botRating: number | null; createdAt: string; assisted: boolean; moves: string[]; drill?: unknown; botId?: string }
 

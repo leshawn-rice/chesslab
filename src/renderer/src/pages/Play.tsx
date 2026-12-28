@@ -13,7 +13,8 @@ import { useArrows } from '../components/useArrows'
 import { Badge, PageHeader, Segmented } from '../components/ui'
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
-  { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' || b.kind === 'double' },
+  { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' },
+  { title: 'Doubles', about: 'Opponents that open like you, or like a player you choose', has: (b) => b.kind === 'double' },
   { title: 'Characters', about: 'Opponents with their own habits, from first steps to strong club player', has: (b) => b.kind === 'house' },
   { title: 'Adjustable engines', about: 'Set the strength yourself', has: (b) => b.kind === 'maia' || b.kind === 'stockfish' },
   { title: 'Your bots', about: 'Engines and models you added', has: (b) => b.kind === 'uci' || b.kind === 'llm' }
@@ -32,7 +33,7 @@ export function Play() {
   const [clock, setClock] = useState<Clock>(null)
   const [error, setError] = useState('')
   const [double, setDouble] = useState<DoubleView | null>(null)
-  useEffect(() => { api('double:get').then((d) => { setDouble(d); setRatings((r) => ({ double: d.rating, ...r })) }).catch(() => {}) }, [])
+  useEffect(() => { if (bot.kind === 'double') { let on = true; setDouble(null); api('double:get', bot.id).then((d) => { if (on) { setDouble(d); setRatings((r) => ({ [bot.id]: d.rating, ...r })) } }).catch((e) => { if (on) setError(e.message) }); return () => { on = false } } }, [bot.id])
   const learning = bot.kind === 'double' && !!double?.missing
   const opponents = useRef<HTMLDivElement>(null)
   const keys = useArrows(opponents)
@@ -55,13 +56,13 @@ export function Play() {
   return (
     <div className="page" style={{ maxWidth: 1240 }}>
       <PageHeader title="Play" section="play" sub="Choose an opponent. Games without hints or takebacks count toward your rating." />
-      {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
+      {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botId === 'double' ? 'your double' : open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
       <div className="setup">
         <div className="stack" style={{ gap: 26 }}>
           <div ref={opponents} {...keys} className="stack" style={{ gap: 26 }} role="group" aria-label="Opponent" aria-description="Use the arrow keys, and Enter to choose">
           {GROUPS.map(({ title, about, has }) => bots.some(has) && (
             <section key={title} className="section">
-              <div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span></div>
+              <div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span>{title === 'Doubles' && <Link className="btn sm quiet" style={{ marginLeft: 'auto' }} to="/double/new">Copy a player</Link>}</div>
               <div className="grid">
                 {bots.filter(has).map((b) => (
                   <button key={b.id} className={`card row ${b.id === bot.id ? 'selected' : ''}`} style={{ alignItems: 'flex-start', padding: 14, gap: 14 }} aria-pressed={b.id === bot.id} onClick={() => setBotId(b.id)}>
@@ -83,7 +84,7 @@ export function Play() {
             <Badge bot={bot} size="lg" />
             <div><h2>{bot.name}</h2><p className="muted num">{rating ? `${bot.kind === 'coach' || bot.kind === 'double' ? 'Plays at' : 'Rated'} about ${rating}` : 'Unrated'}</p></div>
           </div>
-          {bot.kind === 'double' && double && <p className="small muted">{learning ? `It needs ${double.missing} more of your games to learn your openings from.` : `Learned from ${double.games} of your games.`} <Link to="/double">{learning ? 'How to add them' : 'What it plays'}</Link></p>}
+          {bot.kind === 'double' && double && <p className="small muted">{learning ? `It needs ${double.missing} more of your games to learn your openings from.` : `Learned from ${double.games} of ${bot.id === 'double' ? 'your' : 'their'} games.`} <Link to={bot.id === 'double' ? '/double' : `/double/${encodeURIComponent(bot.id)}`}>{learning ? 'How to add them' : 'What it plays'}</Link></p>}
           {bot.range && (
             <label className="field"><span className="row"><span className="grow">Strength</span><b className="num" style={{ color: 'var(--text)' }}>{rating}</b></span>
               <input type="range" aria-label="Strength" {...bot.range} value={rating} onChange={(e) => setRatings({ ...ratings, [bot.id]: Number(e.target.value) })} />

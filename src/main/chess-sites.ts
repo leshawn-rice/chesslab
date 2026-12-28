@@ -142,9 +142,8 @@ export class ChessSites {
     } finally { void reader.cancel().catch(() => {}) }
   }
 
-  async fetch(site: Site, username: string, days: number, onProgress: Progress, signal: AbortSignal): Promise<ImportResult> {
+  async fetch(site: Site, username: string, days: number, onProgress: Progress, signal: AbortSignal, store = this.store()): Promise<ImportResult> {
     if (!goodUsername(username)) throw new Error('A username has only letters, numbers, dashes and underscores.')
-    const store = this.store()
     const started = this.now()
     const since = started - days * 86_400_000
     const saved = store.accounts().find((a) => a.site === site)

@@ -41,6 +41,8 @@ function ended(c: Chess): Pick<GameRecord, 'result' | 'ending'> | null {
 }
 
 const atLeastOneMove = (g: GameRecord, from: number) => g.moves.length >= from + 2
+/** An opponent that is never rated, in a sentence. */
+const learningFrom = (g: GameRecord) => (g.botId === 'coach' ? 'the coach' : g.botId === 'double' ? 'your double' : `a copy of ${g.botName}`)
 const playsOn = (g: GameRecord) => g.drill?.id.startsWith('review:')
 
 export function GamePage() {
@@ -268,7 +270,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {!live && (
             <div className={`note ${won || (drill?.goal === 'draw' && reachedGoal(game)) ? 'good' : game.result === '1/2-1/2' ? 'info' : 'bad'}`} role="status">
               <b style={{ fontSize: 'var(--fs-xl)' }}>{drill && drill.goal !== 'play' ? (reachedGoal(game) ? 'Goal reached' : 'Not this time') : won ? 'You won' : game.result === '1/2-1/2' ? 'Draw' : 'You lost'}</b>
-              {game.ending}. {change ? `Your rating is now ${change.to} (${change.by >= 0 ? '+' : ''}${change.by}).` : drill ? '' : neverRated(game.botId) ? `Games with ${game.botId === 'coach' ? 'the coach' : 'your double'} are not rated.` : game.assisted ? 'Unrated, because you used a hint or a takeback.' : ''}
+              {game.ending}. {change ? `Your rating is now ${change.to} (${change.by >= 0 ? '+' : ''}${change.by}).` : drill ? '' : neverRated(game.botId) ? `Games with ${learningFrom(game)} are not rated.` : game.assisted ? 'Unrated, because you used a hint or a takeback.' : ''}
             </div>
           )}
           {error && <div className="note bad" role="alert"><b>{game.botName} could not move</b>{error}<div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => setRetry(retry + 1)}><RefreshCw size={14} /> Try again</button></div></div>}
@@ -292,7 +294,7 @@ function Table({ saved }: { saved: GameRecord }) {
                   {(!drill || drill.goal === 'play') && <button className="btn" disabled={!canOffer} title="Offer a draw" onClick={() => void offerDraw()}><Handshake size={16} /> Draw</button>}
                   <button className="btn" onClick={() => setConfirming(true)}><Flag size={16} /> Resign</button>
                 </div>
-                <p className="small faint">{drill ? 'Practice positions are never rated.' : neverRated(game.botId) ? `Games with ${game.botId === 'coach' ? 'the coach' : 'your double'} are never rated, so take back as often as you like.` : game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
+                <p className="small faint">{drill ? 'Practice positions are never rated.' : neverRated(game.botId) ? `Games with ${learningFrom(game)} are never rated, so take back as often as you like.` : game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
               </>
           ) : (
             <div className="row wrap">

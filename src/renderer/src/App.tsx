@@ -19,6 +19,7 @@ import { Positions } from './pages/Positions'
 import { Spar } from './pages/Spar'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { OpeningIdeas } from './pages/OpeningIdeas'
+import { CopyPlayer } from './pages/CopyPlayer'
 import { DoublePage } from './pages/Double'
 import { OpeningResultsPage } from './pages/OpeningResults'
 import { RepertoirePage } from './pages/Repertoire'
@@ -87,7 +88,9 @@ export function App() {
           <Route path="/course/:id" element={<CoursePage />} />
           <Route path="/lesson/:id" element={<LessonPage />} />
           <Route path="/play" element={<Play />} />
-          <Route path="/double" element={<DoublePage />} />
+          <Route path="/double" element={<DoublePage key="double" />} />
+          <Route path="/double/new" element={<CopyPlayer />} />
+          <Route path="/double/:id" element={<DoublePage />} />
           <Route path="/game/:id" element={<GamePage />} />
           <Route path="/puzzles" element={<Puzzles />} />
           <Route path="/puzzles/collections" element={<Collections />} />

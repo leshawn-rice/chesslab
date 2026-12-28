@@ -6,6 +6,7 @@ import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
+import type { Rival } from '@shared/double'
 import type { Attempt, GameFindings } from '@shared/insights'
 import { cardId, lineProblem, type OwnLine } from '@shared/practice'
 import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
@@ -63,7 +64,9 @@ export const MIGRATIONS = [
   CREATE TABLE chapters (id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, ord INTEGER NOT NULL, title TEXT NOT NULL, pgn TEXT NOT NULL, flipped INTEGER NOT NULL, link TEXT NOT NULL);
   CREATE INDEX idx_chapters_notebook ON chapters(notebook_id, ord);`,
   // When the person first went through the review of a game, which is more than Stockfish having looked at it.
-  'CREATE TABLE reviews (game_id TEXT PRIMARY KEY, at TEXT NOT NULL);'
+  'CREATE TABLE reviews (game_id TEXT PRIMARY KEY, at TEXT NOT NULL);',
+  // Other players to play against. Their games stay apart from the person's own.
+  'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -133,6 +136,20 @@ export class Store {
   }
   deleteBot(id: string): void {
     this.db.prepare('DELETE FROM custom_bots WHERE id = ?').run(id)
+  }
+
+  rivals(): Rival[] {
+    return (this.db.prepare('SELECT record FROM rivals ORDER BY rowid').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+  }
+  rival(id: string): Rival | undefined {
+    const r = this.db.prepare('SELECT record FROM rivals WHERE id = ?').get(id) as { record: string } | undefined
+    return r && JSON.parse(r.record)
+  }
+  saveRival(r: Rival): void {
+    this.db.prepare('INSERT INTO rivals VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET record = excluded.record').run(r.id, JSON.stringify(r))
+  }
+  deleteRival(id: string): void {
+    this.db.prepare('DELETE FROM rivals WHERE id = ?').run(id)
   }
 
   games(): GameRecord[] {
@@ -429,6 +446,7 @@ export class Store {
       collections: this.collections(),
       notebooks: this.notebooks().map(({ id, name, changedAt }) => ({ id, name, changedAt, chapters: this.chapters(id).map(({ notebook: _n, ...c }) => c) })),
       sites: this.accounts(),
+      rivals: this.rivals(),
       reviews: all('SELECT game_id, at FROM reviews'),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
@@ -441,7 +459,7 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
@@ -449,6 +467,7 @@ export class Store {
       put('INSERT INTO reviews VALUES (?, ?)', d.reviews.map((r) => [r.game_id, r.at]))
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
+      for (const r of d.rivals) this.saveRival(r)
       for (const a of d.sites) this.saveAccount(a)
       // The times keep their order.
       const nth = (i: number) => new Date(i).toISOString()
