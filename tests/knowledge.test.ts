@@ -90,7 +90,30 @@ describe('what the coach knows about chess', () => {
     ['What is stalemate?', 'stalemate'],
     ['How do I draw a lost endgame?', 'drawn-endings'],
     ['What should I do when I am losing?', 'defend'],
-    ["What do I do if I'm losing?", 'defend']
+    ["What do I do if I'm losing?", 'defend'],
+    ['How do I set up a chess board?', 'set-up-board'],
+    ['Where does the queen go at the start?', 'set-up-board'],
+    ['What is touch-move?', 'touch-move'],
+    ['Can I take back a move if I touched the piece?', 'touch-move'],
+    ['What is the difference between blitz and rapid?', 'time-controls'],
+    ['What does increment mean?', 'time-controls'],
+    ['How long does a chess game take?', 'time-controls'],
+    ['What happens if I run out of time?', 'out-of-time'],
+    ['How do I manage my time?', 'manage-time'],
+    ['I always get into time trouble', 'manage-time'],
+    ['What is Elo?', 'rating'],
+    ['What does my rating mean?', 'rating'],
+    ['Why did my rating go down?', 'rating-drop'],
+    ['How do I get better at chess?', 'improve'],
+    ['How can I improve?', 'improve'],
+    ['How do I get better?', 'improve'],
+    ['How should I practice?', 'improve'],
+    ['How many puzzles should I do every day?', 'how-many-puzzles'],
+    ['How often should I do puzzles?', 'how-many-puzzles'],
+    ['How do I analyze my games?', 'go-over-games'],
+    ['How do I learn from my losses?', 'go-over-games'],
+    ['How many openings should I learn?', 'how-many-openings'],
+    ['How do I improve my calculation?', 'calculate']
   ])('%s', (q, id) => expect(ids(q)[0]).toBe(id))
   it('names both things a question asks about', () => expect(ids('What is the difference between a pin and a skewer?')).toEqual(expect.arrayContaining(['pin', 'skewer'])))
   it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Grünfeld Defense?', 'Can two knights checkmate?', 'What is the King’s Indian Attack?', 'How do I checkmate with bishop and knight?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))
