@@ -8,19 +8,45 @@ import type { Evaluation } from './review'
 import { paceOf } from './sites'
 
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
-/** Points of material a line wins for the side that starts it, counted where it is quiet, or 100 for checkmate. */
+const FILES = 'abcdefgh'
+/**
+ * Points of material a line wins for the side that starts it, counted where it is quiet, or 100 for checkmate. The line comes from
+ * an engine, so its moves are taken as legal: finding every legal move again made studying a game several times slower.
+ */
 export function lineWins(fen: string, line: string[]): number {
-  const c = new Chess(fen)
-  const me = c.turn()
-  let sum = 0, settled = 0
+  const [placement, me] = fen.split(' ')
+  // Rank 8 first, as in the FEN.
+  const board = placement.split('/').flatMap((row) => [...row].flatMap((x) => (x > '0' && x < '9' ? Array<string>(Number(x)).fill('') : [x])))
+  const at = (square: string) => (8 - Number(square[1])) * 8 + FILES.indexOf(square[0])
+  let turn = me, sum = 0, settled = 0, passed = '-', played = 0
   for (const uci of line) {
-    let m: Move
-    try { m = c.move(uci) } catch { break }
-    const got = (m.captured ? VALUE[m.captured] : 0) + (m.promotion ? VALUE[m.promotion] - 1 : 0)
-    sum += m.color === me ? got : -got
-    if (c.isCheckmate()) return m.color === me ? 100 : -100
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break
+    const from = at(uci), to = at(uci.slice(2)), piece = board[from]
+    if (!piece || (piece < 'a' ? 'w' : 'b') !== turn) break
+    const type = piece.toLowerCase(), aside = uci[0] !== uci[2]
+    const enPassant = type === 'p' && aside && !board[to]
+    const taken = enPassant ? 'p' : board[to].toLowerCase()
+    const promoted = uci[4] as PieceSymbol | undefined
+    const got = (taken ? VALUE[taken as PieceSymbol] : 0) + (promoted ? VALUE[promoted] - 1 : 0)
+    sum += turn === me ? got : -got
+    if (enPassant) board[at(uci[2] + uci[1])] = ''
+    if (type === 'k' && Math.abs(from - to) === 2) {
+      const corner = to > from ? to + 1 : to - 2
+      board[(from + to) / 2] = board[corner]
+      board[corner] = ''
+    }
+    board[to] = promoted ? (turn === 'w' ? promoted.toUpperCase() : promoted) : piece
+    board[from] = ''
+    passed = type === 'p' && Math.abs(from - to) === 16 ? uci[0] + (turn === 'w' ? 3 : 6) : '-'
     // After the other side has answered, what was won is still there.
-    if (m.color !== me) settled = sum
+    if (turn !== me) settled = sum
+    turn = turn === 'w' ? 'b' : 'w'
+    played++
+  }
+  // Nothing follows checkmate, so only the last position can be one.
+  if (played) {
+    const rows = Array.from({ length: 8 }, (_, r) => board.slice(r * 8, r * 8 + 8).map((x) => x || '1').join('').replace(/1+/g, (n) => String(n.length)))
+    try { if (new Chess(`${rows.join('/')} ${turn} - ${passed} 0 1`).isCheckmate()) return turn === me ? -100 : 100 } catch { /* Not a position a game can reach. */ }
   }
   return settled
 }
@@ -28,9 +54,8 @@ export function lineWins(fen: string, line: string[]): number {
 /** Ideas in a line that really wins something. Without the engine's line only the first move is known, which names little. */
 export function winningMotifs(fen: string, e: Evaluation, last?: { to: string; captured: boolean }): Motif[] {
   const line = e.line ?? (e.best ? [e.best] : [])
-  if (!line.length) return []
-  const motifs = motifsOf(fen, line, last)
-  return motifs.length && (lineWins(fen, line) >= 2 || (line.length === 1 && !!motifs.length)) ? motifs : []
+  // Checked first, because naming the ideas takes far longer and most lines win nothing.
+  return !line.length || (line.length > 1 && lineWins(fen, line) < 2) ? [] : motifsOf(fen, line, last)
 }
 
 /**

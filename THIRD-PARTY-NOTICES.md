@@ -15,8 +15,7 @@ It includes or builds on the work below, which keeps its own licenses. The Sourc
 | FSRS-6: the review schedule and its default weights, rewritten for ChessLab. Copyright (c) 2022 Open Spaced Repetition | MIT | https://github.com/open-spaced-repetition/py-fsrs |
 | Recorded piece sounds, trimmed: "chess_move_on_alabaster" by mh2o and "Chess Pieces Drop" by IENBA | CC0 1.0 | https://freesound.org/s/351518 and https://freesound.org/s/755250 |
 | ONNX Runtime. Copyright (c) Microsoft Corporation | MIT | https://github.com/microsoft/onnxruntime |
-| DirectML.dll, which comes with ONNX Runtime | Microsoft's own terms. It is not free software | https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4/License |
-| dxcompiler.dll, which comes with ONNX Runtime and Electron | University of Illinois/NCSA | https://github.com/microsoft/DirectXShaderCompiler |
+| dxcompiler.dll, which comes with Electron | University of Illinois/NCSA | https://github.com/microsoft/DirectXShaderCompiler |
 | Puzzles | CC0 1.0 | https://database.lichess.org/#puzzles |
 | Opening book, counted from the games of the Lichess database | CC0 1.0 | https://database.lichess.org |
 | Names of openings and variations | CC0 1.0 | https://github.com/lichess-org/chess-openings |
