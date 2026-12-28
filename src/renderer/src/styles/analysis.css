@@ -37,3 +37,5 @@
 .tree-note { font-size: var(--fs-sm); color: var(--text-2); }
 .rep-hard { color: var(--orange); margin-left: 2px; vertical-align: -1px; }
 .btn.rep-course { justify-content: flex-start; text-align: left; }
+
+.card.spot { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }

@@ -218,7 +218,7 @@ export class Store {
     return (this.db.prepare('SELECT at, kind FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string; kind: string }[]).map((r) => ({ at: r.at, kind: r.kind }))
   }
   openingsLearned(): number {
-    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND id NOT LIKE 'opening:rep:%' AND streak > 0").get() as { n: number }).n)
+    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND id NOT LIKE 'opening:rep:%' AND id NOT LIKE 'opening:spot:%' AND streak > 0").get() as { n: number }).n)
   }
 
   /** Cards seen before. due is null once a card is learned for good. */
