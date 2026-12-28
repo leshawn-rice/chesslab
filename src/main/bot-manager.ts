@@ -152,7 +152,7 @@ export class BotManager {
     if (!found) {
       if (this.choices.size > 100) this.choices.clear()
       let lines: Analysis['lines'] = []
-      found = this.explorer.analyze(fen, 4, LOOK, (a) => { lines = a.lines }, new AbortController().signal).then(() => lines)
+      found = this.explorer.analyze(fen, 4, goAt('normal'), (a) => { lines = a.lines }, new AbortController().signal).then(() => lines)
       found.catch(() => this.choices.delete(fen))
       this.choices.set(fen, found)
     }
