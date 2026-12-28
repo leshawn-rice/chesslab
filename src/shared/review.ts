@@ -51,6 +51,11 @@ export interface ReviewedMove {
 const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
 /** Lichess's published conversion from engine score to winning chances. */
 export const winChance = (e: Evaluation) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, value(e))))) - 1)
+/** Whether a move that led to `after` was about as good as the best one, for a lesson that hoped for another. Missing a forced mate or a clear win of material is not. */
+export function asGood(before: Evaluation, after: Evaluation, turn: 'w' | 'b'): boolean {
+  const s = turn === 'w' ? 1 : -1
+  return s * (winChance(before) - winChance(after)) < 6 && s * (value(before) - value(after)) < 150
+}
 export const formatEval = (e: Evaluation) => (Math.abs(e.cp) === CHECKMATE ? 'Checkmate' : e.mate !== undefined ? `#${e.mate}` : (e.cp > 0 ? '+' : '') + (e.cp / 100).toFixed(1))
 
 export function classify(loss: number, playedBest: boolean): Verdict {

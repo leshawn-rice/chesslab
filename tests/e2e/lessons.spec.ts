@@ -76,3 +76,30 @@ for (const course of courses)
       rmSync(profile, { recursive: true, force: true })
     }
   })
+
+test('a move that is as good as the answer is not marked wrong', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-lessons-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  const app = await launchApp(env)
+  try {
+    const page = await app.firstWindow()
+    const play = async (uci: string) => { for (const s of [uci.slice(0, 2), uci.slice(2)]) await page.locator(`[data-square="${s}"]`).click() }
+    const step = courses.flatMap((c) => c.lessons).find((l) => l.id === 'mg-minority')!.steps[1]
+    if (step.type !== 'move') throw new Error('expected a move')
+    const fen = () => page.getByTestId('board').getAttribute('data-fen')
+    await page.evaluate(() => { location.hash = '/lesson/mg-minority' })
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await expect.poll(fen).toBe(step.fen)
+    const good = new Chess(step.fen).move('Rac1')
+    await play(good.from + good.to)
+    await expect(page.locator('.note.info')).toContainText('Rac1 is a good move too')
+    await expect.poll(fen).toBe(step.fen)
+    const bad = new Chess(step.fen).move('Bxh7+')
+    await play(bad.from + bad.to)
+    await expect(page.locator('.note.bad')).toBeVisible()
+  } finally {
+    await app.close()
+    rmSync(profile, { recursive: true, force: true })
+  }
+})
