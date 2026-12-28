@@ -225,6 +225,14 @@ describe('chess sites', () => {
     started = () => setTimeout(() => t.sites.cancel(), 30)
     expect((await t.get('lichess', 'quiet_k')).problem).toContain('You stopped')
   })
+  it('stop reading an answer that never ends', async () => {
+    let sent = 0
+    const endless = () => new Response(new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(1_000_000).fill(32)) } }))
+    await expect(setup(endless).get('chesscom', 'quietknight')).rejects.toThrow('far more')
+    const t = setup((p) => (p.endsWith('rating-history') ? json([]) : p.startsWith('/api/user') ? json({ perfs: {} }) : endless()))
+    expect(JSON.stringify(await t.get('lichess', 'quiet_k').catch((e: Error) => e.message))).toContain('far more')
+    expect(sent).toBeLessThan(80)
+  })
   it('run one at a time', async () => {
     const t = setup(usual)
     const first = t.get('chesscom', 'quietknight')

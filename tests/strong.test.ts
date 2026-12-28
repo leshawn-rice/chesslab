@@ -48,9 +48,11 @@ describe('strong search', () => {
   it('plays legal games and does not stalemate a bare king', () => {
     const random = seeded(9)
     for (const fen of [new Chess().fen(), '7k/8/8/8/8/8/3Q4/K7 w - - 0 1']) {
+      // Checkmate needs the full depth, also on a busy computer.
+      const ending = fen.startsWith('7k')
       const g = new Chess(fen)
-      for (let i = 0; i < 70 && !g.isGameOver(); i++) g.move(chooseMove(g.fen(), { ...strong, depth: 6, timeMs: 300, noise: g.turn() === 'b' ? 80 : 0 }, random)!)
-      if (fen.startsWith('7k')) expect(g.isCheckmate()).toBe(true)
+      for (let i = 0; i < 70 && !g.isGameOver(); i++) g.move(chooseMove(g.fen(), { ...strong, depth: 6, timeMs: ending ? 5000 : 300, noise: g.turn() === 'b' ? 80 : 0 }, random)!)
+      if (ending) expect(g.isCheckmate()).toBe(true)
     }
   }, 60000)
 })

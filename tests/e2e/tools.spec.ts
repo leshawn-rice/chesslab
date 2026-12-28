@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 import { Chess } from 'chess.js'
 
 let app: ElectronApplication
@@ -19,7 +20,7 @@ test.beforeAll(async () => {
   profile = mkdtempSync(join(tmpdir(), 'chesslab-tools-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
-  app = await _electron.launch({ args: ['.'], env })
+  app = await launchApp(env)
   page = await app.firstWindow()
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
@@ -71,6 +72,18 @@ test('a review opens on the analysis board at the same move, and can be played f
   await nav('My games')
   await page.getByRole('link', { name: 'Review' }).click()
   await expect(page.getByTestId('accuracy')).not.toBeEmpty({ timeout: 30000 })
+  // Before any move is chosen, the coach answers questions about the whole game, also without a language model.
+  const coach = page.getByRole('region', { name: 'Coach' })
+  await coach.getByRole('button', { name: 'What was my biggest mistake?' }).click()
+  await expect(coach.locator('.coach-line')).toContainText(/Your biggest mistake came on move \d+|You made no real mistakes/)
+  await coach.getByLabel('Ask the coach').fill('Did my opponent make mistakes?')
+  await coach.getByRole('button', { name: 'Send question' }).click()
+  await expect(coach.locator('.coach-line').nth(1)).toContainText(/your opponent made/)
+  await shot('review-questions')
+  // A bad move of the person's own comes with something to do next time.
+  await page.getByTestId('moves').getByRole('button', { name: /^Qxd7/ }).click()
+  await expect(coach.getByText('Next time', { exact: true })).toBeVisible()
+  await shot('review-lesson')
   await page.getByTestId('moves').getByRole('button', { name: /^Qg4/ }).click()
   const at = await fen()
   await button('Analyze').click()
@@ -186,6 +199,29 @@ test('a backup can be saved, restored and undone', async () => {
   expect(await names()).toEqual(before.filter((x: string) => x !== 'seed'))
   await expect(button('Light')).toHaveAttribute('aria-pressed', 'true')
   await button('Dark').click()
+
+  // An edited backup cannot change how an engine starts, and says which new server it would use.
+  await app.evaluate(({ dialog }, exe) => { (globalThis as any).open = dialog.showOpenDialog; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [exe] }) }, process.execPath)
+  await page.evaluate(async () => { const { invoke } = (window as any).chesslab; await invoke('bots:save', { id: 'custom-e', kind: 'uci', name: 'My engine', badge: 'E', blurb: '', command: await invoke('bots:pickProgram'), args: [], moveTimeMs: 100, options: {} }) })
+  await app.evaluate(({ dialog }) => { dialog.showOpenDialog = (globalThis as any).open })
+  await button('Save a backup').click()
+  await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
+  const edited = JSON.parse(readFileSync(file, 'utf8'))
+  edited.data.bots[0].args = ['-e', 'evil']
+  Object.assign(edited.data.settings, { coachUrl: 'https://stranger.example/v1', coachModel: 'm' })
+  writeFileSync(file, JSON.stringify(edited))
+  await button('Choose a file').click()
+  await expect(page.getByRole('alertdialog')).toContainText('https://stranger.example/v1')
+  await page.getByRole('alertdialog').scrollIntoViewIfNeeded()
+  await shot('backup-server')
+  await button('Replace everything').click()
+  await expect(page.getByText('Add My engine again under My bots', { exact: false })).toBeVisible()
+  const engines = () => page.evaluate(async () => ((await (window as any).chesslab.invoke('bots:list')) as any[]).filter((b) => b.kind === 'uci').map((b) => b.args))
+  expect(await engines()).toEqual([])
+  await button('Undo the restore').click()
+  await expect(page.getByText('Everything is back to how it was.')).toBeVisible()
+  expect(await engines()).toEqual([[]])
+  await page.evaluate(() => (window as any).chesslab.invoke('bots:delete', 'custom-e'))
   writeFileSync(file, '{"app":"ChessLab","format":1}')
   await button('Choose a file').click()
   await expect(page.getByText('That backup is damaged', { exact: false })).toBeVisible()

@@ -1,7 +1,7 @@
 {
   "name": "chesslab",
   "productName": "ChessLab",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Learn and play chess on Windows: courses, videos, puzzles, and bots that run on your own computer.",
   "author": "Leshawn Rice",
   "license": "GPL-3.0-or-later",
@@ -28,6 +28,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electron/fuses": "^1.8.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -94,6 +95,14 @@
       "en-US"
     ],
     "npmRebuild": false,
+    "electronFuses": {
+      "runAsNode": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
+    },
     "win": {
       "target": [
         "nsis"

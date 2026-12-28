@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import { goodUsername, PACES } from '@shared/sites'
-import type { CustomBot } from '@shared/bots'
+import { isLocal, type CustomBot } from '@shared/bots'
 import { lineProblem, OwnLineSchema } from '@shared/practice'
 
 const FORMAT = 1
@@ -51,6 +51,19 @@ export type BackupData = Omit<z.infer<typeof DataSchema>, 'bots' | 'games'> & { 
 
 export const writeBackup = (data: BackupData, at: Date): string => JSON.stringify({ app: 'ChessLab', format: FORMAT, createdAt: at.toISOString(), data })
 
+/** Everything that decides what happens when an engine starts. The same program can do anything with other arguments. */
+export const startOf = (b: Extract<CustomBot, { kind: 'uci' }>): string => JSON.stringify([b.command, b.args, Object.entries(b.options).sort(([x], [y]) => (x < y ? -1 : 1))])
+/** The bots a backup may bring back: engines only if they start exactly as one that was set up here. */
+export const mayReturn = (saved: CustomBot[], trusted: ReadonlySet<string>): CustomBot[] => saved.filter((b) => b.kind !== 'uci' || trusted.has(startOf(b)))
+/** Model servers on other computers that are in a backup but not in use here, for the coach or for bots. */
+export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<BackupData, 'settings' | 'bots'>): string[] {
+  const forBots = (x: Pick<BackupData, 'bots'>) => x.bots.flatMap((b) => (b.kind === 'llm' ? [b.baseUrl] : []))
+  const coach = d.settings.coachUrl, known = new Set([now.settings.coachUrl, ...forBots(now)])
+  const found = [...(coach && coach !== now.settings.coachUrl ? [coach] : []), ...forBots(d).filter((u) => !known.has(u))].filter((u) => !isLocal(u))
+  // Without a name and password, which could make one server look like another.
+  return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
+}
+
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
   const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], sites: [] }
@@ -62,7 +75,7 @@ export function cleared(d: BackupData, what: 'progress' | 'everything', now: Dat
 }
 
 /** Checks a whole backup before anything is touched. `isBot` decides whether a saved bot is well formed. */
-export function readBackup(file: string, isBot: (b: unknown) => boolean): { data: BackupData; summary: BackupSummary } {
+export function readBackup(file: string, isBot: (b: unknown) => boolean): { data: BackupData; summary: Omit<BackupSummary, 'servers'> } {
   let raw: { app?: unknown; format?: unknown; createdAt?: unknown; data?: unknown } | null
   try { raw = JSON.parse(file.replace(/^\uFEFF/, '')) } catch { raw = null }
   if (!raw || typeof raw !== 'object' || raw.app !== 'ChessLab') throw new Error('That file is not a ChessLab backup.')

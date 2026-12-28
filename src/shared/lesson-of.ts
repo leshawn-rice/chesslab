@@ -1,0 +1,102 @@
+// What a bad move can teach. The comment itself says what happened. This adds the idea behind it, and how to handle the same
+// kind of position next time. Both are worked out from the rules, and an idea is only named when the position shows it.
+import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
+import { NAMES } from './bots'
+import type { CoachView, Moment } from './coach'
+import { capital, gainOf, ideasOf, nameFor, other, passed } from './facts'
+import { phaseOf } from './insights'
+
+export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string }
+
+const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+const mateFor = (e: { mate?: number }, c: Color) => e.mate !== undefined && Math.sign(e.mate) === (c === 'w' ? 1 : -1)
+
+/** Whether a mate happens along the king's own back row because its own pieces shut it in. */
+function backRow(g: Chess, mated: Color): boolean {
+  const king = g.findPiece({ type: 'k', color: mated })[0], home = mated === 'w' ? '1' : '8', front = mated === 'w' ? '2' : '7'
+  if (!king || king[1] !== home || !g.attackers(king, other(mated)).some((s) => s[1] === home && 'rq'.includes(g.get(s)!.type))) return false
+  const files = [-1, 0, 1].map((d) => String.fromCharCode(king.charCodeAt(0) + d)).filter((f) => f >= 'a' && f <= 'h')
+  return files.every((f) => g.get(`${f}${front}` as Square)?.color === mated)
+}
+
+/** The lesson of a move that was not good, for the side that played it. Null for good moves. */
+export function lessonOf(m: Moment, v: CoachView): Lesson | null {
+  if (m.verdict === 'best' || m.verdict === 'good') return null
+  const me = nameFor(m.color, v), foe = other(m.color), them = nameFor(foe, v)
+  const before = new Chess(m.fenBefore), moved = before.move(m.san), after = new Chess(m.fenAfter)
+  const reply = m.reply ? new Chess(m.fenAfter).move(m.reply) : null
+  const best = m.bestSan ? new Chess(m.fenBefore).move(m.bestSan) : null
+  const piece = NAMES[moved.promotion ?? moved.piece]
+
+  // Checkmates come first, because nothing else matters next to them.
+  if (reply?.san.endsWith('#')) {
+    after.move(reply.san)
+    return backRow(after, m.color)
+      ? { idea: `This is a back rank checkmate: ${me.has} own pieces kept ${me.own} king from leaving the back row.`, next: 'Once the big pieces are out, give your king a way out by moving a pawn in front of it, or keep a rook on the back row.' }
+      : { idea: '', next: `Before every move, look at each check ${v.color === m.color ? 'your opponent' : 'the other side'} could give afterward. There are usually only a few, and one of them may be checkmate.` }
+  }
+  if (mateFor(m.was, m.color) && !mateFor(m.now, m.color)) return { idea: `${capital(me.is)} had a forced checkmate here.`, next: 'When the enemy king has few squares left, look at every check first, also the ones that seem to give a piece away.' }
+  if (mateFor(m.now, foe) && !mateFor(m.was, foe)) return { idea: `${capital(me.has)} king can no longer get away from the checks.`, next: 'When your king is open, look at the checks against it before anything else, and bring pieces back to defend.' }
+
+  if (reply?.captured) {
+    const gain = gainOf(m.fenAfter, reply)
+    if (gain > 0) {
+      const lost = NAMES[reply.captured], on = reply.to
+      if (reply.isEnPassant()) return { idea: 'A pawn that moves two squares can be taken in passing, as if it had moved only one.', next: 'Before you move a pawn two squares, look for an enemy pawn beside the square where it lands.' }
+      if (on === moved.to) {
+        const cheap = WORTH[reply.piece] < WORTH[reply.captured], guards = after.attackers(on, m.color).length
+        return { idea: `${capital(them.has)} ${NAMES[reply.piece]} was already watching ${on}${cheap ? `, and it is worth less than ${me.has} ${piece}` : guards ? '' : `, and nothing of ${me.has === 'your' ? 'yours' : me.has === 'my' ? 'mine' : me.has} protected it there`}.`, next: 'Before you let go of a piece, look at the square it is going to and ask who can take there. Check enemy pawns first.' }
+      }
+      const start = new Chess(m.fenBefore), free = passed(m.fenBefore)
+      // The piece that moved was the one keeping it safe.
+      const guarded = start.get(on)?.color === m.color && start.attackers(on, m.color).includes(moved.from) && !after.attackers(on, m.color).includes(moved.to)
+      const could = free?.moves({ verbose: true }).some((x) => x.captured && x.to === reply.to && gainOf(free.fen(), x) > 0)
+      if (guarded && !could) return { idea: `${capital(me.has)} ${NAMES[moved.piece]} on ${moved.from} was protecting ${me.own} ${lost} on ${on}. When it left, the ${lost} was no longer safe.`, next: 'Before you move a piece, ask what it is doing where it stands. If it protects something, that has to be safe without it.' }
+      // A line that opened up when the piece left it.
+      const opened = !start.attackers(on, foe).includes(reply.from) && after.attackers(on, foe).includes(reply.from)
+      if (opened && 'brq'.includes(reply.piece)) return { idea: `${capital(me.has)} ${NAMES[moved.piece]} was in the way of ${them.has} ${NAMES[reply.piece]}. Moving it opened the line to ${me.own} ${lost}.`, next: 'Before you move a piece, look along the lines behind it. A bishop, rook or queen may be waiting for it to leave.' }
+      // The piece that moved now stands in the way of the one that protected it.
+      const blocked = start.get(on)?.color === m.color ? start.attackers(on, m.color).find((s) => s !== moved.from && !after.attackers(on, m.color).includes(s)) : undefined
+      if (blocked && !could) return { idea: `${capital(me.has)} ${piece} now stands between ${me.own} ${NAMES[start.get(blocked)!.type]} and ${me.own} ${lost} on ${on}, so the ${lost} lost its protection.`, next: 'Before you move, check that you are not stepping in the way of your own rook, bishop or queen.' }
+      if (could) return { idea: `There was already a threat to ${me.has} ${lost} on ${on}, and this move did not answer it.`, next: 'After each of your opponent\'s moves, ask what it attacks now. Deal with that first, or make a bigger threat of your own.' }
+    }
+  }
+  if (best?.captured && gainOf(m.fenBefore, best) >= 3) return missed(m, best, them.has)
+  if (reply && !reply.captured) {
+    const g = new Chess(m.fenAfter)
+    g.move(reply.san)
+    const safe = !g.moves({ verbose: true }).some((x) => x.captured && x.to === reply.to && gainOf(g.fen(), x) > 0)
+    const type = (reply.promotion ?? reply.piece) as PieceSymbol
+    const hit = g.board().flat().filter((p) => p !== null).filter((p) => p.color === m.color && p.type !== 'p' && g.attackers(p.square, foe).includes(reply.to) && (WORTH[p.type] > WORTH[type] || !g.attackers(p.square, m.color).length))
+    if (safe && hit.length > 1) return { idea: `${reply.san} attacks ${me.has} ${NAMES[hit[0].type]} and ${NAMES[hit[1].type]} at the same time. That is a fork, and usually only one of them can be saved.`, next: 'Before you move, look for squares where one enemy piece could attack two of yours, above all when one of the two is your king.' }
+  }
+  if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has)
+  if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
+  if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }
+  if (reply && !reply.captured && !'kp'.includes(moved.piece) && after.get(moved.to)) {
+    const g = new Chess(m.fenAfter)
+    g.move(reply.san)
+    if (g.attackers(moved.to, foe).includes(reply.to) && (WORTH[reply.piece] < WORTH[moved.piece] || !g.attackers(moved.to, m.color).length)) return { idea: `${capital(me.has)} ${piece} can be attacked on ${moved.to} right away, so it has to move again or be protected.`, next: 'Before you move a piece, ask whether a pawn or a smaller piece can attack it on its new square.' }
+  }
+  if (best) return plans(m, v, best, me.has, moved)
+  return null
+}
+
+function missed(m: Moment, best: Move, theirs: string): Lesson {
+  const free = !new Chess(m.fenBefore).attackers(best.to, other(m.color)).length
+  return { idea: `${capital(theirs)} ${NAMES[best.captured!]} ${best.isEnPassant() ? 'could be taken in passing' : `on ${best.to} was ${free ? 'not protected' : 'not protected well enough'}`}.`, next: 'Before you choose a move, look at every capture you have, also the ones that look odd at first.' }
+}
+
+/** Moves that lose no material at once, where the better move shows what was needed. */
+function plans(m: Moment, v: CoachView, best: Move, my: string, moved: Move): Lesson | null {
+  const ideas = ideasOf(m.fenBefore, best.san, v, m.came), phase = phaseOf(m.fenBefore), has = (r: RegExp) => ideas.some((i) => r.test(i))
+  if (best.isKingsideCastle() || best.isQueensideCastle()) return { idea: `King safety came first here: ${my} king was still in the center.`, next: 'When you can castle and nothing is under attack, castle. It also brings a rook into the game.' }
+  if (has(/^moves .* out of danger/)) return { idea: 'One of the pieces was in danger, and that needed an answer.', next: 'Start every turn by checking which of your pieces could be taken.' }
+  if (phase === 'opening' && has(/center/)) return { idea: 'In the opening, pawns in the center give your pieces room and take squares from the other side.', next: 'When a center pawn can safely move up, look at that before moves on the side of the board.' }
+  if (phase === 'opening' && has(/into the game/)) return { idea: `${moved.piece === 'q' ? 'The queen moved while other pieces were still at home.' : moved.piece === 'p' ? 'A pawn move does not bring a piece into the game.' : 'Pieces that are still at home cannot help.'}`, next: 'In the opening, bring out a new knight or bishop with each move, until all of them are in play.' }
+  if (phase === 'endgame' && best.piece === 'k') return { idea: 'In the endgame the king is a strong piece, and it belongs near the action.', next: 'When most pieces are gone, ask on every move whether your king could take a step closer.' }
+  if (phase === 'endgame' && best.piece === 'p') return { idea: 'In the endgame, a pawn that gets through becomes a queen, so every pawn move counts.', next: 'Look for the pawn that has no enemy pawns in its way, and push it when that is safe.' }
+  if (best.san.includes('+')) return { idea: 'A check would have forced an answer, which gains time.', next: 'Look at checks first, then captures, then threats. They leave the other side the fewest choices.' }
+  if (has(/^attacks/)) return { idea: 'The better move makes a threat, so the other side has to react.', next: 'When two moves look equally good, prefer the one that attacks something.' }
+  return { idea: '', next: { opening: 'In the opening, look for a move that brings out a piece, helps the center or makes your king safe.', middlegame: 'When nothing is under attack, find your piece that does the least, and give it a better square.', endgame: 'In the endgame, compare your king and your pawns with theirs before you move, and improve the weaker of the two.' }[phase] }
+}

@@ -71,7 +71,7 @@ function endingOf(end: Chess, result: string, h: Headers): string {
 
 export function fromPgn(pgn: string, { id, stamp }: { id: string; stamp: string }): GameRecord {
   let game = new Chess()
-  const h: Headers = Object.fromEntries([...pgn.matchAll(/^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]/gm)].map((m) => [m[1], m[2].replace(/\\(.)/g, '$1')]))
+  const h: Headers = Object.fromEntries([...pgn.matchAll(/^[ \t]*\[(\w+)[ \t]+"((?:[^"\\\r\n]|\\.)*)"[ \t]*\]/gm)].map((m) => [m[1], m[2].replace(/\\(.)/g, '$1')]))
   if (h.Variant && !/^(standard|from position|chess)$/i.test(h.Variant)) throw new VariantError(`${h.Variant} games cannot be imported.`)
   try { game.loadPgn(pgn) } catch {
     // A second, more forgiving reader, which copes with odd comments and broken variations.
@@ -93,7 +93,7 @@ export function fromPgn(pgn: string, { id, stamp }: { id: string; stamp: string 
   const rating = (r: string | undefined) => (/^\d{2,4}\??$/.test(r ?? '') ? parseInt(r!) : null)
   const pace = paceOf(h.TimeControl, site)
   // Names are joined by " vs. " in the title, so that has to be the only one.
-  const [white, black] = [h.White, h.Black].map((n) => (n ?? '').replace(/\s+vs\.\s+/g, ' vs ').trim().slice(0, 80) || '?')
+  const [white, black] = [h.White, h.Black].map((n) => (n ?? '').trim().slice(0, 80).replace(/\s+vs\.\s+/g, ' vs ').trim() || '?')
   return {
     id, createdAt: playedAt(h) ?? stamp, updatedAt: stamp, botId: 'imported', botName: `${white} vs. ${black}`, botRating: null, playerColor: 'w',
     startFen: history[0].before, moves: history.map((m) => m.lan), result, ending: endingOf(game, result, h),

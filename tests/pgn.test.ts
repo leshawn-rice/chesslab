@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
+import { readTree } from '@shared/tree'
 import { openingName } from '@shared/openings'
 
 const ids = { id: 'x', stamp: '2026-01-01T00:00:00Z' }
@@ -14,6 +15,13 @@ describe('PGN import', () => {
   it('keeps names with quotes and backslashes when a game is saved and read again', () => {
     const g = { ...fromPgn(splitPgn(two)[0], ids), botName: 'Ann "The Fork" Lee vs. B\\o' }
     expect(fromPgn(toPgn(g), ids)).toMatchObject({ botName: g.botName, moves: g.moves })
+  })
+  it('reads odd files quickly, however long they are', () => {
+    const n = 200_000, odd = ['\n'.repeat(n) + '1. e4 *', '\r'.repeat(n) + '1. e4 *', `[White "a"]\n${'\n'.repeat(n)}1. e4 *`, `[White "a${' '.repeat(n)}b"]\n\n1. e4 *`, `[White "a"${' '.repeat(n)}x\n1. e4 *`]
+    const start = performance.now()
+    for (const pgn of odd) try { fromPgn(pgn, ids) } catch { /* Refusing is fine, as long as it is quick. */ }
+    readTree(`1. e4 {${'[%'.repeat(n)}} e5 *`)
+    expect(performance.now() - start).toBeLessThan(2000)
   })
   it('explains an illegal game in plain words', () => expect(() => fromPgn('[White "Ann"]\n\n1. e4 e4 *', ids)).toThrow(/Ann vs\./))
 })

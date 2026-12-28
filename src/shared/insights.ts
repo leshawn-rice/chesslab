@@ -39,7 +39,7 @@ export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPh
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const officers = (fen: string) => fen.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length
-const phaseOf = (fen: string): Phase => (officers(fen) <= 4 ? 'endgame' : Number(fen.split(' ')[5]) <= 10 ? 'opening' : 'middlegame')
+export const phaseOf = (fen: string): Phase => (officers(fen) <= 4 ? 'endgame' : Number(fen.split(' ')[5]) <= 10 ? 'opening' : 'middlegame')
 
 /** Points a capture wins, counting only a single recapture. */
 function gain(m: Move): number {
@@ -61,7 +61,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Studies one analyzed game from the player's side. */
-export function studyGame(g: GameRecord, color: 'w' | 'b'): GameFindings {
+export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): GameFindings {
   const evals = g.evals!
   const mine = color === 'w' ? 1 : -1
   const chance = (e: Evaluation) => (mine === 1 ? winChance(e) : 100 - winChance(e))

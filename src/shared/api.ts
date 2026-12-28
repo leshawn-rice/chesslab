@@ -1,5 +1,6 @@
 import type { Bot, CustomBot } from './bots'
 import type { CoachQuestionAsked, CoachView } from './coach'
+import type { Lesson } from './lesson-of'
 import type { Course } from './content'
 import type { Goals } from './goals'
 import type { Area, Insights, Slip } from './insights'
@@ -69,7 +70,7 @@ export interface PracticeReport {
   names: string[]
 }
 /** What is in a backup file that is about to be restored. */
-export interface BackupSummary { createdAt: string; games: number; lessons: number; puzzles: number }
+export interface BackupSummary { createdAt: string; games: number; lessons: number; puzzles: number; /** Model servers on other computers that it would start to use. */ servers: string[] }
 export interface Progress {
   lessons: Record<string, { step: number; done: boolean }>
   puzzleRating: number
@@ -101,7 +102,7 @@ export interface ApiMap {
   'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]
   /** A comment on the last move: its opening line, the rest from Stockfish and the rules alone, and the rest in the model's words if that is already written. */
-  'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict }]
+  'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], string | null]
   'coach:ask': [[CoachQuestionAsked], string]

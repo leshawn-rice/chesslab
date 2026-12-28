@@ -1,21 +1,22 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { readFile } from 'node:fs/promises'
+import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, session } from 'electron'
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
-import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
+import { lessonOf, type Lesson } from '@shared/lesson-of'
+import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
 import { hasLines, type Evaluation } from '@shared/review'
-import { cleared, readBackup, writeBackup, type BackupData } from './backup'
+import { cleared, mayReturn, newServers, readBackup, startOf, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
@@ -40,6 +41,8 @@ const reviews = new Map<string, Promise<Evaluation[]>>()
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
 const picked = new Set<string>()
+/** Ways to start an engine that the person set up or agreed to: program, arguments and options together. */
+const trusted = new Set<string>()
 
 const resource = (...p: string[]) => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), ...p)
 const unpacked = (...p: string[]) => join(app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked'), ...p)
@@ -74,7 +77,7 @@ function modelFiles(): Record<string, string> {
 }
 const aiStatus = (): AiStatus => ({ llamaModels: Object.keys(modelFiles()).sort((a, b) => Number(b.startsWith('gemma')) - Number(a.startsWith('gemma')) || a.localeCompare(b)), keyOrigins: store.keyOrigins() })
 
-function checkBot(input: unknown): CustomBot {
+async function checkBot(input: unknown): Promise<CustomBot> {
   const read = CustomBotSchema.safeParse(input)
   if (!read.success) throw new Error(explain(read.error.issues[0]))
   const bot = read.data as CustomBot
@@ -82,6 +85,13 @@ function checkBot(input: unknown): CustomBot {
     const saved = store.customBots().some((b) => b.kind === 'uci' && b.command === bot.command)
     if (!saved && !picked.has(bot.command)) throw new Error('Choose the engine program with the Browse button.')
     if (!existsSync(bot.command)) throw new Error('That program no longer exists.')
+    // Arguments can make a program do anything, so the person agrees to them outside the window.
+    const extra = [...bot.args, ...Object.entries(bot.options).map(([k, v]) => `${k} = ${v}`)]
+    if (extra.length && !trusted.has(startOf(bot)) && !store.customBots().some((b) => b.kind === 'uci' && startOf(b) === startOf(bot))) {
+      const { response } = await dialog.showMessageBox(win!, { type: 'question', title: 'ChessLab', message: `Start ${basename(bot.command)} with these arguments and options?`, detail: `${bot.command}\n\n${extra.join('\n').slice(0, 2000)}${extra.join('\n').length > 2000 ? '\n(and more that does not fit here)' : ''}`, buttons: ['Allow', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true })
+      if (response !== 0) throw new Error('The engine was not changed.')
+    }
+    trusted.add(startOf(bot))
   }
   return bot
 }
@@ -103,6 +113,9 @@ async function moment(view: CoachView) {
   const opening = view.opening && openings().find((o) => o.name === view.opening)
   return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
 }
+
+/** What the person can learn from their own move. In a game, small slips pass without a lesson. */
+const taught = (m: Moment, v: CoachView): Lesson | null => (v.color && v.color !== m.color) || (!v.evals && m.verdict === 'inaccuracy') ? null : lessonOf(m, v)
 
 /** The voice the coach speaks with, or null when it is silent. */
 function speech(): { voice: string; speed: number } | null {
@@ -196,10 +209,10 @@ function keepCopy(before: 'restore' | 'reset'): { old: BackupData; copy: string 
   writeFileSync(copy, writeBackup(old, now))
   return { old, copy }
 }
-/** Swaps all data for other data. Returns the engine bots left out, because a file must not name programs to run. */
+/** Swaps all data for other data. Returns the engine bots left out, because a file must not decide what runs, or how. */
 function swapData(d: BackupData): string[] {
-  for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') picked.add(b.command) }
-  const allowed = d.bots.filter((b) => b.kind !== 'uci' || picked.has(b.command))
+  for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') { picked.add(b.command); trusted.add(startOf(b)) } }
+  const allowed = mayReturn(d.bots, trusted)
   // The same goes for model files: those known here stay, others only if they are there.
   let models: Record<string, unknown> = {}
   try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
@@ -221,8 +234,8 @@ type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Prom
 const handlers: Handlers = {
   'content:get': () => loadCourses(resource('content')),
   'bots:list': listBots,
-  'bots:save': (input) => {
-    const bot = checkBot(input)
+  'bots:save': async (input) => {
+    const bot = await checkBot(input)
     store.saveBot(bot)
     bots.forget(bot.id)
     return listBots()
@@ -240,7 +253,7 @@ const handlers: Handlers = {
   },
   'bots:test': async (input) => {
     try {
-      return { ok: true, message: await bots.test(checkBot(input)) }
+      return { ok: true, message: await bots.test(await checkBot(input)) }
     } catch (e) {
       return { ok: false, message: (e as Error).message }
     }
@@ -302,7 +315,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict }
+    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: taught(m, view) }
   },
   'coach:say': async (view) => {
     const text = await write(view, false)
@@ -321,7 +334,7 @@ const handlers: Handlers = {
     }
   },
   'coach:ask': async (q) => {
-    const { url, model } = coachModel()
+    const { coachUrl: url, coachModel: model } = store.settings()
     // A question matters more than the comment being written.
     writing?.stop.abort()
     aim++
@@ -336,12 +349,15 @@ const handlers: Handlers = {
     // A review's own scores belong to its last move only.
     const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
-    if (settled(a)) return withVoice(plainAnswer(a))
+    // Someone who asks why a move of theirs was bad also gets something to take along.
+    const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
+    const say = (text: string) => withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text)
+    if (settled(a) || !url || !model) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return withVoice(whole(a, text))
+      if (text && answerHolds(text, asked, a)) return say(whole(a, text))
     }
-    return withVoice(plainAnswer(a))
+    return say(plainAnswer(a))
   },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()
@@ -456,7 +472,7 @@ const handlers: Handlers = {
     if (r.canceled || !r.filePaths[0]) return null
     const { data, summary } = readBackup(readFileSync(r.filePaths[0], 'utf8'), (b) => CustomBotSchema.safeParse(b).success)
     opened = data
-    return summary
+    return { ...summary, servers: newServers(data, store.dump()) }
   },
   'backup:restore': () => chessSites.once(async () => {
     if (!opened) throw new Error('Choose a backup first.')
@@ -490,10 +506,25 @@ const handlers: Handlers = {
   }
 }
 
+/** The page has its own address, because a page opened from disk could read other files. */
+const PAGE = 'app://chesslab/index.html'
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true } }])
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' }
+/** Answers for files of the page itself, and for nothing else. */
+async function servePage(request: Request, csp: string): Promise<Response> {
+  const root = join(__dirname, '../renderer')
+  const { host, pathname } = new URL(request.url)
+  let file = ''
+  try { file = join(root, decodeURIComponent(pathname)) } catch { /* Not a name of a file. */ }
+  const type = TYPES[extname(file)]
+  if (host !== 'chesslab' || request.method !== 'GET' || !file.startsWith(root + sep) || !type) return new Response(null, { status: 404 })
+  try { return new Response(new Uint8Array(await readFile(file)), { headers: { 'Content-Type': type, 'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff' } }) } catch { return new Response(null, { status: 404 }) }
+}
+
 /** Only our own page counts as the app. */
 function isAppUrl(url: string): boolean {
   if (isDev) return url.startsWith(new URL(process.env.ELECTRON_RENDERER_URL!).origin + '/')
-  return url.split(/[#?]/)[0] === pathToFileURL(join(__dirname, '../renderer/index.html')).href
+  return url.split(/[#?]/)[0] === PAGE
 }
 
 function secureSession(): void {
@@ -507,14 +538,18 @@ function secureSession(): void {
     "object-src 'none'", "base-uri 'none'", "form-action 'none'"
   ].join('; ')
   const s = session.defaultSession
-  s.webRequest.onHeadersReceived((d, cb) => cb(isAppUrl(d.url) ? { responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } } : {}))
-  // YouTube's player refuses to run without a referrer, and pages opened from disk send none.
+  protocol.handle('app', (r) => servePage(r, csp))
+  if (isDev) s.webRequest.onHeadersReceived((d, cb) => cb(isAppUrl(d.url) ? { responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } } : {}))
+  // YouTube's player refuses to run without a referrer, and pages with an address like ours send none.
   s.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/*'] }, (d, cb) => {
     const h = { ...d.requestHeaders }
     if (!h.Referer && !h.referer) h.Referer = 'https://www.youtube-nocookie.com/'
     cb({ requestHeaders: h })
   })
-  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen' || permission === 'clipboard-sanitized-write'))
+  // Asking and checking are separate, and without the second one Electron says yes to everything.
+  const allowed = (permission: string) => permission === 'fullscreen' || permission === 'clipboard-sanitized-write'
+  s.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed(permission)))
+  s.setPermissionCheckHandler((_wc, permission) => allowed(permission))
 }
 
 /** The window buttons, drawn over the app's own background. */
@@ -533,7 +568,7 @@ function createWindow(): void {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e, url) => { if (!isAppUrl(url)) e.preventDefault() })
   if (isDev) void win.loadURL(process.env.ELECTRON_RENDERER_URL! + '/')
-  else void win.loadFile(join(__dirname, '../renderer/index.html'))
+  else void win.loadURL(PAGE)
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()
