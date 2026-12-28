@@ -27,7 +27,7 @@ lessons:
         fen: r2q1rk1/pp2bppp/2np1n2/4p1B1/4P3/1NN5/PPP2PPP/R2Q1RK1 w - - 0 1
         line: [Bxf6, Bxf6, Nd5]
         leads: [outpost d5 white, piece n d5 white]
-        accept: [Qd3]
+        good: [Qd3]
         notes: ["The guard is gone. Occupy the square."]
         hint: Your bishop can trade itself for the defender.
         explain: You gave a bishop for a knight, and your other knight now dominates the board. Black's bishop on f6 is stuck behind the pawn on e5.
@@ -40,7 +40,7 @@ lessons:
         prompt: Karpov against Kasparov, 1985. You are Black and a pawn down. Your knight can reach a square that no white pawn can attack.
         fen: r2qr1k1/5ppp/p4n2/1pbP1bB1/1n6/N1N2B2/PP1Q1PPP/3R1RK1 b - - 1 16
         line: [Nd3, Nab1, h6, Bh4, b4]
-        accept: [Qd6, h6, Rb8]
+        good: [Qd6, h6, Rb8]
         notes: ["The knight attacks b2 and shuts in the rook on d1. Improve your position a little.", "Now chase the other knight as well."]
         hint: Look at the hole on the d-file in front of White's rooks.
         wrong:
@@ -50,7 +50,7 @@ lessons:
         prompt: White's bishop wants to come to g3 to trade off your active pieces. Keep it out for good.
         fen: 2rqr1k1/5pp1/p2b1n1p/3P1b2/Np6/1P1n1BB1/P2Q1PPP/1N1R1RK1 b - - 0 21
         line: [g5, Bxd6, Qxd6]
-        accept: [Be5]
+        good: [Be5]
         notes: ["White traded. Take back with the queen, which looks at everything."]
         hint: You control the board, so your king is safe enough to use pawns.
         explain: The pawn takes f4 from White's bishop, and later it takes squares from the knights. When you dominate, use pawns to take away the last free squares.
@@ -98,7 +98,8 @@ lessons:
         fen: 4k3/pp1b2pp/2p1p3/3pP3/3P1P2/2P2N2/PP4PP/4K3 w - - 0 1
         line: [Kf2, Ke7, Ke3]
         shows: [bad-bishop d7]
-        accept: [Kd2, Ke2, g4, h4, b4, a4, b3]
+        accept: [Kd2, Ke2]
+        good: [g4, h4, b4, a4, b3]
         notes: ["On toward the center and the dark squares."]
         hint: In an endgame the king is a strong piece.
         wrong:
@@ -158,7 +159,7 @@ lessons:
         prompt: Fischer against Petrosian. Black has a passive rook on a7 that guards a6. White's bishop looks at that pawn as well. Gain space and fix it.
         fen: r5k1/4rppp/p3bn2/3p4/N7/3B4/PP3PPP/R3R1K1 w - - 0 18
         line: [b4]
-        accept: [Nc5, Rac1, b3]
+        good: [Nc5, Rac1, b3]
         hint: The black a-pawn would like to step forward. Do not let it.
         wrong:
           Bxa6: The rook takes the bishop. The pawn is protected twice.
@@ -190,7 +191,7 @@ lessons:
         line: [c7, Rc2, b7]
         shows: [passed b6, passed c6]
         only: true
-        accept: [b7]
+        good: [b7]
         notes: ["The rook runs behind one pawn. Push the other."]
         hint: Pushing beats protecting here.
         explain: Two connected passed pawns on the sixth row usually beat a rook. It cannot stop both.
@@ -213,7 +214,7 @@ lessons:
         prompt: Fischer against Spassky, 1972. White's passed pawn is supported by the whole army. Push it.
         fen: 3q3k/1r2r1pn/7p/p1p1PR2/2Bp3P/1P4Q1/P5P1/5RK1 w - - 1 31
         line: [e6]
-        accept: [Qg6, R1f4, Qd3]
+        good: [Qg6, R1f4, Qd3]
         hint: Every step closer to promotion ties down another black piece.
         explain: Black's rooks had to stand in front of the pawn or behind other pawns. White then switched to the king, who had no defenders left.
       - type: move
@@ -221,7 +222,8 @@ lessons:
         fen: 8/5pk1/6p1/7p/P6P/5KP1/5P2/8 w - - 0 1
         line: [Ke4]
         shows: [passed a4]
-        accept: [a5, Ke3, Kf4]
+        accept: [Ke3, Kf4]
+        good: [a5]
         hint: Your king can support the pawn, or go to the other side while Black's king is busy.
         explain: This is an outside passed pawn. Black's king must run after it, and yours will then eat the pawns on the kingside.
   - id: st-exchange
@@ -257,7 +259,7 @@ lessons:
         prompt: Reshevsky against Petrosian, 1953. You are Black. White's center is about to roll over you. Find the move that blocks it, even though it costs a rook for a bishop.
         fen: 3rq1k1/4rppp/2n3b1/pp2P3/2pP1QB1/P1P1R3/1B4PP/4R1K1 b - - 3 25
         line: [Re6]
-        accept: [Ra7]
+        good: [Ra7]
         hint: The pawn on e5 wants to move to e6. Your knight wants to reach d5.
         wrong:
           a4: You ignore the center, and e6 opens the board for White's bishops.
@@ -306,7 +308,7 @@ lessons:
         prompt: Karpov against Unzicker, 1974. White has much more space. Black hopes for trades on the a-file. Take that hope away.
         fen: r1rq1bk1/1n1b1p1p/3p1np1/1p1Pp3/1Pp1P3/2P1BNNP/R2Q1PP1/1B2R1K1 w - - 2 24
         line: [Ba7]
-        accept: [Nh2, Rb2]
+        good: [Nh2, Rb2]
         hint: One piece can close the file while you prepare behind it.
         explain: Behind the bishop, White doubles rooks and opens the file only when ready. It is one of the best known quiet moves ever played.
       - type: move
@@ -314,7 +316,7 @@ lessons:
         fen: r1b2rk1/2q1bppp/p1np1n2/1pp1p3/3PP3/2P2N1P/PPBN1PP1/R1BQR1K1 w - - 3 13
         line: [d5, Nd8, a4]
         leads: [chain e4 d5]
-        accept: [a3]
+        good: [a3]
         notes: ["The knight has gone back to a poor square. Now play on the side where you can open a line."]
         hint: Push past the knight.
         wrong:
@@ -345,14 +347,14 @@ lessons:
         prompt: White has more space and Black has a slight squeeze coming. As Black, offer a trade.
         after: 1. d4 Nf6 2. c4 e6 3. Nf3 b6 4. g3 Bb7 5. Bg2 Be7 6. O-O O-O 7. Nc3
         line: [Ne4]
-        accept: [d5]
+        good: [d5]
         hint: Which of your pieces can swap itself for White's knight on c3?
         explain: After a trade your remaining pieces have enough room, and White's e4 is delayed.
       - type: move
         prompt: You are White in the King's Indian. Black is storming your king. Use your space on the other side.
         after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7 9. Ne1 Nd7 10. f3 f5 11. Be3 f4 12. Bf2 g5
         line: [b4]
-        accept: [Nd3, a4, Rc1]
+        good: [Nd3, a4, Rc1]
         hint: Your pawns on d5 and e4 point to the queenside.
         explain: Next comes c5, opening the c-file. Attack where you have more room, and do not wait for Black's attack to arrive.
       - type: move
@@ -360,7 +362,7 @@ lessons:
         fen: 1rbn1rk1/2q1bppp/3p1n2/1ppPp3/4P3/2P2N1P/1PBN1PP1/R1BQR1K1 w - - 0 16
         line: [b4, Nb7, Nf1]
         shows: [chain e4 d5]
-        accept: [b3, Qe2, c4]
+        good: [b3, Qe2, c4]
         notes: ["The knight has no good square now. Bring your own knight to the king's side."]
         hint: Which squares would Black's knight like to use?
         wrong:
@@ -370,7 +372,7 @@ lessons:
         prompt: White closed the file with the bishop and has brought up the rooks. Double them now.
         fen: r1rq1bk1/Bnnb1p1p/3p2p1/1p1Pp3/1Pp1P3/2P2NNP/R1BQ1PP1/4R1K1 w - - 6 26
         line: [Rea1]
-        accept: [Nh2, h4, Rb1]
+        good: [Nh2, h4, Rb1]
         hint: One rook stands on a2 already.
         explain: White can open the file at any moment by moving the bishop, and Black must always be ready for it. White then switched to the kingside, and Black's pieces could not get across.
       - type: choice
@@ -434,7 +436,7 @@ lessons:
         prompt: Now you may collect.
         fen: 4r2k/p1R5/1p3KP1/3p1p2/P2P4/8/8/8 w - - 1 42
         line: [Kxf5]
-        accept: [g7+, Kf7]
+        good: [g7+, Kf7]
         hint: Everything is under control. What is left to take?
         wrong:
           Rxa7: Black's rook gets a chance to become active with a check.
@@ -460,7 +462,7 @@ lessons:
         prompt: White to move. Black's knight on f6 is the only piece that guards d5.
         fen: r2q1rk1/pp2bppp/2np1n2/4p1B1/4P3/1NN5/PPP2PPP/R2Q1RK1 w - - 0 1
         line: [Bxf6, Bxf6, Nd5]
-        accept: [Qd3]
+        good: [Qd3]
         notes: ["The guard is gone."]
         hint: Which trade gives you a square forever?
         explain: Bishop for knight, and the outpost is yours.
@@ -468,14 +470,14 @@ lessons:
         prompt: White to move. Black has a hanging pawn center, and nothing is attacked. Where is it vulnerable?
         fen: 2r2qk1/r2n2p1/p3p2p/2pp4/8/Q3P3/PP2BPPP/2R2RK1 w - - 0 20
         line: [e4]
-        accept: [h3, b3, Qa5]
+        good: [h3, b3, Qa5]
         hint: Attack the pawn chain where it is supported least.
         explain: Loose center pawns should be challenged at once, before they are supported.
       - type: move
         prompt: White to move. The file is open for you, and one black piece guards the entry squares.
         fen: r4k2/r2b1ppp/p4n2/2NpR3/1P6/3B1P2/P5PP/R5K1 w - - 3 22
         line: [Nxd7+]
-        accept: [a4]
+        good: [a4]
         hint: Good pieces may be traded for defenders.
         explain: After the trade, your rook comes to the c-file and then to c7.
       - type: move

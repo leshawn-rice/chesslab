@@ -193,7 +193,7 @@ lessons:
         wrong:
           Nf6: It attacks the queen, but White plays queen takes f7, checkmate.
           Nh6: This guards f7, but White can take the knight first. Look for something sturdier.
-        explain: Pushing the g-pawn blocks the queen and attacks her at the same time.
+        explain: Pushing the g-pawn blocks the queen and attacks her at the same time. Guarding f7 with your queen stops the mate too.
       - type: video
         title: "Chess Fundamentals #1: Undefended Pieces"
         creator: John Bartholomew

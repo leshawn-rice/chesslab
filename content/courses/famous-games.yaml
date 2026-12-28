@@ -140,7 +140,7 @@ lessons:
         prompt: The rook on e7 still cannot be taken. Use it to chase the king.
         fen: r1r2k2/pp1qR2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1 w - - 1 23
         line: [Rf7+, Kg8, Rg7+]
-        accept: [Nxh7+]
+        good: [Nxh7+]
         notes: ["If the king takes, your queen takes Black's for free. Go on with the same rook."]
         hint: Give check with the rook on a square next to the king.
         wrong:
@@ -199,7 +199,7 @@ lessons:
         prompt: White has taken on e7 and attacks your queen and rook. Keep the attack going.
         fen: r2q1rk1/pp2Bpbp/2p3p1/8/3Pn1b1/Q1P2N2/P4PPP/3RKB1R b K - 0 14
         line: [Qb6]
-        accept: [Qd5]
+        good: [Qd5]
         hint: Do not count material. Count the pieces near White's king.
         wrong:
           Qxe7: White's queen takes yours.
@@ -208,7 +208,7 @@ lessons:
         prompt: White hurried to develop. Take another pawn with a threat.
         fen: r4rk1/pp2Bpbp/1qp3p1/8/2BPn1b1/Q1P2N2/P4PPP/3RK2R b K - 2 15
         line: [Nxc3, Bc5, Rfe8+]
-        accept: [Rfe8]
+        good: [Rfe8]
         notes: ["White attacks your queen instead of taking the knight. Check first."]
         hint: The knight cannot be taken, because a rook would come to e8 and win the bishop on e7.
         wrong:
@@ -237,7 +237,7 @@ lessons:
         prompt: Finish the collection.
         fen: r3r1k1/pp3pbp/1Bp3p1/8/2b5/Q1n2N2/P4PPP/3R2KR b - - 5 23
         line: [axb6, Qb4, Ra4]
-        accept: [Ne2+]
+        good: [Ne2+]
         notes: ["The queen attacks your bishop. Protect it with gain of time."]
         hint: One white piece deep in your camp is still waiting to be taken.
         wrong:
@@ -274,7 +274,7 @@ lessons:
         prompt: Black's king stepped to g8. Make the pawn's last quiet step.
         fen: 6k1/p6p/1p2PQ2/3p3p/2pP4/qnP5/6PP/6K1 w - - 1 34
         line: [e7, Qc1+, Kf2]
-        accept: [Qf7+]
+        good: [Qf7+]
         notes: ["Now the checks begin. Step forward, not back."]
         hint: You do not need a check. The pawn is one step from home.
         wrong:
@@ -332,7 +332,7 @@ lessons:
         prompt: Build the battery against h7.
         fen: r2q1r1k/pp3pbp/2pn4/4p3/3nP1Q1/2NBB2P/PPP3P1/R4RK1 w - - 0 17
         line: [Qh5]
-        accept: [Rf2, Rad1, Ne2]
+        good: [Rf2, Rad1, Ne2]
         hint: Your bishop on d3 would work, if the e-pawn moved.
         wrong:
           Qh4: Close, but from there the queen does not watch f7 and e5.
@@ -396,7 +396,7 @@ lessons:
         prompt: The queen has done her job on a3. Bring her to the other side.
         fen: 1r5k/r2nq1p1/p3p2p/2p1P3/2Bp1P2/Q7/PP4PP/2R2RK1 w - - 3 24
         line: [Qh3]
-        accept: [Rf2]
+        good: [Rf2]
         hint: Attack e6 a second time and look at the king.
         wrong:
           Qa4: The queen stays on the side where little is happening.
@@ -405,7 +405,7 @@ lessons:
         prompt: Everything is ready. Open the f-file.
         fen: 1r3n1k/r3q1p1/4p2p/p1p1P3/2Bp1P2/1P5Q/P5PP/2R2RK1 w - - 0 26
         line: [f5, exf5, Rxf5]
-        accept: [a4, Rce1, Rf2, Rf3]
+        good: [a4, Rce1, Rf2, Rf3]
         notes: ["Take back so that the rooks can double."]
         hint: A pawn break, with a rook behind the pawn.
         wrong:
@@ -415,7 +415,7 @@ lessons:
         prompt: Double the rooks.
         fen: 1r5k/r3q1pn/7p/p1p1PR2/2Bp4/1P5Q/P5PP/2R3K1 w - - 1 28
         line: [Rcf1]
-        accept: [Qg3]
+        good: [Qg3]
         hint: The rook on c1 has nothing left to do there.
         wrong:
           Rf7: One rook alone can be attacked and traded. Bring the other first.
@@ -424,7 +424,7 @@ lessons:
         prompt: Black protects by going back and forth. Take away the last squares of the knight.
         fen: 1r1q3k/4r1pn/7p/p1p1PR2/2Bp4/1P4Q1/P5PP/5RK1 w - - 5 30
         line: [h4]
-        accept: [e6, h3, R1f3]
+        good: [e6, h3, R1f3]
         hint: The knight would like to go to g5.
         wrong:
           Rf8+: The knight or queen takes, and your attack loses a rook.
@@ -433,7 +433,7 @@ lessons:
         prompt: The bishop has moved to d3 and points at h7. Line up the queen.
         fen: 4q2k/2r1r1pn/4P2p/p1p1QR2/P2p3P/1P1B1R2/6P1/6K1 w - - 7 37
         line: [Qe4]
-        accept: [Rf7]
+        good: [Rf7]
         hint: Queen and bishop on the same diagonal, toward h7.
         wrong:
           Qxd4: The black pawn on c5 takes the queen.
@@ -442,7 +442,7 @@ lessons:
         prompt: Black's knight has jumped to f6. Break the wall.
         fen: 4q2k/2r1r1p1/4Pn1p/p1p2R2/P2pQ2P/1P1B1R2/6P1/6K1 w - - 9 38
         line: [Rxf6, gxf6, Rxf6]
-        accept: [Qf4]
+        good: [Qf4]
         notes: ["Black took back. Bring the other rook in."]
         hint: You have two rooks on the file. One is enough to finish.
         explain: The king has no cover, and White's pieces enter on every side. Fischer won three moves later, and Spassky joined the applause.
@@ -489,7 +489,7 @@ lessons:
         prompt: Put the queen on the best square on the board.
         fen: 4rr2/1bpR1pkp/1pq1p1p1/p3P3/P1PR3Q/5N1P/2P2PP1/6K1 w - - 2 29
         line: [Qf6+]
-        accept: [Kh2, c3, Qg5, Kh1]
+        good: [Kh2, c3, Qg5, Kh1]
         hint: The dark squares around the king are empty.
         wrong:
           g4: You open your own king for no reason.
@@ -529,7 +529,7 @@ lessons:
         prompt: Start the attack with a pawn sacrifice.
         fen: 3q1rk1/pp1bppbp/3p1np1/8/2rNP2P/2N1BP2/PPPQ2P1/2KR3R w - - 0 14
         line: [h5, Nxh5, g4]
-        accept: [g4]
+        good: [g4]
         notes: ["Black took the pawn. Chase the knight away from the open file."]
         hint: Which pawn can open a file for the rook on h1?
         explain: The rook on h1 now looks all the way to h7. The price was one pawn.
@@ -537,7 +537,7 @@ lessons:
         prompt: Trade the Dragon bishop.
         fen: 5rk1/pp1bppbp/3p1np1/q7/2r1P1P1/2N1BP2/PPPQN3/2KR3R w - - 3 17
         line: [Bh6, Bxh6, Qxh6]
-        accept: [Kb1]
+        good: [Kb1]
         notes: ["Take back with the queen."]
         hint: Offer the trade next to the king.
         explain: Only the knight on f6 now guards h7. Everything White does from here on is about that knight.
@@ -545,7 +545,7 @@ lessons:
         prompt: Black has lined up on the c-file. Protect the knight on c3 and prepare the next step.
         fen: 2r3k1/pp1bpp1p/3p1npQ/q7/2r1P1P1/2N2P2/PPP1N3/2KR3R w - - 1 19
         line: [Rd3]
-        accept: [Rd5]
+        good: [Rd5]
         hint: One rook move can defend, and leave room for the knight to come to d5 later.
         wrong:
           g5: Not yet. Black gives up a rook on c3, and White's king is the one in danger.
@@ -555,7 +555,7 @@ lessons:
         prompt: Pull the rook away from the c-file.
         fen: 2r3k1/pp1bpp1p/3p1npQ/q1r5/4P1P1/2NR1P2/PPP1N3/2K4R w - - 3 20
         line: [g5, Rxg5, Rd5]
-        accept: [Nf4]
+        good: [Nf4]
         notes: ["The rook is on the wrong side of d5. Shut the door."]
         hint: Offer a pawn that must be taken.
         explain: Black's rook on g5 and queen on a5 can no longer help each other.

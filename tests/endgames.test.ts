@@ -16,7 +16,7 @@ const read = (f: string) => parse(readFileSync(f, 'utf8'))
 const courses = readdirSync('content/courses').filter((f) => !f.startsWith('video-')).map((f) => CourseSchema.parse(read(`content/courses/${f}`)))
 
 /** What is wrong with a question to be answered by a move. For beginners, a "wrong" move may simply be a slower win, so that is checked only when strict. */
-function faults(at: string, strict: boolean, s: { fen: string; line: string[]; accept: string[]; only: boolean; wrong: Record<string, string> }): string[] {
+function faults(at: string, strict: boolean, s: { fen: string; line: string[]; accept: string[]; good?: string[]; only: boolean; wrong: Record<string, string> }): string[] {
   const out: string[] = [], g = new Chess(s.fen)
   s.line.forEach((san, ply) => {
     const fen = g.fen(), table = inTables(fen, most) ? tb.look(fen) : null
@@ -28,9 +28,9 @@ function faults(at: string, strict: boolean, s: { fen: string; line: string[]; a
         if (table.wdl === -2) out.push(`${at}: the learner is lost in ${fen}`)
       }
       if (ply === 0) {
-        for (const a of s.accept) if (does(a) !== 'same') out.push(`${at}: accepts ${a} (${does(a)})`)
+        for (const a of [...s.accept, ...(s.good ?? [])]) if (does(a) !== 'same') out.push(`${at}: accepts ${a} (${does(a)})`)
         if (strict) for (const w of Object.keys(s.wrong)) if (does(w) === 'same') out.push(`${at}: calls ${w} wrong, but it keeps the result`)
-        const others = table.moves.filter((m) => slip(table.wdl, m.wdl) === 'same' && m.san !== san && !s.accept.includes(m.san)).map((m) => m.san)
+        const others = table.moves.filter((m) => slip(table.wdl, m.wdl) === 'same' && m.san !== san && !s.accept.includes(m.san) && !s.good?.includes(m.san)).map((m) => m.san)
         if (s.only && others.length) out.push(`${at}: says only ${san}, but ${others.join(', ')} also keep the result`)
       }
     }
