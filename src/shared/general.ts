@@ -6,22 +6,28 @@ const PIECE = '(?:king|queen|rook|bishop|knight|pawn|piece|horse|castle)'
 /** Points at the game: "here", "this move", "am I", or anything that already happened. */
 const TIED = /\b(here|now|this|that|these|those|currently|today|just|next|last|again|still|instead|was|were|did|had|has|been|played|moved|won|lost|took|am i|are we|i am|i'm|we are|my opponent|the opponent|he|she|they|him|them|his|her|their|white|black|your?|yours|coach|current|move \d+)\b/
 /** Words with which "you" means anyone. */
-const ANYONE = /\b(do|can|should|does|could|would|must|if|when) you\b/
+const ANYONE = /\b(do|can|should|does|could|would|must|if|when|do for|get|gets|give|gives) you\b/
+/** Openings, which many people type without the apostrophe: "the kings indian". */
+const OPENING = /\b(king|queen|bishop)s (?=(indian|gambit|opening|pawn (game|opening)|fianchetto)\b)/g
+const read = (question: string) => question.toLowerCase().replace(/’/g, "'").replace(OPENING, "$1's ").trim()
 /** Phases and habits, about which "my king" is any king. */
 const ALWAYS = /\b(in|during) (the |an? |my )?(\w+ )?(endgames?|middle ?games?|openings?)\b|\b(early|always|ever|never|usually|generally|in general|too (soon|early|late)|every game|every move)\b|\bstop \w+ing\b|\b(get|become) better\b|\bimprove\b/
 const OWN = new RegExp(`\\b(my|the|our) (\\w+ )?${PIECE}s?\\b(?!')`)
 const NAMING = new RegExp(`\\b(an?) (\\w+[ -]){0,3}\\w+|\\b(\\w+ )?${PIECE}s\\b|\\bagainst (?!me\\b|it\\b)\\w+`)
 
 /** Questions about the rules or about openings that look like questions about a move. */
-const RULES = /\b(castle|castling) (through|out of|into|while in|in|after) (check|moving)\b|\b(check)?mate with (just |only )?(a |an |one |two |the )?(lone )?(king|queen|rook|bishop|knight|pawn)s?\b|\b(accept|offer|claim) (a |the )?draw\b|\bwhat openings? (should|can|do|would) (i|we|one|beginners)\b.*\b(play|learn|start|study|pick|choose)\b/
+const RULES = /\bcastl(e|ing) .*\b(once|after|when|if) .*\b(moved|check|attacked)\b|\bhow (long|often|much|many \w+) (should|do|does|must) (i|we|one|you|a beginner|beginners)\b.*\b(study|practi[cs]e|train|learn)\b|\bchess (clocks?|sets?|boards?|books?|players?|tournaments?|ratings?)\b|\b(castle|castling) (through|out of|into|while in|in|after) (check|moving)\b|\b(check)?mate with (just |only )?(a |an |one |two |the )?(lone )?(king|queen|rook|bishop|knight|pawn)s?\b|\b(accept|offer|claim) (a |the )?draw\b|\bwhat openings? (should|can|do|would) (i|we|one|beginners)\b.*\b(play|learn|start|study|pick|choose)\b/
 
+/** "Is the pin on my knight dangerous?" is about that knight, and "when does my knight belong on the edge?" about any. */
+const MINE = new RegExp(`^\\W*(is|are|was|were|can|should)\\b(?!.*\\b(when|if|once|after|castled)\\b).*\\bmy (\\w+ )?${PIECE}s?\\b`)
 /** Whether a question points at the game, so that a general answer would miss it. */
-export const tied = (question: string) => /\b(is|are) there\b|\bdo (i|we) have\b|\b(is|are|what are|what is|what's) my\b/i.test(question) || TIED.test(question.toLowerCase().replace(/’/g, "'").replace(ANYONE, '').replace(/\b(as|with|for) (white|black)\b|\b(when|if) (i am|i'm|we are|we're|im)\b/g, ''))
+export const tied = (question: string) => /\b(is|are) there\b|\bdo (i|we) have\b|\b(is|are|what are|what is|what's) my\b/i.test(question) || MINE.test(read(question)) || (squaresIn(question).length > 0 && /^\W*(is|are|was|were|can|should)\b/i.test(question)) || TIED.test(read(question).replace(ANYONE, '').replace(/\b(as|with|for) (white|black)\b|\b(when|if) (i am|i'm|we are|we're|im)\b/g, ''))
 
 /** Whether a question reads as one about chess at large. "Should I castle?" is about the game, and "When should I castle?" is not. */
 export function aboutChess(question: string): boolean {
-  const q = question.toLowerCase().replace(/’/g, "'").replace(ANYONE, (m) => m.replace('you', 'one')).replace(/\b(when|if) (i am|i'm|we are|we're|im)\b/g, '$1 one is').replace(/\b(as|with|for) (white|black)\b/g, '').trim()
+  const q = read(question).replace(ANYONE, (m) => m.replace('you', 'one')).replace(/\b(when|if) (i am|i'm|we are|we're|im)\b/g, '$1 one is').replace(/\b(as|with|for) (white|black)\b/g, '').trim()
   if (RULES.test(q) && !/\b(now|here)\b/.test(q)) return true
+  if (INVENTED.test(q)) return true
   if (TIED.test(q) || squaresIn(question).length || sansIn(question).length) return false
   // "Is trading queens good?" is about doing it now.
   if (/^\W*who\b.*\b(better|worse|ahead|behind)\b|^\W*(is|would|does) \w+ing (off )?(the )?\w+ (\w+ )?(good|bad|better|ok|okay|wise|help|hurt|work|lose|win)\b/.test(q) && !ALWAYS.test(q)) return false
@@ -35,8 +41,28 @@ export function aboutChess(question: string): boolean {
   return /\bshould (i|we|one)\b/.test(q) && (ALWAYS.test(q) || /\b(when|if) (i|we|one)\b/.test(q))
 }
 
+/** History, which no lesson tells. */
+const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|named after|the history of|come from)\b/
+/** Words that point at the board even when a lesson fits well. */
+const POINTS = /\b(here|now|this|these|those|currently|still|again|instead|last|next|was|were|did|just|he|she|they|them|am i|are we|my opponent|the opponent|coach|current)\b|\b(is|are) there\b|\bdo (i|we) have\b|\b(should|can) (i|we) have\b/
+/** Whether a lesson fits a question so well that it is about chess at large, however it is put. */
+export function fitsLesson(question: string, entries: Knowledge[]): boolean {
+  const q = read(question).replace(ANYONE, '').replace(/\bwith (just|only)\b/g, 'with').replace(/\bwhen there (is|are)\b/g, 'when')
+  if (POINTS.test(q) || squaresIn(question).length || sansIn(question).length || INVENTED.test(q)) return false
+  const best = findKnowledge(question, entries)[0]
+  if (!best) return false
+  // An opening that is named is not a question about the next move, also with "White" or "Black" in it.
+  if (best.entry.kind === 'opening' && best.score >= 5) return true
+  if (/\b(white|black)\b/.test(q) || MINE.test(q) || best.entry.id === 'check') return false
+  const any = /\b(when|once|if) (i|we|one|both|the|a|you)\b|\bcastled king\b/.test(q) || ALWAYS.test(q)
+  // "Should I attack on the kingside?" and "is the knight pinned?" ask about the board.
+  if (/^\W*(should|shall|can|could|may) (i|we)\b|^\W*(is|are) (the|it)\b|\bunder attack\b/.test(q) && !any) return false
+  return best.score >= (any ? 5.5 : 9)
+}
+
 /** What the checked entries say, and the lesson it comes from. Null when nothing fits. */
 export function fromLessons(question: string, entries: Knowledge[]): { text: string; lesson: string } | null {
+  if (INVENTED.test(read(question))) return null
   const found = findKnowledge(question, entries)
   if (!found.length) return null
   // "What is the difference between a pin and a skewer?" needs both.

@@ -22,7 +22,7 @@
 - id: stalemate
   kind: rule
   title: "Stalemate"
-  asks: [stalemate, no legal move]
+  asks: [stalemate, no legal move, king cant move, king cannot move]
   lesson: pe-stalemate
   says: "Stalemate is when the player to move has no legal move and is not in check. The game is a draw. When you are losing, count your own king's moves, because it may save you. When you are winning, count your opponent's, every time."
 - id: castling
@@ -149,7 +149,7 @@
 - id: discovered-attack
   kind: tactic
   title: "Discovered attack"
-  asks: [discovered, discovery, discover check, double check]
+  asks: [discovered, discovery, discover check]
   lesson: tp-discovered
   says: "In a discovered attack, one piece moves away and uncovers an attack by the piece behind it. It is strongest when the front piece moves with check, because there is no time to save what the piece behind it attacks."
 - id: deflection
@@ -573,7 +573,7 @@
 - id: king-pawn-ending
   kind: endgame
   title: "King and pawn against king"
-  asks: [king pawn king, king pawn ending, king pawn endgame, pawn ending, pawn endgame, extra pawn king]
+  asks: [win king pawn, king pawn king, king pawn ending, king pawn endgame, pawn ending, pawn endgame, extra pawn king]
   lesson: cm-pawn
   says: "Walk your king in front of the pawn, not behind it. When the kings face each other with one square between them, the side that does not have to move has the opposition, and the other king must give way."
 - id: hold-pawn-ending
@@ -651,7 +651,7 @@
 - id: philidor
   kind: endgame
   title: "The Philidor position"
-  asks: [philidor position, philidor endgame, philidor draw, third row defense, third rank defense, sixth rank defense, draw rook pawn against rook, hold rook ending]
+  asks: [philidor position, philidor endgame, philidor draw, third row defense, third rank defense, sixth rank defense, draw rook pawn against rook, hold rook ending, draw rook endgame pawn down, hold rook endgame pawn down]
   lesson: er-philidor
   says: "In the Philidor position, your king stands in front of the pawn and your rook guards the row that the enemy king wants to enter. When the pawn steps onto that row, your rook goes far behind and gives checks. That holds the draw."
 - id: cut-off
@@ -825,7 +825,7 @@
 - id: castle-rook
   kind: rule
   title: "When castling is not allowed"
-  asks: [castle out of check, castle through check, castle while in check, castle rook attack, castle after king move, too late castle]
+  asks: [castle out of check, castle through check, castle while in check, castle rook attack, castle after king move, too late castle, castle rook moved, castle king moved]
   lesson: fm-special
   says: "You may not castle out of check, through check or into check. It is also too late once the king or that rook has moved. Only the king's squares matter, so you may castle while your rook is attacked."
 - id: underpromotion
@@ -880,6 +880,7 @@
   kind: opening
   title: "Gambits"
   asks: [gambit, accept gambit, decline gambit]
+  not: [benko gambit, budapest gambit, evans gambit, danish gambit, englund gambit, latvian gambit, scotch gambit, vienna gambit, morra gambit, albin countergambit, volga gambit, halloween gambit, elephant gambit, blackmar diemer gambit, cochrane gambit]
   lesson: ob-e5
   says: "In a gambit, a player offers material, usually a pawn, to open lines or develop faster. The simplest test is to accept it. Then develop quickly, and give the pawn back if it helps you."
 - id: kings-gambit
@@ -1011,7 +1012,7 @@
 - id: too-few-pieces
   kind: rule
   title: "Too few pieces to checkmate"
-  asks: [insufficient material, enough material, too few pieces, enough pieces, only king left, just king left, checkmate king bishop, checkmate king knight]
+  asks: [checkmate only knight, checkmate only bishop, insufficient material, enough material, too few pieces, enough pieces, only king left, just king left, checkmate king bishop, checkmate king knight]
   not: [two knight, bishop and knight, knight and bishop]
   lesson: fm-draws
   says: "A king and a bishop cannot checkmate a lone king, and neither can a king and a knight. When only that is left, the game is a draw at once. With a single pawn it goes on, because the pawn may become a queen."
