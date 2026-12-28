@@ -206,7 +206,6 @@ lessons:
           - at: 37. g6
             ask: move
             prompt: Black attacks the pawn on f4. What would you play?
-            only: true
             hint: The pawn on f4 has done its work. Open the way for the king.
             explain: The pawn steps forward and frees g5 for the king. Black may take a second pawn with check, and it only helps White's king on its way.
           - at: 39. Kf6
