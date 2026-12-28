@@ -26,7 +26,7 @@ function useOpenings() {
 
 export function Openings() {
   const { data, error } = useOpenings()
-  if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!data) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   return (
     <div className="page">
       <PageHeader title="Opening trainer" sub="Learn a line move by move, then play it from memory. Each line comes back later, so that you keep it." back={{ to: '/practice', label: 'Practice' }} />
@@ -69,7 +69,7 @@ export function OpeningPage() {
   const { data, error, load } = useOpenings()
   const opening = data?.openings.find((o) => o.id === id)
   const [picked, setPicked] = useState<number | null>(null)
-  if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!data) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   if (!opening) return <div className="page"><Empty title="That opening does not exist"><Link className="btn" to="/practice/openings">All openings</Link></Empty></div>
   // Due lines first, then new ones.
   const ids = opening.lines.map((_, i) => lineCard(opening, i))
@@ -144,7 +144,7 @@ function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: ()
       <div><Board fen={shown} orientation={opening.side} movable={myTurn && !wrong ? color : null} onMove={onMove} lastMove={wrong ?? moves[ply - 1]?.uci} arrows={myTurn && show && !wrong ? [{ from: next.uci.slice(0, 2), to: next.uci.slice(2, 4) }] : []} /></div>
       <aside className="side panel">
         <div className="panel-head">
-        <div><Back to="/practice/openings" label="Opening trainer" /><h2>{opening.name}</h2></div>
+        <div><Back to="/practice/openings" label="Opening trainer" /><h1>{opening.name}</h1></div>
         <label className="field">Line
           <select value={line} onChange={(e) => onLine(Number(e.target.value))}>{opening.lines.map((l, i) => <option key={l.name} value={i}>{l.name}</option>)}</select>
         </label>
@@ -160,7 +160,7 @@ function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: ()
         </div>
         <Speak text={spoken} />
         {opening.ideas && <Link className="btn sm start" to={`/practice/openings/${encodeURIComponent(opening.id)}/ideas`}>Plans and traps</Link>}
-        {error && <div className="note bad">{error}</div>}
+        {error && <div className="note bad" role="alert">{error}</div>}
         {onRemove && (removing
           ? <div className="row"><span className="grow small muted">Delete this line?</span><button className="btn sm quiet" onClick={() => setRemoving(false)}>Keep</button><button className="btn sm danger" onClick={() => onRemove().catch((e) => setError((e as Error).message))}>Yes, delete</button></div>
           : <button className="btn sm quiet start" onClick={() => setRemoving(true)}>Delete this line</button>)}

@@ -48,16 +48,16 @@ export function Games() {
           return (
             <div key={g.id} className="lesson-row" data-testid="game-row">
               {g.botId === 'imported' ? <span className="badge sm blue" aria-hidden><FileText size={18} /></span> : <Badge size="sm" bot={bots.find((b) => b.id === g.botId) ?? { kind: 'uci' }} />}
-              <span className="grow"><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}{g.imported && [SITE_NAMES[g.imported.site], g.imported.pace].filter(Boolean).join(', ')}</span><br />
+              <span className="grow" id={`game-${g.id}`}><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}{g.imported && [SITE_NAMES[g.imported.site], g.imported.pace].filter(Boolean).join(', ')}</span><br />
                 <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} {g.moves.length > 2 || !g.moves.length ? 'moves' : 'move'} · {g.drill?.title ?? openingOf(g.startFen, g.moves)?.name ?? 'Other opening'}{like !== null && <span title="An estimate from the review of this game"> · Played like about {like}</span>}</span></span>
               {removing !== g.id && endingWord(g) && <span className="small muted" data-testid="ending">{endingWord(g)}</span>}
               {removing !== g.id && <span className={`tag ${cls}`} style={{ minWidth: 82, justifyContent: 'center' }}>{label}</span>}
               {removing === g.id
-                ? <><button className="btn sm danger" onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && !g.drill && g.botId !== 'coach' && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
+                ? <><button className="btn sm danger" aria-describedby={`game-${g.id}`} onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && !g.drill && g.botId !== 'coach' && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
                 : <>
-                    {playing ? <Link className="btn sm" to={`/game/${g.id}`}>Resume</Link> : g.moves.length > 0 && <Link className="btn sm" to={`/review/${g.id}`}>Review</Link>}
-                    {g.moves.length > 0 && <button className="btn sm quiet icon" aria-label="Export" title="Export as PGN" onClick={() => run(async () => { const f = await api('games:export', g.id); if (f) setMessage({ kind: 'good', text: `Saved ${f}.` }) })}><Download size={17} /></button>}
-                    <button className="btn sm quiet icon" aria-label="Delete" title="Delete" onClick={() => setRemoving(g.id)}><Trash2 size={17} /></button>
+                    {playing ? <Link className="btn sm" to={`/game/${g.id}`} aria-describedby={`game-${g.id}`}>Resume</Link> : g.moves.length > 0 && <Link className="btn sm" to={`/review/${g.id}`} aria-describedby={`game-${g.id}`}>Review</Link>}
+                    {g.moves.length > 0 && <button className="btn sm quiet icon" aria-label="Export" aria-describedby={`game-${g.id}`} title="Export as PGN" onClick={() => run(async () => { const f = await api('games:export', g.id); if (f) setMessage({ kind: 'good', text: `Saved ${f}.` }) })}><Download size={17} /></button>}
+                    <button className="btn sm quiet icon" aria-label="Delete" aria-describedby={`game-${g.id}`} title="Delete" onClick={() => setRemoving(g.id)}><Trash2 size={17} /></button>
                   </>}
             </div>
           )

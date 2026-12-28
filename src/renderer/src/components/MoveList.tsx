@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Verdict } from '@shared/review'
+import { useArrows } from './useArrows'
 import { VerdictIcon } from './VerdictIcon'
 
 interface Props {
@@ -16,6 +17,7 @@ const weak = (v?: Verdict) => v === 'inaccuracy' || v === 'mistake' || v === 'bl
 /** Numbered moves, one row for each pair. */
 export function MoveList({ sans, ply, onSelect, marks, blackFirst = false }: Props) {
   const box = useRef<HTMLDivElement>(null)
+  const keys = useArrows(box, { upDown: true })
   useEffect(() => {
     const list = box.current
     if (!list) return
@@ -31,7 +33,7 @@ export function MoveList({ sans, ply, onSelect, marks, blackFirst = false }: Pro
   const row = (i: number) => Math.floor((i + skip) / 2)
   const shade = (i: number) => (row(i) % 2 ? 'odd' : '')
   return (
-    <div className="moves" ref={box} data-testid="moves">
+    <div className="moves" ref={box} {...keys} role="group" aria-label="Moves" data-testid="moves">
       {sans.map((s, i) => [
         ((i + skip) % 2 === 0 || i === 0) && <span className={`n ${shade(i)}`} key={`n${i}`}>{row(i) + 1}.</span>,
         i === 0 && blackFirst && <span className="skipped" key="skipped">…</span>,

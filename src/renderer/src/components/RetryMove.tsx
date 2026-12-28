@@ -61,7 +61,7 @@ export function RetryMove({ move, before, label, previous, orientation, count, o
         badge={tried && state !== 'checking' ? { square: tried.uci.slice(2, 4), kind: state === 'solved' ? 'right' : 'wrong' } : undefined}
         arrows={state === 'shown' ? [{ from: best.slice(0, 2), to: best.slice(2, 4) }] : []} /></div>
       <aside className="side panel">
-        <div className="panel-head"><div><div className="row"><h2 className="grow">Retry this move</h2>{count && <span className="small faint num">{count}</span>}</div><p className="small muted">In the game you played {label}.</p></div></div>
+        <div className="panel-head"><div><div className="row"><h1 className="grow">Retry this move</h1>{count && <span className="small faint num">{count}</span>}</div><p className="small muted">In the game you played {label}.</p></div></div>
         <div className="panel-body">
           {!over && <Turn side={side}>Find a better move for {side === 'w' ? 'White' : 'Black'}.</Turn>}
           <div aria-live="polite">

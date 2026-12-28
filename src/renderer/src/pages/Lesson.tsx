@@ -49,6 +49,13 @@ export function LessonPage() {
     prepare([spokenStep(current)], [coming[0], ...spokenReplies(current), ...coming.slice(1)].filter(Boolean))
   }, [current, voice, voiceOn, voiceAuto, voiceSpeed])
 
+  // Continue goes away with its step, so the focus moves to the text of the next one.
+  const shown = useRef('')
+  useEffect(() => {
+    if (shown.current === id && document.activeElement === document.body) document.querySelector<HTMLElement>(finished ? 'main h1' : 'main .panel-body')?.focus({ preventScroll: true })
+    shown.current = id ?? ''
+  }, [step, finished])
+
   if (!course || !lesson || !current) return <div className="page"><Empty title="That lesson does not exist"><Link className="btn" to="/learn">All lessons</Link></Empty></div>
 
   const go = async (n: number) => {
@@ -64,7 +71,7 @@ export function LessonPage() {
       <div className="page narrow" style={{ paddingTop: 40 }}>
         <div className="card empty">
           <span className="badge lg green" aria-hidden><Check size={40} strokeWidth={2.5} /></span>
-          <h1>Lesson complete</h1>
+          <h1 tabIndex={-1}>Lesson complete</h1>
           <p>You finished {lesson.title}. That is {done} of {course.lessons.length} in {course.title}.</p>
           <div className="row wrap" style={{ justifyContent: 'center', marginTop: 8 }}>
             {next ? <button className="btn primary lg" onClick={() => navigate(`/lesson/${next.id}`)}>Next: {next.title}</button> : <Link className="btn primary lg" to="/play">Play a game</Link>}
@@ -87,7 +94,7 @@ export function LessonPage() {
   )
   const head = (
     <>
-      <div><Back to={`/course/${course.id}`} label={course.title} /><h2>{lesson.title}</h2>{step === 0 && lesson.objective && <p className="small muted">You will learn to {lesson.objective}.</p>}</div>
+      <div><Back to={`/course/${course.id}`} label={course.title} /><h1>{lesson.title}</h1>{step === 0 && lesson.objective && <p className="small muted">You will learn to {lesson.objective}.</p>}</div>
       {lesson.steps.length > 1 && <div className="ticks" role="progressbar" aria-label="Lesson progress" aria-valuenow={step + 1} aria-valuemax={lesson.steps.length} title={`Step ${step + 1} of ${lesson.steps.length}`}>
         {lesson.steps.map((_, i) => <i key={i} className={i < step ? 'past' : i === step ? 'now' : ''} />)}
       </div>}
@@ -128,7 +135,7 @@ export function Layout({ board, head, footer, children }: { board?: React.ReactN
   const panel = (
     <>
       <div className="panel-head">{head}</div>
-      <div className="panel-body">{children}</div>
+      <div className="panel-body" tabIndex={-1}>{children}</div>
       <div className="panel-foot">{footer}</div>
     </>
   )
@@ -139,7 +146,7 @@ export function Layout({ board, head, footer, children }: { board?: React.ReactN
 function TextStep({ step, head, footer }: StepProps<'text'>) {
   return (
     <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
-      {step.title && <h3>{step.title}</h3>}
+      {step.title && <h2 className="h3">{step.title}</h2>}
       <Prose md={step.md} />
       <Speak text={spokenStep(step)} />
     </Layout>

@@ -10,11 +10,16 @@ body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-md) 
 h1, h2, h3 { font-weight: 700; line-height: var(--lh-tight); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
 h1 { font-size: var(--fs-3xl); letter-spacing: -0.02em; }
 h2 { font-size: var(--fs-xl); }
-h3 { font-size: var(--fs-lg); }
+h3, .h3 { font-size: var(--fs-lg); }
+.side h1, .panel-head h1 { font-size: var(--fs-xl); letter-spacing: -0.01em; }
 p { margin: 0; text-wrap: pretty; }
 b, strong { font-weight: 650; }
 a { color: var(--link); text-underline-offset: 3px; }
-:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--radius-sm); }
+:focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
+:is(a, button:not(.btn, .card, .swatch), summary):focus-visible { border-radius: var(--radius-sm); }
+/* Inside these, a ring around the outside would be cut off. */
+:is(.lesson-row, .engine-line, .moves button, .tree button, .seg .btn, .goal-list a, .board-wrap, .nav-item, .chapters a):focus-visible { outline-offset: -2px; }
+h1:focus, main:focus { outline: none; }
 
 /* ---------- Shell ---------- */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: var(--titlebar-h) minmax(0, 1fr); height: 100vh; }
@@ -33,7 +38,8 @@ a { color: var(--link); text-underline-offset: 3px; }
 .nav-item.active::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
 .nav-item .count { margin-left: auto; }
 .nav-foot { margin-top: auto; }
-main { overflow-y: auto; grid-column: 2; }
+main { overflow-y: auto; grid-column: 2; scroll-padding: 16px; }
+.panel-body, .picks, .sidebar { scroll-padding: 12px; }
 
 /* ---------- Pages ---------- */
 .page { max-width: var(--page-max); margin: 0 auto; padding: 8px 40px 56px; display: flex; flex-direction: column; gap: 24px; }
@@ -41,7 +47,7 @@ main { overflow-y: auto; grid-column: 2; }
 .page-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
 .page-head > .badge { align-self: flex-start; margin-top: 2px; }
 .page-head .sub { color: var(--text-2); max-width: 68ch; margin-top: 6px; }
-.back { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-sm); font-weight: 550; text-decoration: none; margin-bottom: 4px; }
+.back { display: inline-flex; align-items: center; align-self: flex-start; min-height: 24px; gap: 4px; color: var(--text-2); font-size: var(--fs-sm); font-weight: 550; text-decoration: none; margin-bottom: 4px; }
 .back:hover { color: var(--text); }
 .section { display: flex; flex-direction: column; gap: 12px; }
 .section-head { display: flex; align-items: baseline; gap: 10px; }
@@ -203,10 +209,9 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .framed > .files { left: var(--edge); right: 0; bottom: 0; height: var(--edge); }
 .framed span { flex: 1; display: grid; place-items: center; }
 .with-eval:has(.framed) .eval { height: calc(var(--board) - 18px); }
-main:focus, main:focus-visible { box-shadow: none; }
 .skip { position: fixed; top: 6px; left: 8px; z-index: 50; translate: 0 -60px; }
 .skip:focus { translate: 0 0; }
-[role='application'][data-ring='false']:focus-visible { box-shadow: none; }
+[role='application'][data-ring='false']:focus-visible { outline: none; }
 .cursor { position: absolute; width: 12.5%; height: 12.5%; border: 4px solid #1b6fe0; box-shadow: inset 0 0 0 2px #fff; z-index: 4; pointer-events: none; }
 .typed { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border-mid); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-size: var(--fs-sm); color: var(--text-2); white-space: nowrap; }
 .typed label { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); }
@@ -314,7 +319,8 @@ a.lesson-row:hover { background: var(--surface-2); }
 button.lesson-row { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--border); cursor: pointer; }
 button.lesson-row:hover { background: var(--surface-2); }
 button.lesson-row[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-summary { cursor: pointer; font-weight: 600; }
+summary { cursor: pointer; font-weight: 600; min-height: 24px; }
+.small.start:not(.btn), .section-head > a { display: inline-flex; align-items: center; min-height: 24px; }
 details ul { margin: 8px 0 0; padding-left: 20px; }
 .voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; padding: 4px 0 16px; }
 .setting input[type='range'] { width: 220px; }
@@ -343,5 +349,12 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
 @keyframes busy { from { background-position: 200% 0; } }
 .import-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); max-height: 380px; overflow-y: auto; }
 .import-row { gap: 12px; } .import-row .me { font-weight: 700; }
-[id='import-title']:focus { box-shadow: none; }
+#import-title:focus, .panel-body:focus { outline: none; }
 .ratings .value { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Windows contrast themes replace colors and drop shadows, so what is chosen gets a border, and boards and charts keep their colors. */
+@media (forced-colors: active) {
+  .btn.on, .card.selected, .nav-item.active, .moves button.on, .tree-move button.on, button.lesson-row[aria-pressed='true'], .clock.on { outline: 2px solid Highlight; outline-offset: -2px; }
+  .bar { border: 1px solid; }
+  .bar > i, .ticks i, .lives i, .week i, .eval, .eval i, .wdl span, .board-wrap, .mini, .swatch i, .swatch span, .palette .btn, .verdict, .chip, .turn .king, .cursor { forced-color-adjust: none; }
+}

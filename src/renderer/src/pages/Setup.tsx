@@ -104,7 +104,7 @@ export function SetupPage() {
       <div className="table" ref={box}>
         <Coordinates orientation={flipped ? 'black' : 'white'}><div className={`board-wrap setup-board ${tool}`} data-testid="board" data-fen={fen} {...keys.wrap}><div className="pieces" aria-hidden><Chessboard /></div>{keys.extras}</div></Coordinates>
         <aside className="side panel">
-          <div className="panel-head"><div><Back to="/analysis" label="Analysis" /><h2>Set up a position</h2><p className="small muted">Drag a piece, or click it and then its square. Drag it off the board to remove it.</p></div></div>
+          <div className="panel-head"><div><Back to="/analysis" label="Analysis" /><h1>Set up a position</h1><p className="small muted">Drag a piece, or click it and then its square. Drag it off the board to remove it.</p></div></div>
           <div className="panel-body">
             <div className="palette pieces" role="group" aria-label="Pieces" style={{ '--square': colors.light } as CSSProperties}>
               {['w', 'b'].flatMap((c) => Object.keys(NAMES).map((p) => c + p)).map((p) => (

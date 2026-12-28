@@ -29,7 +29,7 @@ export function Notebooks() {
       {all && all.length > 0 && <div className="grid">
         {all.map((b) => (
           <Link key={b.id} to={`/notebooks/${b.id}`} className="card stack" data-testid="notebook">
-            <h3>{b.name}</h3>
+            <h2 className="h3">{b.name}</h2>
             <p className="small muted">{count(b.chapters)} · changed {new Date(b.changedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
           </Link>
         ))}

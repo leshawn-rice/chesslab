@@ -61,7 +61,7 @@ export function Squares() {
         badge={phase === 'running' && wrong ? { square: wrong, kind: 'wrong' } : undefined} /></div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice" label="Practice" /><div className="row"><h2 className="grow">Square names</h2>{phase === 'running' && <span className={`clock on ${left < 10000 ? 'low' : ''}`} role="timer">{clockText(left)}</span>}</div></div>
+          <div><Back to="/practice" label="Practice" /><div className="row"><h1 className="grow">Square names</h1>{phase === 'running' && <span className={`clock on ${left < 10000 ? 'low' : ''}`} role="timer">{clockText(left)}</span>}</div></div>
           <div className="accuracy">
             <div><span className="small muted">Found</span><div className="value num" data-testid="score">{score}</div></div>
             <div><span className="small muted">Your best</span><div className="value num" data-testid="best">{best[modeOf(side)] ?? 0}</div></div>
@@ -71,7 +71,7 @@ export function Squares() {
           {error && <div className="note bad" role="alert">{error}</div>}
           {phase === 'running' && <>
             <div className="stack" style={{ alignItems: 'center', gap: 4, padding: '16px 0' }} aria-live="polite"><span className="muted">Click this square</span><b className="num" data-testid="target" style={{ fontSize: 72, lineHeight: 1.1 }}>{target}</b></div>
-            {wrong && <div className="note bad">That is {wrong}. Letters go across and numbers go up from White's side.</div>}
+            {wrong && <div className="note bad" role="status">That is {wrong}. Letters go across and numbers go up from White's side.</div>}
           </>}
           {phase === 'over' && <div className={`note ${record ? 'good' : 'info'}`} role="status"><b>{record ? 'A new best!' : 'Time is up'}</b>You found {score} {score === 1 ? 'square' : 'squares'}{misses ? `, with ${misses} ${misses === 1 ? 'miss' : 'misses'}` : ''}.</div>}
           {phase !== 'running' && <>

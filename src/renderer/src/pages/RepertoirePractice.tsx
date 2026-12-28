@@ -14,7 +14,7 @@ import { playSound, prepare } from '../audio'
 import { Board, type Arrow } from '../components/Board'
 import { MoveList } from '../components/MoveList'
 import { Speak } from '../components/Speak'
-import { Back, Empty, Segmented } from '../components/ui'
+import { Empty, PageHeader, Segmented } from '../components/ui'
 import { botNear, useDrill } from '../drill'
 import { useEffort } from '../comes-back'
 import { useApp } from '../state'
@@ -44,7 +44,7 @@ export function RepertoirePractice() {
     return next
   }, [])
   useEffect(() => { load().catch((e) => setError(e.message)) }, [load])
-  if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!data) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   const next = async () => {
     try {
       const { all, cards } = await load()
@@ -59,8 +59,7 @@ export function RepertoirePractice() {
   const hard = troubles(data.all, side, data.results).slice(0, 6)
   return (
     <div className="page">
-      <Back to={`/practice/repertoire?side=${side}`} label="My repertoire" />
-      <h1>Practice my repertoire</h1>
+      <PageHeader title="Practice my repertoire" back={{ to: `/practice/repertoire?side=${side}`, label: 'My repertoire' }} />
       <Segmented label="Color" value={side} onChange={(s) => { asked.current.clear(); setParams({ side: s }, { replace: true }) }} options={[['white', 'With White'], ['black', 'With Black']]} />
       {!state.positions ? <Empty title="There is nothing to practice yet"><p>Add the openings you play with {side === 'white' ? 'White' : 'Black'} first.</p><Link className="btn primary" to={`/practice/repertoire?side=${side}`}>Open my repertoire</Link></Empty> : <>
         <section className="card stack">
@@ -202,7 +201,7 @@ function Line({ run, side, all, onAll, onNext, onStop }: { run: Run; side: Side;
       <div><Board fen={boardFen} orientation={side} movable={!busy && !answer && (odd || myTurn) ? color : null} onMove={(u) => void onMove(u)} lastMove={tried ?? (answer?.ok ? answer.uci : odd?.uci) ?? line[ply - 1]?.uci ?? null} arrows={arrows} /></div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><button className="back link" onClick={onStop}>Stop practicing</button><h2>{name ?? 'My repertoire'}</h2></div>
+          <div><button className="back link" onClick={onStop}>Stop practicing</button><h1>{name ?? 'My repertoire'}</h1></div>
         </div>
         <div className="panel-body">
           <div aria-live="polite" className="stack">

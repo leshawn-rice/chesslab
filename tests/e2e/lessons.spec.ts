@@ -27,7 +27,7 @@ for (const course of courses)
       for (const lesson of course.lessons)
         await test.step(lesson.id, async () => {
           await page.evaluate((id) => { location.hash = `/lesson/${id}` }, lesson.id)
-          await expect(page.getByRole('heading', { name: lesson.title, exact: true, level: 2 })).toBeVisible()
+          await expect(page.getByRole('heading', { name: lesson.title, exact: true, level: 1 })).toBeVisible()
           for (const [i, s] of lesson.steps.entries()) {
             const at = `${lesson.id} step ${i + 1}`
             if (s.type === 'game') {

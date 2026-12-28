@@ -261,7 +261,7 @@ function Table({ saved }: { saved: GameRecord }) {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><h2>{gameTitle(game)}</h2><p className="muted small">{drill?.brief ?? `You play ${me === 'w' ? 'White' : 'Black'}, ${game.clock ? `${game.clock.minutes} min${game.clock.increment ? ` + ${game.clock.increment} sec a move` : ''}` : 'no clock'}`}</p></div>
+          <div><h1>{gameTitle(game)}</h1><p className="muted small">{drill?.brief ?? `You play ${me === 'w' ? 'White' : 'Black'}, ${game.clock ? `${game.clock.minutes} min${game.clock.increment ? ` + ${game.clock.increment} sec a move` : ''}` : 'no clock'}`}</p></div>
         </div>
         <div className="panel-body">
           {!live && (

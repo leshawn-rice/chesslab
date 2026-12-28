@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { COLLECTIONS, PUZZLE_OPENINGS, type Collection, type Library } from '@shared/puzzles'
 import { api } from '../api'
-import { Back, Bar, PageHeader } from '../components/ui'
+import { Bar, PageHeader } from '../components/ui'
 
 const count = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'puzzle' : 'puzzles'}`
 
@@ -21,15 +21,14 @@ export function Collections() {
   }
   return (
     <div className="page">
-      <Back to="/puzzles" label="Puzzles" />
-      <PageHeader title="Puzzle collections" section="puzzles" sub={library ? `${count(library.all)}, chosen for good ratings from players and a sure level. You get them near your own rating.` : 'Puzzles for one skill or one opening.'} />
+      <PageHeader title="Puzzle collections" section="puzzles" back={{ to: '/puzzles', label: 'Puzzles' }} sub={library ? `${count(library.all)}, chosen for good ratings from players and a sure level. You get them near your own rating.` : 'Puzzles for one skill or one opening.'} />
       {error && <div className="note bad" role="alert">{error}</div>}
       {library && <div className="grid">
         {COLLECTIONS.map((c) => {
           const { all, seen } = library.collections[c.id]
           return (
             <div key={c.id} className="card stack" data-testid="collection">
-              <h3>{c.name}</h3>
+              <h2 className="h3">{c.name}</h2>
               <p className="muted">{c.about}</p>
               <div className="stack" style={{ gap: 6, marginTop: 'auto' }}>
                 <span className="small muted">{seen ? `${seen.toLocaleString('en-US')} of ${count(all)} tried` : count(all)}</span>

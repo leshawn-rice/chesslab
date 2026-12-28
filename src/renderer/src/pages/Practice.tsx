@@ -55,7 +55,7 @@ export function Practice() {
   }, [reloadGames])
   useEffect(() => { here.current = true; void load(); return () => { here.current = false } }, [load])
 
-  if (!report) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!report) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   const { insights } = report
   const { first } = report
   // An area that comes first keeps its themes and lessons. A pattern has a card of its own.
@@ -69,7 +69,7 @@ export function Practice() {
       <PageHeader title="Practice" section="practice" sub="Built from your own games, puzzles and lessons.">
         {report.streak > 1 && <span className="tag gold">{report.streak} days in a row</span>}
       </PageHeader>
-      {error && <div className="note bad">{error}</div>}
+      {error && <div className="note bad" role="alert">{error}</div>}
       <section className="card row" style={{ padding: 24, gap: 20 }}>
         <div className="grow">
           <h2>Today's practice</h2>
@@ -202,15 +202,15 @@ function Focus({ report, says, due, rating }: { report: AreaReport; /** Said ins
   const lesson = (lessons.find((l) => !done(l.lesson.id) && !knows(placement, l.course, l.lesson)) ?? lessons.find((l) => !done(l.lesson.id)))?.lesson ?? lessons[0]?.lesson
   return (
     <div className="card stack" data-testid="focus">
-      <h3>{info.label}</h3>
+      <h3 id={`focus-${area}`}>{info.label}</h3>
       <p>{says ?? report.evidence.join(' ')}</p>
       {weak.length > 0 && <p className="small muted">Weakest: {weak.map((t) => `${THEMES[t.theme]} (${t.right} of ${t.tried})`).join(', ')}.</p>}
       <p className="small muted">{info.about}</p>
       <div className="row wrap">
-        {info.themes.length > 0 && <Link className="btn sm primary" to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
+        {info.themes.length > 0 && <Link className="btn sm primary" aria-describedby={`focus-${area}`} to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
         {area === 'opening' && <Link className="btn sm" to="/practice/openings">Opening trainer</Link>}
         {(area === 'middlegame' || area === 'endgame') && <Link className="btn sm" to={`/practice/positions?kind=${area}`}>Play out positions</Link>}
-        {due > 0 && <Link className="btn sm" to={`/practice/session?mode=mistakes&area=${area}`}>Fix your mistakes</Link>}
+        {due > 0 && <Link className="btn sm" aria-describedby={`focus-${area}`} to={`/practice/session?mode=mistakes&area=${area}`}>Fix your mistakes</Link>}
         {lesson && <Link className="btn sm" to={`/lesson/${lesson.id}`}>Lesson: {lesson.title}</Link>}
       </div>
     </div>

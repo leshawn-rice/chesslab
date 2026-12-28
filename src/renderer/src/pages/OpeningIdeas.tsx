@@ -8,7 +8,7 @@ import { playSound, prepare } from '../audio'
 import { comesBack, useEffort } from '../comes-back'
 import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
-import { Back, Empty } from '../components/ui'
+import { Empty, PageHeader } from '../components/ui'
 
 /** What to do after an opening: plans, and positions with its traps and tactics. */
 export function OpeningIdeas() {
@@ -17,15 +17,14 @@ export function OpeningIdeas() {
   const [error, setError] = useState('')
   const [at, setAt] = useState<number | null>(null)
   useEffect(() => { Promise.all([api('practice:content'), api('practice:report')]).then(([c, r]) => setData({ opening: c.openings.find((o) => o.id === id), due: r.openingsDue, seen: r.openingsSeen })).catch((e) => setError(e.message)) }, [id, at === null])
-  if (!data) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!data) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   const { opening } = data
   if (!opening?.ideas) return <div className="page"><Empty title="There are no plans for that opening"><Link className="btn" to="/practice/openings">All openings</Link></Empty></div>
   const { plans, theirs, spots } = opening.ideas
   if (at !== null) return <SpotTrainer key={at} opening={opening} spot={spots[at]} onBack={() => setAt(null)} onNext={at + 1 < spots.length ? () => setAt(at + 1) : undefined} />
   return (
     <div className="page">
-      <Back to={`/practice/openings/${encodeURIComponent(opening.id)}`} label={opening.name} />
-      <h1>Plans and traps: {opening.name}</h1>
+      <PageHeader title={`Plans and traps: ${opening.name}`} back={{ to: `/practice/openings/${encodeURIComponent(opening.id)}`, label: opening.name }} />
       <section className="card stack">
         <h2>Your plans</h2>
         <ul className="stack">{plans.map((p) => <li key={p}>{p}</li>)}</ul>
@@ -103,7 +102,7 @@ function SpotTrainer({ opening, spot, onBack, onNext }: { opening: OpeningCourse
     <div className="table">
       <div><Board fen={board} orientation={opening.side} movable={mine && !tried ? color : null} onMove={(u) => void onMove(u)} lastMove={shown ?? last?.uci ?? null} arrows={arrows} /></div>
       <aside className="side panel">
-        <div className="panel-head"><div><button className="back link" onClick={onBack}>{opening.name}: plans and traps</button><h2>{over ? spot.name : SPOT_KINDS[spot.kind]}</h2></div></div>
+        <div className="panel-head"><div><button className="back link" onClick={onBack}>{opening.name}: plans and traps</button><h1>{over ? spot.name : SPOT_KINDS[spot.kind]}</h1></div></div>
         <div className="panel-body">
           <div aria-live="polite" className="stack">
             {!over && <p className="prose">{ASK[spot.kind]}</p>}

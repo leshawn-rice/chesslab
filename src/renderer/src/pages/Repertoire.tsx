@@ -26,7 +26,7 @@ export function RepertoirePage() {
   const [all, setAll] = useState<RepMove[] | null>(null)
   const [error, setError] = useState('')
   useEffect(() => { api('repertoire:get').then(setAll).catch((e) => setError(e.message)) }, [])
-  if (!all) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
+  if (!all) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   return <Editor key={side + params.get('at')} at={params.get('at')?.split(',') ?? []} side={side} all={all} onAll={setAll} onSide={(s) => setParams({ side: s }, { replace: true })} />
 }
 
@@ -110,7 +110,7 @@ function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: S
       <div><Board fen={node.fen} orientation={side} movable={turn} onMove={(u) => void play(u)} lastMove={node.uci || null} arrows={arrows} /></div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice/openings" label="Opening trainer" /><h2>My repertoire</h2></div>
+          <div><Back to="/practice/openings" label="Opening trainer" /><h1>My repertoire</h1></div>
           <Segmented fill label="Color" value={side} onChange={onSide} options={[['white', 'With White'], ['black', 'With Black']]} />
         </div>
         <div className="panel-body">

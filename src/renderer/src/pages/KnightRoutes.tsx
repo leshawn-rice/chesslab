@@ -50,7 +50,7 @@ export function KnightRoutes() {
       <div><Board fen={START} empty={{ [at]: { pieceType: 'wN' } }} highlight={phase === 'running' ? [task.to] : []} onSquare={click} /></div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice" label="Practice" /><div className="row"><h2 className="grow">Knight routes</h2>{phase === 'running' && <span className={`clock on ${left < 10000 ? 'low' : ''}`} role="timer">{clockText(left)}</span>}</div></div>
+          <div><Back to="/practice" label="Practice" /><div className="row"><h1 className="grow">Knight routes</h1>{phase === 'running' && <span className={`clock on ${left < 10000 ? 'low' : ''}`} role="timer">{clockText(left)}</span>}</div></div>
           <div className="accuracy">
             <div><span className="small muted">Reached</span><div className="value num" data-testid="score">{score}</div></div>
             <div><span className="small muted">Your best</span><div className="value num" data-testid="best">{best}</div></div>
