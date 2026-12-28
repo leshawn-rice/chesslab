@@ -133,7 +133,7 @@
   asks: [fork, double attack]
   not: [attack doubled]
   lesson: wm-fork
-  says: "A fork is one piece attacking two at the same time, and your opponent can often save only one. Knights are the best at it, because every piece except another knight cannot attack them back."
+  says: "A fork is one piece attacking two at the same time, and your opponent can often save only one. Knights are the best at it, because only another knight can attack them back."
 - id: pin
   kind: tactic
   title: "Pin"
@@ -995,7 +995,7 @@
   title: "When a game is a draw"
   asks: [game a draw, game drawn, what draw, how draw, get a draw, way to draw, draw rule, end in a draw, tie, tied]
   lesson: fm-draws
-  says: "A game can be drawn in five ways. The player to move has no legal move and is not in check, there are too few pieces left to give checkmate, the same position comes up three times, 50 moves pass without a capture or a pawn move, or both players agree."
+  says: "A game can be drawn in five main ways. The player to move has no legal move and is not in check, there are too few pieces left to give checkmate, the same position comes up three times, 50 moves pass without a capture or a pawn move, or both players agree. With a clock, it is also a draw if your time runs out but your opponent has only a king."
 - id: threefold
   kind: rule
   title: "Threefold repetition"
@@ -1020,4 +1020,4 @@
   title: "Offering a draw"
   asks: [offer draw, draw offer, agree draw, accept draw, ask for a draw]
   lesson: fm-draws
-  says: "You can offer a draw, and the game ends if your opponent accepts. At a tournament you make your move first, then offer, and then press the clock. Against a bot in ChessLab, use the Draw button when it is your turn."
+  says: "You can offer a draw, and the game ends if your opponent accepts. At a tournament you make your move first, then offer, and then press the clock. Against a bot in ChessLab, use the Draw button when it is your turn. After a refusal you have to wait 10 moves before you can offer again."

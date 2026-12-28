@@ -43,13 +43,13 @@ if (process.argv.includes('--play')) {
     // At these strengths Stockfish settles on its move within the first few depths, so a deeper look only costs time.
     return (await engine.search(start, moves, 'go depth 12', { UCI_LimitStrength: 'true', UCI_Elo: String(p.start) })).best!
   }
-  process.on('message', async ({ white, black, review }: { white: string; black: string; review?: boolean }) => {
+  process.on('message', async ({ white, black, review, plies = MAX_PLIES, look = 'go depth 14 movetime 4000' }: { white: string; black: string; review?: boolean; plies?: number; look?: string }) => {
     try {
       const sides = [white, black].map((k) => PLAYERS.find((p) => p.key === k)!)
       const game = new Chess()
       const moves: string[] = []
       const seen: string[] = []
-      while (!game.isGameOver() && moves.length < MAX_PLIES) {
+      while (!game.isGameOver() && moves.length < plies) {
         const uci = await pick(sides[moves.length % 2], game, moves, seen)
         seen.push(positionKey(game.fen()))
         moves.push(game.move(uci).lan)
@@ -59,7 +59,7 @@ if (process.argv.includes('--play')) {
       if (review) {
         const again = new Chess()
         for (let i = 0; i <= moves.length; i++) {
-          evals.push(again.isCheckmate() ? { cp: again.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null } : again.isGameOver() ? { cp: 0, best: null } : await engine.search(again.fen(), [], 'go depth 14 movetime 4000', { UCI_LimitStrength: 'false' }, 60000, true))
+          evals.push(again.isCheckmate() ? { cp: again.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null } : again.isGameOver() ? { cp: 0, best: null } : await engine.search(again.fen(), [], look, { UCI_LimitStrength: 'false' }, 60000, true))
           if (i < moves.length) again.move(moves[i])
         }
       }

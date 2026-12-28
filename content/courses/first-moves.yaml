@@ -275,13 +275,15 @@ lessons:
       - type: text
         title: Half a point each
         md: |
-          A game can end without a winner. That is a **draw**, and each player gets half a point. There are five ways to get there:
+          A game can end without a winner. That is a **draw**, and each player gets half a point. There are five main ways to get there:
 
           - **Stalemate:** the player to move has no legal move and is not in check.
           - **Too few pieces:** nobody has enough left to give checkmate.
           - **Repetition:** the same position comes up three times.
           - **The 50-move rule:** nothing has been captured and no pawn has moved for a long time.
           - **Agreement:** both players accept a draw.
+
+          With a clock there is one more. If your time runs out but your opponent has only a king, it is a draw too.
       - type: move
         prompt: Checkmate in one move. Be careful, because one tempting move is only a draw.
         fen: k7/8/1K6/8/8/8/8/2Q5 w - - 0 1
@@ -322,7 +324,7 @@ lessons:
         fen: 6k1/5p2/8/4Q3/8/7P/qr4P1/7K w - - 0 1
         line: [Qg5+, Kh7, Qh5+, Kg8, Qg5+]
         only: true
-        notes: ["Keep checking. The king has no pawns to hide behind."]
+        notes: ["Keep checking, now on the h-file. On this side the king has no pawns to hide behind."]
         hint: Your opponent's king has lost most of its pawns. Give a check that comes from the side of the king without pawns.
         wrong:
           Qe8+: The king goes to g7, and Black can soon block a check with the f-pawn.
@@ -344,7 +346,7 @@ lessons:
         md: |
           You can offer your opponent a draw, and the game ends if they accept. At a tournament you make your move first, then offer, and then press the clock.
 
-          In a game against a bot, use the **Draw** button when it is your turn. The bot decides whether to accept.
+          In a game against a bot, use the **Draw** button when it is your turn. The bot decides whether to accept. After a refusal you have to wait 10 moves before you can offer again.
       - type: choice
         prompt: Which of these is not a draw?
         options: ["The player to move has no legal move and is not in check", "The player to move has no legal move and is in check", "A king and a bishop are left against a king"]

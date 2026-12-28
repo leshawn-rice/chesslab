@@ -64,7 +64,7 @@ lessons:
         md: |
           A **fork** is one piece attacking two at the same time. Your opponent can often save only one.
 
-          Knights are the best at it, because every piece except another knight cannot attack them back.
+          Knights are the best at it, because only another knight can attack them back.
       - type: move
         prompt: Fork the king and the rook, then collect.
         fen: r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1
