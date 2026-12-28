@@ -77,6 +77,8 @@ export interface Speaking { text: string; state: 'loading' | 'playing' }
 let speaking: Speaking | null = null
 let error: { text: string; message: string } | null = null
 let run = 0
+/** Whether anything has been read aloud since ChessLab opened. */
+let used = false
 /** Settles when what is being said ends or stops. */
 let ending: Promise<void> = Promise.resolve()
 let nodes: AudioBufferSourceNode[] = []
@@ -100,6 +102,7 @@ export function stopSpeaking(): void {
  */
 export async function say(passages: string | string[], options: { voice?: string; after?: boolean } = {}): Promise<void> {
   if (!now.voiceOn) return
+  used = true
   const list = [passages].flat()
   const text = list.join(' ')
   const parts = list.flatMap((p) => sentences(speakable(p)))
@@ -113,6 +116,20 @@ export async function say(passages: string | string[], options: { voice?: string
   let end = () => {}
   ending = new Promise((r) => (end = r))
   try { await read(text, parts, options.voice ?? now.voice, mine) } finally { end() }
+}
+
+/**
+ * Gets text ready to be read aloud, most urgent first, so that it starts at once. Replaces what was being prepared before.
+ * `later` holds passages of which only the first sentence is needed for a quick start. Does nothing for people who do not listen.
+ */
+export function prepare(soon: string[], later: string[] = []): void {
+  if (!now.voiceOn || !(now.voiceAuto || used)) return
+  const cut = (t: string) => sentences(speakable(t))
+  // The next thing's first sentence comes before the rest of this one, which is not needed until its own first sentence ends.
+  const [one, ...rest] = soon.flatMap(cut)
+  const next = later[0] ? cut(later[0])[0] : ''
+  const parts = [one, next, ...rest, ...later.map((t) => cut(t)[0]).filter(Boolean), ...later.flatMap((t) => cut(t).slice(1))]
+  void api('voice:prepare', { parts: [...new Set(parts)].filter(Boolean), voice: now.voice, speed: now.voiceSpeed }).catch(() => undefined)
 }
 
 async function read(text: string, parts: string[], voice: string, mine: number): Promise<void> {

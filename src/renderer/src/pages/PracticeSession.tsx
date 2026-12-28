@@ -6,7 +6,7 @@ import { AREAS, type Area } from '@shared/insights'
 import { cardId } from '@shared/practice'
 import { api } from '../api'
 import { CLOSE_ENOUGH, lossOf } from '../better'
-import { playSound } from '../audio'
+import { playSound, prepare } from '../audio'
 import { useApp } from '../state'
 import { Turn } from '../components/Turn'
 import { Board, type Arrow } from '../components/Board'
@@ -169,6 +169,8 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
   }
   const show = () => { settle(false); setTried(null); setState('shown') }
   const over = state !== 'solving'
+  const spoken = `${slip.bestSan} was the strongest move. ${slip.what}`
+  useEffect(() => prepare([spoken]), [spoken])
   const arrows: Arrow[] = state === 'shown' ? [{ from: slip.bestUci.slice(0, 2), to: slip.bestUci.slice(2, 4) }] : []
   return (
     <div className="table">
@@ -181,7 +183,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} wrong={!!tried} />}
         {error && <div className="note bad">{error}</div>}
         {over && <div className="note"><b>{slip.bestSan} was the strongest move.</b>{slip.what}</div>}
-        {over && <Speak text={`${slip.bestSan} was the strongest move. ${slip.what}`} />}
+        {over && <Speak text={spoken} />}
         </div>
         <div className="panel-foot">
           {over ? <><button className="btn primary lg block" onClick={onNext}>Next</button><Link className="btn quiet" to={`/review/${gameId}`}>See the whole game</Link></> : <button className="btn block" disabled={!!tried} onClick={show}>Show answer</button>}

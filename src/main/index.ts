@@ -345,6 +345,7 @@ const handlers: Handlers = {
     if (model && coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
   },
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
+  'voice:prepare': (q) => voice.prepare(Array.isArray(q.parts) ? q.parts.slice(0, 40) : [], q.voice, q.speed),
   'games:list': () => store.ownGames(),
   'games:save': (g) => store.saveGame(g),
   'games:delete': (id) => store.deleteGame(id),
@@ -549,6 +550,11 @@ else {
       { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }, ...(app.isPackaged ? [] : [{ role: 'reload' } as const, { role: 'toggleDevTools' } as const])] }
     ]))
     createWindow()
+    // Loading the voice takes a few seconds, so for people who have everything read aloud it loads before the first lesson.
+    setTimeout(() => {
+      const { voiceAuto, voiceOn, voice: id } = store.settings()
+      if (voiceAuto === 'on' && voiceOn !== 'off') voice.warm(VOICES.some((v) => v.id === id) ? id! : DEFAULT_VOICE)
+    }, 1500)
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())

@@ -103,6 +103,8 @@ export interface ApiMap {
   'coach:warm': [[{ model: boolean }], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
   'voice:say': [[{ text: string; voice: string; speed: number }], Float32Array]
+  /** Makes these passages ready, most urgent first, and forgets everything else that is waiting. */
+  'voice:prepare': [[{ parts: string[]; voice: string; speed: number }], void]
   'games:list': [[], GameRecord[]]
   'games:save': [[GameRecord], void]
   'games:delete': [[string], void]
@@ -154,7 +156,7 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
+  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {

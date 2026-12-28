@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { api } from '../api'
-import { playSound } from '../audio'
+import { audioSettings, playSound, prepare } from '../audio'
+import { spokenReplies, spokenStep } from '../lesson-voice'
 import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
@@ -18,7 +19,8 @@ const side = (s: { view?: 'white' | 'black'; fen?: string }) => s.view ?? (s.fen
 
 export function LessonPage() {
   const { id } = useParams()
-  const { courses, progress, setProgress } = useApp()
+  const { courses, progress, setProgress, settings } = useApp()
+  const { voice, voiceOn, voiceAuto, voiceSpeed } = audioSettings(settings)
   const navigate = useNavigate()
   const course = courses.find((c) => c.lessons.some((l) => l.id === id))
   const lesson = course?.lessons.find((l) => l.id === id)
@@ -33,6 +35,14 @@ export function LessonPage() {
   }, [id])
   const current = lesson?.steps[step]
   useEffect(() => setReady(current?.type === 'text' || current?.type === 'video'), [current])
+
+  // The next two steps, or the start of the next lesson, are made ready while this one is read.
+  useEffect(() => {
+    if (!course || !lesson || !current) return
+    const next = course.lessons[course.lessons.indexOf(lesson) + 1]
+    const coming = [...lesson.steps.slice(step + 1), ...(next?.steps ?? [])].slice(0, 2).map(spokenStep)
+    prepare([spokenStep(current)], [coming[0], ...spokenReplies(current), ...coming.slice(1)].filter(Boolean))
+  }, [current, voice, voiceOn, voiceAuto, voiceSpeed])
 
   if (!course || !lesson || !current) return <div className="page"><Empty title="That lesson does not exist"><Link className="btn" to="/learn">All lessons</Link></Empty></div>
 
@@ -123,7 +133,7 @@ function TextStep({ step, head, footer }: StepProps<'text'>) {
     <Layout head={head} footer={footer} board={step.fen && <Board fen={step.fen} orientation={side(step)} arrows={toArrows(step.arrows)} highlight={step.highlight} />}>
       {step.title && <h3>{step.title}</h3>}
       <Prose md={step.md} />
-      <Speak text={step.title ? `${step.title.replace(/[.:]$/, '')}${/[?!]$/.test(step.title) ? '' : '.'}\n\n${step.md}` : step.md} />
+      <Speak text={spokenStep(step)} />
     </Layout>
   )
 }
@@ -165,7 +175,7 @@ function ChoiceStep({ step, onReady, onAnswer, head, footer }: StepProps<'choice
       <div aria-live="polite">
         {solved ? <div className="note good"><b>Correct.</b>{step.explain}</div> : picked.length > 0 && <div className="note bad">Not quite. Try another answer.</div>}
       </div>
-      <Speak text={solved ? `Correct. ${step.explain}` : picked.length ? 'Not quite. Try another answer.' : [step.prompt, ...step.options].join('\n')} />
+      <Speak text={solved ? `Correct. ${step.explain}` : picked.length ? 'Not quite. Try another answer.' : spokenStep(step)} />
     </Layout>
   )
 }

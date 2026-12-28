@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, Check, ChevronRight, Play as PlayIcon } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import type { AREAS, Course } from '@shared/content'
 import { knows, readPlacement } from '@shared/placement'
+import { prepare } from '../audio'
+import { spokenStep } from '../lesson-voice'
 import { useApp } from '../state'
 import { CourseArt } from '../components/CourseArt'
 import { Bar, Empty, PageHeader, Segmented } from '../components/ui'
@@ -64,6 +66,11 @@ export function CoursePage() {
   const { courses, progress, settings } = useApp()
   const placement = readPlacement(settings.placement)
   const course = courses.find((c) => c.id === id)
+  useEffect(() => {
+    const left = course?.lessons.filter((l) => !progress.lessons[l.id]?.done)
+    const first = course && (left!.find((l) => !knows(placement, course, l)) ?? left![0])
+    if (first) prepare([], [spokenStep(first.steps[progress.lessons[first.id]?.step ?? 0] ?? first.steps[0])])
+  }, [course])
   if (!course) return <div className="page"><Empty title="That course does not exist"><Link className="btn" to="/learn">All lessons</Link></Empty></div>
   const video = course.kind === 'video'
   const undone = course.lessons.filter((l) => !progress.lessons[l.id]?.done)

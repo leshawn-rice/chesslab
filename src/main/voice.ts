@@ -8,7 +8,7 @@ import { VOICES } from '@shared/speech'
 
 const KEEP = 60
 /** How much finished speech to keep on disk. The least recently used goes first. A minute takes about 3 MB. */
-const STORE_BYTES = 100 * 1024 * 1024
+const STORE_BYTES = 300 * 1024 * 1024
 /** Raise this when the voice model or the pronunciation changes, so that old recordings are not used. */
 const STORE_VERSION = 1
 
@@ -20,6 +20,8 @@ export class VoiceEngine {
   private queue: Job[] = []
   private making: Job | null = null
   private stored = 0
+  /** Asked for now, though perhaps made ahead at first. */
+  private wanted = new Set<string>()
   private recent = new Map<string, Promise<Float32Array>>()
   private closed = false
 
@@ -30,19 +32,28 @@ export class VoiceEngine {
     if (!this.worker && !this.closed && existsSync(join(this.dir, 'model.onnx'))) this.request('', 'Ready.', voice, 1, false).catch(() => undefined)
   }
   /** Forgets work done ahead that has not started. */
-  drop(): void {
-    const gone = this.queue.filter((j) => j.ahead)
-    this.queue = this.queue.filter((j) => !j.ahead)
+  drop(keep: (j: Job) => boolean = (j) => !j.ahead): void {
+    const gone = this.queue.filter((j) => !keep(j))
+    this.queue = this.queue.filter(keep)
     for (const j of gone) j.reject(new Error('This is no longer needed.'))
   }
+
+  /** Gets passages ready, most urgent first. Whatever else is waiting belongs to a page that is gone. */
+  prepare(parts: string[], voice: string, speed: number): void {
+    const keys = new Set(parts.map((p) => this.keyOf(p, voice, speed)))
+    this.drop((j) => !j.ahead && keys.has(j.key))
+    for (const p of parts) this.say(p, voice, speed, true).catch(() => undefined)
+  }
+  private keyOf(text: string, voice: string, speed: number): string { return `${voice}|${this.rateOf(speed)}|${text}` }
+  private rateOf(speed: number): number { return Math.min(1.5, Math.max(0.6, Number(speed) || 1)) }
 
   say(text: string, voice: string, speed: number, ahead = false): Promise<Float32Array> {
     if (this.closed) return Promise.reject(new Error('ChessLab is closing.'))
     if (!VOICES.some((v) => v.id === voice)) return Promise.reject(new Error('That voice does not exist.'))
     if (typeof text !== 'string' || !text.trim() || text.length > 600) return Promise.reject(new Error('That text cannot be read aloud.'))
     if (!existsSync(join(this.dir, 'model.onnx')) || !existsSync(join(this.dir, `${voice}.bin`))) return Promise.reject(new Error('The voice files are missing. See the README for how to download them.'))
-    const rate = Math.min(1.5, Math.max(0.6, Number(speed) || 1))
-    const key = `${voice}|${rate}|${text}`
+    const rate = this.rateOf(speed), key = this.keyOf(text, voice, speed)
+    if (!ahead) this.wanted.add(key)
     const known = this.recent.get(key)
     if (known) {
       const job = !ahead && this.queue.find((j) => j.key === key)
@@ -51,7 +62,7 @@ export class VoiceEngine {
     }
     const made = this.fetch(key, text, voice, rate, ahead)
     this.recent.set(key, made)
-    made.catch(() => this.recent.delete(key))
+    made.catch(() => this.recent.delete(key)).finally(() => this.wanted.delete(key))
     if (this.recent.size > KEEP) this.recent.delete(this.recent.keys().next().value!)
     return made
   }
@@ -87,7 +98,7 @@ export class VoiceEngine {
   private request(key: string, text: string, voice: string, speed: number, ahead: boolean): Promise<Float32Array> {
     if (this.closed) return Promise.reject(new Error('ChessLab is closing.'))
     return new Promise((resolve, reject) => {
-      this.queue.push({ key, text, voice, speed, ahead, resolve, reject })
+      this.queue.push({ key, text, voice, speed, ahead: ahead && !this.wanted.has(key), resolve, reject })
       this.next()
     })
   }

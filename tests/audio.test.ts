@@ -30,6 +30,11 @@ describe('spoken chess', () => {
     expect(parts.join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' ').trim())
     expect(Math.max(...parts.map((p) => p.length))).toBeLessThan(300)
   })
+  it('starts a long sentence with a short piece', () => {
+    const long = 'When you castle early in the game, your king gets to safety, your rook comes into play, and you are ready for whatever happens in the center.'
+    expect(sentences(long)[0]).toBe('When you castle early in the game, your king gets to safety,')
+    expect(sentences(long).join(' ')).toBe(long)
+  })
   it('pronounces squares and terms exactly', async () => {
     const asked: string[] = []
     const ps = await toPhonemes('knight ‹a4›, then zugzwang.', false, async (w) => { asked.push(w); return 'x' })

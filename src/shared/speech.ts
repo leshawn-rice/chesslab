@@ -50,11 +50,15 @@ export function speakable(text: string): string {
 /** Cuts spoken text into pieces a voice handles well. The first is short, so speech starts quickly. */
 export function sentences(spoken: string): string[] {
   const parts = spoken.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]*["'”’)]*\s*/g) ?? []
+  // A long first sentence is cut at its first comma after a few words, so that nobody waits for all of it.
+  const first = parts[0] ?? ''
+  const cut = first.length > 80 && /^.{40,}?[,;:]\s/.exec(first)?.[0]
+  if (cut && first.length - cut.length > 20) parts.splice(0, 1, cut, first.slice(cut.length))
   const out: string[] = []
-  for (const part of parts.flatMap((p) => (p.length > 260 ? p.match(/.{1,200}(?:[,;:]\s|\s|$)|\S+/g)! : [p]))) {
+  for (const part of parts.flatMap((p) => (p.length > 180 ? p.match(/.{1,150}(?:[,;:]\s|\s|$)|\S+/g)! : [p]))) {
     const last = out.at(-1)
     // Very short pieces sound clipped on their own.
-    if (last !== undefined && (last.length < 28 || (out.length > 1 && last.length + part.length < 180))) out[out.length - 1] = last + part
+    if (last !== undefined && (last.length < 28 || (out.length > 1 && last.length + part.length < 120))) out[out.length - 1] = last + part
     else out.push(part)
   }
   return out.map((s) => s.trim()).filter((s) => /[\p{L}\p{N}]/u.test(s))

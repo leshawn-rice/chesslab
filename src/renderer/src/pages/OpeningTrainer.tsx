@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { lineCard, ownCourses, readLine, type OpeningCourse } from '@shared/practice'
 import { api } from '../api'
-import { playSound } from '../audio'
+import { playSound, prepare } from '../audio'
 import { AddLines } from '../components/AddLines'
 import { Speak } from '../components/Speak'
 import { botNear, useDrill } from '../drill'
@@ -130,7 +130,12 @@ function LineTrainer({ opening, line, known, onLine, onRemove }: { onRemove?: ()
 
   const show = !memory || helped
   const mine = moves.slice(0, ply).findLast((_, i) => (i % 2 === 0) === (color === 'w'))
-  const spoken = helped ? `This line plays ${next.san}. ${next.note ?? ''}` : over ? 'That is the whole line.' : mine ? `${mine.san}. ${mine.note ?? ''}` : opening.idea
+  const saying = (m: { san: string; note?: string | null }) => `${m.san}. ${m.note ?? ''}`
+  const spoken = helped ? `This line plays ${next.san}. ${next.note ?? ''}` : over ? 'That is the whole line.' : mine ? saying(mine) : opening.idea
+  useEffect(() => {
+    const coming = moves.filter((_, i) => i >= ply && (i % 2 === 0) === (color === 'w')).slice(0, 2).map(saying)
+    prepare([spoken], coming.length ? coming : ['That is the whole line.'])
+  }, [spoken])
   let shown = fen
   if (wrong) { const g = new Chess(fen); g.move(wrong); shown = g.fen() }
   return (
