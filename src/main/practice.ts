@@ -12,7 +12,7 @@ import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Course } from '@shared/content'
 import { readPlacement } from '@shared/placement'
-import { planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
+import { firstOf, planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
 import type { Store } from './store'
 
 /** What a game shows. One damaged game, say from an edited backup, must not take all of practice and the statistics with it. */
@@ -128,6 +128,7 @@ export class Trainer {
     const start = this.now()
     start.setHours(0, 0, 0, 0)
     return {
+      first: firstOf(this.stats(30), () => this.stats(null)),
       insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.filter((x) => hasLines(x.game.evals!)).slice(0, PATTERNS)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
       unlined: recent.filter((x) => x.game.evals && !x.game.drill && x.game.evals.length === x.game.moves.length + 1 && !hasLines(x.game.evals)).map((x) => x.game.id),

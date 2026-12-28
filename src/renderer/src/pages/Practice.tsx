@@ -57,8 +57,11 @@ export function Practice() {
 
   if (!report) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
   const { insights } = report
-  const focus = insights.areas.filter((a) => a.evidence.length && a.need > 0.5).slice(0, 3)
-  const enough = insights.gamesStudied > 0 || insights.answers >= 4
+  const { first } = report
+  // An area that comes first keeps its themes and lessons. A pattern has a card of its own.
+  const main = first && insights.areas.find((a) => `area:${a.area}` === first.key)
+  const focus = insights.areas.filter((a) => a !== main && a.evidence.length && a.need > 0.5).slice(0, first ? 2 : 3)
+  const enough = !!first || insights.gamesStudied > 0 || insights.answers >= 4
   const played = games.filter((g) => !g.assisted && !g.drill && g.result !== '*').flatMap((g) => { const value = myGameRating(g, games, settings.placement); return value === null ? [] : [{ value, label: g.botName, at: g.createdAt }] }).sort((a, b) => a.at.localeCompare(b.at)).slice(-50)
   const worst = Math.max(...insights.phases.map((p) => p.lossPerMove), 0.1)
   return (
@@ -135,7 +138,8 @@ export function Practice() {
 
       <h2>What to work on</h2>
       {!enough && <Empty title="Nothing to show yet"><p>Finish a game or solve a few puzzles, and your weak spots will show up here.</p><Link className="btn" to="/play">Play a game</Link></Empty>}
-      {enough && !focus.length && <div className="card"><p className="muted">No clear weak spot yet. Keep playing, and check back after a few more games.</p></div>}
+      {first && (main ? <Focus report={main} says={first.text} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p>{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>)}
+      {enough && !first && !focus.length && <div className="card"><p className="muted">No clear weak spot yet. Keep playing, and check back after a few more games.</p></div>}
       {focus.map((a) => <Focus key={a.area} report={a} due={report.dueByArea[a.area] ?? 0} rating={progress.puzzleRating} />)}
       <Patterns insights={insights} due={report.giftsDue} />
       {insights.habits.map((h) => <div key={h} className="note info">{h}</div>)}
@@ -184,7 +188,7 @@ export function Practice() {
   )
 }
 
-function Focus({ report, due, rating }: { report: AreaReport; due: number; rating: number }) {
+function Focus({ report, says, due, rating }: { report: AreaReport; /** Said instead of the evidence. */ says?: string; due: number; rating: number }) {
   const { courses, progress, settings } = useApp()
   const placement = readPlacement(settings.placement)
   const { area } = report
@@ -199,7 +203,7 @@ function Focus({ report, due, rating }: { report: AreaReport; due: number; ratin
   return (
     <div className="card stack" data-testid="focus">
       <h3>{info.label}</h3>
-      <p>{report.evidence.join(' ')}</p>
+      <p>{says ?? report.evidence.join(' ')}</p>
       {weak.length > 0 && <p className="small muted">Weakest: {weak.map((t) => `${THEMES[t.theme]} (${t.right} of ${t.tried})`).join(', ')}.</p>}
       <p className="small muted">{info.about}</p>
       <div className="row wrap">
