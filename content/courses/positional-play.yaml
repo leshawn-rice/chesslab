@@ -173,6 +173,8 @@ lessons:
         hint: Which pawn can attack f5?
         wrong:
           Qxg6: The h-pawn takes your queen.
+          Bxf5: You break up the pawns, but you give a piece for them.
+          Nxf5: You break up the pawns, but you give a piece for them.
         explain: One push opened the lines for both bishops. The one on b2 looks through the center toward the king, and the one on h3 has come to life on f5. Black's bishop on b7 still stares at your pawn on d5.
       - type: move
         prompt: Yudasin against Kasparov, 1981. You are Black. Your two bishops are still asleep. Wake them up.

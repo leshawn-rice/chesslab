@@ -603,6 +603,12 @@ const handlers: Handlers = {
   'goals:get': (courses) => trainer.goals(courses),
   'practice:session': async ({ mode, area, detail }) => { await trainer.ready(); return trainer.session(mode, area, detail) },
   'practice:rush': () => trainer.rush(),
+  'practice:spar': async (q) => {
+    const { key, skip } = z.object({ key: z.string().max(60).optional(), skip: z.array(z.string().max(300)).max(200).optional() }).parse(q)
+    await trainer.ready()
+    return trainer.spar(practiceContent().positions, key, skip)
+  },
+  'practice:sparred': async (id) => { await trainer.ready(); return trainer.sparred(z.string().max(100).parse(id)) },
   'practice:drill': () => trainer.drill(),
   'practice:problems': async () => { await trainer.ready(); return trainer.problems() },
   'practice:weigh': async (q) => {

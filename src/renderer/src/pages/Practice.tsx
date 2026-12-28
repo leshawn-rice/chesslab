@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Scale, Crosshair, Eye, Flag, Grid3x3, ShieldAlert, Timer } from 'lucide-react'
+import { BookOpen, Scale, Crosshair, Eye, Flag, Grid3x3, ShieldAlert, Swords, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -122,6 +122,11 @@ export function Practice() {
           <div className="row"><SectionBadge of="coach" /><h3>Practice with the coach</h3></div>
           <p className="muted">Pick an opening or an endgame, and play it with comments on every move.</p>
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/coach">Set up a game</Link>
+        </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm red" aria-hidden><Swords size={19} /></span><h3>Sparring</h3></div>
+          <p className="muted">Play on from just before one of your own mistakes, against a bot that brings the same problem up.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/spar">Spar</Link>
         </div>
       </div>
 
