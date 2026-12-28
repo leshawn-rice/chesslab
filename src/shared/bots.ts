@@ -30,13 +30,20 @@ export const BUILT_IN_BOTS: Bot[] = [
   { id: 'coach', kind: 'coach', name: 'Coach', badge: 'C', range: { min: 400, max: 2200, step: 100 }, blurb: 'Plays at the level you pick and talks about your moves as you go. You can ask questions. Never rated.' },
   { id: 'pip', kind: 'house', name: 'Pip', badge: 'P', rating: 250, blurb: 'Just learned how the pieces move. Pushes pawns and often plays anything.', level: { depth: 1, quiesce: false, noise: 200, blunder: 0.66, timeMs: 300, style: 'pawns', taste: 120 } },
   { id: 'greta', kind: 'house', name: 'Greta', badge: 'G', rating: 550, blurb: 'Grabs whatever she can reach and forgets that you get a turn too.', openings: ['Scandinavian', 'Scotch'], level: { depth: 1, quiesce: false, noise: 60, blunder: 0.2, timeMs: 300, style: 'grab', taste: 100 } },
+  { id: 'tilda', kind: 'house', name: 'Tilda', badge: 'T', rating: 670, blurb: 'Brings her queen out at once and keeps moving it. Chase it, and develop your pieces while she runs.', openings: ['Scandinavian', 'Vienna'], level: { depth: 2, quiesce: false, noise: 100, blunder: 0.19, timeMs: 500, style: 'queen', taste: 100 } },
   { id: 'milo', kind: 'house', name: 'Milo', badge: 'M', rating: 850, blurb: 'Heads straight for your king and loves a check. Leaves pieces hanging on the way.', openings: ['Italian', 'French'], level: { depth: 2, quiesce: false, noise: 70, blunder: 0.09, timeMs: 500, style: 'attack', taste: 70 } },
+  { id: 'hugo', kind: 'house', name: 'Hugo', badge: 'H', rating: 1100, blurb: 'Loves his knights and hops them toward your king. Look out for forks.', openings: ['Four Knights', 'Petrov'], level: { depth: 2, quiesce: true, noise: 60, blunder: 0.04, timeMs: 600, style: 'knights', taste: 60 } },
   { id: 'nadia', kind: 'house', name: 'Nadia', badge: 'N', rating: 1150, blurb: 'Swaps pieces whenever the trade is fair, and rarely gives anything away for free.', openings: ['Caro-Kann', 'London'], level: { depth: 3, quiesce: true, noise: 40, blunder: 0.03, timeMs: 800, style: 'trade', taste: 80 } },
   { id: 'otto', kind: 'house', name: 'Otto', badge: 'O', rating: 1450, blurb: 'Tucks his king away, keeps his pieces protected and looks far ahead. Beat him with a plan, not a trick.', openings: ["Queen's Gambit", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 10, blunder: 0, timeMs: 1500, style: 'defend', taste: 30 } },
+  { id: 'vera', kind: 'house', name: 'Vera', badge: 'V', rating: 1850, blurb: 'Takes away your good squares one by one until you run out of moves. Trade pieces to get some room.', openings: ['Ruy Lopez', 'Slav'], level: { depth: 5, quiesce: true, noise: 25, blunder: 0, timeMs: 1200, strong: true, style: 'squeeze', taste: 25 } },
+  { id: 'soren', kind: 'house', name: 'Soren', badge: 'S', rating: 2000, blurb: 'Puts every piece on its best square and punishes slow moves. The strongest of the characters.', openings: ['Catalan', "King's Indian", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 20, blunder: 0, timeMs: 1500, strong: true, style: 'active', taste: 20 } },
   { id: 'maia', kind: 'maia', name: 'Maia', badge: 'Ma', range: { min: 1000, max: 2000, step: 100 }, blurb: 'A neural network trained on human games. Makes the moves, and the mistakes, people make at the rating you pick.' },
   { id: 'stockfish', kind: 'stockfish', name: 'Stockfish', badge: 'SF', range: { min: 1320, max: 3000, step: 20 }, blurb: 'The classic engine, held back to the rating you pick.' },
   { id: 'stockfish-full', kind: 'stockfish', full: true, name: 'Stockfish Unleashed', badge: 'SF', rating: 3300, blurb: 'No limits. Nobody beats it, but you can see how long you last.' }
 ]
+
+/** A level with a style that was asked for, or with none. */
+const styled = ({ style: _own, taste: _much, ...level }: HouseLevel, style?: Style): HouseLevel => ({ ...level, ...(style ? { style, taste: 70 } : {}) })
 
 /** Who chooses the coach's moves at a level. Language models play too badly to do it themselves. */
 export function coachOpponent(rating: number, style?: Style): { bot: Bot; rating: number } {
@@ -50,8 +57,10 @@ export function coachOpponent(rating: number, style?: Style): { bot: Bot; rating
   const high = ladder[i + 1] ?? low
   const t = high === low ? 0 : Math.max(0, (rating - low.at) / (high.at - low.at))
   const mix = (a: number, b: number) => a + (b - a) * t
-  const { depth, quiesce, timeMs } = low.level
-  return { bot: { ...base, kind: 'house', level: { depth, quiesce, timeMs, noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder), ...(style ? { style, taste: 70 } : {}) } }, rating }
+  // The strongest bots search in another way, so there is nothing in between: take the nearer one.
+  if (low.level.strong !== high.level.strong) return { bot: { ...base, kind: 'house', level: styled((t < 0.5 ? low : high).level, style) }, rating }
+  const { depth, quiesce, timeMs, strong } = low.level
+  return { bot: { ...base, kind: 'house', level: styled({ depth, quiesce, timeMs, ...(strong ? { strong } : {}), noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder) }, style) }, rating }
 }
 
 export const botRating = (bot: Bot, chosen?: number) => (bot.range ? chosen ?? bot.range.min : bot.rating)
