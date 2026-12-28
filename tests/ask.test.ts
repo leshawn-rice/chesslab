@@ -5,7 +5,7 @@ import { Chess } from 'chess.js'
 import { answerNow } from '@shared/ask'
 import { BotManager } from '../src/main/bot-manager'
 
-const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maiaModel: '', houseWorker: '' })
+const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
 afterAll(() => bots.close())
 const play = (line: string) => { const g = new Chess(); return line.split(' ').filter(Boolean).map((m) => g.move(m).lan) }
 const ask = (line: string, question: string, color: 'w' | 'b' | null = 'w', playing = true) =>
@@ -99,7 +99,7 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     }
   })
   it('gives the same answer every time', async () => {
-    const other = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maiaModel: '', houseWorker: '' })
+    const other = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
     const fens = [PIN, FORK, QUIET, NAJDORF].map((l) => { const g = new Chess(); play(l).forEach((m) => g.move(m)); return g.fen() })
     const first = [], second = []
     for (const f of fens) first.push(await bots.look(f))

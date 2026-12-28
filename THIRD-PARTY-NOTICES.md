@@ -7,7 +7,8 @@ It includes or builds on the work below, which keeps its own licenses. The Sourc
 | Part | License | Source |
 | --- | --- | --- |
 | Stockfish, as WebAssembly (Stockfish.js 19.0.2, lite, single-threaded) | GPL-3.0 | https://github.com/nmrugg/stockfish.js/tree/v19.0.2 and https://github.com/official-stockfish/Stockfish |
-| Maia-2 rapid network, converted to ONNX | MIT, text in models/MAIA2-LICENSE.txt | https://github.com/CSSLab/maia2 |
+| Maia-3 5M network, converted to ONNX. Copyright CSSLab, University of Toronto | AGPL-3.0, the same text as ChessLab's own license | https://github.com/CSSLab/maia3 and https://huggingface.co/UofTCSSLab/Maia3-5M |
+| Maia-2: its board encoding and move list. Its network can take the place of Maia-3 | MIT, text in models/MAIA2-LICENSE.txt | https://github.com/CSSLab/maia2 |
 | llama.cpp b13735, Vulkan build, with LLVM's OpenMP library | MIT, and Apache-2.0 with LLVM exceptions (texts beside the program) | https://github.com/ggml-org/llama.cpp |
 | Kokoro-82M voice model and voices, as ONNX | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M and https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX |
 | Misaki: how its symbols follow from eSpeak's, rewritten for ChessLab | Apache-2.0 | https://github.com/hexgrad/misaki |

@@ -7,7 +7,7 @@ import { Store } from '../src/main/store'
 import type { GameRecord, Puzzle } from '@shared/api'
 import { back, LEVELS, nextLevel, NOTHING, solved, standsLike, stepOf, weigh, worthThinking, type Thought } from '@shared/calculate'
 
-const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maiaModel: '', houseWorker: '' })
+const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
 afterAll(() => bots.close())
 const engine = { look: (f: string) => bots.look(f), several: (f: string) => bots.several(f) }
 const START = new Chess().fen()

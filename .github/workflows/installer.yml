@@ -36,9 +36,9 @@ jobs:
       # Both scripts compare what they download with a fixed checksum.
       - run: node scripts/fetch-voice.mjs
       - run: node scripts/fetch-local-ai.mjs
-      # Maia has to be converted by hand (scripts/export-maia.py), so a stand-in takes its place, and Maia is not tested here.
+      # Maia has to be converted by hand (scripts/export-maia3.py), so a stand-in takes its place, and Maia is not tested here.
       - name: Put a stand-in where the Maia network goes
-        run: Set-Content models/maia2-rapid.onnx 'stand-in'
+        run: Set-Content models/maia3-5m.onnx 'stand-in'
       - name: Build the installer
         run: npm run package
         env:

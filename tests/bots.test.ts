@@ -10,7 +10,7 @@ import { chat, listModels, llmAccess, llmMove } from '../src/main/llm'
 
 const START = new Chess().fen()
 const js = resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')
-const manager = new BotManager({ stockfish: { command: process.execPath, args: [js] }, maiaModel: 'missing.onnx', houseWorker: '' })
+const manager = new BotManager({ stockfish: { command: process.execPath, args: [js] }, maia: { maia3: 'missing.onnx', maia2: 'missing.onnx' }, houseWorker: '' })
 const uci: CustomBot = { id: 'custom-sf', kind: 'uci', name: 'My engine', badge: 'E', blurb: '', command: process.execPath, args: [js], moveTimeMs: 100, options: { 'Skill Level': '3' } }
 
 let server: Server

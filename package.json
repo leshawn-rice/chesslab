@@ -72,7 +72,11 @@
       },
       {
         "from": "models",
-        "to": "models"
+        "to": "models",
+        "filter": [
+          "**/*",
+          "!maia2-rapid.onnx"
+        ]
       },
       {
         "from": "LICENSE",

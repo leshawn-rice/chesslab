@@ -96,7 +96,7 @@ export function SettingsPage() {
           <dt><kbd>Esc</kbd></dt><dd>Put a piece down, or close what is open</dd>
         </dl>
       </section>
-      <p className="small faint">ChessLab is free software under the GNU AGPL, version 3 or later. Its source is at github.com/leshawn-rice/chesslab. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database, and endgame tables made with Ronald de Man's generator. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
+      <p className="small faint">ChessLab is free software under the GNU AGPL, version 3 or later. Its source is at github.com/leshawn-rice/chesslab. It includes Stockfish, llama.cpp, the Maia-3 network and puzzles from the Lichess open database, and endgame tables made with Ronald de Man's generator. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
     </div>
   )
 }

@@ -37,24 +37,27 @@ export function encodeBoard(fen: string): Float32Array {
   return t
 }
 
+/** What asking the network for a rating really gave: [playing strength, rating asked for]. From 299 games, most against bots of known strength. */
+export const MAIA2_SEEN: [number, number][] = [[1225, 1000], [1450, 1500], [1575, 2000]]
 /**
- * What to ask the network for, so that Maia plays at a rating. In 299 games, most against bots of known strength, asking for 1000, 1500 and
- * 2000 gave play of about 1225, 1450 and 1575: it plays a likely move every time, so it blunders less than a weak person, and it does
- * not calculate, so it stays behind a strong one.
+ * What to ask a network for, so that Maia plays at a rating. It plays a likely move every time, so it blunders less than a weak person,
+ * and it does not calculate, so it stays behind a strong one.
  */
-export function askFor(rating: number): number {
-  const seen = [[1225, 1000], [1450, 1500], [1575, 2000]]
-  const [[a, x], [b, y]] = rating < 1450 ? seen.slice(0, 2) : seen.slice(1)
+export function askFor(rating: number, seen = MAIA2_SEEN): number {
+  const [[a, x], [b, y]] = rating < seen[1][0] ? seen.slice(0, 2) : seen.slice(1)
   return Math.max(1000, Math.min(2000, Math.round(x + ((rating - a) / (b - a)) * (y - x))))
 }
 
 /** Rating group: 0 is under 1100, 10 is 2000 and up, in steps of 100. */
 export const eloBucket = (elo: number) => (elo < 1100 ? 0 : elo >= 2000 ? 10 : Math.floor((elo - 1000) / 100))
 
-export function movePolicy(logits: Float32Array, legalUci: string[], black: boolean): Array<{ uci: string; p: number }> {
-  if (logits.length !== MAIA_MOVES.length) throw new Error(`Maia's network gave ${logits.length} scores instead of ${MAIA_MOVES.length}. The model file does not match this version.`)
+export const maia2Index = (uci: string, black: boolean): number => INDEX.get(black ? mirrorMove(uci) : uci) ?? -1
+
+/** Turns a network's scores into chances for the legal moves, the likeliest first. */
+export function policyOf(logits: Float32Array, size: number, legalUci: string[], index: (uci: string) => number): Array<{ uci: string; p: number }> {
+  if (logits.length !== size) throw new Error(`Maia's network gave ${logits.length} scores instead of ${size}. The model file does not match this version.`)
   const scored = legalUci.map((uci) => {
-    const l = logits[INDEX.get(black ? mirrorMove(uci) : uci) ?? -1]
+    const l = logits[index(uci)]
     if (!Number.isFinite(l)) throw new Error(`Maia has no usable score for ${uci}.`)
     return { uci, l }
   })

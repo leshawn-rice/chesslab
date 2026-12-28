@@ -34,7 +34,7 @@ describe('which questions are about the whole game', () => {
 })
 
 describe('answers about the whole game', { timeout: 60000 }, () => {
-  const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maiaModel: '', houseWorker: '' })
+  const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
   afterAll(() => bots.close())
   const lost: WholeGame = { moves: LOST, result: '0-1', ending: 'Resignation', from: 0 }, opera: WholeGame = { moves: OPERA, result: '1-0', ending: 'Checkmate', from: 0 }
   let e: Evaluation[], o: Evaluation[]

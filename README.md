@@ -55,7 +55,7 @@ node scripts/fetch-voice.mjs
 npm run dev
 ```
 
-The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia network is made by `scripts/export-maia.py`.
+The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia-3 network is made by `scripts/export-maia3.py`. Without it, ChessLab uses Maia-2, made by `scripts/export-maia.py`.
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
@@ -109,7 +109,7 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 | `content/puzzles.json` | Built by `scripts/fetch-puzzles.mjs` |
 | `vendor/llama`, `local-ai` | llama.cpp and model files, from `scripts/fetch-local-ai.mjs`. Not kept in git |
 | `models/voice` | The coach voices, from `scripts/fetch-voice.mjs`. Not kept in git |
-| `models` | The Maia-2 network, built by `scripts/export-maia.py`. The `.onnx` file is not kept in git |
+| `models` | The Maia networks, built by `scripts/export-maia3.py` and `scripts/export-maia.py`. The `.onnx` files are not kept in git, and the installer contains only Maia-3 |
 | `src/main` | Storage, bots and engines |
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
