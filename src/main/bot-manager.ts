@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
-import type { Bot, CustomBot } from '@shared/bots'
+import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
 import { positionKey, type HouseLevel } from '@shared/engine'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
@@ -45,6 +45,10 @@ export class BotManager {
   }
 
   async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[]): Promise<{ uci: string; note?: string }> {
+    if (bot.kind === 'coach') {
+      const as = coachOpponent(rating ?? 1000)
+      return this.move(as.bot, as.rating, startFen, moves)
+    }
     const game = new Chess(startFen)
     const seen: string[] = []
     for (const m of moves) { seen.push(positionKey(game.fen())); game.move(m) }
@@ -104,6 +108,22 @@ export class BotManager {
     } finally {
       this.forget('__test__')
     }
+  }
+
+  private looks = new Map<string, Promise<Evaluation>>()
+  /** The coach's look at a position. Kept for a while, because the next comment starts where this one ended. */
+  look(fen: string): Promise<Evaluation> {
+    const g = new Chess(fen)
+    if (g.isCheckmate()) return Promise.resolve({ cp: g.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
+    if (g.isGameOver()) return Promise.resolve({ cp: 0, best: null })
+    let e = this.looks.get(fen)
+    if (!e) {
+      if (this.looks.size > 400) this.looks.clear()
+      e = this.analyst.search(fen, [], 'go depth 14 movetime 400')
+      e.catch(() => this.looks.delete(fen))
+      this.looks.set(fen, e)
+    }
+    return e
   }
 
   hint(fen: string): Promise<Evaluation> {

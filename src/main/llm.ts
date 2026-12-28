@@ -31,10 +31,10 @@ class ServerError extends Error {
   }
 }
 
-async function request(url: string, init: RequestInit, timeoutMs: number): Promise<any> {
+async function request(url: string, init: RequestInit, timeoutMs: number, stop?: AbortSignal): Promise<any> {
   let res: Response
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+    res = await fetch(url, { ...init, signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(stop ? [stop] : [])]) })
   } catch (e) {
     throw new Error((e as Error).name === 'TimeoutError' ? 'The model took too long to answer.' : `Nothing answered at ${new URL(url).origin}. Is the model server running?`)
   }
@@ -43,9 +43,9 @@ async function request(url: string, init: RequestInit, timeoutMs: number): Promi
 }
 
 /** Any server or service that speaks the OpenAI chat format. */
-export async function chat(baseUrl: string, model: string, messages: Message[], temperature: number, timeoutMs = 180000): Promise<string> {
+export async function chat(baseUrl: string, model: string, messages: Message[], temperature: number, timeoutMs = 180000, stop?: AbortSignal): Promise<string> {
   const { url, headers } = await endpoint(baseUrl, 'chat/completions', model)
-  const send = (extra: object) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ model, messages, stream: false, ...extra }) }, timeoutMs)
+  const send = (extra: object) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ model, messages, stream: false, ...extra }) }, timeoutMs, stop)
   const r = await send({ temperature }).catch((e) => {
     // Some online models refuse this setting.
     if (e instanceof ServerError && e.status === 400 && /temperature/i.test(e.body)) return send({})

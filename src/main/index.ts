@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { Chess } from 'chess.js'
 import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 'electron'
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
+import { commentPrompt, momentOf, plainComment, questionPrompt, staysOnFacts, tidy, type CoachView } from '@shared/coach'
 import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import type { Evaluation } from '@shared/review'
@@ -72,6 +74,24 @@ function checkBot(input: unknown): CustomBot {
   }
   return bot
 }
+
+/** The coach's model, or an error saying how to get one. */
+function coachModel(): { url: string; model: string } {
+  const { coachUrl: url, coachModel: model } = store.settings()
+  if (!url || !model) throw new Error('Choose a model on the Coach page first.')
+  return { url, model }
+}
+/** The last move of a view, with Stockfish's opinion before and after it. */
+async function moment(view: CoachView) {
+  const g = new Chess(view.startFen)
+  for (const m of view.moves.slice(0, -1)) g.move(m)
+  const before = g.fen()
+  g.move(view.moves.at(-1)!)
+  const [was, now] = await Promise.all([bots.look(before), bots.look(g.fen())])
+  return { m: momentOf(view, was, now), now }
+}
+/** Stops the comment being written when a newer move makes it stale. */
+let commenting: AbortController | null = null
 
 const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.customBots()]
 function findBot(id: string): Bot {
@@ -144,10 +164,40 @@ const handlers: Handlers = {
     return run
   },
   'coach:explain': async (q) => {
-    const { coachUrl, coachModel } = store.settings()
-    if (!coachUrl || !coachModel) throw new Error('Choose a coach model in Settings first.')
-    const reply = await chat(coachUrl, coachModel, coachPrompt(q), 0.3)
+    const { url, model } = coachModel()
+    const reply = await chat(url, model, coachPrompt(q), 0.3)
     return reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() || 'The model gave an empty answer. Try again, or pick another model.'
+  },
+  'coach:comment': async (view) => {
+    const { m } = await moment(view)
+    return { text: plainComment(m, view), verdict: m.verdict }
+  },
+  'coach:say': async (view) => {
+    const { url, model } = coachModel()
+    commenting?.abort()
+    const mine = (commenting = new AbortController())
+    try {
+      const { m, now } = await moment(view)
+      if (mine.signal.aborted) return null
+      const text = tidy(await chat(url, model, commentPrompt(m, view, now), 0.4, 60000, mine.signal))
+      return text && staysOnFacts(text, m) ? text : null
+    } catch (e) {
+      if (mine.signal.aborted) return null
+      throw e
+    }
+  },
+  'coach:ask': async (q) => {
+    const { url, model } = coachModel()
+    // A question matters more than the comment being written.
+    commenting?.abort()
+    const g = new Chess(q.startFen)
+    for (const m of q.moves) g.move(m)
+    const now = await bots.look(g.fen())
+    return tidy(await chat(url, model, questionPrompt({ ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }, now), 0.4, 90000)) || 'I have no answer to that. Try asking it another way.'
+  },
+  'coach:warm': async () => {
+    const { coachUrl, coachModel } = store.settings()
+    if (coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
   },
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
   'games:list': () => store.games(),
@@ -199,7 +249,7 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'theme') win?.setTitleBarOverlay(titleBar())
     return saved

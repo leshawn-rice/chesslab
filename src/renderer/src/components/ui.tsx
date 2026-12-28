@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { ChevronLeft, Cpu, Fish, MessageSquareText, Waves } from 'lucide-react'
+import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Bot } from '@shared/bots'
 import { PIECES } from './pieces'
@@ -26,9 +26,9 @@ const PORTRAITS: Record<string, [piece: string, hue: string]> = {
 export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: string }; size?: '' | 'sm' | 'lg' }) {
   const [piece, hue] = PORTRAITS[bot.id ?? ''] ?? []
   const px = size === 'lg' ? 40 : size === 'sm' ? 19 : 26
-  const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
+  const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'coach' ? GraduationCap : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
   return (
-    <span className={`badge ${size} ${hue ?? (bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
+    <span className={`badge ${size} ${hue ?? (bot.kind === 'coach' ? 'gold' : bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
       {piece ? PIECES[piece]({ svgStyle: { width: '84%', height: '84%' } }) : <Icon size={px} />}
     </span>
   )

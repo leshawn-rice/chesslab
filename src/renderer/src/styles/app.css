@@ -246,3 +246,10 @@ summary { cursor: pointer; font-weight: 600; }
 details ul { margin: 8px 0 0; padding-left: 20px; }
 .voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; padding: 4px 0 16px; }
 .setting input[type='range'] { width: 220px; }
+
+.coach { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); }
+.coach-lines { display: flex; flex-direction: column; gap: 10px; max-height: 230px; overflow-y: auto; }
+.coach-line { padding-left: 10px; border-left: 3px solid var(--border-mid); line-height: 1.45; }
+.coach-line.best, .coach-line.good { border-color: var(--green); } .coach-line.inaccuracy { border-color: var(--gold, #c98a12); } .coach-line.mistake { border-color: var(--orange); } .coach-line.blunder { border-color: var(--red); }
+.coach-line .asked { font-weight: 600; margin-bottom: 4px; }
+.steps { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }

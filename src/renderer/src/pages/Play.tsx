@@ -12,6 +12,7 @@ import { Badge, PageHeader, Segmented } from '../components/ui'
 const CLOCKS = [{ label: 'No clock', clock: null }, { label: '5 min', clock: { minutes: 5, increment: 0 } }, { label: '10 min', clock: { minutes: 10, increment: 0 } }, { label: '15 + 10', clock: { minutes: 15, increment: 10 } }]
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
+  { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' },
   { title: 'Characters', about: 'Opponents with their own habits, from first steps to club level', has: (b) => b.kind === 'house' },
   { title: 'Adjustable engines', about: 'Set the strength yourself', has: (b) => b.kind === 'maia' || b.kind === 'stockfish' },
   { title: 'Your bots', about: 'Engines and models you added', has: (b) => b.kind === 'uci' || b.kind === 'llm' }
@@ -25,7 +26,7 @@ export function Play() {
   const [params] = useSearchParams()
   const [botId, setBotId] = useState(params.get('bot') ?? games.find((g) => bots.some((b) => b.id === g.botId))?.botId ?? near.bot.id)
   const bot = bots.find((b) => b.id === botId) ?? bots[0]
-  const [ratings, setRatings] = useState<Record<string, number>>(near.bot.range && near.rating ? { [near.bot.id]: near.rating } : {})
+  const [ratings, setRatings] = useState<Record<string, number>>({ coach: Math.min(2200, Math.max(400, Math.round((level ?? 800) / 100) * 100)), ...(near.bot.range && near.rating ? { [near.bot.id]: near.rating } : {}) })
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w')
   const [clock, setClock] = useState(0)
   const [error, setError] = useState('')
@@ -73,7 +74,7 @@ export function Play() {
         <div className="card stack" style={{ gap: 18 }}>
           <div className="row" style={{ gap: 14 }}>
             <Badge bot={bot} size="lg" />
-            <div><h2>{bot.name}</h2><p className="muted num">{rating ? `Rated about ${rating}` : 'Unrated'}</p></div>
+            <div><h2>{bot.name}</h2><p className="muted num">{rating ? `${bot.kind === 'coach' ? 'Plays at' : 'Rated'} about ${rating}` : 'Unrated'}</p></div>
           </div>
           {bot.range && (
             <label className="field"><span className="row"><span className="grow">Strength</span><b className="num" style={{ color: 'var(--text)' }}>{rating}</b></span>

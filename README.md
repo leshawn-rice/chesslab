@@ -9,7 +9,8 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
 - **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles and a drill for square names.
-- **Game review** with Stockfish, and an optional coach from a language model.
+- **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. With a language model it explains more and answers questions. It stays silent in games against other bots.
+- **Game review** with Stockfish.
 
 ## Run it
 
@@ -37,7 +38,7 @@ Open **My bots**.
 - **Language model, on a local server**: start Ollama, LM Studio, vLLM or another server with an OpenAI-style address, then choose **Find models**.
 - **Language model, online**: choose a service, paste your API key and choose a model. Windows encrypts the key for your user account, and ChessLab sends it only to that service.
 
-The coach in **Settings** offers the same three choices. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
+The **Coach** page offers the same three choices. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
 
 ### Models tried on an RTX 3060 (12 GB)
 

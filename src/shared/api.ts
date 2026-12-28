@@ -1,9 +1,10 @@
 import type { Bot, CustomBot } from './bots'
+import type { CoachQuestionAsked, CoachView } from './coach'
 import type { Course } from './content'
 import type { Area, Insights, Slip } from './insights'
 import type { Placement } from './placement'
 import type { PracticeContent } from './practice'
-import type { Evaluation } from './review'
+import type { Evaluation, Verdict } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
 export interface GameRecord {
@@ -55,7 +56,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -76,6 +77,13 @@ export interface ApiMap {
   'engine:hint': [[string], Evaluation]
   'engine:review': [[string], Evaluation[]]
   'coach:explain': [[CoachQuestion], string]
+  /** A comment on the last move, from Stockfish and the rules alone. */
+  'coach:comment': [[CoachView], { text: string; verdict: Verdict }]
+  /** The same comment in the language model's words. Null when it was replaced by a newer one or strayed from the facts. */
+  'coach:say': [[CoachView], string | null]
+  'coach:ask': [[CoachQuestionAsked], string]
+  /** Loads the coach's model ahead of its first comment. */
+  'coach:warm': [[], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
   'voice:say': [[{ text: string; voice: string; speed: number }], Float32Array]
   'games:list': [[], GameRecord[]]
@@ -101,7 +109,7 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'coach:explain', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {

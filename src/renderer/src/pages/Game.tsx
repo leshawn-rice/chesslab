@@ -14,6 +14,7 @@ import { useDrill } from '../drill'
 import { Board, type Arrow } from '../components/Board'
 import { MoveList } from '../components/MoveList'
 import { BoardNav } from '../components/BoardNav'
+import { CoachPanel } from '../components/CoachPanel'
 import { Captured } from '../components/Captured'
 import { Badge, Empty } from '../components/ui'
 
@@ -33,6 +34,8 @@ function ended(c: Chess): Pick<GameRecord, 'result' | 'ending'> | null {
   if (!c.isGameOver()) return null
   return { result: '1/2-1/2', ending: c.isStalemate() ? 'Stalemate' : c.isInsufficientMaterial() ? 'Not enough pieces to mate' : c.isThreefoldRepetition() ? 'Threefold repetition' : 'Fifty moves without progress' }
 }
+
+const playsOn = (g: GameRecord) => g.drill?.id.startsWith('review:')
 
 export function GamePage() {
   const { id } = useParams()
@@ -63,6 +66,8 @@ function Table({ saved }: { saved: GameRecord }) {
   const chess = useMemo(() => replay(game), [game])
   const me = game.playerColor
   const live = game.result === '*'
+  // The coach talks in its own games and when playing on from a review. In every other game it stays out of the way.
+  const coached = game.botId === 'coach' || !!playsOn(game)
   const myTurn = live && chess.turn() === me
   // The clocks start once both sides have moved.
   const ticking = live && !!game.clock && game.moves.length >= 2
@@ -224,13 +229,14 @@ function Table({ saved }: { saved: GameRecord }) {
           {!live && (
             <div className={`note ${won || (drill?.goal === 'draw' && reachedGoal(game)) ? 'good' : game.result === '1/2-1/2' ? 'info' : 'bad'}`} role="status">
               <b style={{ fontSize: 'var(--fs-xl)' }}>{drill && drill.goal !== 'play' ? (reachedGoal(game) ? 'Goal reached' : 'Not this time') : won ? 'You won' : game.result === '1/2-1/2' ? 'Draw' : 'You lost'}</b>
-              {game.ending}. {change ? `Your rating is now ${change.to} (${change.by >= 0 ? '+' : ''}${change.by}).` : drill ? '' : game.assisted ? 'Unrated, because you used a hint or a takeback.' : ''}
+              {game.ending}. {change ? `Your rating is now ${change.to} (${change.by >= 0 ? '+' : ''}${change.by}).` : drill ? '' : game.botId === 'coach' ? 'Games with the coach are not rated.' : game.assisted ? 'Unrated, because you used a hint or a takeback.' : ''}
             </div>
           )}
           {error && <div className="note bad" role="alert"><b>{game.botName} could not move</b>{error}<div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => setRetry(retry + 1)}><RefreshCw size={14} /> Try again</button></div></div>}
           {problem && <div className="note bad" role="alert">{problem}</div>}
           {note && <div className="note info">{note}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
+          {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} live />}
           <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
           {live && !atEnd && <button className="btn sm" onClick={() => setPly(game.moves.length)}>Back to the current position</button>}
         </div>
@@ -244,7 +250,7 @@ function Table({ saved }: { saved: GameRecord }) {
                   <button className="btn" disabled={!myTurn} onClick={askHint}><Lightbulb size={16} /> Hint</button>
                   <button className="btn" onClick={() => setConfirming(true)}><Flag size={16} /> Resign</button>
                 </div>
-                <p className="small faint">{drill ? 'Practice positions are never rated.' : game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
+                <p className="small faint">{drill ? 'Practice positions are never rated.' : game.botId === 'coach' ? 'Games with the coach are never rated, so take back as often as you like.' : game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
               </>
           ) : (
             <div className="row wrap">

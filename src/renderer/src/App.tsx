@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpen, Bot as BotIcon, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Target, Video, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot as BotIcon, GraduationCap, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Target, Video, type LucideIcon } from 'lucide-react'
 import { useApp } from './state'
 import { PIECES } from './components/pieces'
 import { Home } from './pages/Home'
@@ -19,13 +19,14 @@ import { PlacementPage } from './pages/Placement'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { Bots } from './pages/Bots'
+import { CoachPage } from './pages/Coach'
 import { SettingsPage } from './pages/Settings'
 
 interface Item { to: string; name: string; icon: LucideIcon }
 /** The sidebar. A new screen needs one line here and a route below. */
 const NAV: Array<{ label: string; items: Item[] }> = [
   { label: '', items: [{ to: '/', name: 'Home', icon: HomeIcon }] },
-  { label: 'Games', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/games', name: 'My games', icon: Library }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
+  { label: 'Games', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/coach', name: 'Coach', icon: GraduationCap }, { to: '/games', name: 'My games', icon: Library }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
   { label: 'Learn', items: [{ to: '/learn', name: 'Lessons', icon: BookOpen }, { to: '/videos', name: 'Video courses', icon: Video }] },
   { label: 'Train', items: [{ to: '/practice', name: 'Practice', icon: Target }, { to: '/puzzles', name: 'Puzzles', icon: Puzzle }] }
 ]
@@ -77,6 +78,7 @@ export function App() {
           <Route path="/games" element={<Games />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/bots" element={<Bots />} />
+          <Route path="/coach" element={<CoachPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -3,7 +3,7 @@ import { Chess } from 'chess.js'
 import { Link, useParams } from 'react-router-dom'
 import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { api } from '../api'
-import { Speak } from '../components/Speak'
+import { CoachPanel } from '../components/CoachPanel'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
@@ -17,14 +17,13 @@ const WORDS = { best: 'Best move', good: 'Good move', inaccuracy: 'Inaccuracy', 
 
 export function ReviewPage() {
   const { id } = useParams()
-  const { bots, games, settings, reloadGames } = useApp()
+  const { bots, games, reloadGames } = useApp()
   const { start, myRating } = useDrill()
   const game = games.find((g) => g.id === id)
   const [evals, setEvals] = useState<Evaluation[] | null>(game?.evals ?? null)
   const [progress, setProgress] = useState<[number, number]>([0, 1])
   const [error, setError] = useState('')
   const [ply, setPly] = useState(0)
-  const [coach, setCoach] = useState<{ ply: number; text?: string; error?: string } | null>(null)
   /** The move whose better alternative is on the board, if any. */
   const [better, setBetter] = useState(0)
   const [flipped, setFlipped] = useState(false)
@@ -63,15 +62,6 @@ export function ReviewPage() {
   const showBetter = !!weak && better === ply && !!current.bestUci
   const arrows: Arrow[] = showBetter && current.bestUci ? [{ from: current.bestUci.slice(0, 2), to: current.bestUci.slice(2, 4) }] : []
 
-  const explain = async () => {
-    if (!current || !evals) return
-    const at = ply
-    setCoach({ ply: at })
-    try {
-      const text = await api('coach:explain', { fen: current.fenBefore, played: current.san, best: current.bestSan ?? '', evalBefore: formatEval(evals[at - 1]), evalAfter: formatEval(evals[at]), reply: evals[at].best ?? undefined })
-      setCoach((c) => (c?.ply === at ? { ply: at, text } : c))
-    } catch (e) { setCoach((c) => (c?.ply === at ? { ply: at, error: (e as Error).message } : c)) }
-  }
   // While the better move is on the board, the position before the mistake is the one to play.
   const fromPly = showBetter ? ply - 1 : ply
   const here = new Chess(positions.fens[fromPly])
@@ -116,7 +106,6 @@ export function ReviewPage() {
                   {current.practice && isMine(current.ply) && <> <Link to={`/puzzles?theme=${current.practice.theme}`}>Practice: {current.practice.label}</Link></>}
                   {weak && current.bestUci && <div className="row wrap" style={{ marginTop: 10 }}>
                     <button className={`btn sm ${showBetter ? 'on' : ''}`} aria-pressed={showBetter} onClick={() => setBetter(showBetter ? 0 : ply)}>{showBetter ? 'Show what was played' : 'Show the better move'}</button>
-                    {settings.coachModel && settings.coachUrl && coach?.ply !== ply && <button className="btn sm" onClick={explain}>Explain this</button>}
                   </div>}
                 </div>
               ) : (
@@ -125,7 +114,7 @@ export function ReviewPage() {
                   {mistakes.length > 0 && <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>{mistakes.slice(0, 8).map((m) => <button key={m.ply} className="btn sm" onClick={() => setPly(m.ply + 1)}>{label(m)}</button>)}</div>}
                 </div>
               )}
-              {weak && coach?.ply === ply && <div className={`note ${coach.error ? 'bad' : ''}`} aria-live="polite"><b>Coach</b>{coach.error ?? coach.text ?? 'Thinking…'}{coach.text && <div style={{ marginTop: 8 }}><Speak text={coach.text} /></div>}</div>}
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={imported ? null : game.playerColor} playing={false} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={76} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
