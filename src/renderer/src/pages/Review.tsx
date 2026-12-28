@@ -18,6 +18,7 @@ import { MoveList } from '../components/MoveList'
 import { endingWord, sides } from '@shared/ending'
 import { outcome } from './Games'
 import { gameRatings, knownRatings } from '@shared/game-rating'
+import { stretchesOf, tellStretch } from '@shared/strategy'
 import { GameSummary, WORDS } from '../components/GameSummary'
 import { RetryMove } from '../components/RetryMove'
 import { OpeningLine, openingOf } from '../components/OpeningLine'
@@ -67,6 +68,11 @@ export function ReviewPage() {
     const numbers = game.moves.map((_, i) => { const at = i + offset; return `${Number(n) + Math.floor(at / 2)}${at % 2 ? '...' : '.'} ` })
     return { fens, sans: c.history(), numbers }
   }, [game])
+  const slow = useMemo(() => {
+    if (!game || !moves || !evals) return []
+    const color = game.botId === 'imported' ? game.side ?? null : game.playerColor
+    return stretchesOf(moves, evals, game.drill?.from ?? 0).slice(0, 2).map((s) => ({ ply: s.from, text: tellStretch(s, moves, evals, { color, playing: false }) }))
+  }, [game, moves, evals])
   if (!game || !positions) return <div className="page"><Empty title="That game does not exist"><Link className="btn" to="/games">My games</Link></Empty></div>
 
   const imported = game.botId === 'imported'
@@ -151,7 +157,7 @@ export function ReviewPage() {
                 </div>
               ) : (
                 <GameSummary sides={[{ name: own ? 'You' : 'White', moves: moves.filter((m) => sideOf(m) === mySide), rating: ratings[mySide === 'w' ? 0 : 1] }, { name: !own ? 'Black' : imported ? players[own === 'w' ? 1 : 0] : game.botName, moves: moves.filter((m) => sideOf(m) !== mySide), rating: ratings[mySide === 'w' ? 1 : 0] }]}
-                  opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} retries={mistakes.length}
+                  opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} slow={slow} retries={mistakes.length}
                   onRetry={() => setRetry({ ply: mistakes[0].ply, all: true })} onPly={setPly} />
               )}
               {!current && (again
