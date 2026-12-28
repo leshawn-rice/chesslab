@@ -11,10 +11,14 @@ import { answerNow } from '@shared/ask'
 import { lessonOf, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
-import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
+import type { PracticeContent } from '@shared/practice'
+import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
+import { treeToPgn } from '@shared/tree'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
-import { problemWith } from '@shared/position'
+import { pickUsual, usualMovesAt } from '@shared/book'
+import { ideasOf, list } from '@shared/facts'
+import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, type Evaluation } from '@shared/review'
 import { cleared, mayReturn, newServers, readBackup, startOf, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
@@ -436,18 +440,38 @@ const handlers: Handlers = {
   },
   'practice:content': practiceContent,
   'lines:list': () => store.ownLines(),
-  'lines:add': (input) => {
-    const lines = OwnLineSchema.array().min(1).max(100).parse(input)
-    for (const l of lines) { const p = lineProblem(l); if (p) throw new Error(p) }
-    const plain = (l: { side: string; pgn: string }) => `${l.side} ${l.pgn.replace(/\s*\{[^}]*\}/g, '')}`
-    const known = new Set(store.ownLines().map(plain))
-    const fresh = lines.filter((l) => !known.has(plain(l)) && known.add(plain(l)))
-    for (const l of fresh) store.addLine(l)
-    return fresh.length
-  },
   'lines:delete': (id) => {
     store.deleteLine(id)
     return store.ownLines()
+  },
+  'repertoire:get': () => store.repertoire(),
+  'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
+  'repertoire:results': () => store.repertoireResults(),
+  'openings:surprise': async (q) => {
+    const { fen, known, rating } = z.object({ rating: z.number(), fen: z.string().max(100), known: z.array(z.string()).max(200) }).parse(q)
+    const san = (uci: string) => new Chess(fen).move(uci).san
+    const usual = usualMovesAt(fen, rating).filter((m) => !known.includes(m.uci))
+    const uci = pickUsual(usual)
+    if (uci) return { uci, san: san(uci), share: usual.find((m) => m.uci === uci)!.share }
+    // Outside the book, a sound move that the repertoire does not expect.
+    const others = new Chess(fen).moves({ verbose: true }).map((m) => m.lan).filter((m) => !known.includes(m))
+    if (!others.length) return null
+    const best = await bots.among(fen, others)
+    return { uci: best, san: san(best), share: null }
+  },
+  'openings:judge': async (q) => {
+    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(80), color: z.enum(['w', 'b']) }).parse(q)
+    const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
+    const { m } = await moment(view)
+    const best = m.was.best ? new Chess(m.fenBefore).move(m.was.best) : null
+    return { verdict: m.verdict, says: plainRest(m, view), best: best && { uci: best.lan, san: best.san, ideas: list(ideasOf(m.fenBefore, best.san, view, m.came).slice(0, 2)) } }
+  },
+  'repertoire:export': async (side) => {
+    if (side !== 'white' && side !== 'black') throw new Error('Choose a color.')
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-repertoire-${side}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, treeToPgn(treeOfMoves(store.repertoire(), side).tree, { Event: `Repertoire for ${side === 'white' ? 'White' : 'Black'}` }))
+    return basename(r.filePath)
   },
   'practice:report': () => trainer.report(),
   'stats:get': (days) => trainer.stats(days),

@@ -74,7 +74,7 @@ export class BotManager {
     // Maia-2 was not trained on the first moves of games, so it needs the book most of all.
     const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && bot.level.blunder < 0.5) || (bot.kind === 'stockfish' && !bot.full)
     if (usesBook && startFen === START) {
-      const book = bookMove(moves, bot.openings)
+      const book = bookMove(moves, bot.openings, Math.random, rating ?? bot.rating ?? 1500)
       if (book) return { uci: book }
     }
 

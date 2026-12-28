@@ -4,7 +4,7 @@ import type { GameRecord } from '@shared/api'
 import { takesDraw } from '@shared/draw'
 import { findGames, NO_FILTER, searchable } from '@shared/find-games'
 import { EMPTY_FEN, phaseOf, piecesOf, placementOf, problemWith, readPasted, START_FEN, tidyFen } from '@shared/position'
-import { lineProblem, ownCourses, readLine, writeLine } from '@shared/practice'
+import { lineProblem, ownCourses, readLine } from '@shared/practice'
 import { addMove, allLines, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, treeOf, treeToPgn } from '@shared/tree'
 
 describe('analysis tree', () => {
@@ -121,10 +121,6 @@ describe('variations in a PGN', () => {
 
 describe('own opening lines', () => {
   it('end with a move of the person, keep notes and group by opening', () => {
-    const moves = [{ san: 'e4', note: 'Go' }, { san: 'c5' }, { san: 'Nf3' }, { san: 'd6' }]
-    expect(writeLine(moves, 'white')).toBe('e4 {Go} c5 Nf3')
-    expect(writeLine(moves, 'black')).toBe('e4 {Go} c5 Nf3 d6')
-    expect(writeLine(moves.slice(0, 1), 'black')).toBe('')
     expect(readLine('e4 {Go} c5 Nf3')[0].note).toBe('Go')
     expect(lineProblem({ side: 'white', pgn: 'e4 c5' })).toContain('your own move')
     expect(lineProblem({ side: 'white', pgn: 'e4 Ke4' })).toContain('not legal')

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import { goodUsername, PACES } from '@shared/sites'
 import { isLocal, type CustomBot } from '@shared/bots'
+import { refOf, repertoireProblem, RepMoveSchema } from '@shared/repertoire'
 import { lineProblem, OwnLineSchema } from '@shared/practice'
 
 const FORMAT = 1
@@ -38,6 +39,8 @@ export const DataSchema = z.object({
   puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   /** Missing in backups from before people could add lines. */
   lines: z.array(OwnLineSchema.refine((l) => !lineProblem(l))).default([]),
+  /** Missing in backups from before there was a repertoire. The lines are used then. */
+  repertoire: z.array(RepMoveSchema).refine((all) => new Set(all.map(refOf)).size === all.length && !repertoireProblem(all, all)).optional(),
   sites: z.array(z.object({
     site: z.enum(['chesscom', 'lichess']), username: z.string().refine(goodUsername), from: z.number().nullable(), through: z.number().nullable(), checkedAt: when.nullable(),
     ratings: z.array(z.object({ pace: z.enum(PACES), rating: z.number(), best: z.number().optional(), games: z.number().optional(), rough: z.boolean().optional() })),
@@ -66,7 +69,7 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
-  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], sites: [] }
+  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [] }
   if (what === 'everything') return { ...none, settings: {}, bots: [] }
   const { puzzleRating: _p, playerName: _n, placement, ...settings } = d.settings
   // Without its rating, the placement only says that the person has been asked before.
