@@ -194,7 +194,7 @@ describe('coach', () => {
 
     it('has something to say without the model', () => {
       expect(plainAnswer(ask('b', 'What should I play?').a)).toMatch(/^It is your move\. The best move for you is Bxd1\./)
-      expect(plainAnswer(ask('b', 'Tell me a joke').a)).toContain('I am not sure how to answer that')
+      expect(plainAnswer(ask('b', 'Tell me a joke').a)).toContain('I have no checked answer to that')
       expect(answerPrompt(ask('b', 'Why was that bad?').q, ask('b', 'Why was that bad?').a)[1].content).toContain('Question: Why was that bad?')
     })
   })
