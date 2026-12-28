@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { coachOpponent } from '@shared/bots'
 import { leftOpening, momentOf, plainComment } from '@shared/coach'
-import { bookView, describePlan, openingChoices, planMove, planPrompt, readPlan, type PlanDraft } from '@shared/plan'
+import { bookView, describePlan, openingChoices, planMove, planPrompt, readPlan, settleSide, sideFor, type PlanDraft } from '@shared/plan'
 import { loadPractice } from '../src/main/content'
 
 const practice = loadPractice('content')
@@ -51,6 +51,17 @@ describe('coach game plans', () => {
     expect(readPlan(dragon, 'play against the Sicilian Dragon', choices, practice)?.exact).toBe(true)
     expect(readPlan(dragon, 'the Hyperspeed Whatever', choices, practice)?.exact).toBe(false)
     expect(planPrompt('x', choices, practice)[1].content).toContain('Italian Game')
+  })
+
+  it('can pick a side at random, except where only one works', () => {
+    const d: PlanDraft = { ...none, opening: 'Italian Game', color: 'random' }
+    expect(describePlan(d, choices, practice, 900)).toContain('and your side will be random.')
+    expect([0.1, 0.9].map((r) => sideFor(settleSide(d, () => r), choices, practice))).toEqual(['w', 'b'])
+    expect(describePlan(settleSide(d, () => 0.9), choices, practice, 900)).toContain('and you have Black.')
+    const fixed = settleSide({ ...none, position: 'dragon-black', color: 'random' }, () => 0.1)
+    expect(sideFor(fixed, choices, practice)).toBe('b')
+    expect(describePlan(fixed, choices, practice, 900)).toContain('and you have Black. It only works from that side.')
+    expect(readPlan('{"opening":"Italian Game","color":"random","exact":true}', 'x', choices, practice)?.draft.color).toBe('random')
   })
 
   it('says what will really happen', () => {

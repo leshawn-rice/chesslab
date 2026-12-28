@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { describePlan, levelFor, openingChoices, sideFor, STYLE_LIMIT, STYLES, type PlanDraft } from '@shared/plan'
+import { describePlan, levelFor, openingChoices, settleSide, sideFor, STYLE_LIMIT, STYLES, type PlanDraft } from '@shared/plan'
 import { setUp, type PracticeContent } from '@shared/practice'
 import { api } from '../api'
 import { useDrill } from '../drill'
@@ -44,9 +44,11 @@ export function PlanGame() {
     const coach = bots.find((b) => b.id === 'coach')!
     const p = practice.positions.find((x) => x.id === draft.position)
     const at = p ? setUp(p) : { startFen: new Chess().fen(), moves: [] }
-    const plan = { says, ...(draft.opening && !p ? { opening: draft.opening } : {}), ...(draft.style ? { style: draft.style } : {}) }
+    const settled = settleSide(draft)
+    const color = sideFor(settled, choices, practice) === 'b' ? 'b' : 'w'
+    const plan = { says: describePlan(settled, choices, practice, usual), ...(draft.opening && !p ? { opening: draft.opening } : {}), ...(draft.style ? { style: draft.style } : {}) }
     try {
-      await start({ startFen: at.startFen, moves: at.moves, color: side, bot: coach, rating: level, plan, drill: p && { id: p.id, title: p.title, goal: p.goal, area: p.kind, brief: p.brief, plan: p.plan } })
+      await start({ startFen: at.startFen, moves: at.moves, color, bot: coach, rating: level, plan, drill: p && { id: p.id, title: p.title, goal: p.goal, area: p.kind, brief: p.brief, plan: p.plan } })
     } catch (e) { setError((e as Error).message) }
   }
   const positions = (kind: 'endgame' | 'middlegame') => practice.positions.filter((p) => p.kind === kind).map((p) => <option key={p.id} value={`p:${p.id}`}>{p.title}</option>)
@@ -61,7 +63,7 @@ export function PlanGame() {
       )}
       <div className="plan-fields">
         <label className="field">Practice
-          <select value={draft.position ? `p:${draft.position}` : draft.opening ? `o:${draft.opening}` : ''} onChange={(e) => { const v = e.target.value; change({ opening: v.startsWith('o:') ? v.slice(2) : null, position: v.startsWith('p:') ? v.slice(2) : null, color: null }) }}>
+          <select value={draft.position ? `p:${draft.position}` : draft.opening ? `o:${draft.opening}` : ''} onChange={(e) => { const v = e.target.value; change({ opening: v.startsWith('o:') ? v.slice(2) : null, position: v.startsWith('p:') ? v.slice(2) : null, color: draft.color === 'random' ? 'random' : null }) }}>
             <option value="">A normal game</option>
             <optgroup label="Openings">{choices.map((c) => <option key={c.name} value={`o:${c.name}`}>{c.name}</option>)}</optgroup>
             <optgroup label="Middlegames">{positions('middlegame')}</optgroup>
@@ -77,7 +79,7 @@ export function PlanGame() {
         <label className="field"><span className="row"><span className="grow">Coach’s level</span><b className="num">{level}</b></span>
           <input type="range" aria-label="Coach’s level" min={400} max={draft.style ? STYLE_LIMIT : 2200} step={draft.style ? 50 : 100} value={level} onChange={(e) => change({ level: Number(e.target.value) })} />
         </label>
-        {!draft.position && <div className="field">You play<Segmented fill label="You play" value={side} onChange={(c) => change({ color: c })} options={[['w', 'White'], ['b', 'Black']]} /></div>}
+        {!draft.position && <div className="field">You play<Segmented fill label="You play" value={side} onChange={(c) => change({ color: c })} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} /></div>}
       </div>
       {draft.style && <p className="small faint">With a style, the coach plays at up to {STYLE_LIMIT}.</p>}
       {error && <div className="note bad" role="alert">{error}</div>}

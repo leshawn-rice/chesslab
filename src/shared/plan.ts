@@ -10,7 +10,7 @@ export interface CoachPlan {
   style?: Style
 }
 /** The choices on the Coach page. Null means the coach decides. */
-export interface PlanDraft { opening: string | null; position: string | null; color: 'w' | 'b' | null; style: Style | null; level: number | null }
+export interface PlanDraft { opening: string | null; position: string | null; color: 'w' | 'b' | 'random' | null; style: Style | null; level: number | null }
 
 export const STYLES: Array<{ id: Style; name: string; says: string }> = [
   { id: 'attack', name: 'Attack my king', says: 'going for your king' },
@@ -95,11 +95,13 @@ export function bookView(choice: OpeningChoice, fenBefore: string, uci: string):
 
 const numbered = (sans: string[]) => sans.map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ')
 
-export const sideFor = (d: PlanDraft, choices: Pick<OpeningChoice, 'name' | 'side'>[], practice: PracticeContent): 'w' | 'b' => {
+export const sideFor = (d: PlanDraft, choices: Pick<OpeningChoice, 'name' | 'side'>[], practice: PracticeContent): 'w' | 'b' | 'random' => {
   const pos = practice.positions.find((p) => p.id === d.position)
   if (pos) return pos.side === 'white' ? 'w' : 'b'
   return d.color ?? choices.find((c) => c.name === d.opening)?.side ?? 'w'
 }
+/** Tosses the coin for a random side. A practice position keeps the side it was made for. */
+export const settleSide = (d: PlanDraft, random: () => number = Math.random): PlanDraft => (d.color === 'random' && !d.position ? { ...d, color: random() < 0.5 ? 'w' : 'b' } : d)
 export const levelFor = (d: PlanDraft, usual: number) => Math.min(d.style ? STYLE_LIMIT : 2200, Math.max(400, d.level ?? usual))
 
 /** The coach's one line before the game, made from the plan itself, so it always matches what will happen. */
@@ -107,15 +109,15 @@ export function describePlan(d: PlanDraft, choices: OpeningChoice[], practice: P
   const pos = practice.positions.find((p) => p.id === d.position)
   const opening = pos ? undefined : choices.find((c) => c.name === d.opening)
   const style = STYLES.find((s) => s.id === d.style)
-  const side = sideFor(d, choices, practice) === 'w' ? 'White' : 'Black'
-  const what = pos ? `We'll start from "${pos.title}", and you have ${side}.` : opening ? `We'll play the ${opening.name}, and you have ${side}.` : `We'll play a normal game, and you have ${side}.`
+  const side = { w: 'you have White', b: 'you have Black', random: 'your side will be random' }[sideFor(d, choices, practice)]
+  const what = pos ? `We'll start from "${pos.title}", and ${side}.${d.color === 'random' ? ' It only works from that side.' : ''}` : opening ? `We'll play the ${opening.name}, and ${side}.` : `We'll play a normal game, and ${side}.`
   const how = `I'll play at about ${levelFor(d, usual)}${style ? `, ${style.says}` : ''}.`
   return `${what} ${how}${opening?.start.length ? ` It starts ${numbered(opening.start)}.` : ''}`
 }
 
 const Reply = z.object({
   opening: z.string().nullish().catch(null), position: z.string().nullish().catch(null),
-  color: z.enum(['white', 'black']).nullish().catch(null),
+  color: z.enum(['white', 'black', 'random']).nullish().catch(null),
   style: z.enum(['attack', 'trade', 'defend', 'grab', 'pawns']).nullish().catch(null),
   level: z.coerce.number().min(100).max(4000).nullish().catch(null), exact: z.boolean().catch(false)
 })
@@ -123,10 +125,10 @@ const Reply = z.object({
 export function planPrompt(request: string, choices: OpeningChoice[], practice: PracticeContent): Array<{ role: 'system' | 'user'; content: string }> {
   return [
     { role: 'system', content: `You turn a chess player's request for a practice game into settings. Answer with one JSON object and nothing else:
-{"opening": name or null, "position": id or null, "color": "white", "black" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "exact": true or false}
+{"opening": name or null, "position": id or null, "color": "white", "black", "random" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "exact": true or false}
 - opening: copy one name exactly from the list of openings. For "against the X", use X.
 - position: only for a request about an endgame or a middlegame theme. Copy one id exactly. Use either opening or position, not both.
-- color: the side the player will have. Null unless they say, or unless they want to play against a defense (white) or against a White opening (black).
+- color: the side the player will have. Null unless they say, or unless they want to play against a defense (white) or against a White opening (black). "random" only if they ask for a random side.
 - style: how the opponent should play, only if they ask. A player who wants to practice defending needs an opponent with "attack".
 - level: the opponent's rating, only if they ask. Beginner is 500, easy is 700, medium is 1200, hard is 1800, expert is 2200.
 - exact: false if the lists have nothing that fits, or only something related. Then choose the closest one, or null.` },
@@ -152,5 +154,5 @@ export function readPlan(reply: string, request: string, choices: OpeningChoice[
   const dropped = (!!a.opening && !opening && !position) || (!!a.position && !position)
   const fits = a.exact || (opening ? names(request, opening) : !position && !!(a.style || a.level))
   const level = a.level ? Math.min(2200, Math.max(400, Math.round(a.level / 100) * 100)) : null
-  return { draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : null, style: a.style ?? null, level }, exact: fits && !dropped }
+  return { draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : a.color ?? null, style: a.style ?? null, level }, exact: fits && !dropped }
 }
