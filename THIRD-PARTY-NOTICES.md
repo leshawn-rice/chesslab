@@ -12,6 +12,7 @@ ChessLab is free software under the GNU General Public License, version 3 or lat
 | Recorded piece sounds, trimmed: "chess_move_on_alabaster" by mh2o and "Chess Pieces Drop" by IENBA | CC0 1.0 | https://freesound.org/s/351518 and https://freesound.org/s/755250 |
 | ONNX Runtime | MIT | https://github.com/microsoft/onnxruntime |
 | Puzzles | CC0 1.0 | https://database.lichess.org/#puzzles |
+| Names of openings and variations | CC0 1.0 | https://github.com/lichess-org/chess-openings |
 | react-chessboard, dnd-kit, React, React Router, zod | MIT | https://www.npmjs.com |
 | chess.js | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | Lucide icons, yaml | ISC | https://www.npmjs.com |

@@ -2,7 +2,7 @@
 // lessons and practice, and each finding says what it is based on.
 import { Chess, type Move } from 'chess.js'
 import type { GameRecord } from './api'
-import { openingName } from './openings'
+import { openingAt } from './opening-names'
 import { expectedScore } from './rating'
 import { accuracyOf, winChance, type Evaluation } from './review'
 
@@ -171,7 +171,7 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
 
   const byOpening = new Map<string, Insights['openings'][number] & { chances: number[] }>()
   for (const { game, color, found } of real) {
-    const name = openingName(game.moves)
+    const name = openingAt(game.moves)?.family
     if (!name || game.result === '*') continue
     const key = name + color
     const o = byOpening.get(key) ?? byOpening.set(key, { name, color, games: 0, points: 0, chance: null, chances: [] }).get(key)!
