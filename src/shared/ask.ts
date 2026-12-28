@@ -166,6 +166,9 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   }
 
   const yes = /^\W*(?:(?:so|and|but|ok|okay|then|hey|coach|well|no|hmm|wait|now)\W+)*(?:should|shall|can|could|may) (?:i|we)\b/i.test(text) && !/\bor\b|\bnot\b/i.test(text)
+  // "Is it bad to …?" wants the other yes. A question that offers both gets neither.
+  const bad = /\b(bad|wrong|hurt\w*|harm\w*|mistake|dumb|stupid|terrible|error)\b/i.test(text), nice = /\b(good|right|help\w*|smart|wise|okay|ok|fine|worth)\b/i.test(text)
+  const asked = (answer: string) => (!bad ? answer : answer.replace(/^(Yes|No|Not at that moment|You can, but there is something better)\. ?/, (_, a: string) => (nice || a.startsWith('You') ? '' : a === 'Yes' ? 'No. ' : 'Yes. ')))
   // Winning something back can take more than one move, so this follows Stockfish's line and not only the captures at hand.
   if (!over && /\b(win|get|gain|take|recover|regain|have)\b[^?.]*\bback\b/i.test(text) && !typed.some((t) => !t.wide) && !/\b(take back|get back (in|into|to)|come back|go back|back rank|fight(ing)? back)\b/i.test(text)) {
     // "Can you win it back?" is about the other side.
@@ -187,46 +190,62 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const h = new Chess(q.startFen), at = q.moves.map((m) => h.move(m)).findLastIndex((m) => m.color === me && (m.isKingsideCastle() || m.isQueensideCastle()))
     if (at < 0) return `${capital(nameFor(me, q).is)} ${nameFor(me, q).is === 'you' ? 'have' : 'has'} not castled in this game.`
     const m = await moment(q.startFen, q.moves.slice(0, at + 1)), n = m.fenBefore.split(' ')[5], good = m.verdict === 'best' || m.verdict === 'good'
-    return `${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim()
+    return asked(`${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim())
   }
   // "Is trading queens good for me?"
   const swap = /\b(trading|exchanging|swapping|trade|exchange|swap)( off)?( the| our| my| of)? (queens?|rooks?|bishops?|knights?|pieces)\b|\b(queens?|rooks?|bishops?|knights?|pieces) (trade|exchange|swap)s?\b/i.exec(text)
-  if (!over && swap && /\b(good|bad|help\w*|favor|benefit|worth|smart|wise|hurt|okay|ok|fine|idea)\b/i.test(text) && !typed.some((t) => !t.wide)) {
+  if (!over && swap && /\b(good|bad|help\w*|favor|benefit|worth|smart|wise|hurt|okay|ok|fine|idea|mistake|wrong)\b/i.test(text) && !typed.some((t) => !t.wide)) {
     const type = kinds(swap[0])[0], at = g.turn() === me ? g : passed(fen), what = type ? `${NAMES[type]}s` : 'pieces'
     const moves = (at?.moves({ verbose: true }) ?? []).filter((m) => m.captured && (type ? m.piece === type && m.captured === type : m.piece !== 'p' && WORTH[m.piece] === WORTH[m.captured]))
     const diff = g.board().flat().filter((p) => p !== null && p.type !== 'k').reduce((n, p) => n + WORTH[p!.type] * (p!.color === me ? 1 : -1), 0)
     const you = nameFor(me, q), rule = diff >= 2 ? `${capital(you.is)} ${you.is === 'you' ? 'are' : 'is'} ahead in material, and trades usually help the side that is ahead.` : diff <= -2 ? `${capital(you.is)} ${you.is === 'you' ? 'are' : 'is'} behind in material, and trades usually help the side that is ahead.` : 'Material is about even, so it depends on whose pieces are left standing better.'
     if (!moves.length) return `${capital(you.is)} cannot trade ${what} right now. ${rule} ${await advice()}`.trim()
     if (g.turn() !== me) return `It is ${nameFor(foe, q).has} move first. ${rule} ${await advice()}`.trim()
-    return `${await weigh({ before: q.moves, moves: [], kinds: [{ label: `trade ${what}`, moves }], notes: [], played: null }, q.startFen, true)} ${rule}`
+    return `${asked(await weigh({ before: q.moves, moves: [], kinds: [{ label: `trade ${what}`, moves }], notes: [], played: null }, q.startFen, true))} ${rule}`
   }
   // "Can I keep the pawn on c4?", "How do I save my knight?"
   const keep = /\b(keep|save|protect|defend|hold|hold on to|rescue)\b([^?]*)/i.exec(text)
-  if (!over && keep && !/\b(king|game|draw|it all)\b/i.test(keep[2]) && !/\b(piece|pieces) safe\b/i.test(keep[2]) && (kinds(keep[2]).length || places(keep[2]).length)) {
+  if (!over && keep && !/\b(was|were|did|had|have (i|we)|(should|could) (i|we) have)\b/i.test(text) && !/\b(king|game|draw|it all)\b/i.test(keep[2]) && !/\b(piece|pieces) safe\b/i.test(keep[2]) && (kinds(keep[2]).length || places(keep[2]).length)) {
     const type = kinds(keep[2]), spots = places(keep[2]), mine = g.board().flat().filter((p) => p !== null).filter((p) => p.color === me && p.type !== 'k')
     // A square that is named with a piece says which one is meant, and a square alone means what stands there.
-    const wanted = mine.filter((p) => spots.includes(p.square) || (type.includes(p.type) && !mine.some((x) => x.type === p.type && spots.includes(x.square))))
-    const you = nameFor(me, q), them = nameFor(foe, q), called = list(wanted.map((p) => `${NAMES[p.type]} on ${p.square}`))
+    let wanted = mine.filter((p) => spots.includes(p.square) || (type.includes(p.type) && !mine.some((x) => x.type === p.type && spots.includes(x.square))))
+    const you = nameFor(me, q), them = nameFor(foe, q)
+    let called = list(wanted.map((p) => `${NAMES[p.type]} on ${p.square}`))
     /** Which of them the other side can win by taking, when it is their move. */
     const falls = (h: Chess, squares: string[]) => squares.filter((s) => h.moves({ verbose: true }).some((x) => x.to === s && x.captured && gainOf(h.fen(), x) > 0))
     if (wanted.length && wanted.length <= 4) {
       if (g.turn() !== me) { const now = falls(g, wanted.map((p) => p.square)); return now.length ? `It is ${them.has} move, and ${them.is} can win the ${list(wanted.filter((p) => now.includes(p.square)).map((p) => `${NAMES[p.type]} on ${p.square}`))} right now.` : `${capital(you.has)} ${called} cannot be won by taking right now.` }
-      const free = passed(fen), risk = free ? falls(free, wanted.map((p) => p.square)) : []
-      const safe = g.moves({ verbose: true }).filter((m) => { const h = new Chess(fen); h.move(m.lan); return !falls(h, wanted.map((p) => (p.square === m.from ? m.to : p.square))).length && !(m.captured === undefined && falls(h, [m.to]).length) })
+      const free = passed(fen), first = free ? falls(free, wanted.map((p) => p.square)) : []
+      const inCheck: string[] = []
+      // Of two rooks, the one in danger is the one that needs saving.
+      if (first.length) { wanted = wanted.filter((p) => first.includes(p.square)); called = list(wanted.map((p) => `${NAMES[p.type]} on ${p.square}`)) }
+      else if (!free) {
+        // In check there is no passing, so what counts is which pieces an answer to the check may lose.
+        const may = new Set(g.moves({ verbose: true }).flatMap((m) => { const h = new Chess(fen); h.move(m.lan); return falls(h, wanted.filter((p) => p.square !== m.from).map((p) => p.square)) }))
+        inCheck.push(...may)
+        if (may.size) { wanted = wanted.filter((p) => may.has(p.square)); called = list(wanted.map((p) => `${NAMES[p.type]} on ${p.square}`)) }
+      }
+      const least = Math.min(...wanted.map((p) => WORTH[p.type]))
+      const still = g.moves({ verbose: true }).filter((m) => { const h = new Chess(fen); h.move(m.lan); return !falls(h, wanted.map((p) => (p.square === m.from ? m.to : p.square))).length })
+      const risk = free ? first : inCheck
+      // Saving a rook is no use when the queen goes instead.
+      const safe = still.filter((m) => { const h = new Chess(fen); h.move(m.lan); return Math.max(0, ...h.moves({ verbose: true }).filter((x) => x.captured).map((x) => gainOf(h.fen(), x))) - (m.captured ? WORTH[m.captured] : 0) < least })
       if (!risk.length) return `${capital(you.has)} ${called} ${wanted.length > 1 ? 'are' : 'is'} not in danger right now. ${await advice()}`.trim()
       const best = (await tools.look(fen)).best
-      if (!safe.length) return `${/\bhow\b/i.test(text) ? 'There' : 'No, there'} is no move that keeps ${wanted.length > 1 ? 'all of that' : `the ${called}`} safe. ${await advice()}`.trim()
+      if (!safe.length) return `${/\bhow\b/i.test(text) ? 'There' : 'No, there'} is no move that keeps ${wanted.length > 1 ? 'all of that' : `the ${called}`} safe${still.length ? ' without losing as much somewhere else' : ''}. ${await advice()}`.trim()
       const pick = safe.find((m) => m.lan === best) ?? safe.find((m) => m.lan === (safe.length === 1 ? m.lan : ''))
       const lan = pick?.lan ?? await tools.among(fen, safe.map((m) => m.lan)), m = safe.find((x) => x.lan === lan) ?? safe[0], as = await moment(q.startFen, [...q.moves, m.lan])
       // Safe for one move is not much of an answer when Stockfish sees it go soon after.
+      let took: Move | null = m
       const l = new Chess(as.fenAfter), held = new Set<string>(wanted.map((p) => (p.square === m.from ? m.to : p.square)))
       for (const u of (as.now.line ?? []).slice(0, 7)) {
-        const x = l.move(u)
+        const x: Move = l.move(u), paid = took?.captured && took.to === x.to ? WORTH[took.captured] : 0
+        took = x
         if (x.color === me && held.delete(x.from)) held.add(x.to)
-        else if (x.color === foe && x.captured && held.has(x.to) && !l.moves({ verbose: true }).some((r) => r.to === x.to && r.captured && WORTH[x.piece] >= WORTH[x.captured!])) return `Not for long. ${m.san} keeps it for the moment, but Stockfish expects ${them.is === 'you' ? 'you' : them.is === 'I' ? 'me' : them.is} to take the ${NAMES[x.captured]} on ${x.to} with ${x.san} soon after.${m.lan === best ? ` ${m.san} is still the best move.` : ` ${await advice()}`}`
+        else if (x.color === foe && x.captured && WORTH[x.captured] > paid && held.has(x.to) && !l.moves({ verbose: true }).some((r) => r.to === x.to && r.captured && WORTH[x.piece] >= WORTH[x.captured!])) return `Not for long. ${m.san} keeps it for the moment, but Stockfish expects ${them.is === 'you' ? 'you' : them.is === 'I' ? 'me' : them.is} to take the ${NAMES[x.captured]} on ${x.to} with ${x.san} soon after.${m.lan === best ? ` ${m.san} is still the best move.` : ` ${await advice()}`}`
       }
-      const good = as.verdict === 'best' || as.verdict === 'good'
-      return `${/\bhow\b/i.test(text) ? '' : 'Yes. '}${m.san} keeps the ${called} safe for now${m.lan === best ? ', and it is also the best move' : good ? ', and it is a good move' : ''}.${m.lan === best ? '' : ` ${good ? '' : `But it costs too much elsewhere. `}${await advice()}`}`.trim()
+      const good = as.verdict === 'best' || as.verdict === 'good', lost = chance(as.now, me) < 35
+      return `${/\bhow\b/i.test(text) ? '' : 'Yes. '}${m.san} keeps the ${called} safe for now${m.lan === best ? ', and it is also the best move' : good && !lost ? ', and it is a good move' : ''}.${m.lan === best ? '' : ` ${good ? '' : `But it costs too much elsewhere. `}${await advice()}`}`.trim()
     }
   }
   // "Did I just lose a pawn for nothing?"
@@ -271,6 +290,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     return `${name ? `This is the ${name.replace(/^The /, '')}.` : 'This does not follow an opening I know by name.'}${over ? '' : ` Right now, ${standing(await tools.look(fen), q)}.`}`
   }
   if (has(/\bposition\b/i) && topics.includes('move') && !has(/\b(move|was|did|were|have)\b/i)) topics.splice(0, topics.length, 'standing')
+  if (/\b(is|was) (this|it|that) (a )?(win|won|draw|drawn|loss|lost|equal)\b.*\bor\b/i.test(text)) topics.splice(0, topics.length, 'standing')
   if (topics.includes('standing') && !has(/\b(moves?|play(ed)?|mistake|blunder|did|was|were|[KQRBN]?x?[a-h][1-8])\b/)) topics.splice(0, topics.length, 'standing')
   // Why a move was good or bad is for the model, as long as there is a move.
   if (topics.includes('move') && q.moves.length && !has(/\bpinned\b|\bearlier\b/i)) return null
@@ -319,7 +339,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     })
     return said.length ? said.join(' ') : 'Nothing is pinned right now.'
   }
-  if (topics.includes('danger') && !has(/\bhow did\b/i) && !has(/\bshould (i|we) (attack|defend|go for)\b/i)) {
+  if (topics.includes('danger') && !has(/\bdid (i|we) (\w+ )?(win|get|gain|take|grab)\b/i) && !has(/\bhow did\b/i) && !has(/\bshould (i|we) (attack|defend|go for)\b/i)) {
     if (over) return bestLine()
     const low = text.toLowerCase(), spots = places(low)
     const object = /\b(?:take|takes|capture|captures|win|grab)\b(.*)/.exec(low)?.[1]

@@ -110,10 +110,13 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   if (had) return { idea: `${capital(me.is)} had ${had.what} here: ${had.line}.${had.held(them, me)}`, next: ADVICE[had.motif].use }
   if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has, moved)
   const took = moved.captured ? WORTH[moved.captured] : 0
-  const costs = follow(m.fenAfter, m.now.line, took)
-  if (costs) return { idea: `The answer ${costs.line} wins ${costs.what} for ${them.to}${costs.later}.`, next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
-  const chance = follow(m.fenBefore, m.was.line, 0)
-  if (chance && chance.points > took) return { idea: chance.later ? `${chance.line} would have won ${chance.what}${chance.later}.` : `The line ${chance.line} would have won ${chance.what}.`, next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
+  // A line can win something and still be no good, so the score has to agree. When the score says far more than the material, the material is not the reason.
+  const sign = m.color === 'w' ? 1 : -1, cp = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * 2000 : e.cp) * sign, swing = (cp(m.was) - cp(m.now)) / 100
+  const worth = (x: ReturnType<typeof follow>, good: number) => (x && good >= Math.max(80, x.points * 50) && swing < x.points + (x.points > 2 ? 3 : 1.4) ? x : null)
+  const costs = worth(follow(m.fenAfter, m.now.line, took), -cp(m.now)), had2 = follow(m.fenBefore, m.was.line, 0), chance = worth(had2 && had2.points > took ? had2 : null, cp(m.was))
+  if (!costs && !chance && reply && chased(m.fenAfter, m.now.line) && cp(m.now) < -150) return { idea: `After ${reply.san}, ${me.own === 'their' ? me.has : me.own} king comes under attack, with one check after another.`, next: 'Before every move, look at the checks against your king, and count how many squares it could go to.' }
+  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.what} for ${them.to}${costs.later}.`, next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
+  if (chance) return { idea: chance.later ? `${chance.line} would have won ${chance.what}${chance.later}.` : `${chance.line.includes(',') ? 'The line ' : ''}${chance.line} would have won ${chance.what}.`, next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
   if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
   if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }
   if (reply && !reply.captured && !'kp'.includes(moved.piece) && after.get(moved.to)) {
@@ -126,6 +129,12 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   return null
 }
 
+/** Whether a line starts with one check after another. */
+function chased(fen: string, line: string[] | undefined): boolean {
+  if (!line || line.length < 3) return false
+  const g = new Chess(fen), moves = line.slice(0, 3).map((u) => g.move(u))
+  return moves[0].san.includes('+') && moves[2].san.includes('+')
+}
 /** Material that a line wins within its first moves, beyond what it has to make up for, and the moves that show it. */
 function follow(fen: string, line: string[] | undefined, owed: number): { line: string; what: string; points: number; later: string } | null {
   if (!line || line.length < 3 || lineWins(fen, line) <= owed) return null
@@ -138,9 +147,10 @@ function follow(fen: string, line: string[] | undefined, owed: number): { line: 
     if (sum <= 0 || x.color !== me) continue
     // It has to last to the end of the line, or it is only the first half of a trade.
     const points = Math.min(sum, lineWins(fen, line) - owed)
-    if (points < sum || sans.length < 2) continue
+    // The first capture is the whole story only when nothing more is won after it.
+    if (points < sum || (sans.length < 2 && lineWins(fen, line) - owed > sum)) continue
     // A long line is hard to follow in a sentence, so only its first move is named.
-    return { line: sans.length > 5 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, later: sans.length > 5 ? ' a few moves later' : '' }
+    return { line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, later: sans.length > 5 ? ' a few moves later' : '' }
   }
   return null
 }
