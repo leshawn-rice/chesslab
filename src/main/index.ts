@@ -745,7 +745,7 @@ function createWindow(): void {
   win.once('ready-to-show', () => {
     win?.show()
     // Usually nothing to do. After an update or a restored backup, this saves waiting on the first page that needs it.
-    setTimeout(() => void trainer.ready().catch((e) => console.error('Games could not be studied:', e)), 3000)
+    setTimeout(() => !quitting && void trainer.ready().catch((e) => console.error('Games could not be studied:', e)), 3000)
   })
   win.on('closed', () => (win = null))
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -786,6 +786,8 @@ else {
     createWindow()
     // Loading the voice takes a few seconds, so for people who have everything read aloud it loads before the first lesson.
     setTimeout(() => {
+      // Someone who closes ChessLab right away must not get an error about the closed database, which would also keep it from closing.
+      if (quitting) return
       const { voiceAuto, voiceOn, voice: id } = store.settings()
       if (voiceAuto === 'on' && voiceOn !== 'off') voice.warm(VOICES.some((v) => v.id === id) ? id! : DEFAULT_VOICE)
     }, 1500)

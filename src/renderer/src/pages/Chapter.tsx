@@ -87,6 +87,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     let next = tree, to = at
     for (const m of moves) { try { const r = addMove(next, to, m); next = r.tree; to = r.id } catch { break } }
     if (next !== tree) write(next, { tree, at, what: 'Added the line' })
+    else setMessage({ kind: 'good', text: 'These moves are already in the chapter.' })
   }
   const remove = () => { setAt(node.parent); setTip(node.parent); write(removeMove(tree, at), { tree, at, what: `Deleted ${node.san}` }) }
   const mark = (m: string) => {
