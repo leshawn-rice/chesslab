@@ -35,11 +35,21 @@ export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPh
   /** Every tactic that was there for the person, and whether they kept its gain. */
   chances: { motif: Motif; ply: number; found: boolean }[]
   /** The opponent's mistakes that offered something. */
-  gifts: { kind: Gift; ply: number; taken: boolean }[] }
+  gifts: { kind: Gift; ply: number; taken: boolean }[]
+  /** Loss by kind of endgame, and the biggest lead the person kept for three moves in one. */
+  endgame: { kinds: Partial<Record<EndKind, { moves: number; loss: number }>>; ahead: 'pawn' | 'piece' | null } }
+export type EndKind = 'pawn' | 'rook' | 'minor' | 'queen' | 'mixed'
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const officers = (fen: string) => fen.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length
 export const phaseOf = (fen: string): Phase => (officers(fen) <= 4 ? 'endgame' : Number(fen.split(' ')[5]) <= 10 ? 'opening' : 'middlegame')
+
+export function endKind(fen: string): EndKind {
+  const left = new Set(fen.split(' ')[0].toLowerCase().replace(/[^qrbn]/g, '').replace(/[bn]/g, 'm'))
+  return left.size > 1 ? 'mixed' : left.has('r') ? 'rook' : left.has('q') ? 'queen' : left.has('m') ? 'minor' : 'pawn'
+}
+/** Material lead for White, in pawns. */
+const lead = (fen: string) => [...fen.split(' ')[0]].reduce((n, x) => { const v = VALUE[x.toLowerCase()]; return !v || v === 100 ? n : n + (x === x.toLowerCase() ? -v : v) }, 0)
 
 /** Points a capture wins, counting only a single recapture. */
 function gain(m: Move): number {
@@ -73,6 +83,9 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
   let wasWinning = false
   let afterOpening: number | null = null
   const chances: GameFindings['chances'] = []
+  const endgame: GameFindings['endgame'] = { kinds: {}, ahead: null }
+  let kept = 0
+  let keeping: 'pawn' | 'piece' | null = null
   const gifts: GameFindings['gifts'] = []
   let last: { to: string; captured: boolean } | undefined
   const from = g.drill?.from ?? 0
@@ -86,12 +99,18 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const m = game.move(uci)
     const before = last
     last = { to: m.to, captured: !!m.captured }
+    const by = phaseOf(m.after) === 'endgame' ? lead(m.after) * (color === 'w' ? 1 : -1) : 0
+    const size = by >= 3 ? 'piece' : by >= 1 ? 'pawn' : null
+    kept = size && size === keeping ? kept + 1 : size ? 1 : 0
+    keeping = size
+    if (kept === 6 && endgame.ahead !== 'piece') endgame.ahead = size
     if (!own) return
     const loss = game.isCheckmate() || uci === evals[ply].best ? 0 : Math.max(0, chance(evals[ply]) - chance(evals[ply + 1]))
     losses.push(loss)
     const phase = phaseOf(fen)
     lossByPhase[phase].moves++
     lossByPhase[phase].loss += loss
+    if (phase === 'endgame') { const k = (endgame.kinds[endKind(fen)] ??= { moves: 0, loss: 0 }); k.moves++; k.loss += loss }
     const bestUci = evals[ply].best
     const there = winningMotifs(fen, evals[ply], before)
     for (const motif of there) chances.push({ motif, ply, found: loss < 10 })
@@ -107,7 +126,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const best = new Chess(fen).move(bestUci)
     slips.push({ ply, phase, loss, fen, san: m.san, uci, bestSan: best.san, bestUci, before: evals[ply], previous: g.moves[ply - 1] ?? null, details, gift, ...classifySlip(fen, m.after, evals[ply], evals[ply + 1], mine, best) })
   })
-  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening, chances, gifts }
+  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening, chances, gifts, endgame }
 }
 
 export const importedNames = (g: GameRecord): string[] => (g.botId === 'imported' ? g.botName.split(' vs. ') : [])

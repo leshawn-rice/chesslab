@@ -3,6 +3,7 @@ import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode 
 import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
+import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
@@ -30,7 +31,7 @@ export class Trainer {
       return color && (game.result !== '*' || game.botId === 'imported') && game.moves.length - (game.drill?.from ?? 0) >= 6 ? [{ game, color }] : []
     })
     const recent = [...finished.filter((x) => !x.game.drill).slice(0, RECENT), ...finished.filter((x) => x.game.drill).slice(0, RECENT)]
-    return { all, recent, studied: this.study(recent), everything: this.study(finished) }
+    return { all, finished, recent, studied: this.study(recent), everything: this.study(finished) }
   }
 
   private study(games: Omit<Studied, 'found'>[]): Studied[] {
@@ -63,7 +64,7 @@ export class Trainer {
     const start = this.now()
     start.setHours(0, 0, 0, 0)
     return {
-      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.slice(0, PATTERNS)),
+      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.filter((x) => hasLines(x.game.evals!)).slice(0, PATTERNS)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
       unlined: recent.filter((x) => x.game.evals && !x.game.drill && x.game.evals.length === x.game.moves.length + 1 && !hasLines(x.game.evals)).map((x) => x.game.id),
       giftsDue: this.mistakes(everything, 10).filter((m) => m.slip.gift).length,
@@ -77,6 +78,13 @@ export class Trainer {
       memory: this.store.memory(),
       names: unclaimedNames(all)
     }
+  }
+
+  /** Numbers for the Statistics page. Imported games count, and practice positions do not. */
+  stats(days: Days): Stats {
+    const { finished } = this.look()
+    const found = new Map(this.study(finished.filter((x) => !x.game.drill)).map((x) => [x.game.id, x.found]))
+    return buildStats({ games: finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) ?? null })), attempts: this.store.attempts(20000), days, now: this.now() })
   }
 
   goals(courses: { done: number; of: number }[]): Goals {
