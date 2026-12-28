@@ -141,7 +141,7 @@ test('a position can be built by hand, analyzed, and played', async () => {
   expect(await fen()).toBe('4k3/8/8/8/8/8/8/4K2R w K - 0 1')
   await drag('[data-square="h1"]', '[data-square="a1"]')
   expect(await fen()).toBe('4k3/8/8/8/8/8/8/R3K3 w - - 0 1')
-  await drag('[data-square="a1"]', '.panel-head h2')
+  await drag('[data-square="a1"]', '.panel-head h1')
   expect(await fen()).toBe('4k3/8/8/8/8/8/8/4K3 w - - 0 1')
   await button('White queen').click()
   await page.locator('[data-square="d1"]').click()
