@@ -19,7 +19,7 @@ function filled(): Store {
   s.saveGame(game)
   s.saveLesson({ id: 'l', step: 2, done: true })
   s.recordPuzzle({ id: 'p', fen: '', moves: [], rating: 600, themes: ['fork'] }, false)
-  s.recordCard('c', true)
+  s.recordCard('c', { ok: true })
   s.saveScore('puzzles-180', 7)
   s.addLine({ id: 'x1', opening: 'Mine', side: 'white', name: 'Main line', pgn: 'e4 {Go} c5 Nf3' })
   s.saveAccount({ site: 'chesscom', username: 'QuietKnight', from: 1, through: 2, checkedAt: '2026-12-01T00:00:00.000Z', ratings: [{ pace: 'Rapid', rating: 500, games: 3 }], history: [{ pace: 'Rapid', points: [['2026-12-01', 500]] }] })

@@ -243,6 +243,19 @@ test('a reviewed game can be played on from any position', async () => {
   await expect(page.getByRole('heading', { name: 'Game with Pip', exact: true })).toBeVisible()
 })
 
+test('a hint points at the piece, and the puzzle comes back', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Puzzles' }).click()
+  await page.getByRole('button', { name: 'Hint' }).click({ timeout: 10000 })
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled()
+  await shot('puzzle-hint')
+  await page.getByRole('button', { name: 'Show solution' }).click()
+  await expect(page.getByText('Here is the solution. It will come back tomorrow.')).toBeVisible()
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  await expect(page.getByTestId('memory')).toContainText('Recognized')
+  await page.getByTestId('memory').scrollIntoViewIfNeeded()
+  await shot('memory')
+})
+
 test('square names can be drilled from either side', async () => {
   test.setTimeout(60000)
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
