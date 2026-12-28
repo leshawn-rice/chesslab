@@ -8,6 +8,7 @@ import { winChance } from '@shared/review'
 import { api } from '../api'
 import { playSound } from '../audio'
 import { useApp } from '../state'
+import { Turn } from '../components/Turn'
 import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
 import { Back, Empty, THEMES } from '../components/ui'
@@ -115,7 +116,7 @@ function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: I
         {head}
         <div className="panel-body">
         <p className="small muted">{review ? why : `Chosen for: ${why}`}</p>
-        {!over && <p className="turn"><i className={mine} aria-hidden /><span>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</span></p>}
+        {!over && <Turn side={mine}>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</Turn>}
         <Feedback state={state} first={outcome.current === true} wrong={!!wrong && !mate.current} going={ply > 1} />
         {error && <div className="note bad">{error}</div>}
         {over && <div className="row wrap" style={{ gap: 6 }}><span className="tag num">Rated {puzzle.rating}</span>{puzzle.themes.map((t) => THEMES[t]).filter(Boolean).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
@@ -176,7 +177,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
       <aside className="side panel">
         {head}
         <div className="panel-body">
-        <p className="turn"><i className={color} aria-hidden /><span>Find a better move for {color === 'w' ? 'White' : 'Black'}.</span></p>
+        <Turn side={color}>Find a better move for {color === 'w' ? 'White' : 'Black'}.</Turn>
         <p className="muted">From your game against {opponent} on {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. You played {slip.san}.</p>
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} wrong={!!tried} />}
         {error && <div className="note bad">{error}</div>}

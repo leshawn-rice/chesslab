@@ -93,7 +93,8 @@ async function moment(view: CoachView) {
   for (const m of view.moves.slice(0, -1)) g.move(m)
   const before = g.fen()
   g.move(view.moves.at(-1)!)
-  const [was, now] = await Promise.all([bots.look(before), bots.look(g.fen())])
+  const evals = view.game && store.game(view.game)?.evals
+  const [was, now] = evals && evals.length > view.moves.length ? [evals[view.moves.length - 1], evals[view.moves.length]] : await Promise.all([bots.look(before), bots.look(g.fen())])
   const m = momentOf(view, was, now)
   const opening = view.opening && openings().find((o) => o.name === view.opening)
   return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }

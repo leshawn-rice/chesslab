@@ -58,7 +58,7 @@ export function Squares() {
   return (
     <div className="table">
       <div><Board fen={START} orientation={side} empty onSquare={click} labels={phase !== 'running'}
-        badge={phase === 'running' && wrong ? { square: wrong, kind: 'blunder', text: '✗' } : undefined} /></div>
+        badge={phase === 'running' && wrong ? { square: wrong, kind: 'wrong' } : undefined} /></div>
       <aside className="side panel">
         <div className="panel-head">
           <div><Back to="/practice" label="Practice" /><div className="row"><h2 className="grow">Square names</h2>{phase === 'running' && <span className={`clock on ${left < 10000 ? 'low' : ''}`} role="timer">{clockText(left)}</span>}</div></div>

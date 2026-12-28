@@ -7,6 +7,7 @@ import { enoughBasics, EXPERIENCE, firstLevel, fromSite, nextLevel, placeResult,
 import { api } from '../api'
 import { botNear } from '../drill'
 import { useApp } from '../state'
+import { Turn } from '../components/Turn'
 import { Board } from '../components/Board'
 import { Bar, PageHeader, Segmented } from '../components/ui'
 
@@ -107,18 +108,18 @@ export function PlacementPage() {
       <div className="table">
         <div><Board fen={q.fen} orientation={q.view ?? 'white'} /></div>
         <div className="side">
-          {head(at, 'The rules')}
+          {head(at, `Question ${at + 1} of ${QUESTIONS.length}`)}
           <p className="prose">{q.prompt}</p>
           {q.options.map((o, i) => <button key={o} className="btn option" onClick={() => answer(i === q.answer)}>{o}</button>)}
           <button className="btn quiet option" onClick={() => answer(false)}>I’m not sure</button>
           {problem}
-          {quit}
+          <div className="side-foot">{quit}</div>
         </div>
       </div>
     )
   }
   if (!puzzle) return <div className="page narrow">{error ? <>{problem}<div className="row">{quit}</div></> : <p className="faint">Loading…</p>}</div>
-  return <OnePuzzle key={puzzle.id} puzzle={puzzle} head={head(QUESTIONS.length + solved, `Puzzle ${Math.min(solved + 1, STEPS.length)} of ${STEPS.length}`)} foot={<>{problem}{quit}</>} onDone={puzzleDone} />
+  return <OnePuzzle key={puzzle.id} puzzle={puzzle} head={head(QUESTIONS.length + solved, `Puzzle ${Math.min(solved + 1, STEPS.length)} of ${STEPS.length}`)} foot={<>{problem}<div className="side-foot">{quit}</div></>} onDone={puzzleDone} />
 }
 
 /** One try at a puzzle. The first wrong move ends it. */
@@ -149,7 +150,7 @@ function OnePuzzle({ puzzle, head, foot, onDone }: { puzzle: Puzzle; head: React
       <div><Board fen={game.fen()} orientation={mine === 'w' ? 'white' : 'black'} movable={ok === null && ply > 0 && game.turn() === mine ? mine : null} onMove={onMove} lastMove={other ?? puzzle.moves[ply - 1]} arrows={ok === false && best ? [{ from: best.slice(0, 2), to: best.slice(2, 4), color: '#1f7a4d' }] : []} /></div>
       <div className="side">
         {head}
-        <p className="prose">Find the best move for {mine === 'w' ? 'White' : 'Black'}.</p>
+        <Turn side={mine}>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</Turn>
         <p className="small muted">You get one try. They get harder when you are right and easier when you are not.</p>
         <div aria-live="polite">{ok !== null && <div className={`note ${ok ? 'good' : 'info'}`}>{ok ? 'Correct.' : 'The arrow shows the best move.'}</div>}</div>
         <button className="btn start" disabled={ok !== null || ply === 0 || game.turn() !== mine} onClick={() => end(false)}>I don’t see it</button>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { BookOpen, Bot as BotIcon, GraduationCap, Home as HomeIcon, Library, Puzzle, Settings as SettingsIcon, Swords, Target, Video, type LucideIcon } from 'lucide-react'
 import { useApp } from './state'
+import { Trouble } from './components/Trouble'
 import { PIECES } from './components/pieces'
 import { Home } from './pages/Home'
 import { Learn, CoursePage } from './pages/Learn'
@@ -58,7 +59,7 @@ export function App() {
       </nav>
       <div className="titlebar" />
       <main ref={main}>
-        <Routes>
+        <Trouble key={pathname}><Routes>
           <Route path="/" element={<Home />} />
           <Route path="/learn" element={<Learn key="i" kind="interactive" />} />
           <Route path="/videos" element={<Learn key="v" kind="video" />} />
@@ -81,7 +82,7 @@ export function App() {
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        </Routes></Trouble>
       </main>
     </div>
   )

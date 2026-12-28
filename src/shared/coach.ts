@@ -5,6 +5,8 @@ import { CHECKMATE, reviewGame, type Evaluation, type Verdict } from './review'
 
 /** A position the coach looks at: the moves up to and including the one it talks about. */
 export interface CoachView {
+  /** A game under review. Its saved analysis is used, so that the coach and the review agree. */
+  game?: string
   startFen: string
   moves: string[]
   /** The player's side, or null for a game between two other people. */

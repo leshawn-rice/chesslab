@@ -20,7 +20,7 @@ export function CoachSetup() {
       await setSetting('coachUrl', coach.url)
       await setSetting('coachModel', coach.model)
       const answer = await api('coach:explain', { fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', played: 'Nf6', best: 'g6', evalBefore: '+0.2', evalAfter: '+M1', reply: 'h5f7' })
-      setStatus({ kind: 'good', text: `The coach is on. It said: “${answer}”` })
+      setStatus({ kind: 'good', text: `The coach is on, and it said: “${answer}”` })
     } catch (e) {
       // Keep whatever worked before.
       await setSetting('coachUrl', before[0])
@@ -34,7 +34,7 @@ export function CoachSetup() {
       {status && <div className={`note ${status.kind}`} role="status">{status.text}</div>}
       <div className="row">
         <button className="btn primary" disabled={busy || !coach.model} onClick={turnOn}>{busy ? 'Testing…' : on ? 'Save and test' : 'Turn on and test'}</button>
-        {on && <button className="btn quiet" onClick={() => { void setSetting('coachModel', ''); setStatus(null) }}>Turn the coach off</button>}
+        {on && <button className="btn quiet" onClick={() => { void setSetting('coachModel', ''); setStatus(null) }}>Stop using the model</button>}
       </div>
     </>
   )

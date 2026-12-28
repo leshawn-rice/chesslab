@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { useNavigate, Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
-import { openingName } from '@shared/openings'
 import { api } from '../api'
 import { useApp } from '../state'
+import { openingOf } from '../components/OpeningLine'
 import { Badge, Empty, PageHeader } from '../components/ui'
 
 function outcome(g: GameRecord): [string, string] {
@@ -35,7 +35,7 @@ export function Games() {
             <div key={g.id} className="lesson-row" data-testid="game-row">
               {g.botId === 'imported' ? <span className="badge sm blue" aria-hidden><FileText size={18} /></span> : <Badge size="sm" bot={bots.find((b) => b.id === g.botId) ?? { kind: 'uci' }} />}
               <span className="grow"><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}</span><br />
-                <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} moves · {g.drill?.title ?? openingName(g.moves) ?? 'Other opening'}</span></span>
+                <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} moves · {g.drill?.title ?? openingOf(g.startFen, g.moves)?.name ?? 'Other opening'}</span></span>
               {removing !== g.id && <span className={`tag ${cls}`} style={{ minWidth: 82, justifyContent: 'center' }}>{label}</span>}
               {removing === g.id
                 ? <><button className="btn sm danger" onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && !g.drill && g.botId !== 'coach' && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>

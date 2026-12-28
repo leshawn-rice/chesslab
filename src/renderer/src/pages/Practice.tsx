@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Crosshair, Flag, Grid3x3, Target, Timer } from 'lucide-react'
+import { BookOpen, Crosshair, Flag, GraduationCap, Grid3x3, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -91,6 +91,11 @@ export function Practice() {
           <p className="muted">Learn to find e4 or g7 at a glance, so written moves are easy to follow.</p>
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/squares">Find squares</Link>
         </div>
+        <div className="card stack">
+          <div className="row"><span className="badge sm gold" aria-hidden><GraduationCap size={19} /></span><h3>Practice with the coach</h3></div>
+          <p className="muted">Pick an opening or an endgame, and play it with comments on every move.</p>
+          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/coach">Set up a game</Link>
+        </div>
       </div>
 
       {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
@@ -117,7 +122,7 @@ export function Practice() {
             {insights.phases.map((p) => (
               <div key={p.phase} className="stack" style={{ gap: 4 }}>
                 <span className="row small"><span className="grow">{PHASES[p.phase]}</span><span className="muted">{p.moves ? `${p.lossPerMove.toFixed(1)}%` : 'No moves yet'}</span></span>
-                <Bar value={Math.round(p.lossPerMove * 10)} max={Math.round(worst * 10)} label={`${PHASES[p.phase]} loss per move`} />
+                <Bar value={Math.round(p.lossPerMove * 10)} max={Math.round(worst * 10)} label={`${PHASES[p.phase]} loss per move`} loss />
               </div>
             ))}
           </div>

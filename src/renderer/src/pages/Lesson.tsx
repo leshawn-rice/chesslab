@@ -9,6 +9,7 @@ import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
+import { Turn } from '../components/Turn'
 import { Back, Empty, Prose, THEMES } from '../components/ui'
 
 type StepOf<T extends Step['type']> = Extract<Step, { type: T }>
@@ -214,7 +215,7 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
   return (
     <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side(step)} movable={done ? null : mine} onMove={onMove} lastMove={last} arrows={ply === 0 && !last ? toArrows(step.arrows) : []} highlight={step.highlight} />}>
       <p className="prose">{step.prompt}</p>
-      <p className="row small muted turn" style={{ fontSize: 'var(--fs-sm)', fontWeight: 500 }}><i className={mine} aria-hidden /><span>You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</span></p>
+      <Turn side={mine} small>You are playing {mine === 'w' ? 'White' : 'Black'}. Drag a piece, or click it and then its square.</Turn>
       <div aria-live="polite">{note && <div className={`note ${note.kind}`}>{done && <b>Correct.</b>}{note.text}</div>}</div>
       <Speak text={note ? `${done ? 'Correct. ' : ''}${note.text}` : step.prompt} />
       {!done && <button className="btn sm start" onClick={() => setNote({ kind: 'info', text: step.hint })}><Lightbulb size={15} /> Hint</button>}

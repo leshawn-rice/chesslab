@@ -5,6 +5,7 @@ import type { Puzzle } from '@shared/api'
 import { api } from '../api'
 import { playSound } from '../audio'
 import { useApp } from '../state'
+import { Turn } from '../components/Turn'
 import { Board } from '../components/Board'
 import { Empty, THEMES } from '../components/ui'
 
@@ -120,7 +121,7 @@ export function Puzzles() {
           {error && <div className="note bad">{error}</div>}
           {puzzle && (
             <>
-              {!over && <p className="turn"><i className={mine} aria-hidden /><span>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</span></p>}
+              {!over && <Turn side={mine}>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</Turn>}
               {state === 'solved' && <div className="note good"><b>Solved.</b>{failed.current ? 'You missed it at first, so it will come back tomorrow.' : review ? 'It will come back after a longer break.' : 'On the first try.'}</div>}
               {state === 'shown' && <div className="note info">Here is the solution. This puzzle will come back tomorrow.</div>}
               {message && <div className={`note ${message.startsWith('Good') ? 'info' : 'bad'}`}>{message}</div>}

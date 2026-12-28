@@ -4,6 +4,8 @@ import type { Puzzle } from '@shared/api'
 import { api } from '../api'
 import { playSound } from '../audio'
 import { Board } from '../components/Board'
+import { VerdictIcon } from '../components/VerdictIcon'
+import { Turn } from '../components/Turn'
 import { Back, Segmented } from '../components/ui'
 
 const LIMITS = [[180, '3 min'], [300, '5 min'], [0, 'No clock']] as const
@@ -96,8 +98,8 @@ export function TimedPuzzles() {
           {error && <div className="note bad" role="alert">{error}</div>}
           {phase === 'over' && <div className={`note ${record ? 'good' : 'info'}`} role="status"><b>{record ? 'A new best!' : misses >= LIVES ? 'Three misses' : results.length < puzzles.length ? 'Time is up' : 'Every puzzle done'}</b>You solved {score} {score === 1 ? 'puzzle' : 'puzzles'}.</div>}
           {phase === 'running' && current && <>
-            <p className="turn"><i className={read(current).side} aria-hidden /><span>Find the best move for {read(current).side === 'w' ? 'White' : 'Black'}.</span></p>
-            <p className="muted" aria-live="polite">{misses ? `${misses} of ${LIVES} misses.` : 'No misses yet.'}</p>
+            <Turn side={read(current).side}>Find the best move for {read(current).side === 'w' ? 'White' : 'Black'}.</Turn>
+            <p className="row muted" style={{ gap: 6 }} aria-live="polite"><span className="lives" aria-hidden>{Array.from({ length: LIVES }, (_, i) => (i < misses ? <VerdictIcon key={i} kind="wrong" size={20} /> : <i key={i} />))}</span>{misses ? `${misses} of ${LIVES} misses.` : 'No misses yet.'}</p>
             <span className="tag num" style={{ alignSelf: 'start' }}>Rated {current.rating}</span>
           </>}
           {phase !== 'running' && <Segmented label="Time" fill value={limit} options={LIMITS} onChange={(v) => { setLimit(v); if (phase === 'over') { setPhase('ready'); setResults([]) } }} />}
@@ -139,5 +141,5 @@ function Solve({ puzzle, onAnswer }: { puzzle: Puzzle; onAnswer: (ok: boolean) =
     later(() => done.current(ok), ok ? 300 : 700)
   }
   return <Board fen={game.fen()} orientation={mine === 'w' ? 'white' : 'black'} movable={ply > 0 && !tried && game.turn() === mine ? mine : null} onMove={onMove} lastMove={tried?.uci ?? puzzle.moves[ply - 1]}
-    badge={tried ? { square: tried.uci.slice(2, 4), kind: tried.ok ? 'best' : 'blunder', text: tried.ok ? '✓' : '✗' } : undefined} />
+    badge={tried ? { square: tried.uci.slice(2, 4), kind: tried.ok ? 'right' : 'wrong' } : undefined} />
 }
