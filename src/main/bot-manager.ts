@@ -29,7 +29,7 @@ export class BotManager {
   private waiting = new Map<number, { resolve: (uci: string | null) => void; reject: (e: Error) => void }>()
   private nextId = 1
 
-  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string }) {
+  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app asks Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)
@@ -81,7 +81,7 @@ export class BotManager {
     let note: string | undefined
     if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
     else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await this.house(fen, OFF_BOOK, seen)
-    else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maia, fens, legal, rating ?? 1500)
+    else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
       uci = (await this.stockfish.search(startFen, moves, 'go movetime 700', limits)).best

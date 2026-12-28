@@ -29,6 +29,7 @@ import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
+import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
@@ -43,6 +44,7 @@ const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 let win: BrowserWindow | null = null
 let store: Store
 let bots: BotManager
+let maia: MaiaProcess
 let llama: LlamaServer
 let trainer: Trainer
 let voice: VoiceEngine
@@ -689,11 +691,13 @@ else {
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
     trainer = new Trainer(store, allPuzzles)
+    maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
       // Stockfish runs as its own program: this executable, acting as plain Node.
       stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
-      houseWorker: join(__dirname, 'house-worker.js')
+      houseWorker: join(__dirname, 'house-worker.js'),
+      maiaMove: maia.move
     })
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
@@ -719,5 +723,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
 }
