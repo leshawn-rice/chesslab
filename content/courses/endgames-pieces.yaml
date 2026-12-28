@@ -51,7 +51,7 @@ lessons:
         md: |
           A bishop does not need to be near a pawn to stop it. It has to control **one square** on the pawn's path, from as far away as it likes.
 
-          Look for the diagonal that crosses the path. If the pawn has to be stopped at the last moment, giving up the bishop for it is still a draw.
+          Look for the diagonal that crosses the path. If the pawn has to be stopped at the last moment, giving up the bishop for it is still a draw if it is the last one.
       - type: move
         prompt: You are White, and your king is far away. Stop the pawn.
         fen: 4K3/8/8/B7/4k3/7p/8/8 w - - 0 1
@@ -84,14 +84,13 @@ lessons:
         md: |
           Both sides have a light-squared bishop. Black's five pawns all stand on light squares, so his bishop is a **bad bishop**. It is shut in and has to protect them.
 
-          White's pawns stand on dark squares. His bishop is free, and his king walks in on the dark squares that nobody guards.
+          White's pawns stand on dark squares. His bishop is free, and his king walks in on the dark squares, which only Black's king can guard.
 
           The rule: put your pawns on the color your bishop does **not** use.
       - type: move
         prompt: Attack one weak pawn, then a second one.
         fen: 8/3bk3/4p1p1/1p1pK1Pp/1P1P1P1P/8/8/3B4 w - - 0 1
         line: [Bc2, Be8, Bd3]
-        accept: [Bb3]
         notes: ["Black's bishop protects g6. Now attack b5 as well, and make him move."]
         hint: Which pawn can your bishop attack from the c2 square?
         explain: The black bishop protects both b5 and g6, but only from e8. The king has to guard d6 and f6. Black must move something, and everything loses a pawn.
@@ -157,7 +156,7 @@ lessons:
         md: |
           A knight is slow, so it needs a good square. An **outpost** is a square that no enemy pawn can attack. Here that is e4. Black has no f-pawn, and his d-pawn is blocked.
 
-          Compare the pieces here. The knight attacks d6 and c5. The bishop looks active, but it runs on dark squares and has to protect the dark-squared pawns d6 and c5.
+          Compare the pieces here. The knight attacks d6 and c5. The bishop looks active, but it is tied to the pawn on d6. If that pawn falls, c5 is weak too.
       - type: move
         prompt: The knight attacks d6. What is protecting that pawn, and how can you chase it away?
         fen: 8/5kp1/3p2p1/p1pPb2p/PpP1N2P/1P4P1/5PK1/8 w - - 0 1
@@ -211,7 +210,7 @@ lessons:
       - type: text
         title: Not every move has to attack
         md: |
-          A knight can stop a passed pawn in two ways. It can stand in front of it, or it can use a **check or a fork** to win the time it needs.
+          A knight can stop a passed pawn in three ways. It can stand in front of it, guard a square on its path, or use a **check or a fork** to win the time it needs.
 
           When the direct way is too slow, look for a square from which the knight could fork the king and the new queen.
       - type: move
@@ -236,7 +235,7 @@ lessons:
         only: true
         notes: ["Black has closed his own cage."]
         hint: Do not take away his last move. Which knight move prepares a check on b3?
-        explain: A king shut in the corner by its own rook pawn can be mated by a single knight.
+        explain: A king shut in the corner by its own rook pawn can be mated by a knight, with the king's help.
       - type: choice
         prompt: White's knight stands on h1, in front of a black pawn on h2. Black's king is on f3, and White's king is far away. What happens?
         fen: K7/8/8/8/8/5k2/7p/7N w - - 0 1
