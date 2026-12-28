@@ -7,7 +7,7 @@ import { useApp } from '../state'
 import { Board } from '../components/Board'
 import { Back, Badge, Bar, Empty } from '../components/ui'
 
-/** Play against what goes wrong most: from a position of one's own, against a bot whose habits bring it up. */
+/** Play against what goes wrong most: from a position of one's own, against a bot near one's level. */
 export function Spar() {
   const [params] = useSearchParams()
   const game = params.get('game')
@@ -54,6 +54,7 @@ function Setup() {
             <Badge size="sm" bot={rival.bot} />
             <span className="grow small"><b>{rival.bot.name}</b>{rival.rating && <span className="muted"> about {rival.rating}</span>}<br /><span className="muted">{rival.bot.blurb}</span></span>
           </div>
+          {rival.fits && <p className="small muted">In test games, {rival.bot.name} brought this up more often than the usual bot for this level.</p>}
           {view.step !== 0 && <p className="small muted">Your sparring results call for an opponent about {Math.abs(view.step)} points {view.step > 0 ? 'above' : 'below'} your rating.</p>}
           <button className="btn primary block" disabled={starting} onClick={go}>Start sparring</button>
           <button className="btn block" onClick={() => setSkip([...skip, s.id].slice(-200))}>Another position</button>

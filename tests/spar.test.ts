@@ -67,11 +67,12 @@ describe('the opponent', () => {
       }
     }
   })
-  it('has habits that bring the problem up', () => {
-    expect(sparRival(BUILT_IN_BOTS, 1100, 'detail:allowed:fork').bot.id).toBe('hugo')
-    expect(sparRival(BUILT_IN_BOTS, 1650, 'detail:allowed:pin').bot.id).toBe('iris')
-    expect(sparRival(BUILT_IN_BOTS, 1450, 'lead').bot.id).toBe('nadia')
-    expect(sparRival(BUILT_IN_BOTS, 750, 'area:threats').bot.id).toBe('milo')
+  it('is one that brings the problem up, where that was measured', () => {
+    expect(sparRival(BUILT_IN_BOTS, 1300, 'area:safety')).toMatchObject({ bot: { id: 'hugo' }, fits: true })
+    expect(sparRival(BUILT_IN_BOTS, 1000, 'detail:allowed:hanging')).toMatchObject({ bot: { id: 'hugo' }, fits: true })
+    expect(sparRival(BUILT_IN_BOTS, 750, 'detail:missed:fork').fits).toBe(false)
+    expect(sparRival(BUILT_IN_BOTS, 1700, 'area:safety').fits).toBe(false)
+    expect(sparRival(BUILT_IN_BOTS, 1300, 'lead')).toMatchObject({ bot: { id: 'maia' }, fits: false })
   })
   it('gets stronger after wins and weaker after losses, within limits', () => {
     const win = (n: number, over = {}) => spar(String(n), { result: '0-1', ...over })

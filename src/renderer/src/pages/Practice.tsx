@@ -125,7 +125,7 @@ export function Practice() {
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm red" aria-hidden><Swords size={19} /></span><h3>Sparring</h3></div>
-          <p className="muted">Play on from just before one of your own mistakes, against a bot that brings the same problem up.</p>
+          <p className="muted">Play on from just before one of your own mistakes, against a bot near your level.</p>
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/spar">Spar</Link>
         </div>
       </div>

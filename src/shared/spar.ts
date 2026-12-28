@@ -1,9 +1,8 @@
-// Sparring: a game that starts just before the person went wrong in one of their own, against a bot whose habits bring that problem up.
+// Sparring: a game that starts just before the person went wrong in one of their own, against a bot near their level.
 // What to work on comes from standsOut in week.ts. Nothing here ranks weaknesses again.
 import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
 import { botNear, type Bot } from './bots'
-import type { Style } from './engine'
 import { AREAS, importedNames, points, type Area, type GameFindings, type Slip } from './insights'
 import { setUp, type PracticePosition } from './practice'
 import { winChance, type Evaluation } from './review'
@@ -124,36 +123,19 @@ export function stepOf(games: GameRecord[]): number {
   }, 0)
 }
 
-/** Habits that bring a problem up, the most fitting first. */
-function stylesFor(key: SparKey): Style[] {
-  const [kind, name, motif] = key.split(':')
-  if (kind === 'lead' || name === 'endgame') return ['trade', 'defend']
-  if (kind === 'detail') {
-    if (name === 'habit') return motif === 'queen' ? ['active', 'knights', 'attack'] : ['squeeze', 'active']
-    // To find tactics, there have to be some: these bots leave pieces unprotected.
-    if (name === 'missed') return ['queen', 'attack', 'grab', 'knights']
-    if (motif === 'fork') return ['knights', 'attack']
-    if (motif === 'pin' || motif === 'skewer' || motif === 'discovered') return ['bishops', 'attack']
-    if (motif === 'hanging' || motif === 'trapped') return ['grab', 'attack', 'knights', 'active']
-    return ['attack', 'knights', 'active']
-  }
-  if (name === 'safety') return ['grab', 'attack', 'knights', 'active']
-  if (name === 'threats') return ['attack', 'knights', 'active']
-  if (name === 'tactics' || name === 'mates') return ['queen', 'attack', 'grab', 'knights']
-  return name === 'opening' ? ['active', 'attack', 'queen'] : ['squeeze', 'defend', 'active', 'trade']
-}
+/**
+ * Bots that bring a problem up clearly more often than the usual bot for the level, counted in games by scripts/check-sparring.mjs.
+ * Hugo's knights cost a stand-in about 1.5 times as many pieces, in two batches of games. No other habit made a difference that held up:
+ * not the queen for forks and pins, which looked good in the first batch only, nor trades for endgames, nor bishops for pins.
+ */
+const BRINGS: Partial<Record<SparKey, string[]>> = { 'area:safety': ['hugo'], 'detail:allowed:hanging': ['hugo'] }
 /** A bot further away than this would be too easy or too hard, whatever its habits. */
 const NEAR = 250
-/** A bot with fitting habits close to a rating, or the usual one for that rating. Every bot keeps its measured strength. */
+/** The bot that brings the problem up, if there is one close to a rating, or else the usual bot. Every bot keeps its measured strength. */
 export function sparRival(bots: Bot[], rating: number, key: SparKey): { bot: Bot; rating: number | null; fits: boolean } {
-  const styles = stylesFor(key)
-  const near = bots.flatMap((bot) => {
-    if (bot.kind !== 'house' || bot.rating === undefined || !bot.level.style) return []
-    const at = styles.indexOf(bot.level.style), off = Math.abs(bot.rating - rating)
-    // The strength matters more than how well the habit fits.
-    return at < 0 || off > NEAR ? [] : [{ bot, cost: off + at * 40 }]
-  }).sort((a, b) => a.cost - b.cost)[0]
-  return near ? { bot: near.bot, rating: near.bot.rating!, fits: true } : { ...botNear(bots, rating), fits: false }
+  const off = (b: Bot) => Math.abs(b.rating! - rating)
+  const near = (BRINGS[key] ?? []).flatMap((id) => bots.filter((b) => b.id === id && off(b) <= NEAR)).sort((a, b) => off(a) - off(b))[0]
+  return near ? { bot: near, rating: near.rating!, fits: true } : { ...botNear(bots, rating), fits: false }
 }
 
 export interface SparReport {

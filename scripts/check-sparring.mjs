@@ -1,6 +1,6 @@
 // Checks whether a sparring opponent's habit really brings a problem up more often than the usual bot for the level does.
 //
-//   node scripts/check-sparring.mjs [--minutes 30] [--games 60] [--workers 5] [--file out/sparring.json] [--report]
+//   node scripts/check-sparring.mjs [--minutes 30] [--games 60] [--workers 5] [--file out/sparring.json] [--only queen,knights] [--report]
 //
 // A stand-in without habits plays each bot that sparring could choose, and the usual bot, at several levels. The mistakes of the
 // stand-in are then counted the way the app counts a person's. Adds to the file, so it can be stopped and started again.
@@ -30,10 +30,13 @@ const player = (id, bot, rating) => ({ key: id, id: bot.kind === 'maia' ? `maia3
 const house = BUILT_IN_BOTS.filter((b) => b.kind === 'house')
 /** The best bot without a habit above Maia's range: the house bot nearest in strength, with its habit taken away. */
 const plain = (rating) => { const c = coachOpponent(rating); if (c.bot.kind !== 'stockfish') return c.bot; const { style: _s, taste: _t, ...level } = botNear(house, rating).bot.level; return { kind: 'house', level } }
+const only = process.argv.indexOf('--only') < 0 ? null : process.argv[process.argv.indexOf('--only') + 1].split(',')
 const cells = LEVELS.flatMap((level) => {
   const usual = botNear(BUILT_IN_BOTS, level)
   const me = player(`me-${level}`, plain(level), level)
   const foes = [{ bot: usual.bot, rating: usual.rating, usual: true }, ...house.filter((b) => b !== usual.bot && Math.abs(b.rating - level) <= NEAR).map((bot) => ({ bot, rating: bot.rating, usual: false }))]
+  if (only) foes.splice(1, Infinity, ...foes.slice(1).filter((f) => only.includes(f.bot.level.style)))
+  if (foes.length < 2) return []
   return foes.map((f) => ({ level, me, foe: player(`${f.bot.id}-${f.rating}`, f.bot, f.rating), usual: f.usual, bot: f.bot.id, style: f.bot.level?.style ?? '' }))
 })
 const games = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
