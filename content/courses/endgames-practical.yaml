@@ -25,8 +25,8 @@ lessons:
           Always check the position after the trade. A pawn endgame is final.
       - type: move
         prompt: You are two pawns ahead. What is the simplest way to win?
-        fen: 3r3k/5pp1/7p/8/8/6P1/PP3P1P/3R2K1 w - - 0 1
-        line: [Rxd8+]
+        fen: 3r4/4kpp1/7p/8/8/6P1/PP3P1P/3R2K1 w - - 0 1
+        line: [Rxd8]
         hint: Which trade leaves Black with nothing to fight with?
         explain: The pawn endgame is easy, because Black's king cannot stop two pawns on the other wing and protect his own.
       - type: move
@@ -37,7 +37,7 @@ lessons:
         notes: ["Take back and count. Can Black's king get in front of the pawn?", "Get your king ahead of the pawn.", "A key square is in reach."]
         hint: Black's rook has to leave the fourth row or be traded.
         wrong:
-          d6: The pawn runs ahead of the king, and Black's checks hold the draw.
+          d6: The pawn runs ahead, and Black's king comes back in time to stop it.
         explain: The king has reached a key square, and the pawn promotes. You can trade only if you know the pawn endgame is won.
       - type: choice
         prompt: You have an extra pawn, and your opponent offers a trade of pawns that leaves only yours on the board. What should you think about?
@@ -71,14 +71,15 @@ lessons:
           f4: One hasty step, and the win is gone. Black answers Ke6, and your king never gets in front of the pawn.
         explain: The king goes first, and the pawn follows. The win was there for a patient move and gone after a quick one.
       - type: move
-        prompt: You can push the pawn to the seventh row, or do something else. What wins?
-        fen: R7/6k1/P4r2/1K6/8/8/8/8 w - - 0 1
-        line: [Rc8]
-        accept: [Rb8, Rd8, Re8, Ra7+]
+        prompt: You can push the pawn, or do something else. What wins?
+        fen: 2k5/R7/8/3KP3/8/8/8/7r w - - 0 1
+        line: [Kd6]
+        only: true
         hint: Where will your king hide from checks?
         wrong:
-          a7: It looks strong, but the pawn takes the square where your king could hide. Your rook can never leave a8, and Black draws with checks.
-        explain: Free the rook first. The pawn can still advance later, and the king keeps its hiding place on a7.
+          e6: It looks strong, but the pawn takes the square where your king could hide. Black draws.
+          Ke6: Your king is in the pawn's way, and Black gets time to defend.
+        explain: The king goes first. If Black checks on the d-file, it hides on e6 in front of the pawn, and the pawn can still advance later.
       - type: choice
         prompt: Your opponent can only shuffle back and forth. You see a pawn move that might win at once, but you are not sure. What is best?
         options: ["Improve your king first and keep the pawn move for later", "Push at once, before anything changes", "Offer a draw"]
@@ -99,14 +100,14 @@ lessons:
         md: |
           A defender can usually hold **one** weak point. So keep him busy there, and open a second front far away.
 
-          Here the pawn on a7 ties up Black's rook and king. That is the first weakness. The second one is on the kingside, where nobody is at home.
+          Here the pawn on a7 ties up Black's rook and king. That is the first weakness. The second one is on the right side of the board, where nobody is at home.
       - type: move
         prompt: Black is about to win your a-pawn. Let him, and use the time.
         fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
         line: [Kg5, Rxa7, Rxa7, Kxa7, Kf6]
-        accept: [Ke5]
-        notes: ["Trade the rooks. The black king ends up in the corner.", "Look how far away the black king is."]
-        hint: Your king is much closer to the kingside pawns than Black's.
+        accept: [Ke5, Ke4]
+        notes: ["Trade the rooks. The black king ends up on the edge.", "Look how far away the black king is."]
+        hint: Your king is much closer to the pawns on the right than Black's.
         explain: The black king went to the a-file for one pawn, and you take the rest. The far passed pawn was only bait.
       - type: choice
         prompt: Your opponent defends his only weak pawn well. What is a good plan?
@@ -115,7 +116,7 @@ lessons:
         explain: Your pieces can switch from one wing to the other faster than his, because his are tied to the weak pawn.
   - id: pe-king
     title: The king joins the fight
-    summary: In the endgame, a king is worth more than a minor piece.
+    summary: In the endgame, a king is worth more than a bishop or a knight.
     minutes: 8
     rating: [1000, 1700]
     practice: pawnEndgame

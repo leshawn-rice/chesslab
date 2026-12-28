@@ -63,7 +63,7 @@ lessons:
         only: true
         hint: Behind the pawn, even now.
         wrong:
-          Rf4+: One check does not help. The pawn promotes on the next move.
+          Rf4+: The check only helps White's king to a better square. Go behind the pawn at once.
         explain: If the pawn promotes, you take the queen, and rook against rook is a draw.
       - type: move
         prompt: You are White. Your rook is stuck in front of your own pawn, and Black's king is on f7. Find the trick.
@@ -88,7 +88,7 @@ lessons:
         view: white
         highlight: [a5, b5, c5, d5, e5]
         md: |
-          Your rook has to stop a pawn, and your king is far away. If the pawn has not passed the middle, cut the enemy king off along the **fifth row**.
+          Your rook has to stop a pawn, and your king is far away. If the pawn has not passed the middle, cut the enemy king off along the **fifth row**. Against a white pawn, that is the fourth.
 
           The king cannot cross it. If the pawn runs on alone, the rook wins it.
       - type: move
@@ -276,7 +276,7 @@ lessons:
         prompt: You are White, and Black's rook is on the sixth row. Your king protects the pawn, and it is your move. Win.
         fen: R7/6k1/P4r2/1K6/8/8/8/8 w - - 0 1
         line: [Rc8]
-        accept: [Rb8, Rd8, Re8, Ra7+]
+        accept: [Rb8, Rd8, Re8]
         hint: The pawn is protected. What is standing in its way?
         wrong:
           a7: Now your king has no shelter on a7, and your rook is stuck. Black checks from the side, and later keeps his rook behind the pawn.
