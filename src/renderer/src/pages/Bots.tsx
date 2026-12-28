@@ -20,7 +20,7 @@ export function Bots() {
   const [removing, setRemoving] = useState('')
   return (
     <div className="page">
-      <PageHeader title="My bots" sub="Play against your own engines and models. ChessLab checks every move they make against the rules." />
+      <PageHeader title="My bots" section="bots" sub="Play against your own engines and models. ChessLab checks every move they make against the rules." />
       {mine.map((b) => (
         <div key={b.id} className="card row">
           <Badge bot={b} />

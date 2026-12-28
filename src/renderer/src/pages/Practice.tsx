@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Crosshair, Flag, GraduationCap, Grid3x3, Target, Timer } from 'lucide-react'
+import { BookOpen, Crosshair, Flag, Grid3x3, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
 import { knows, readPlacement } from '@shared/placement'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
+import { SectionBadge } from '../components/sections'
 import { api } from '../api'
 import { useApp } from '../state'
 import { LineChart } from '../components/LineChart'
@@ -53,12 +54,11 @@ export function Practice() {
   const worst = Math.max(...insights.phases.map((p) => p.lossPerMove), 0.1)
   return (
     <div className="page">
-      <PageHeader title="Practice" sub="Built from your own games, puzzles and lessons.">
+      <PageHeader title="Practice" section="practice" sub="Built from your own games, puzzles and lessons.">
         {report.streak > 1 && <span className="tag gold">{report.streak} days in a row</span>}
       </PageHeader>
       {error && <div className="note bad">{error}</div>}
       <section className="card row" style={{ padding: 24, gap: 20 }}>
-        <span className="badge lg gold" aria-hidden><Target size={38} /></span>
         <div className="grow">
           <h2>Today's practice</h2>
           <p className="muted">Ten positions: your own mistakes, puzzles you missed, and your weak spots.{report.today > 0 ? ` ${report.today} answered today.` : ''}</p>
@@ -92,7 +92,7 @@ export function Practice() {
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/squares">Find squares</Link>
         </div>
         <div className="card stack">
-          <div className="row"><span className="badge sm gold" aria-hidden><GraduationCap size={19} /></span><h3>Practice with the coach</h3></div>
+          <div className="row"><SectionBadge of="coach" /><h3>Practice with the coach</h3></div>
           <p className="muted">Pick an opening or an endgame, and play it with comments on every move.</p>
           <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/coach">Set up a game</Link>
         </div>

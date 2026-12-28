@@ -1,3 +1,4 @@
+import { SectionBadge, type Section } from './sections'
 import { Fragment, type ReactNode } from 'react'
 import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -39,9 +40,10 @@ export const Bar = ({ value, max, label, loss }: { value: number; max: number; l
   <div className={`bar ${loss ? 'loss' : max > 0 && value >= max ? 'done' : ''}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}><i style={{ width: `${max ? (100 * value) / max : 0}%` }} /></div>
 )
 
-export function PageHeader({ title, sub, back, children }: { title: string; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode }) {
+export function PageHeader({ title, section, sub, back, children }: { title: string; /** Shows the section's icon beside the title. */ section?: Section; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode }) {
   return (
     <header className="page-head">
+      {section && <SectionBadge of={section} size="md" />}
       <div className="grow">
         {back && <Back {...back} />}
         <h1>{title}</h1>

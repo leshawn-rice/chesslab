@@ -20,7 +20,7 @@ export function SettingsPage() {
   const colors = BOARD_COLORS[board] ?? BOARD_COLORS.green
   return (
     <div className="page narrow">
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" section="settings" />
       <section className="card">
         <h2 style={{ marginBottom: 4 }}>Appearance</h2>
         <div className="setting">

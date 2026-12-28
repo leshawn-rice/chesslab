@@ -39,6 +39,19 @@
   --orange: #f2a766;
   --orange-soft: rgba(242, 167, 102, 0.14);
 
+  /* One color for each section, for its icon. See sections.tsx. */
+  --sec-home: #4fc3f7;
+  --sec-play: #6fce6a;
+  --sec-coach: #f0bf4c;
+  --sec-games: #d9a066;
+  --sec-analysis: #3fd0bd;
+  --sec-bots: #b794f6;
+  --sec-lessons: #6ea8fe;
+  --sec-videos: #f4716a;
+  --sec-practice: #f078b8;
+  --sec-puzzles: #ff9a4a;
+  --sec-settings: #a3b1c0;
+
   --link: var(--blue);
   --focus-color: var(--accent);
   --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-color);
@@ -87,6 +100,19 @@
   --red-soft: rgba(181, 54, 40, 0.09);
   --orange: #97500c;
   --orange-soft: rgba(168, 90, 18, 0.1);
+
+  /* One color for each section, for its icon. See sections.tsx. */
+  --sec-home: #0a7cab;
+  --sec-play: #2c8a3c;
+  --sec-coach: #a06e00;
+  --sec-games: #8e5a2a;
+  --sec-analysis: #0d8573;
+  --sec-bots: #7a4fd0;
+  --sec-lessons: #2a66cc;
+  --sec-videos: #cf3f35;
+  --sec-practice: #c13683;
+  --sec-puzzles: #c2570a;
+  --sec-settings: #5b6876;
 
   --link: var(--blue);
   --focus-color: var(--blue);

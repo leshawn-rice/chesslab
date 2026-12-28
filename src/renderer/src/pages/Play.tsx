@@ -47,7 +47,7 @@ export function Play() {
   }
   return (
     <div className="page" style={{ maxWidth: 1240 }}>
-      <PageHeader title="Play" sub="Choose an opponent. Games without hints or takebacks count toward your rating." />
+      <PageHeader title="Play" section="play" sub="Choose an opponent. Games without hints or takebacks count toward your rating." />
       {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
       <div className="setup">
         <div className="stack" style={{ gap: 26 }}>

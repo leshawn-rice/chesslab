@@ -30,7 +30,7 @@ export function Games() {
   const run = async (fn: () => Promise<void>) => { setMessage(null); try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } }
   return (
     <div className="page">
-      <PageHeader title="My games" sub="Every game you play is saved here. Review one to see where it turned.">
+      <PageHeader title="My games" section="games" sub="Every game you play is saved here. Review one to see where it turned.">
         <button className="btn" onClick={() => run(async () => { const { games: g, skipped } = await api('games:import'); if (!g.length) return; await reloadGames(); if (g.length === 1 && !skipped) navigate(`/review/${g[0].id}`); else setMessage({ kind: 'good', text: `Imported ${g.length} ${g.length === 1 ? 'game' : 'games'}.${skipped ? ` Skipped ${skipped} with no moves, or that ChessLab could not read.` : ''}` }) })}><Upload size={17} /> Import a PGN file</button>
       </PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}

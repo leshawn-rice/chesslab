@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { BookOpen, Bot as BotIcon, GraduationCap, Home as HomeIcon, Library, Microscope, Puzzle, Settings as SettingsIcon, Swords, Target, Video, type LucideIcon } from 'lucide-react'
 import { useApp } from './state'
 import { Trouble } from './components/Trouble'
 import { PIECES } from './components/pieces'
+import { SectionIcon, SECTIONS, type Section } from './components/sections'
 import { Home } from './pages/Home'
 import { Learn, CoursePage } from './pages/Learn'
 import { LessonPage } from './pages/Lesson'
@@ -25,18 +25,18 @@ import { Bots } from './pages/Bots'
 import { CoachPage } from './pages/Coach'
 import { SettingsPage } from './pages/Settings'
 
-interface Item { to: string; name: string; icon: LucideIcon }
-/** The sidebar. A new screen needs one line here and a route below. */
-const NAV: Array<{ label: string; items: Item[] }> = [
-  { label: '', items: [{ to: '/', name: 'Home', icon: HomeIcon }] },
-  { label: 'Games', items: [{ to: '/play', name: 'Play', icon: Swords }, { to: '/coach', name: 'Coach', icon: GraduationCap }, { to: '/games', name: 'My games', icon: Library }, { to: '/analysis', name: 'Analysis', icon: Microscope }, { to: '/bots', name: 'My bots', icon: BotIcon }] },
-  { label: 'Learn', items: [{ to: '/learn', name: 'Lessons', icon: BookOpen }, { to: '/videos', name: 'Video courses', icon: Video }] },
-  { label: 'Train', items: [{ to: '/practice', name: 'Practice', icon: Target }, { to: '/puzzles', name: 'Puzzles', icon: Puzzle }] }
+/** The sidebar. A new screen needs a section in sections.tsx, its name here and a route below. */
+const NAV: Array<{ label: string; items: Section[] }> = [
+  { label: '', items: ['home'] },
+  { label: 'Games', items: ['play', 'coach', 'games', 'analysis', 'bots'] },
+  { label: 'Learn', items: ['lessons', 'videos'] },
+  { label: 'Train', items: ['practice', 'puzzles'] }
 ]
-function NavItem({ to, name, icon: Icon, count = 0 }: Item & { count?: number }) {
+function NavItem({ of, count = 0 }: { of: Section; count?: number }) {
+  const { to, name } = SECTIONS[of]
   return (
     <NavLink to={to} end={to === '/'} className="nav-item" title={name}>
-      <Icon size={19} aria-hidden /><span>{name}</span>
+      <SectionIcon of={of} /><span>{name}</span>
       {count > 0 && <span className="tag gold count" title="Missed puzzles due for review">{count}</span>}
     </NavLink>
   )
@@ -61,10 +61,10 @@ export function App() {
         {NAV.map(({ label, items }) => (
           <div key={label} className="nav-group">
             {label && <span className="nav-label">{label}</span>}
-            {items.map((i) => <NavItem key={i.to} {...i} count={i.to === '/puzzles' ? progress.puzzlesDue : 0} />)}
+            {items.map((i) => <NavItem key={i} of={i} count={i === 'puzzles' ? progress.puzzlesDue : 0} />)}
           </div>
         ))}
-        <div className="nav-foot"><NavItem to="/settings" name="Settings" icon={SettingsIcon} /></div>
+        <div className="nav-foot"><NavItem of="settings" /></div>
       </nav>
       <div className="titlebar" />
       <main ref={main} tabIndex={-1}>
