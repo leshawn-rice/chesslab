@@ -50,3 +50,15 @@
 .exact .chip { min-width: 0; background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .exact .chip:hover { border-color: var(--accent); }
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.tree-sign { margin: 0 2px 0 -3px; color: var(--accent-text, var(--orange)); }
+.signs { display: flex; flex-wrap: wrap; gap: 4px; }
+.signs .btn { min-width: 38px; justify-content: center; }
+.chapters { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.chapters li { display: flex; align-items: center; gap: 6px; padding: 8px 4px; border-top: 1px solid var(--border); }
+.chapters li:first-child { border-top: 0; }
+.chapters a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; padding: 5px 0; }
+.chapters a:hover { text-decoration: underline; }
+.chapter-title { width: 100%; font-size: var(--fs-xl); font-weight: 700; background: none; border-color: transparent; padding: 4px 6px; margin-left: -7px; }
+.chapter-title:hover, .chapter-title:focus { border-color: var(--border-mid); }
+.engine-keep .engine-line { flex: 1; min-width: 0; }
+.chapter .tree { flex: 1 0 auto; min-height: 150px; max-height: 260px; }

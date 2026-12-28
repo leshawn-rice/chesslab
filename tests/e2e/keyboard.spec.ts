@@ -15,7 +15,7 @@ const says = () => page.getByTestId('board-says')
 const played = (n: number) => expect(page.getByTestId('moves').getByRole('button')).toHaveCount(n, { timeout: 20000 })
 const press = async (...keys: string[]) => { for (const k of keys) await page.keyboard.press(k) }
 const tabTo = async (what: ReturnType<typeof board>) => {
-  for (let i = 0; i < 40; i++) { if (await what.evaluate((e) => e === document.activeElement)) return; await press('Tab') }
+  for (let i = 0; i < 60; i++) { if (await what.evaluate((e) => e === document.activeElement)) return; await press('Tab') }
   throw new Error('The Tab key never got there.')
 }
 

@@ -29,6 +29,8 @@ import { KnightRoutes } from './pages/KnightRoutes'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
+import { ChapterPage } from './pages/Chapter'
+import { NotebookPage, Notebooks } from './pages/Notebooks'
 import { SetupPage } from './pages/Setup'
 import { Bots } from './pages/Bots'
 import { CoachPage } from './pages/Coach'
@@ -39,7 +41,7 @@ import { SettingsPage } from './pages/Settings'
 const NAV: Array<{ label: string; items: Section[] }> = [
   { label: '', items: ['home'] },
   { label: 'Games', items: ['play', 'coach', 'games', 'analysis', 'bots'] },
-  { label: 'Learn', items: ['lessons', 'videos'] },
+  { label: 'Learn', items: ['lessons', 'videos', 'notebooks'] },
   { label: 'Train', items: ['practice', 'puzzles', 'stats'] }
 ]
 function NavItem({ of, count = 0 }: { of: Section; count?: number }) {
@@ -109,6 +111,9 @@ export function App() {
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/analysis" element={<AnalysisPage />} />
           <Route path="/analysis/setup" element={<SetupPage />} />
+          <Route path="/notebooks" element={<Notebooks />} />
+          <Route path="/notebooks/:id" element={<NotebookPage />} />
+          <Route path="/notebooks/:id/:chapter" element={<ChapterPage />} />
           <Route path="/bots" element={<Bots />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/stats" element={<Statistics />} />

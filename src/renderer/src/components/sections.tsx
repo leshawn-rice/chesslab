@@ -1,4 +1,4 @@
-import { BookOpen, Bot, ChartNoAxesColumn, GraduationCap, Home, Library, Microscope, Puzzle, Settings, Swords, Target, Video, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot, ChartNoAxesColumn, GraduationCap, Home, Library, Microscope, NotebookPen, Puzzle, Settings, Swords, Target, Video, type LucideIcon } from 'lucide-react'
 
 /** The parts of the app. Each has one icon and one color (--sec-… in tokens.css), used in the sidebar, on its page and on Home. */
 export const SECTIONS = {
@@ -10,6 +10,7 @@ export const SECTIONS = {
   bots: { to: '/bots', name: 'My bots', icon: Bot },
   lessons: { to: '/learn', name: 'Lessons', icon: BookOpen },
   videos: { to: '/videos', name: 'Video courses', icon: Video },
+  notebooks: { to: '/notebooks', name: 'Notebooks', icon: NotebookPen },
   practice: { to: '/practice', name: 'Practice', icon: Target },
   puzzles: { to: '/puzzles', name: 'Puzzles', icon: Puzzle },
   stats: { to: '/stats', name: 'Statistics', icon: ChartNoAxesColumn },

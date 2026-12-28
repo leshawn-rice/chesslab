@@ -14,6 +14,7 @@ import type { Site, SiteAccount } from '@shared/sites'
 import type { BackupData } from './backup'
 import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type Memory } from '@shared/scheduler'
 import { fits, STEP, type Collection, type CollectionChange, type PuzzleChoice } from '@shared/puzzles'
+import { MOST_CHAPTERS, type Chapter, type Draft, type Notebook, type NotebookChange, type NotebookHead } from '@shared/notebook'
 import { START_RATING, updateRating } from '@shared/rating'
 
 /** Never edit a shipped migration; append a new one. */
@@ -56,7 +57,11 @@ export const MIGRATIONS = [
   'SELECT 1;',
   // Collections of puzzles the person made.
   `CREATE TABLE collections (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL);
-  CREATE TABLE collection_puzzles (collection_id TEXT NOT NULL, puzzle_id TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (collection_id, puzzle_id));`
+  CREATE TABLE collection_puzzles (collection_id TEXT NOT NULL, puzzle_id TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (collection_id, puzzle_id));`,
+  // Study notebooks. Each chapter is one PGN.
+  `CREATE TABLE notebooks (id TEXT PRIMARY KEY, name TEXT NOT NULL, changed_at TEXT NOT NULL);
+  CREATE TABLE chapters (id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, ord INTEGER NOT NULL, title TEXT NOT NULL, pgn TEXT NOT NULL, flipped INTEGER NOT NULL, link TEXT NOT NULL);
+  CREATE INDEX idx_chapters_notebook ON chapters(notebook_id, ord);`
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -183,6 +188,49 @@ export class Store {
   }
 
   /** Missed puzzles that are ready for another try, longest waiting first. */
+  notebooks(): NotebookHead[] {
+    return this.db.prepare('SELECT id, name, changed_at changedAt, (SELECT COUNT(*) FROM chapters WHERE notebook_id = notebooks.id) chapters FROM notebooks ORDER BY changed_at DESC, id').all() as unknown as NotebookHead[]
+  }
+  notebook(id: string): Notebook | null {
+    const n = this.db.prepare('SELECT id, name FROM notebooks WHERE id = ?').get(id) as { id: string; name: string } | undefined
+    return n ? { ...n, chapters: this.db.prepare('SELECT id, title FROM chapters WHERE notebook_id = ? ORDER BY ord').all(id) as unknown as Notebook['chapters'] } : null
+  }
+  private chapterRows(where: string, id: string): Chapter[] {
+    return (this.db.prepare(`SELECT id, notebook_id notebook, title, pgn, flipped, link FROM chapters WHERE ${where} = ? ORDER BY ord`).all(id) as unknown as Array<Omit<Chapter, 'flipped'> & { flipped: number }>).map((c) => ({ ...c, flipped: !!c.flipped }))
+  }
+  chapter(id: string): Chapter | null { return this.chapterRows('id', id)[0] ?? null }
+  chapters(notebook: string): Chapter[] { return this.chapterRows('notebook_id', notebook) }
+  /** Adds chapters at the end of a notebook, all of them or none. */
+  addChapters(notebook: string, drafts: Array<Draft & { id: string }>): void {
+    this.together(() => {
+      const { n, last } = this.db.prepare('SELECT COUNT(*) n, MAX(ord) last FROM chapters WHERE notebook_id = ?').get(notebook) as { n: number; last: number | null }
+      if (!this.touch(notebook)) throw new Error('That notebook no longer exists.')
+      if (n + drafts.length > MOST_CHAPTERS) throw new Error(`A notebook holds up to ${MOST_CHAPTERS} chapters. Start another one for these.`)
+      const put = this.db.prepare('INSERT INTO chapters VALUES (?, ?, ?, ?, ?, ?, ?)')
+      drafts.forEach((d, i) => put.run(d.id, notebook, (last ?? -1) + 1 + i, d.title, d.pgn, d.flipped ? 1 : 0, d.link ?? ''))
+    })
+  }
+  private touch(notebook: string): boolean { return this.db.prepare('UPDATE notebooks SET changed_at = ? WHERE id = ?').run(this.now().toISOString(), notebook).changes > 0 }
+  changeNotebooks(c: NotebookChange): void {
+    if (c.do === 'add') return this.addChapters(c.notebook, [{ ...c.draft, id: c.id }])
+    this.together(() => {
+      if (c.do === 'create') { this.db.prepare('INSERT INTO notebooks VALUES (?, ?, ?)').run(c.id, c.name, this.now().toISOString()); return }
+      if (c.do === 'rename') { this.db.prepare('UPDATE notebooks SET name = ? WHERE id = ?').run(c.name, c.id); this.touch(c.id); return }
+      if (c.do === 'delete') { this.db.prepare('DELETE FROM chapters WHERE notebook_id = ?').run(c.id); this.db.prepare('DELETE FROM notebooks WHERE id = ?').run(c.id); return }
+      const at = this.db.prepare('SELECT notebook_id notebook, ord FROM chapters WHERE id = ?').get(c.id) as { notebook: string; ord: number } | undefined
+      if (!at) throw new Error('That chapter no longer exists.')
+      this.touch(at.notebook)
+      if (c.do === 'remove') this.db.prepare('DELETE FROM chapters WHERE id = ?').run(c.id)
+      else if (c.do === 'save') this.db.prepare('UPDATE chapters SET title = COALESCE(?, title), pgn = COALESCE(?, pgn), flipped = COALESCE(?, flipped) WHERE id = ?').run(c.title ?? null, c.pgn ?? null, c.flipped === undefined ? null : Number(c.flipped), c.id)
+      else if (c.do === 'move') {
+        const other = this.db.prepare(`SELECT id, ord FROM chapters WHERE notebook_id = ? AND ord ${c.by > 0 ? '>' : '<'} ? ORDER BY ord ${c.by > 0 ? 'ASC' : 'DESC'} LIMIT 1`).get(at.notebook, at.ord) as { id: string; ord: number } | undefined
+        if (!other) return
+        const set = this.db.prepare('UPDATE chapters SET ord = ? WHERE id = ?')
+        set.run(other.ord, c.id); set.run(at.ord, other.id)
+      }
+    })
+  }
+
   collections(): Collection[] {
     const inside = this.db.prepare('SELECT collection_id, puzzle_id FROM collection_puzzles ORDER BY added_at, puzzle_id').all() as { collection_id: string; puzzle_id: string }[]
     return (this.db.prepare('SELECT id, name FROM collections ORDER BY created_at, id').all() as { id: string; name: string }[]).map((c) => ({ ...c, puzzles: inside.filter((x) => x.collection_id === c.id).map((x) => x.puzzle_id) }))
@@ -369,6 +417,7 @@ export class Store {
       lines: this.ownLines(),
       repertoire: this.repertoire(),
       collections: this.collections(),
+      notebooks: this.notebooks().map(({ id, name, changedAt }) => ({ id, name, changedAt, chapters: this.chapters(id).map(({ notebook: _n, ...c }) => c) })),
       sites: this.accounts(),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
@@ -381,7 +430,7 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
@@ -393,6 +442,8 @@ export class Store {
       const nth = (i: number) => new Date(i).toISOString()
       put('INSERT INTO collections VALUES (?, ?, ?)', d.collections.map((c, i) => [c.id, c.name, nth(i)]))
       put('INSERT INTO collection_puzzles VALUES (?, ?, ?)', d.collections.flatMap((c) => c.puzzles.map((p, i) => [c.id, p, nth(i)])))
+      put('INSERT INTO notebooks VALUES (?, ?, ?)', d.notebooks.map((n) => [n.id, n.name, n.changedAt]))
+      put('INSERT INTO chapters VALUES (?, ?, ?, ?, ?, ?, ?)', d.notebooks.flatMap((n) => n.chapters.map((c, i) => [c.id, n.id, i, c.title, c.pgn, Number(c.flipped), c.link])))
       put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
       const card = (c: CardRow) => [c.streak, c.due_at, c.seen_at, c.stability, c.difficulty, c.reps, c.lapses]
       put(`INSERT INTO puzzle_state (puzzle_id, solved, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.puzzles.map((p) => [p.puzzle_id, p.solved, ...card(p)]))

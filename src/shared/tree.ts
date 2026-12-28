@@ -1,7 +1,12 @@
 import { Chess } from 'chess.js'
 
 /** One position of an analysis, reached by a move. Number 0 is the start and has no move. */
-export interface TreeNode { id: number; parent: number; uci: string; san: string; fen: string; /** The first one continues the main line. */ children: number[]; note?: string }
+export interface TreeNode { id: number; parent: number; uci: string; san: string; fen: string; /** The first one continues the main line. */ children: number[]; note?: string; /** Numbers for signs such as "!" (see SIGNS). */ nags?: number[]; /** Arrows and squares drawn on the board: a color letter, then one or two squares, such as Ge2e4 or Rd5. */ marks?: string[] }
+
+/** The signs that PGN writes as numbers and people read as symbols. The first six are about a move, the others about the position. */
+export const SIGNS: Record<number, string> = { 1: '!', 2: '?', 3: '!!', 4: '??', 5: '!?', 6: '?!', 10: '=', 13: '∞', 14: '⩲', 15: '⩱', 16: '±', 17: '∓', 18: '+−', 19: '−+' }
+export const signsOf = (n: TreeNode) => (n.nags ?? []).map((x) => SIGNS[x]).filter(Boolean).join(' ')
+const MARK = /^[GRYB][a-h][1-8]([a-h][1-8])?$/
 export interface Tree { nodes: Record<number, TreeNode>; next: number }
 
 export const newTree = (startFen: string): Tree => ({ nodes: { 0: { id: 0, parent: -1, uci: '', san: '', fen: startFen, children: [] } }, next: 1 })
@@ -73,6 +78,20 @@ export function moveNumber(tree: Tree, id: number): string {
   return `${n}${turn === 'w' ? '.' : '...'}`
 }
 
+/** Changes what is written about a position. An empty note, or no signs or marks, removes them. */
+export function annotate(tree: Tree, id: number, change: Partial<Pick<TreeNode, 'note' | 'nags' | 'marks'>>): Tree {
+  const { note, nags, marks, ...bare } = { ...tree.nodes[id], ...change }
+  return { ...tree, nodes: { ...tree.nodes, [id]: { ...bare, ...(note ? { note } : {}), ...(nags?.length ? { nags } : {}), ...(marks?.length ? { marks } : {}) } } }
+}
+/** Text as it can stand in a PGN comment, where brackets and line breaks do not survive. */
+export const cleanNote = (text: string) => text.replace(/[{}]/g, '').replace(/\[%[^[\]]*\]/g, '').replace(/\s+/g, ' ').trim()
+/** The comment for a position: what is drawn on the board, the way Lichess and ChessBase write it, and then the text. */
+function comment({ note, marks = [] }: TreeNode): string {
+  const drawn = (kind: string, length: number) => { const list = marks.filter((m) => m.length === length); return list.length ? `[%${kind} ${list.join(',')}]` : '' }
+  const text = [drawn('csl', 3) + drawn('cal', 5), (note ?? '').replace(/[{}]/g, '')].filter(Boolean).join(' ')
+  return text && `{${text}}`
+}
+
 /** The whole analysis as a PGN, with variations in brackets. */
 export function treeToPgn(tree: Tree, headers: Record<string, string> = {}): string {
   const line = (first: number): string => {
@@ -83,17 +102,19 @@ export function treeToPgn(tree: Tree, headers: Record<string, string> = {}): str
       const number = moveNumber(tree, id)
       out.push(fresh || !number.endsWith('...') ? `${number} ${node.san}` : node.san)
       const [main, ...others] = tree.nodes[node.parent].children
-      if (node.note) out.push(`{${node.note.replace(/[{}]/g, '')}}`)
+      out.push(...(node.nags ?? []).map((n) => `$${n}`))
+      const said = comment(node)
+      if (said) out.push(said)
       fresh = main === id && others.length > 0
       if (fresh) out.push(...others.map((o) => `(${line(o)})`))
-      fresh ||= !!node.note
+      fresh ||= !!said
     }
     return out.join(' ')
   }
   const start = tree.nodes[0].fen
   const all = { Event: 'ChessLab analysis', Site: '?', Date: '????.??.??', Round: '-', White: '?', Black: '?', Result: '*', ...headers, ...(start === new Chess().fen() ? {} : { SetUp: '1', FEN: start }) }
-  const first = tree.nodes[0].children[0]
-  return `${Object.entries(all).map(([k, v]) => `[${k} "${v.replace(/["\\]/g, "'")}"]`).join('\n')}\n\n${first === undefined ? '' : `${line(first)} `}${all.Result}\n`
+  const first = tree.nodes[0].children[0], intro = comment(tree.nodes[0])
+  return `${Object.entries(all).map(([k, v]) => `[${k} "${v.replace(/[\r\n]+/g, ' ').replace(/["\\]/g, "'")}"]`).join('\n')}\n\n${intro && `${intro} `}${first === undefined ? '' : `${line(first)} `}${all.Result}\n`
 }
 
 /** Reads one game with its variations and comments. A variation is cut short at a move that is not legal; a bad move in the game itself throws. */
@@ -110,21 +131,37 @@ export function readTree(pgn: string): Tree {
   /** Where each open variation goes back to, and whether the rest of it is being skipped. */
   const open: Array<{ at: number; skip: boolean }> = []
   let skip = false
+  /** What a variation says before its first move, which is about that move. Null when a move has been read. */
+  let lead: TreeNode | null = null
+  const tell = (to: TreeNode, text: string, marks: string[]): TreeNode => ({
+    ...to, ...(text ? { note: to.note && to.note !== text ? `${to.note} ${text}` : text } : {}), ...(marks.length ? { marks: [...new Set([...(to.marks ?? []), ...marks])] } : {})
+  })
+  const change = (n: TreeNode) => { tree = { ...tree, nodes: { ...tree.nodes, [n.id]: n } } }
   for (const [token] of body.matchAll(/\{[^}]*\}?|;[^\n]*|[()]|\$\d+|[^\s(){};]+/g)) {
-    if (token === '(') { open.push({ at, skip }); skip ||= at === 0; at = Math.max(0, tree.nodes[at].parent); continue }
-    if (token === ')') { const back = open.pop(); if (back) ({ at, skip } = back); continue }
+    if (token === '(') { open.push({ at, skip }); skip ||= at === 0; at = Math.max(0, tree.nodes[at].parent); lead = { ...tree.nodes[at], note: undefined, marks: undefined }; continue }
+    if (token === ')') { const back = open.pop(); if (back) ({ at, skip } = back); lead = null; continue }
     if (skip) continue
     if (token[0] === '{' || token[0] === ';') {
       const text = token.replace(/^[{;]|\}$/g, '').replace(/\[%[^[\]]*\]/g, '').replace(/\s+/g, ' ').trim()
-      if (text && at) { const n = tree.nodes[at]; tree = { ...tree, nodes: { ...tree.nodes, [at]: { ...n, note: n.note && n.note !== text ? `${n.note} ${text}` : text } } } }
+      const marks = [...token.matchAll(/\[%c[as]l\s+([^\]]*)\]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())).filter((x) => MARK.test(x))
+      if (!text && !marks.length) continue
+      if (lead) lead = tell(lead, text, marks)
+      else change(tell(tree.nodes[at], text, marks))
       continue
     }
+    const sign = token[0] === '$' ? Number(token.slice(1)) : Number(Object.keys(SIGNS).find((k) => Number(k) <= 6 && SIGNS[Number(k)] === /[!?]+$/.exec(token)?.[0]) ?? 0)
+    const signed = () => { const n = tree.nodes[at]; if (sign && at && !n.nags?.includes(sign)) change({ ...n, nags: [...(n.nags ?? []), sign] }) }
+    if (token[0] === '$') { if (!lead) signed(); continue }
     const san = token.replace(/^\d+\.*/, '').replace(/[!?]+$/, '').replace(/^\.+/, '')
-    if (!san || token[0] === '$' || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) continue
+    if (!san || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) continue
     try { ({ tree, id: at } = addMove(tree, at, san.replace(/0-0-0/, 'O-O-O').replace(/0-0/, 'O-O'))) } catch (e) {
       if (!open.length) throw e
       skip = true
+      continue
     }
+    if (lead?.note || lead?.marks) change(tell(tree.nodes[at], lead.note ?? '', lead.marks ?? []))
+    lead = null
+    signed()
   }
   return tree
 }

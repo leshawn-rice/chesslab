@@ -10,6 +10,7 @@ import { formatEval } from '@shared/review'
 import { addMove, inMainLine, lineThrough, movesTo, treeToPgn } from '@shared/tree'
 import { useEngine } from '../analysis'
 import { api } from '../api'
+import { AddToNotebook } from '../components/AddToNotebook'
 import { Board, type Arrow } from '../components/Board'
 import { BoardNav } from '../components/BoardNav'
 import { MoveTree } from '../components/MoveTree'
@@ -137,6 +138,7 @@ function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: S
           <BoardNav ply={Math.max(0, line.indexOf(at))} total={line.length - 1} onPly={(p) => select(line[p])} />
           <Link className="btn primary" to={`/practice/repertoire/practice?side=${side}`}>Practice it</Link>
           <button className="btn block" onClick={() => { setAdding(true); setMessage(null) }}><Plus size={16} /> Add an opening or a PGN</button>
+          <AddToNotebook make={() => ({ title: `My openings with ${NAME[side]}`, pgn: treeToPgn(tree, { Event: `Repertoire for ${NAME[side]}` }), flipped: side === 'black' })} />
           <div className="row">
             <button className="btn sm quiet grow" onClick={() => void copy()}>{copied ? <Check size={14} /> : <Copy size={14} />} Copy PGN</button>
             <button className="btn sm quiet grow" onClick={() => void save()}><Download size={14} /> Save as PGN</button>

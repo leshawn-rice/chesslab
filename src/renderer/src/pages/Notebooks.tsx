@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Download, FileUp, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { IDEAS, LONGEST_NAME, type Notebook, type NotebookChange, type NotebookHead } from '@shared/notebook'
+import { readText } from '@shared/pgn'
+import { START_FEN } from '@shared/position'
+import { newTree, treeToPgn } from '@shared/tree'
+import { api } from '../api'
+import { Empty, PageHeader } from '../components/ui'
+
+const count = (n: number) => `${n} ${n === 1 ? 'chapter' : 'chapters'}`
+
+/** All notebooks. */
+export function Notebooks() {
+  const navigate = useNavigate()
+  const [all, setAll] = useState<NotebookHead[] | null>(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  useEffect(() => { api('notebooks:list').then(setAll).catch((e) => setError(e.message)) }, [])
+  const create = async (called: string) => {
+    const id = crypto.randomUUID()
+    try { await api('notebooks:change', { do: 'create', id, name: called }); navigate(`/notebooks/${id}`) } catch (e) { setError((e as Error).message) }
+  }
+  const ideas = IDEAS.filter((i) => !all?.some((b) => b.name.toLowerCase() === i.toLowerCase()))
+  return (
+    <div className="page">
+      <PageHeader title="Notebooks" section="notebooks" sub="Keep games, openings and positions together, with your own notes, side lines and arrows." />
+      {error && <div className="note bad" role="alert">{error}</div>}
+      {all && all.length > 0 && <div className="grid">
+        {all.map((b) => (
+          <Link key={b.id} to={`/notebooks/${b.id}`} className="card stack" data-testid="notebook">
+            <h3>{b.name}</h3>
+            <p className="small muted">{count(b.chapters)} · changed {new Date(b.changedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+          </Link>
+        ))}
+      </div>}
+      {all && <section className="card stack">
+        <h2>{all.length ? 'New notebook' : 'Start your first notebook'}</h2>
+        <form className="row wrap" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void create(name) }}>
+          <input className="grow" aria-label="Name of the notebook" placeholder="What is it about?" maxLength={LONGEST_NAME} value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="btn primary" disabled={!name.trim()}><Plus size={16} /> Create</button>
+        </form>
+        {ideas.length > 0 && <div className="row wrap" style={{ gap: 6 }}><span className="small muted">Or start with</span>{ideas.map((i) => <button key={i} className="btn sm" onClick={() => void create(i)}>{i}</button>)}</div>}
+        <p className="small muted">You can also choose “Add to a notebook” in a game review, a lesson, after a puzzle, in your repertoire or on the analysis board.</p>
+      </section>}
+    </div>
+  )
+}
+
+/** One notebook and its chapters. */
+export function NotebookPage() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const [book, setBook] = useState<Notebook | null | undefined>(undefined)
+  const [name, setName] = useState<string | null>(null)
+  const [asking, setAsking] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [text, setText] = useState('')
+  const [find, setFind] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ kind: string; text: string } | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const load = () => api('notebooks:get', id).then(setBook)
+  const fail = (e: unknown) => setMessage({ kind: 'bad', text: (e as Error).message })
+  useEffect(() => { load().catch(fail) }, [id])
+  const change = async (c: NotebookChange) => {
+    setMessage(null)
+    try { await api('notebooks:change', c); await load(); return true } catch (e) { fail(e); return false }
+  }
+  const blank = async () => {
+    const chapter = crypto.randomUUID()
+    if (await change({ do: 'add', notebook: id, id: chapter, draft: { title: `Chapter ${book!.chapters.length + 1}`, pgn: treeToPgn(newTree(START_FEN), { Event: '?' }), flipped: false } })) navigate(`/notebooks/${id}/${chapter}`)
+  }
+  const read = async (pgn: string) => {
+    setBusy(true)
+    setMessage(null)
+    try {
+      const { added, skipped } = await api('notebooks:import', { notebook: id, pgn })
+      await load()
+      setText(''); setAdding(false)
+      setMessage({ kind: 'good', text: `Added ${count(added)}.${skipped ? ` ChessLab could not read ${skipped === 1 ? '1 game' : `${skipped} games`}, and left ${skipped === 1 ? 'it' : 'them'} out.` : ''}` })
+    } catch (e) { fail(e) } finally { setBusy(false) }
+  }
+  const save = async () => {
+    setMessage(null)
+    try { const saved = await api('notebooks:export', { notebook: id }); if (saved) setMessage({ kind: 'good', text: `Saved as ${saved}. Other chess programs can open it.` }) } catch (e) { fail(e) }
+  }
+  if (book === null) return <div className="page"><Empty title="That notebook does not exist"><Link className="btn" to="/notebooks">All notebooks</Link></Empty></div>
+  if (!book) return <div className="page">{message ? <div className="note bad" role="alert">{message.text}</div> : <p className="faint">Loading…</p>}</div>
+  const shown = book.chapters.filter((c) => c.title.toLowerCase().includes(find.trim().toLowerCase()))
+  const whole = shown.length === book.chapters.length
+  const add = (
+    <div className="stack">
+      <div className="row wrap">
+        <button className="btn primary" onClick={() => void blank()}><Plus size={16} /> Empty board</button>
+        <button className="btn" aria-expanded={adding} onClick={() => setAdding(!adding)}><FileUp size={16} /> Add from a PGN</button>
+      </div>
+      <input ref={file} type="file" accept=".pgn,.txt" hidden data-testid="notebook-file" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; if (f.size > 20_000_000) return setMessage({ kind: 'bad', text: 'That file is too large for a notebook.' }); void f.arrayBuffer().then((b) => read(readText(new Uint8Array(b)))) }} />
+      {adding && <div className="stack">
+        <label className="field">Paste a PGN<textarea rows={5} className="mono small" spellCheck={false} value={text} placeholder="1. e4 e5 {A comment} 2. Nf3 (2. f4) 2... Nc6" onChange={(e) => setText(e.target.value)} /></label>
+        <p className="small muted">Every game becomes a chapter. Side lines, comments and arrows come along.</p>
+        <div className="row wrap"><button className="btn primary" disabled={busy || !text.trim()} onClick={() => void read(text)}>{busy ? 'Reading…' : 'Add these'}</button><button className="btn" disabled={busy} onClick={() => file.current?.click()}>Open a file</button></div>
+      </div>}
+    </div>
+  )
+  return (
+    <div className="page narrow">
+      <PageHeader title={book.name} back={{ to: '/notebooks', label: 'Notebooks' }} sub={count(book.chapters.length)} />
+      {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}
+      <section className="card stack">
+        {book.chapters.length > 8 && <input type="search" aria-label="Find a chapter" placeholder="Find a chapter" value={find} onChange={(e) => setFind(e.target.value)} />}
+        {!book.chapters.length && <p className="muted">Nothing in here yet. Start with an empty board, or add games from a PGN.</p>}
+        <ol className="chapters">
+          {shown.map((c, i) => (
+            <li key={c.id} data-testid="chapter">
+              {asking === c.id
+                ? <><span className="grow">Delete “{c.title}”? This cannot be undone.</span><button className="btn sm danger" onClick={() => void change({ do: 'remove', id: c.id }).then(() => setAsking(null))}>Delete</button><button className="btn sm" onClick={() => setAsking(null)}>Keep it</button></>
+                : <>
+                  <Link to={`/notebooks/${id}/${c.id}`}>{c.title}</Link>
+                  {whole && <><button className="btn sm quiet" aria-label={`Move ${c.title} up`} disabled={i === 0} onClick={() => void change({ do: 'move', id: c.id, by: -1 })}><ArrowUp size={15} /></button>
+                  <button className="btn sm quiet" aria-label={`Move ${c.title} down`} disabled={i === shown.length - 1} onClick={() => void change({ do: 'move', id: c.id, by: 1 })}><ArrowDown size={15} /></button></>}
+                  <button className="btn sm quiet" aria-label={`Delete ${c.title}`} onClick={() => setAsking(c.id)}><Trash2 size={15} /></button>
+                </>}
+            </li>
+          ))}
+        </ol>
+        {!shown.length && find && <p className="muted">No chapter has that in its title.</p>}
+        {add}
+      </section>
+      <section className="card stack">
+        {name !== null
+          ? <form className="row wrap" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void change({ do: 'rename', id, name }).then((ok) => { if (ok) setName(null) }) }}><input className="grow" autoFocus aria-label="New name" maxLength={LONGEST_NAME} value={name} onChange={(e) => setName(e.target.value)} /><button className="btn primary" disabled={!name.trim()}>Rename</button><button type="button" className="btn quiet" onClick={() => setName(null)}>Cancel</button></form>
+          : asking === 'book'
+            ? <div className="note bad" role="alertdialog" aria-label="Delete this notebook?"><b>Delete this notebook?</b>{book.chapters.length ? `Its ${count(book.chapters.length)} and your notes go with it. This cannot be undone.` : 'It is empty.'}<div className="row wrap" style={{ marginTop: 10 }}><button className="btn sm danger" onClick={() => void api('notebooks:change', { do: 'delete', id }).then(() => navigate('/notebooks')).catch(fail)}>Delete it</button><button className="btn sm" onClick={() => setAsking(null)}>Keep it</button></div></div>
+            : <div className="row wrap">
+              <button className="btn" disabled={!book.chapters.length} onClick={() => void save()}><Download size={16} /> Save as PGN</button>
+              <button className="btn quiet" onClick={() => setName(book.name)}><Pencil size={15} /> Rename</button>
+              <button className="btn quiet" onClick={() => setAsking('book')}><Trash2 size={15} /> Delete notebook</button>
+            </div>}
+      </section>
+    </div>
+  )
+}
