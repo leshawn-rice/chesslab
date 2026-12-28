@@ -89,7 +89,8 @@ export interface Answer {
 export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment | null): Answer {
   const g = new Chess(q.startFen)
   const played: Move[] = q.moves.map((m) => g.move(m))
-  const topics = aboutChess(q.question) && !/\bmy\b/i.test(q.question) ? [] : topicsOf(q.question)
+  // "How long should I study?" has nothing to do with the next move.
+  const topics = aboutChess(q.question) && /^\W*how (long|often)\b/i.test(q.question) ? [] : topicsOf(q.question)
   const spots = squaresIn(q.question)
   if (!topics.length && !wordFor(q.question) && (spots.length || sansIn(q.question).length)) topics.push('move')
   if (!topics.length) return { start: wordFor(q.question) ?? '', danger: '', facts: [], general: true, about: null }
