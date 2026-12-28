@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { useNavigate, Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
+import { findGames, isFiltered, NO_FILTER, searchable, type GameQuery } from '@shared/find-games'
 import { openingName } from '@shared/openings'
 import { api } from '../api'
 import { useApp } from '../state'
+import { GameFilter } from '../components/GameFilter'
 import { Badge, Empty, PageHeader } from '../components/ui'
 
 function outcome(g: GameRecord): [string, string] {
@@ -14,11 +16,17 @@ function outcome(g: GameRecord): [string, string] {
   return (g.result === '1-0') === (g.playerColor === 'w') ? ['Won', 'good'] : ['Lost', 'bad']
 }
 
+const PAGE = 50
+
 export function Games() {
   const { bots, games, reloadGames } = useApp()
   const navigate = useNavigate()
   const [message, setMessage] = useState<{ kind: string; text: string } | null>(null)
   const [removing, setRemoving] = useState('')
+  const [query, setQuery] = useState<GameQuery>(NO_FILTER)
+  const [limit, setLimit] = useState(PAGE)
+  const words = useMemo(() => new Map(games.map((g) => [g.id, searchable(g)])), [games])
+  const found = useMemo(() => findGames(games, words, query), [games, words, query])
   const run = async (fn: () => Promise<void>) => { setMessage(null); try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } }
   return (
     <div className="page">
@@ -27,15 +35,18 @@ export function Games() {
       </PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}
       {games.length === 0 && <Empty title="No games yet"><p>Play a bot at your level, or import a game from Lichess or Chess.com.</p><Link className="btn primary" to="/play">Play your first game</Link></Empty>}
-      {games.length > 0 && <div className="card flush">
-        {games.map((g) => {
+      {games.length > 0 && <GameFilter query={query} onChange={(q) => { setQuery(q); setLimit(PAGE) }} />}
+      {isFiltered(query) && found.length > 0 && <p className="small muted" role="status">{found.length} of {games.length} games</p>}
+      {games.length > 0 && found.length === 0 && <Empty title="No games match"><p>Try another word or a wider choice.</p><button className="btn" onClick={() => setQuery({ ...NO_FILTER, sort: query.sort })}>Clear the filters</button></Empty>}
+      {found.length > 0 && <div className="card flush">
+        {found.slice(0, limit).map((g) => {
           const [label, cls] = outcome(g)
           const playing = g.result === '*' && g.botId !== 'imported'
           return (
             <div key={g.id} className="lesson-row" data-testid="game-row">
               {g.botId === 'imported' ? <span className="badge sm blue" aria-hidden><FileText size={18} /></span> : <Badge size="sm" bot={bots.find((b) => b.id === g.botId) ?? { kind: 'uci' }} />}
               <span className="grow"><b>{g.botName}</b> <span className="muted small">{g.botRating ?? ''}</span><br />
-                <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} moves · {g.drill?.title ?? openingName(g.moves) ?? 'Other opening'}</span></span>
+                <span className="small muted">{new Date(g.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} · {Math.ceil(g.moves.length / 2)} {g.moves.length > 2 || !g.moves.length ? 'moves' : 'move'} · {g.drill?.title ?? openingName(g.moves) ?? 'Other opening'}</span></span>
               {removing !== g.id && <span className={`tag ${cls}`} style={{ minWidth: 82, justifyContent: 'center' }}>{label}</span>}
               {removing === g.id
                 ? <><button className="btn sm danger" onClick={() => run(async () => { await api('games:delete', g.id); await reloadGames() })}>Yes, delete</button>{g.result !== '*' && !g.assisted && !g.drill && g.botId !== 'coach' && g.botRating != null && <span className="small muted">Your rating will be worked out again without it.</span>}<button className="btn sm quiet" onClick={() => setRemoving('')}>Keep</button></>
@@ -48,6 +59,7 @@ export function Games() {
           )
         })}
       </div>}
+      {found.length > limit && <button className="btn start" onClick={() => setLimit(limit + PAGE)}>Show more</button>}
     </div>
   )
 }
