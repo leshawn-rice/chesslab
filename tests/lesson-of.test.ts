@@ -24,6 +24,16 @@ it.each([
   expect(l.idea).toMatch(idea)
   expect(l.next).toMatch(next)
 })
+it('does not take an even trade for a lost piece', () => {
+  // Black takes a bishop on d2 with the knight, and White takes back.
+  for (const [move, reply] of [['Nxd2', 'Qxd2'], ['Nxd2', 'Kxd2']] as const) {
+    expect(learn('r3r1k1/ppp2ppp/2np1q2/8/2P1n1b1/P3PN2/1PQBBPPP/R3K2R b KQ - 0 14', move, 'Bf5', reply, { cp: -200 }, { cp: 0 })?.idea ?? '').not.toMatch(/already watching/)
+  }
+})
+it('says when the right square was taken with the wrong piece, or a piece in danger went to the wrong square', () => {
+  expect(learn('4k3/8/8/3p4/4P3/2N5/8/3RK3 w - - 0 1', 'Rxd5', 'Nxd5', 'Ke7', { cp: 900 }, { cp: 500 })!.idea).toBe('Taking on d5 was right, but the knight was the one to do it.')
+  expect(learn('4k3/7p/8/8/3p4/2N5/7P/4K3 w - - 0 1', 'Na2', 'Ne4', 'Ke7', { cp: 200 }, { cp: 0 })!.idea).toBe('Your knight on c3 was in danger, so it had to move, but there was a better square for it.')
+})
 it('puts checkmate first, and names a back rank mate only when it is one', () => {
   const back = learn('3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'Ra1', 'Rxd8#', 'Rd1+', { cp: 0, mate: 1 }, { cp: 0, mate: -2 })!
   expect(back.idea).toBe('You had a forced checkmate here.')

@@ -5,10 +5,11 @@ import { topicsOf, wordFor } from './answers'
 import { NAMES } from './bots'
 import { choicesIn, compareChoices, read, type Choices } from './choices'
 import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
-import { capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
-import { answerGame, gameTopic } from './game-answers'
+import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
+import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
+import { lineWins } from './weakness'
 
 export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string> }
 
@@ -33,7 +34,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   const text = q.question.replace(/’/g, "'")
   const g = new Chess(q.startFen)
   for (const m of q.moves) g.move(m)
-  const topic = q.game && gameTopic(text, q.game.result !== '*')
+  const topic = q.game && gameTopic(plainQuestion(text, q.game.names), q.game.result !== '*')
   if (q.game && topic) {
     const h = new Chess(q.startFen), fens = [h.fen(), ...q.game.moves.map((m) => { h.move(m); return h.fen() })]
     const said = answerGame({ ...q, question: text }, q.game, q.game.evals ?? await Promise.all(fens.map(tools.look)), topic)
@@ -165,6 +166,29 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   }
 
   const yes = /^\W*(?:(?:so|and|but|ok|okay|then|hey|coach|well|no|hmm|wait|now)\W+)*(?:should|shall|can|could|may) (?:i|we)\b/i.test(text) && !/\bor\b|\bnot\b/i.test(text)
+  // Winning something back can take more than one move, so this follows Stockfish's line and not only the captures at hand.
+  if (!over && /\b(win|get|gain|take|recover|regain|have)\b[^?.]*\bback\b/i.test(text) && !typed.some((t) => !t.wide) && !/\b(take back|get back (in|into|to)|come back|go back|back rank|fight(ing)? back)\b/i.test(text)) {
+    // "Can you win it back?" is about the other side.
+    const by = side(/\b(?:can|could|will|do|does|did) (i|we|you|they|he|she|white|black|(?:my|the) opponent)\b/i.exec(text)?.[1]) ?? me, them = nameFor(other(by), q)
+    const type = kinds(text)[0] as PieceSymbol | undefined, need = type && type !== 'k' ? WORTH[type] : 1, e = await tools.look(fen), h = new Chess(fen)
+    const line = (e.line ?? (e.best ? [e.best] : [])).map((u) => h.move(u)), mine = line.findIndex((m) => m.color === by)
+    const it = type ? `the ${NAMES[type]}` : 'it', first = g.turn() === by ? '' : `It is ${them.has} move first. `
+    const start = line[mine]?.before, wins = start ? lineWins(start, line.slice(mine).map((m) => m.lan)) : 0
+    let sum = 0
+    const at = line.findIndex((m, i) => i >= mine && (sum += (m.captured ? WORTH[m.captured] : 0) * (m.color === by ? 1 : -1)) >= need && m.color === by)
+    const asks = /^\W*(can|could|is|will|do|am)\b/i.test(text), you = nameFor(by, q)
+    if (wins >= need && at >= 0) {
+      const way = line.slice(mine, at + 1)
+      return `${first}${asks ? 'Yes. ' : ''}${way.length === 1 ? `${capital(you.is)} can play ${way[0].san}, ${takes(way[0].before, way[0], q, 'taking', way[0].before === fen ? g.history({ verbose: true }).at(-1) : null)}.` : `${way[0].san} is the way to do it. If ${them.is} ${them.is === 'I' || them.is === 'you' ? 'answer' : 'answers'} ${way[1].san}, ${way.length === 3 ? `then ${way[2].san} takes ${them.has} ${NAMES[way[2].captured!]}.` : `the line goes on with ${list(way.slice(2).map((m) => m.san))}, and ${you.is} ${you.is === 'your opponent' ? 'has' : 'have'} won it back.`}`}`
+    }
+    return `${first}${asks ? 'No. ' : ''}I do not see a way to win ${it} back by force right now. ${await advice()}`.trim()
+  }
+  if (/\bwas (it (right|good|bad|wrong) to castle|castling)\b|\bcastling (was )?(a )?(good|bad|right|wrong|mistake)\b/i.test(text)) {
+    const h = new Chess(q.startFen), at = q.moves.map((m) => h.move(m)).findLastIndex((m) => m.color === me && (m.isKingsideCastle() || m.isQueensideCastle()))
+    if (at < 0) return `${capital(nameFor(me, q).is)} ${nameFor(me, q).is === 'you' ? 'have' : 'has'} not castled in this game.`
+    const m = await moment(q.startFen, q.moves.slice(0, at + 1)), n = m.fenBefore.split(' ')[5], good = m.verdict === 'best' || m.verdict === 'good'
+    return `${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim()
+  }
   const choices = choicesIn(q)
   if (choices) {
     const only = !choices.moves.length && !choices.kinds.length
@@ -189,7 +213,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   if (has(/\bposition\b/i) && topics.includes('move') && !has(/\b(move|was|did|were|have)\b/i)) topics.splice(0, topics.length, 'standing')
   if (topics.includes('standing') && !has(/\b(moves?|play(ed)?|mistake|blunder|did|was|were|[KQRBN]?x?[a-h][1-8])\b/)) topics.splice(0, topics.length, 'standing')
   // Why a move was good or bad is for the model, as long as there is a move.
-  if (topics.includes('move') && q.moves.length) return null
+  if (topics.includes('move') && q.moves.length && !has(/\bpinned\b|\bearlier\b/i)) return null
   if (has(/\b(check)?mate\b/i) && has(/\b(is there|can|could|do|have|see|find|any|close to|how (do|can))\b/i) && !has(/\bwhat('s| is)\b/i) && !over) {
     const e = await tools.look(fen)
     if (e.mate === undefined) return `${has(/\bhow\b/i) ? 'I do not see a forced checkmate right now' : 'No, I do not see a forced checkmate right now'}. ${await advice()}`.trim()
@@ -235,7 +259,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     })
     return said.length ? said.join(' ') : 'Nothing is pinned right now.'
   }
-  if (topics.includes('danger') && !has(/\bshould (i|we) (attack|defend|go for)\b/i)) {
+  if (topics.includes('danger') && !has(/\bhow did\b/i) && !has(/\bshould (i|we) (attack|defend|go for)\b/i)) {
     if (over) return bestLine()
     const low = text.toLowerCase(), spots = places(low)
     const object = /\b(?:take|takes|capture|captures|win|grab)\b(.*)/.exec(low)?.[1]
@@ -268,9 +292,12 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     if (has(/\b(how|should|what)\b/i)) out.push(await bestLine())
     return [...new Set(out)].join(' ')
   }
-  if (topics.includes('next') || topics.includes('danger')) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
+  const unsure = 'I am not sure what you mean, so here is where the game stands.'
+  // A question that looks back is not one about the next move, whatever words it shares with one.
+  const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
+  if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
   // Nothing fits, so this says so and gives what is most often wanted.
-  return over ? await bestLine() : `I am not sure what you mean, so here is where the game stands. Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
+  return over ? `I am not sure what you mean. ${await bestLine()}` : `${unsure} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
 }
 

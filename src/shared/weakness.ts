@@ -51,11 +51,14 @@ export function lineWins(fen: string, line: string[]): number {
   return settled
 }
 
+/** Deflected and overloaded defenders were named wrongly more often than not when checked by hand, so they are not shown for now. */
+export const UNSURE: Motif = 'deflection'
+
 /** Ideas in a line that really wins something. Without the engine's line only the first move is known, which names little. */
 export function winningMotifs(fen: string, e: Evaluation, last?: { to: string; captured: boolean }): Motif[] {
   const line = e.line ?? (e.best ? [e.best] : [])
   // Checked first, because naming the ideas takes far longer and most lines win nothing.
-  return !line.length || (line.length > 1 && lineWins(fen, line) < 2) ? [] : motifsOf(fen, line, last)
+  return !line.length || (line.length > 1 && lineWins(fen, line) < 2) ? [] : motifsOf(fen, line, last).filter((x) => x !== UNSURE)
 }
 
 /**

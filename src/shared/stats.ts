@@ -5,12 +5,14 @@ import { AREAS, type Area, type Attempt, type EndKind, type GameFindings, type P
 import { MOTIFS, type Motif } from './motifs'
 import { groupBy, openingResults, resultsOf, type OpeningResult, type PlayedGame, type Results } from './results'
 import { hasLines } from './review'
-import { describeDetail, detailsOf, paceOfGame, type DetailKey, type DetailReport } from './weakness'
+import { describeDetail, detailsOf, paceOfGame, UNSURE, type DetailKey, type DetailReport } from './weakness'
 
 export type Days = 7 | 30 | 90 | null
 export const SPANS: [Days, string][] = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [null, 'All time']]
 /** Fewest games on each side of a comparison. */
 export const FEWEST_GAMES = 5
+/** From here on, winning too few endgames is called a struggle. */
+const SURE = 12
 
 export type Change = 'better' | 'worse' | 'steady' | null
 /** One number for this stretch and the same number for the stretch of the same length before it. */
@@ -117,7 +119,7 @@ type Reviewed = PlayedGame & { found: GameFindings }
 const isReviewed = (g: PlayedGame): g is Reviewed => !!g.found
 
 function trainingOf(games: Reviewed[], attempts: Attempt[]): Training[] {
-  return (Object.keys(MOTIFS) as Motif[]).flatMap((motif) => {
+  return (Object.keys(MOTIFS) as Motif[]).filter((m) => m !== UNSURE).flatMap((motif) => {
     const { theme, label } = MOTIFS[motif]
     const mine = attempts.filter((a) => (a.kind === 'puzzle' || a.kind === 'rush') && a.themes.includes(theme)).sort((a, b) => a.at.localeCompare(b.at))
     if (mine.length < 10) return []
@@ -153,7 +155,9 @@ function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number
   const area = areas[0]?.examples >= 3 ? areas[0] : undefined
   let still: string | null = null, action: Advice['action'] = null
   if (lead) {
-    still = `struggle to win endgames when you are ${lead.lead === 'pawn' ? 'a pawn or two' : 'a piece or more'} ahead: you won ${lead.wins} of ${lead.games}, and most players win about ${Math.round(lead.typical * 10)} in 10`
+    const ahead = lead.lead === 'pawn' ? 'a pawn or two' : 'a piece or more', most = `and most players win about ${Math.round(lead.typical * 10)} in 10`
+    // A handful of games can also be bad luck.
+    still = lead.games < SURE ? `won only ${lead.wins} of ${lead.games} endgames when you were ${ahead} ahead, ${most}. That is only a few games, but worth some practice` : `struggle to win endgames when you are ${ahead} ahead: you won ${lead.wins} of ${lead.games}, ${most}`
     action = { label: 'Practice winning endgames', to: '/practice/positions?kind=endgame' }
   } else if (pattern) {
     still = `${patternPhrase(pattern.key)}: ${pattern.examples} times in ${s.reviewed} games`
