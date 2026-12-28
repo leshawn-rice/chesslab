@@ -194,6 +194,7 @@ test('a backup can be saved, restored and undone', async () => {
 test('games can be searched, filtered and sorted', async () => {
   await nav('My games')
   const rows = page.getByTestId('game-row')
+  await expect(rows.first()).toBeVisible()
   const all = await rows.count()
   await page.getByLabel('Search games').fill('ann')
   await expect(rows).toHaveCount(1)
