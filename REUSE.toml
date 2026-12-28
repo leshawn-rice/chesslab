@@ -35,6 +35,7 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 [[annotations]]
 path = [
   "content/courses/*.yaml",
+  "content/knowledge.yaml",
   "content/practice/*.yaml",
   "src/renderer/src/components/pieces.json",
   "build/icon.png",

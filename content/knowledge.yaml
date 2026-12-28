@@ -1,0 +1,787 @@
+# What the coach may say about chess in general. Every entry comes from the lesson it names and says the same thing in fewer words.
+# `asks` are the words of a question it answers, in any order, and `not` names something else that is spelled almost the same. `moves` and `shows` are checked on the board, and tests/knowledge.test.ts
+# checks that an entry names no square its lesson does not. Entries are found by src/shared/knowledge.ts.
+- id: piece-values
+  kind: concept
+  title: "What the pieces are worth"
+  asks: [piece worth, piece value, point worth, material value, queen worth, rook worth, bishop worth, knight worth, pawn worth, value of the pieces]
+  lesson: wm-value
+  says: "A pawn counts as 1 point, a knight or bishop as 3, a rook as 5 and a queen as 9. The king has no price, because losing it loses the game. The numbers are a guide: a well-placed knight can be better than a sleeping rook."
+- id: check
+  kind: rule
+  title: "Check"
+  asks: [in check, out of check, get out of check, what check]
+  lesson: fm-check
+  says: "When a piece attacks the king, the king is in check, and you must deal with it right away. You can capture the attacker, block the line of attack, or move the king to a safe square."
+- id: checkmate
+  kind: rule
+  title: "Checkmate"
+  asks: [what checkmate, checkmate mean, checkmate work]
+  lesson: fm-mate
+  says: "If a king is in check and cannot capture the attacker, block the attack or move to safety, it is checkmate and the game is over."
+- id: stalemate
+  kind: rule
+  title: "Stalemate"
+  asks: [stalemate, no legal move]
+  lesson: pe-stalemate
+  says: "Stalemate is when the player to move has no legal move and is not in check. The game is a draw. When you are losing, count your own king's moves, because it may save you. When you are winning, count your opponent's, every time."
+- id: castling
+  kind: rule
+  title: "Castling"
+  asks: [castle, castling]
+  lesson: fm-special
+  says: "When you castle, the king moves two squares toward a rook and the rook jumps to its other side. Neither may have moved before, the squares between them must be empty, and the king may not be in check, pass through check or land in it."
+- id: en-passant
+  kind: rule
+  title: "En passant"
+  asks: [en passant, enpassant]
+  lesson: fm-special
+  says: "If an enemy pawn moves two squares and lands beside your pawn, you may capture it as if it had moved only one. You must do it on the very next move, or the chance is gone."
+- id: promotion
+  kind: rule
+  title: "Promotion"
+  asks: [promote, promotion, underpromotion, pawn reach the end]
+  lesson: tp-promotion
+  says: "A pawn that reaches the last row becomes a queen, rook, bishop or knight. A pawn one step away ties down enemy pieces, so look at who guards the last square, and deflect, block or trade that piece."
+- id: rook-moves
+  kind: rule
+  title: "How the rook moves"
+  asks: [rook move, rook capture]
+  lesson: fm-lines
+  says: "A rook slides in straight lines, along a row or a column, as far as the way is clear. It captures by landing on an enemy piece."
+- id: knight-moves
+  kind: rule
+  title: "How the knight moves"
+  asks: [knight move, knight jump]
+  lesson: fm-knight-pawn
+  says: "A knight moves in an L: two squares one way, then one square to the side. It is the only piece that can jump over others."
+- id: pawn-moves
+  kind: rule
+  title: "How the pawn moves"
+  asks: [pawn move, pawn capture, pawn move backward, pawn go backward]
+  lesson: fm-knight-pawn
+  says: "A pawn moves one square forward, or two from its starting square, and never backward. It captures one square diagonally forward."
+- id: ladder-mate
+  kind: mate
+  title: "Checkmate with two rooks"
+  asks: [two rook checkmate, two rook mate, ladder mate, mate rook rook, rook roller]
+  lesson: fm-win
+  says: "One rook guards a row so that the king cannot step back. The other gives check on the next row and drives the king toward the edge. Then they swap jobs. If the king attacks a rook, slide that rook to the far side."
+- id: queen-mate
+  kind: mate
+  title: "Checkmate with king and queen"
+  asks: [mate queen, checkmate queen, king queen king, win queen king]
+  lesson: cm-queen
+  says: "Use the queen to shrink the box the king can move in, and bring your own king up to help. Then give mate with the queen protected by your king. Before each queen move, make sure the enemy king still has a square, or it is stalemate."
+- id: rook-mate
+  kind: mate
+  title: "Checkmate with king and rook"
+  asks: [mate rook, checkmate rook, king rook king, win rook king]
+  lesson: cm-rook
+  says: "The rook cannot do it alone. When the kings face each other with one square between them, a rook check forces the enemy king back a row. Repeat until it reaches the edge."
+- id: two-bishop-mate
+  kind: mate
+  title: "Checkmate with two bishops"
+  asks: [two bishop mate, two bishop checkmate, mate bishop bishop]
+  lesson: em-two-bishops
+  says: "Place the bishops next to each other in the center, so that the enemy king cannot cross their diagonals. Bring your own king up to help, push the enemy king to the edge, and then into a corner."
+- id: back-rank
+  kind: mate
+  title: "Back rank mate"
+  asks: [back rank, back row mate, corridor mate]
+  lesson: cm-back-rank
+  says: "A back rank mate happens when a rook or queen gives check along the last row and the king's own pawns lock it in. Give your king a way out by moving one of those pawns in good time, or keep a rook on the back row."
+- id: smothered-mate
+  kind: mate
+  title: "Smothered mate"
+  asks: [smothered, smother, philidor legacy]
+  lesson: ta-smothered
+  says: "In a smothered mate, a knight gives check and the king has no free square because its own pieces surround it. Often you first sacrifice something to force an enemy piece onto the last free square."
+- id: scholars-mate
+  kind: opening
+  title: "The four-move mate"
+  asks: [queen early, early queen, scholar mate, four move mate, 4 move mate, four move checkmate, early queen attack, queen attack f7]
+  lesson: op-early-queen
+  says: "White's queen and bishop both aim at f7, a pawn that only Black's king protects. Protect it or block the queen while you develop, and later gain time by attacking her."
+- id: famous-mates
+  kind: mate
+  title: "Checkmate patterns with names"
+  asks: [checkmate pattern, mating pattern, opera mate, boden mate, morphy mate, pillsbury mate]
+  lesson: mp-bishops
+  says: "Many checkmates have names. In Boden's mate, two bishops cross in front of a king that castled queenside. In the opera mate, a rook mates on the back row, protected by a bishop."
+- id: knight-rook-mates
+  kind: mate
+  title: "Mates with rook and knight"
+  asks: [anastasia mate, arabian mate, hook mate, rook knight mate]
+  lesson: mp-rook-knight
+  says: "A knight covers squares that a rook cannot. In Anastasia's mate, the knight takes the escape squares and the rook mates on the h-file. In the Arabian mate, the rook mates right next to the king, protected by the knight."
+- id: blind-swine
+  kind: mate
+  title: "Two rooks on the seventh row"
+  asks: [blind swine, two rook seventh, pig seventh]
+  lesson: mp-rooks
+  says: "Two rooks on the seventh row are called the blind swine, because they eat everything in their way. They can give checkmate without help from any other piece."
+- id: queen-mates
+  kind: mate
+  title: "Mates with the queen"
+  asks: [epaulette mate, dovetail mate, swallow tail]
+  lesson: mp-queen
+  says: "A queen next to the king covers almost every square around it, except two. These mates work when the king's own pieces stand there. In the epaulette mate, they stand on both of its shoulders."
+- id: fork
+  kind: tactic
+  title: "Fork"
+  asks: [fork, double attack]
+  lesson: wm-fork
+  says: "A fork is one piece attacking two at the same time, and your opponent can save only one. Knights are the best at it, because they attack pieces that cannot attack them back."
+- id: pin
+  kind: tactic
+  title: "Pin"
+  asks: [pin, pinned]
+  lesson: wm-pin
+  says: "A pin holds a piece in place because something more valuable stands behind it. If that is the king, the pinned piece cannot leave the line at all. Attack a pinned piece again, because it cannot run away."
+- id: skewer
+  kind: tactic
+  title: "Skewer"
+  asks: [skewer]
+  lesson: wm-skewer
+  says: "In a skewer, the more valuable piece is in front. It has to move, and you take what was behind it."
+- id: discovered-attack
+  kind: tactic
+  title: "Discovered attack"
+  asks: [discovered, discovery, discover check, double check]
+  lesson: tp-discovered
+  says: "In a discovered attack, one piece moves away and uncovers an attack by the piece behind it. It is strongest when the front piece moves with check, because there is no time to save what the piece behind it attacks."
+- id: deflection
+  kind: tactic
+  title: "Deflection and overloading"
+  asks: [deflection, deflect, overload, overloaded, overworked]
+  lesson: tp-deflection
+  says: "When something you want is protected, look at the protector. If you can force it to move, the target falls. That is a deflection. A piece with two jobs is overloaded: ask it to do one, and it fails at the other."
+- id: attraction
+  kind: tactic
+  title: "Attraction"
+  asks: [attraction, decoy, lure]
+  lesson: tp-attraction
+  says: "In an attraction, you pull a piece, often the king, onto a square where a fork or a mate is waiting. When a fork almost works, ask how to put the target on the right square."
+- id: remove-defender
+  kind: tactic
+  title: "Remove the defender"
+  asks: [remove defender, remove guard, removing the defender, capture defender, eliminate defender]
+  lesson: cw-remove-guard
+  says: "Every target has a guard. Ask what each guard protects, and whether you can capture it, even with a more valuable piece. If the guard also shields the king, the sacrifice is often worth a closer look."
+- id: trapped-piece
+  kind: tactic
+  title: "Trap a piece"
+  asks: [trap piece, trapped piece, trap queen, trap bishop, trap knight]
+  lesson: tp-trap
+  says: "Before you attack a piece deep in enemy territory, count the squares it can go to. If there are none, attack it with something cheaper. If there is one, take that square first."
+- id: in-between
+  kind: tactic
+  title: "In-between move"
+  asks: [between move, zwischenzug, intermezzo, intermediate move]
+  lesson: tp-between
+  says: "An in-between move comes before the recapture everybody expects. It is usually a check or a bigger threat. At every capture, ask, \"Do I have to take back now?\""
+- id: clearance
+  kind: tactic
+  title: "Clearance and interference"
+  asks: [clearance, interference, clear square, clear line]
+  lesson: cw-clear-the-way
+  says: "In a clearance, your own piece moves off a square or line that another piece needs, with so much force that there is no time to answer. In an interference, you put something between two enemy pieces, so that one no longer protects the other."
+- id: quiet-move
+  kind: tactic
+  title: "Quiet move"
+  asks: [quiet move, silent move]
+  lesson: ta-quiet
+  says: "A quiet move is neither a check nor a capture, but it creates two threats, or one that cannot be met. When the checks run out, ask, \"What would I play if I had two moves in a row?\""
+- id: greek-gift
+  kind: tactic
+  title: "The Greek gift"
+  asks: [greek gift, bishop sacrifice h7, sacrifice on h7, bxh7]
+  lesson: ta-greek-gift
+  says: "The Greek gift is a bishop sacrifice on h7 against a castled king. Before you try it, check that your knight can reach g5 safely, that your queen can reach h5 next, and that Black cannot defend h7 with a knight on f6 or a bishop."
+- id: sacrifice
+  kind: tactic
+  title: "Sacrifices"
+  asks: [sacrifice, sac]
+  lesson: ta-combinations
+  says: "A sacrifice gives up material for something bigger, such as checkmate, a stronger piece or a lasting attack. Follow it to a quiet position before you play it, and look for the best reply, not the one you hope for."
+- id: exchange-sacrifice
+  kind: plan
+  title: "The exchange sacrifice"
+  asks: [exchange sacrifice, sacrifice exchange, rook for knight, rook for bishop, give up a rook]
+  lesson: st-exchange
+  says: "An exchange sacrifice gives a rook for a knight or bishop, which costs about two points. It can be right when the enemy king loses its cover, when you win an important square or pawn, or when your opponent's rooks have no open files to use."
+- id: stop-blundering
+  kind: habit
+  title: "Stop leaving pieces where they can be taken"
+  asks: [blunder, stop blundering, hanging piece, hang piece, losing piece, leave piece, undefended piece, careless]
+  lesson: wm-safety
+  says: "Before every move, ask two things. What did my opponent's last move threaten? After my move, can they give check, capture something, or attack my queen? It feels slow at first, and after a few weeks it is automatic."
+- id: calculate
+  kind: habit
+  title: "How to calculate"
+  asks: [calculate, calculation, think ahead, see ahead, moves ahead, candidate move, visualize]
+  lesson: ta-calculation
+  says: "List the candidate moves, starting with checks, then captures, then threats. Follow one line to a quiet position, and at each step ask for the opponent's best reply. Only then move a piece."
+- id: long-mates
+  kind: habit
+  title: "Calculate long checkmates"
+  asks: [mate in four, mate in three, long mate, forced mate]
+  lesson: cw-long-mates
+  says: "Long lines are easier than they look when every move is a check, because your opponent has only one or two answers. After each move, update the picture. What moved, and which lines are open now?"
+- id: only-moves
+  kind: habit
+  title: "Find the only move"
+  asks: [only move, only defense]
+  lesson: cw-defense
+  says: "When most moves lose, the search is short. Go through your ideas one by one and cross out what fails. The move that is left is the answer, even if it looks strange."
+- id: defend-tactics
+  kind: habit
+  title: "Defend against threats"
+  asks: [defend tactic, lost position, under pressure, comeback]
+  lesson: ta-defense
+  says: "Name the threat exactly, and look for a defense that also attacks. Then check whether the scary check really leads anywhere. Many lost positions can still be saved, because your opponent has to find good moves too."
+- id: center
+  kind: concept
+  title: "The center"
+  asks: [center, centre, control center, central pawn, middle of the board]
+  lesson: op-center
+  says: "The center is the four squares in the middle of the board. Pieces there reach both sides, and pawns there make room for your pieces and push enemy pieces away. So start by putting a pawn in the center."
+- id: development
+  kind: concept
+  title: "Development"
+  asks: [develop, development, bring out piece, first few moves, tempo]
+  lesson: op-develop
+  says: "Developing means moving a piece off the back row to a useful square. Bring out knights and bishops first, and move each piece once until the others are out. Best of all is a developing move with a threat, because your opponent has to spend a move on it."
+- id: opening-principles
+  kind: opening
+  title: "What to do in the opening"
+  asks: [opening principle, opening rule, start a game, play the opening, improve opening, first move, opening tip]
+  lesson: op-develop
+  says: "Take a share of the center with a pawn, bring out your knights and bishops, and castle early. Move each piece once until the others are out, unless a second move wins something."
+- id: king-safety
+  kind: concept
+  title: "King safety"
+  asks: [king safety, king safe, when should castle, why castle, castle early, king in the center]
+  lesson: op-king
+  says: "A king in the center is easy to attack once the lines there open. Castle early, before that happens, and leave the pawns in front of your king where they are unless you have a good reason to move them."
+- id: f7-weakness
+  kind: concept
+  title: "The weak square f7"
+  asks: [weak f7, f7, f2, fried liver]
+  lesson: op-f7
+  says: "The pawn on f7 is weak at the start, because only the king protects it. In the Fried Liver Attack, White's knight goes to g5 and attacks f7 together with the bishop. Black has to play d5 to block the bishop."
+- id: greed
+  kind: habit
+  title: "Is a free pawn really free?"
+  asks: [free pawn, poisoned pawn, opening trap, bait, greedy, take free piece]
+  lesson: op-greed
+  says: "A free pawn may be bait. Before you take a gift, look for your opponent's reply. If you cannot see why it was left for you, a calm move that develops or castles is often better."
+- id: italian
+  kind: opening
+  title: "The Italian Game"
+  asks: [italian, giuoco]
+  lesson: ow-italian
+  moves: e4 e5 Nf3 Nc6 Bc4
+  says: "In the Italian Game, White's bishop goes to c4 and looks at f7, and White can castle next move. The modern plan is patient: play c3 and d3, castle, bring a rook to e1, and prepare d4 for the right moment."
+- id: ruy-lopez
+  kind: opening
+  title: "The Ruy Lopez"
+  asks: [ruy lopez, ruy, spanish]
+  lesson: ow-ruy
+  moves: e4 e5 Nf3 Nc6 Bb5
+  says: "In the Ruy Lopez, White's bishop goes to b5 and leans on the knight that protects e5. It does not win a pawn yet, but the pressure never quite goes away. White's dream is c3 and d4 with a full center."
+- id: queens-gambit
+  kind: opening
+  title: "The Queen's Gambit"
+  asks: [queen gambit, queens gambit, qga]
+  lesson: ow-queens-gambit
+  moves: d4 d5 c4
+  says: "In the Queen's Gambit, White attacks d5 from the side with the c-pawn. If Black takes on c4, White plays e4 or e3 and takes the pawn back. If Black holds with e6 or c6, White keeps the pressure and more space."
+- id: queens-gambit-declined
+  kind: opening
+  title: "Queen's Gambit Declined and Slav"
+  asks: [queen gambit declined, queens gambit declined, against queen gambit, against queens gambit, qgd, slav, against d4]
+  lesson: ob-qgd
+  moves: d4 d5 c4 e6
+  says: "Against the Queen's Gambit, support d5 with a pawn, so that you can take back with a pawn. Playing e6 is the Queen's Gambit Declined, which develops quickly but shuts in the bishop on c8. Playing c6 is the Slav, which leaves the bishop free."
+- id: london
+  kind: opening
+  title: "The London System"
+  asks: [london, london system]
+  lesson: ow-london
+  moves: d4 d5 Bf4
+  says: "In the London System, White puts pawns on d4, e3 and c3, and the dark-squared bishop comes out before e3, so that it is not locked in. The setup works against nearly any Black defense, so it needs little memorizing."
+- id: against-london
+  kind: opening
+  title: "Meeting the London, English and Réti"
+  asks: [against london, against english, against reti, english opening, reti opening, reti, c4 opening, against flank opening]
+  lesson: ob-flank
+  says: "Quiet openings give you a free choice. Take your share of the center with d5 or e5. Against the London, attack b2 and d4 early, because the bishop has left the queenside. Against the English and the Réti, build a center and develop behind it."
+- id: sicilian
+  kind: opening
+  title: "The Sicilian Defense"
+  asks: [sicilian, sicilian defense, najdorf, dragon]
+  lesson: ob-sicilian
+  moves: e4 c5
+  says: "In the Sicilian, Black swaps a side pawn for a center pawn, and gets two center pawns against one and the half-open c-file. White usually attacks on the kingside and Black on the queenside, so the games are sharp."
+- id: against-sicilian
+  kind: opening
+  title: "Facing the Sicilian"
+  asks: [against sicilian, open sicilian, white sicilian]
+  lesson: ow-sicilian
+  moves: e4 c5 Nf3 d6 d4 cxd4
+  says: "In the Open Sicilian, White trades a center pawn for a side pawn, and gets quick development and space in return. Black gets the half-open c-file and an extra center pawn for later. So White usually has to act first."
+- id: french
+  kind: opening
+  title: "The French Defense"
+  asks: [french, french defense]
+  lesson: ob-french
+  moves: e4 e6 d4 d5
+  says: "In the French Defense, Black builds a firm wall and strikes at White's center with c5, and later f6. The price is the bishop on c8, which starts behind its own pawns."
+- id: caro-kann
+  kind: opening
+  title: "The Caro-Kann"
+  asks: [caro, caro kann]
+  lesson: ob-caro
+  moves: e4 c6 d4 d5
+  says: "In the Caro-Kann, the pawn on c6 supports d5. Unlike in the French, the diagonal of the bishop on c8 stays open. Black gets a sturdy position that is hard to attack."
+- id: against-french-caro
+  kind: opening
+  title: "Facing the French and the Caro-Kann"
+  asks: [against french, against caro, against caro kann, advance variation]
+  lesson: ow-french-caro
+  moves: e4 e6 d4 d5 e5
+  says: "In the Advance Variation, White gains space with e5, and Black's pieces are short of room. Black will hit the base of the chain on d4, so White's first job is to hold that pawn."
+- id: scandinavian
+  kind: opening
+  title: "Scandinavian, Pirc and Modern"
+  asks: [scandinavian, pirc, modern defense, center counter]
+  lesson: ow-kings-pawn-others
+  moves: e4 d5
+  says: "In the Scandinavian, Black hits e4 at once with d5 and brings the queen out early, so White gains time by attacking her. In the Pirc and the Modern, Black lets White have the center and aims a bishop at it from g7."
+- id: kings-indian
+  not: [king indian attack]
+  kind: opening
+  title: "The King's Indian"
+  asks: [king indian, kings indian, kid opening]
+  lesson: ob-kid
+  moves: d4 Nf6 c4 g6 Nc3 Bg7
+  says: "In the King's Indian, Black castles behind a bishop on g7 and lets White take the center. Then comes e5. If White closes the center with d5, Black attacks on the kingside with f5, and White on the queenside with c5."
+- id: nimzo-indian
+  kind: opening
+  title: "The Nimzo-Indian"
+  asks: [nimzo, nimzo indian]
+  lesson: ob-nimzo
+  moves: d4 Nf6 c4 e6 Nc3 Bb4
+  says: "In the Nimzo-Indian, Black stops White from playing e4: the knight on f6 guards the square, and the bishop pins the knight that would support it. Black is often happy to trade on c3, which gives White doubled c-pawns but also the pair of bishops."
+- id: answering-e4
+  kind: opening
+  title: "Answering e4 with e5"
+  asks: [against e4, answer e4, respond e4, e4 e5, king pawn]
+  lesson: ob-e5
+  moves: e4 e5
+  says: "When you answer e4 with e5, you take an equal share of the center and open lines for your bishop and queen. You will meet many openings, but the same rules answer most of them: develop, castle, and hit back in the center with d5 when you can."
+- id: make-a-plan
+  kind: plan
+  title: "How to find a plan"
+  asks: [make plan, find plan, have plan, what plan, middlegame plan, no plan, strategy, play the middlegame, improve middlegame]
+  lesson: mg-plan
+  says: "When there is no tactic, ask three things. What does my opponent want to do? Which of my pieces is doing the least? Which pawn move would open the position in my favor? A modest plan that you follow is better than a new idea on every move."
+- id: open-file
+  kind: concept
+  title: "Open files"
+  asks: [open file, half open file, rook belong, rook file, seventh rank, seventh row, where rook]
+  lesson: mg-files
+  says: "An open file has no pawns on it. Whoever controls it can enter the enemy camp, so put your rooks there. The best place to enter is often the seventh row, where a rook attacks pawns from the side and locks in the king."
+- id: opposite-castling
+  kind: plan
+  title: "Castled on opposite sides"
+  asks: [opposite side castling, opposite castling, castled opposite, castle opposite, pawn storm]
+  lesson: mg-opposite
+  says: "When the kings have castled on opposite sides, you can push the pawns in front of your opponent's king without exposing your own. It is a race, so open lines quickly and do not only defend."
+- id: pawn-break
+  kind: concept
+  title: "Pawn breaks"
+  asks: [pawn break, pawn lever, open the position, open up position]
+  lesson: mg-breaks
+  says: "A pawn break offers a pawn trade that opens lines. Most plans in the middlegame are about preparing one break, or preventing one, so learn the break that belongs to your opening. In the King's Indian, for example, it is f5."
+- id: isolated-pawn
+  kind: concept
+  title: "The isolated queen pawn"
+  asks: [isolated pawn, isolated queen pawn, iqp, isolani]
+  lesson: mg-isolated
+  says: "An isolated pawn has no friendly pawns on the files beside it. If you have one on d4, you get space, an outpost on e5 and the break d5, so attack and keep pieces on. Against it, block it with a piece, trade pieces, and win it in the endgame."
+- id: minority-attack
+  kind: plan
+  title: "The minority attack"
+  asks: [minority attack, minority]
+  lesson: mg-minority
+  says: "In a minority attack, two pawns advance against three. White usually pushes the b-pawn to b5 and trades on c6, and Black is left with a weak pawn on c6 or d5."
+- id: attack-king
+  not: [king indian attack]
+  kind: plan
+  title: "Attack the castled king"
+  asks: [attack king, attack castled king, kingside attack, start an attack, launch an attack, how attack, when attack]
+  lesson: mg-attack
+  says: "Attack when you can say yes to most of these. You have more pieces near the king than there are defenders. A defender can be traded or chased away. A pawn in front of the king has moved or can be forced to. A rook can join on an open file or by a lift to the third row."
+- id: when-to-trade
+  kind: plan
+  title: "When to trade pieces"
+  asks: [when trade, should trade, trade piece, exchange piece, good trade, bad trade, which piece trade]
+  lesson: mg-trades
+  says: "Look at what stays on the board, not only at what leaves it. Trade your bad pieces for good ones, trade the defenders of a weak point, and trade when you are ahead in material or short of space. Avoid trades when you are attacking or when your opponent is cramped."
+- id: trade-queens
+  kind: plan
+  title: "When to trade queens"
+  asks: [trade queen, when trade queen, exchange queen, queen trade, swap queen]
+  lesson: pp-queens
+  says: "Judge the position after the trade. Ask whose rook or king becomes active first, which pawns lose their protector, and whose attack disappears. A queen trade is good when the endgame after it is good for you, even with equal material."
+- id: outpost
+  kind: concept
+  title: "Outposts and weak squares"
+  asks: [outpost, weak square, hole, knight outpost, strong square]
+  lesson: st-outposts
+  says: "An outpost is a square in or near the enemy camp that no enemy pawn can ever attack. A knight that is supported there, above all in the center, can be worth as much as a rook."
+- id: bad-bishop
+  kind: concept
+  title: "Good and bad bishops"
+  asks: [bad bishop, good bishop]
+  lesson: st-bishops
+  says: "A bishop is bad when its own center pawns are fixed on its color, because they block it and it can only guard them. Put your pawns on the other color, move the bishop outside the pawn chain, or trade it."
+- id: weak-pawns
+  kind: concept
+  title: "Weak pawns"
+  asks: [weak pawn, backward pawn, attack weak pawn, pawn weakness]
+  lesson: st-weak-pawns
+  says: "Isolated, doubled and backward pawns are often weak, because no other pawn can protect them. A backward pawn has neighbors that moved ahead, and it cannot follow safely. Stop such a pawn first, then attack it, and add attackers until there are more of them than defenders."
+- id: passed-pawn
+  kind: concept
+  title: "Passed pawns"
+  asks: [passed pawn, passer, blockade]
+  lesson: st-passed-pawns
+  says: "A passed pawn has no enemy pawn in its way, on its own file or the ones beside it, so pieces have to stop it. If you have one, support it and push at the right time. If your opponent has one, block it early, best of all with a knight."
+- id: prophylaxis
+  kind: concept
+  title: "Prophylaxis"
+  asks: [prophylaxis, prophylactic, stop opponent plan, opponent plan]
+  lesson: st-prophylaxis
+  says: "Prophylaxis means stopping your opponent's plan before it starts. Before you choose your move, imagine your opponent moves twice in a row. If one of those moves really bothers you, consider preventing it."
+- id: space
+  kind: concept
+  title: "Space"
+  asks: [space, cramped, space advantage, more room, little room]
+  lesson: st-space
+  says: "The side with more space can switch its pieces from one wing to the other faster. With more space, avoid trades and expand slowly. With less, trade pieces and look for a pawn break."
+- id: two-weaknesses
+  kind: plan
+  title: "Two weaknesses"
+  asks: [two weakness, second weakness, convert advantage, win a better position, win a won game]
+  lesson: st-two-weaknesses
+  says: "A defender can usually hold one weak point. Improve every piece, keep your opponent's counterplay at zero, and when the first weakness is defended, create a second one on the other side. Bring your king too when it is safe."
+- id: hanging-pawns
+  kind: concept
+  title: "Hanging pawns"
+  asks: [hanging pawn]
+  lesson: ps-hanging
+  shows: [hanging c4 d4]
+  says: "Hanging pawns are two pawns side by side, usually on the c- and d-files, with no friendly pawns beside them. The side that has them looks for the moment to push one. The other side trades some pieces and attacks them, so that they must stand still."
+- id: pawn-chain
+  kind: concept
+  title: "Pawn chains"
+  asks: [pawn chain, base of the chain, attack chain]
+  lesson: ps-chains
+  shows: [chain e4 d5]
+  says: "A pawn chain is a diagonal line of pawns that protect each other. Attack it at its base, because no pawn protects that one. Your own chain points to the side where you have more space, and that is usually where you should play."
+- id: doubled-pawns
+  kind: concept
+  title: "Doubled pawns"
+  asks: [doubled pawn, double pawn, stacked pawn]
+  lesson: ps-doubled
+  shows: [doubled c6]
+  says: "Doubled pawns are two pawns of one color on the same file. They cannot protect each other, and a piece in front of them is hard to drive away. In return you often get an open or half-open file for your rooks, so they are not always bad."
+- id: pawn-majority
+  kind: concept
+  title: "Pawn majorities"
+  asks: [majority, pawn majority, queenside majority]
+  lesson: ps-majority
+  shows: [majority white queenside]
+  says: "You have a majority when you have more pawns than your opponent on one side of the board. It can give you a passed pawn. Start with the pawn that has no enemy pawn in front of it, and let the others follow."
+- id: pawn-structure
+  kind: plan
+  title: "Read the pawn structure"
+  asks: [pawn structure, pawn formation, pawn skeleton]
+  lesson: ps-review
+  says: "Look at the pawns before you look at the pieces. Which pawns can no longer be protected by a pawn? Which way does each side's chain point? Which push opens a line for your pieces? The answers usually show you the plan."
+- id: right-trade
+  kind: plan
+  title: "Trade the piece that matters"
+  asks: [bishop for knight, knight for bishop, bishop better knight, knight better bishop, bishop or knight, trade bishop, trade knight]
+  lesson: pp-minor-trades
+  says: "A bishop and a knight are both worth about three points, but in a real position one of them usually does more. Look for the enemy piece with the most jobs, and trade it for a piece of yours that has fewer."
+- id: bishop-pair
+  kind: concept
+  title: "The bishop pair"
+  asks: [bishop pair, two bishop, pair of bishop]
+  lesson: pp-bishop-pair
+  shows: [bishop-pair white]
+  says: "One bishop sees only half of the board, but two bishops see all of it. With the bishop pair, open the position and take squares away from the enemy knights. Against it, keep the pawns locked, find an outpost for your knight, or trade one of the bishops."
+- id: opposite-bishops
+  kind: concept
+  title: "Bishops of opposite colors"
+  asks: [opposite color bishop, opposite colored bishop, opposite bishop, bishop of opposite color]
+  lesson: em-opposite
+  says: "Bishops of opposite colors can never challenge each other. In the endgame that helps the defender, and even two extra pawns may not win. With queens or rooks on the board it helps the attacker, who has an extra piece on that color."
+- id: weak-color
+  kind: concept
+  title: "Weak squares of one color"
+  asks: [color complex, dark square, light square, weak dark square, weak light square]
+  lesson: pp-weak-color
+  says: "A weak color complex appears when pawns stand on one color and the bishop of the other color is gone. Keep your own bishop of the weak color, and move your pieces onto those squares."
+- id: defend
+  kind: plan
+  title: "Defend a difficult position"
+  asks: [defend position, how defend, better at defending, hold position, bad position, worse position, under attack]
+  lesson: pp-defense
+  says: "Stay calm and go through a list. What exactly is the threat? Can you trade an attacker, queens first? Can the king step aside? What can you give back? A damaged pawn is cheaper than the king."
+- id: counterattack
+  kind: plan
+  title: "Answer a wing attack in the center"
+  asks: [counterattack, attack on the wing, flank attack, wing attack, meet attack, counter in the center]
+  lesson: pp-counterattack
+  says: "When your opponent attacks on the wing, look for a break in the center. Lines open, and the attackers have to run back. It only works if the center can be opened, or shut with gain of time."
+- id: closed-center
+  kind: plan
+  title: "Plans in a closed center"
+  asks: [closed center, closed position, locked center, blocked position, locked pawn]
+  lesson: pp-closed
+  shows: [locked-center]
+  says: "When the center is locked, attacks on the wings are safe and there is time to prepare them. Play on the side where your pawn chain points, and keep the side closed where your opponent is stronger."
+- id: opposition
+  kind: endgame
+  title: "The opposition"
+  asks: [opposition]
+  lesson: ep-opposition
+  says: "When the kings stand on the same line with one square between them, the side that does not have to move has the opposition. The other king has to step aside. In king and pawn endings, put your king in front of the pawn and fight for it."
+- id: distant-opposition
+  kind: endgame
+  title: "The distant opposition"
+  asks: [distant opposition]
+  lesson: ep-distant
+  says: "Kings can be in opposition from far away. If the number of squares between them on the same line is odd, the side that does not have to move has the opposition."
+- id: king-pawn-ending
+  kind: endgame
+  title: "King and pawn against king"
+  asks: [king pawn king, king pawn ending, king pawn endgame, pawn ending, pawn endgame, extra pawn king]
+  lesson: cm-pawn
+  says: "Walk your king in front of the pawn, not behind it. When the kings face each other with one square between them, the side that does not have to move has the opposition, and the other king must give way."
+- id: hold-pawn-ending
+  kind: endgame
+  title: "Draw against an extra pawn"
+  asks: [king against king pawn, draw king pawn, hold draw pawn, defend against pawn, lone king pawn]
+  lesson: ep-hold
+  says: "When you have only a king against a king and a pawn, stay in front of the pawn. When you have to step back, go straight back, so that you can take the opposition when the enemy king comes forward."
+- id: rule-of-square
+  kind: endgame
+  title: "The rule of the square"
+  asks: [rule square, catch pawn, king catch, square of the pawn]
+  lesson: ep-square
+  says: "Draw a square from the pawn to the last row, and just as wide. If the defending king can step into that square on its move, it catches the pawn. If not, the pawn makes it alone."
+- id: key-squares
+  kind: endgame
+  title: "Key squares"
+  asks: [key square, critical square]
+  lesson: ep-key-squares
+  says: "Every pawn has key squares, and if your king reaches one of them, the pawn promotes. For a pawn on the second, third or fourth row, they are the three squares two rows ahead of it. A rook pawn has them only next to the corner."
+- id: outside-passed-pawn
+  kind: endgame
+  title: "The outside passed pawn"
+  asks: [outside passed pawn, distant passed pawn, outside pawn]
+  lesson: ep-outside
+  says: "A passed pawn far from the other pawns forces the enemy king to chase it. Meanwhile your king takes the pawns on the other side. You do not need to promote it, because it is a decoy."
+- id: breakthrough
+  kind: endgame
+  title: "The pawn breakthrough"
+  asks: [breakthrough, three pawn against three]
+  lesson: ep-breakthrough
+  says: "A breakthrough gives up one or two pawns so that another one gets past the enemy pawns and promotes. It works best when your pawns are far advanced and the enemy king is too far away to catch the pawn."
+- id: zugzwang
+  kind: endgame
+  title: "Zugzwang"
+  asks: [zugzwang, forced to move]
+  lesson: ep-zugzwang
+  says: "Zugzwang is when every move makes a position worse, but you still have to move. In pawn endings, spare pawn moves decide who gets into it, so do not use them up early."
+- id: triangulation
+  kind: endgame
+  title: "Triangulation"
+  asks: [triangulation, lose a move, lose a tempo]
+  lesson: ep-triangulation
+  says: "Triangulation is a way to lose a move on purpose. The king walks in a triangle and comes back to the same square, and now it is the opponent's turn to move and give way."
+- id: reti-idea
+  kind: endgame
+  title: "One king move, two purposes"
+  asks: [reti study, reti endgame, king two purposes, reti idea]
+  lesson: ep-reti
+  says: "On a chessboard, a diagonal walk takes no longer than a straight one. So a king can move toward two goals at once, such as catching a pawn and helping its own. Réti showed this in 1921 in a position that looked lost."
+- id: rook-endgames
+  kind: endgame
+  title: "Rook endgames"
+  asks: [rook ending, rook endgame, active rook]
+  lesson: er-active
+  says: "Keep your rook active. An active rook with a pawn less is often better than a passive one. Put rooks behind passed pawns, your own and your opponent's, and bring your king toward the center early."
+- id: rook-behind
+  kind: endgame
+  title: "Rooks belong behind passed pawns"
+  asks: [rook behind, rook behind passed pawn, rook passed pawn]
+  lesson: er-behind
+  says: "A rook behind a passed pawn gets more room with every step the pawn takes, and a rook in front of it gets less. So put your rook behind your own passed pawn to push it, and behind your opponent's to stop it."
+- id: rook-against-pawn
+  kind: endgame
+  title: "Rook against pawn"
+  asks: [rook against pawn, rook king against king pawn, king rook pawn king, stop pawn rook]
+  lesson: er-against-pawn
+  says: "If the pawn has not passed the middle, use your rook to cut the enemy king off along a row, so that it cannot help the pawn. If the pawn then runs on alone, the rook wins it."
+- id: lucena
+  kind: endgame
+  title: "The Lucena position"
+  asks: [lucena, build a bridge, building a bridge, win rook pawn against rook]
+  lesson: er-lucena
+  says: "In the Lucena position, your king stands on the promotion square with the pawn one step away. Put your rook on the fourth row. When your king comes out and is checked from behind, the rook can block the last check. This is called building a bridge."
+- id: philidor
+  kind: endgame
+  title: "The Philidor position"
+  asks: [philidor position, philidor endgame, philidor draw, third row defense, third rank defense, sixth rank defense, draw rook pawn against rook, hold rook ending]
+  lesson: er-philidor
+  says: "In the Philidor position, your king stands in front of the pawn and your rook guards the row that the enemy king wants to enter. When the pawn steps onto that row, your rook goes far behind and gives checks. That holds the draw."
+- id: cut-off
+  kind: endgame
+  title: "Cut off the king"
+  asks: [cut off king, cut king]
+  lesson: er-cutoff
+  says: "In a rook ending with an extra pawn, use your rook as a fence that keeps the enemy king away from the pawn. The defender's answer is to check from the front, and that needs at least three rows between the rook and the pawn."
+- id: short-side
+  kind: endgame
+  title: "The short side"
+  asks: [short side, long side]
+  lesson: er-short-side
+  says: "When your king has to leave the square in front of the pawn in a rook ending, it goes to the short side, where there are fewer files. Your rook uses the long side, where it has room to check from a distance."
+- id: vancura
+  kind: endgame
+  title: "The Vancura position"
+  asks: [vancura, rook pawn rook ending]
+  lesson: er-vancura
+  says: "In the Vancura position, the enemy rook stands in front of its own rook pawn, and your rook attacks that pawn from the side. If the enemy king protects the pawn, check from the side and then return. It is a draw."
+- id: trade-rooks
+  kind: endgame
+  title: "When to trade rooks"
+  asks: [trade rook, exchange rook, rook trade]
+  lesson: er-trades
+  says: "A rook trade turns the game into a pawn endgame, which is usually a clear win or a clear draw. So calculate it exactly first. Look at the kings, the passed pawns, and who runs out of moves."
+- id: wrong-bishop
+  kind: endgame
+  title: "The wrong bishop"
+  asks: [wrong bishop, wrong color bishop, wrong colored bishop, bishop rook pawn, bishop wrong corner]
+  lesson: em-wrong-bishop
+  says: "A bishop and a rook pawn cannot win if the bishop does not control the square where the pawn promotes and the enemy king reaches that corner. The bishop can never drive it out, so the game is a draw."
+- id: bishop-stops-pawn
+  kind: endgame
+  title: "Bishop against passed pawns"
+  asks: [bishop against pawn, bishop stop pawn, bishop passed pawn]
+  lesson: em-bishop-stops
+  says: "A bishop does not need to be near a pawn to stop it. It has to control one square on the pawn's path, from as far away as it likes. If need be, giving the bishop for the last pawn still draws."
+- id: bishop-endgames
+  kind: endgame
+  title: "Bishop endgames"
+  asks: [bishop ending, bishop endgame, same color bishop]
+  lesson: em-good-bad
+  says: "In a bishop endgame, put your pawns on the color your bishop does not use. Then the bishop is free, and it does not have to protect them. A bishop whose pawns are fixed on its own color is shut in."
+- id: knight-endgames
+  kind: endgame
+  title: "Knight endgames"
+  asks: [knight ending, knight endgame]
+  lesson: em-knights
+  says: "A knight blocks pawns well, but it needs time to change sides. Passed pawns near the edge are the worst for it. In knight endgames, a far-advanced passed pawn is often worth more than a piece."
+- id: knight-stops-pawn
+  kind: endgame
+  title: "Knight against a passed pawn"
+  asks: [knight against pawn, knight stop pawn, knight passed pawn]
+  lesson: em-knight-pawn
+  says: "A knight can stop a passed pawn in three ways. It can stand in front of it, guard a square on its path, or use a check or a fork to win the time it needs."
+- id: perpetual-check
+  kind: endgame
+  title: "Perpetual check"
+  asks: [perpetual, perpetual check, threefold, repetition, endless check]
+  lesson: eq-perpetual
+  says: "In a perpetual check, one side gives check again and again and the king cannot escape. The same position three times is enough for a draw. When you are behind, look for checks. When you are ahead, give your king shelter first."
+- id: queen-endgames
+  kind: endgame
+  title: "Queen endgames"
+  asks: [queen ending, queen endgame, cross check, stop the checks]
+  lesson: eq-cross-check
+  says: "In a queen ending, the side with the extra pawn has to get out of the checks. The best way is to block a check with a move that gives check itself, because then the queens come off."
+- id: queen-against-pawn
+  kind: endgame
+  title: "Queen against a pawn on the seventh row"
+  asks: [queen against pawn, queen stop pawn, pawn on the seventh]
+  lesson: em-queen-pawn
+  says: "Give checks until the enemy king has to step in front of its pawn. Use that free moment to bring your king one step closer, and repeat. This wins against most pawns, but not always when it is a rook pawn or a bishop pawn."
+- id: queen-against-rook
+  kind: endgame
+  title: "Queen against rook"
+  asks: [queen against rook]
+  lesson: eq-queen-rook
+  says: "The defender is safe only as long as the king and the rook stay together. Bring about the position where it is the defender's move. The rook then has to leave its king, and the queen wins it with a fork."
+- id: endgame-trades
+  kind: endgame
+  title: "Ahead? Trade pieces, not pawns"
+  asks: [ahead in material, extra pawn, pawn up, pawn ahead, piece up, trade when ahead, trade pawn, win with more material]
+  lesson: pe-trades
+  says: "When you are ahead, trade pieces and keep the pawns, because you need one of them to promote. When you are behind, trade pawns and keep the pieces. Always check the position after the trade."
+- id: patience
+  kind: endgame
+  title: "Do not hurry"
+  asks: [patience, do not hurry, hurry, rush, improve endgame, play the endgame, endgame principle, endgame rule, endgame tip]
+  lesson: pe-patience
+  says: "When your opponent cannot do anything, you have time. Bring your king to its best square, improve your worst piece, and stop what your opponent wants to do. Then push the pawn, because a pawn cannot go back."
+- id: active-king
+  kind: endgame
+  title: "The king in the endgame"
+  asks: [active king, king in the endgame, use king, king endgame]
+  lesson: pe-king
+  says: "With the queens gone, your king is seldom in danger. Send it to the center early, and then to where the weak pawns are. If your king is active and the other one is not, that is often enough to win."
+- id: drawn-endings
+  kind: endgame
+  title: "Endings you can hold when you are behind"
+  asks: [draw a lost, save a draw, drawn ending, drawn endgame, insufficient material, last pawn, behind in material]
+  lesson: pe-last-pawn
+  says: "When you are behind, try to trade off the last pawn. A king and a bishop, or a king and a knight, cannot give mate against a lone king. A rook against a bishop or a knight is also a draw in most positions."
+- id: chess-goal
+  kind: rule
+  title: "The goal of chess"
+  asks: [goal of chess, aim of chess, win a chess game, win at chess, point of chess, object of chess]
+  lesson: fm-goal
+  says: "You win by checkmate, which means trapping the enemy king so that it cannot escape capture. White moves first, then the players take turns, one move at a time."
+- id: attack-opposite-bishops
+  kind: plan
+  title: "Attack with opposite-colored bishops"
+  asks: [attack opposite bishop, attack opposite color bishop, opposite bishop middlegame, opposite color bishop middlegame]
+  lesson: pp-opposite-bishops
+  says: "With queens or rooks on the board, bishops of opposite colors help the attacker. Aim your pieces at squares of your own bishop's color, because the enemy bishop can never defend them."
+- id: bishop-moves
+  kind: rule
+  title: "How the bishop moves"
+  asks: [bishop move, bishop capture]
+  lesson: fm-lines
+  says: "A bishop slides along diagonals, as far as the way is clear. So it always stays on squares of one color."
+- id: queen-moves
+  kind: rule
+  title: "How the queen moves"
+  asks: [how queen move, queen capture]
+  lesson: fm-lines
+  says: "The queen moves like a rook and a bishop together: along rows, columns and diagonals, as far as the way is clear."
+- id: king-moves
+  kind: rule
+  title: "How the king moves"
+  asks: [how king move, king capture]
+  lesson: fm-check
+  says: "The king moves one square in any direction. It may capture, but it may never step onto a square that an enemy piece attacks."

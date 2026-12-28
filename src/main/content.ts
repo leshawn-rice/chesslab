@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { checkCourse, CourseSchema, type Course } from '@shared/content'
+import { checkKnowledge, KnowledgeSchema, type Knowledge } from '@shared/knowledge'
 import type { Puzzle } from '@shared/api'
 import { OpeningSchema, PositionSchema, type PracticeContent } from '@shared/practice'
 
@@ -31,3 +32,13 @@ export function loadPractice(dir: string): PracticeContent {
 }
 
 export const loadPuzzles = (dir: string): Puzzle[] => JSON.parse(readFileSync(join(dir, 'puzzles.json'), 'utf8'))
+
+/** What the coach may say about chess in general. Entries that do not match their lesson are reported. */
+export function loadKnowledge(dir: string, courses: Course[]): { entries: Knowledge[]; errors: string[] } {
+  try {
+    const entries = KnowledgeSchema.array().parse(parse(readFileSync(join(dir, 'knowledge.yaml'), 'utf8')))
+    return { entries, errors: checkKnowledge(entries, courses) }
+  } catch (e) {
+    return { entries: [], errors: [`knowledge.yaml: ${(e as Error).message}`] }
+  }
+}
