@@ -1,0 +1,7 @@
+Endgame tablebases in the Syzygy format
+
+The files were made with the generator by Ronald de Man, https://github.com/syzygy1/tb. Its README says, under "Terms of use":
+
+"All tablebase files generated using this generator may be freely redistributed."
+
+It adds that such files are free of copyright at least under the law of the United States and of the European Union.

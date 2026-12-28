@@ -33,6 +33,17 @@ describe('coach', () => {
     expect(ideasOf('4k3/8/8/2b5/8/4N3/8/4K3 w - - 0 1', 'Nd5', { color: 'w', playing: true })).toEqual(['moves your knight out of danger'])
   })
 
+  it('sends a model no more than the Privacy section says', () => {
+    const v = { ...view(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5'], false), question: 'why was that bad?', earlier: [{ question: 'SECRET', answer: 'SECRET' }] }
+    const was = { cp: 20, best: 'f1c4' }, now = { cp: -800, best: 'c6e5' }, m = momentOf(v, was, now)
+    for (const p of [commentPrompt(m, v), answerPrompt(v, answerFor(v, now, m))]) {
+      const all = p.map((x) => x.content).join('\n')
+      // Facts about one move, and no position, no list of moves and no earlier questions.
+      expect(all).toContain('Qxe5')
+      expect(all).not.toMatch(/SECRET|[1-8pnbrqk]+\/[1-8pnbrqk]+\/|e2e4|e4 e5/i)
+    }
+  })
+
   it('explains a blunder without a model', () => {
     const v = view(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5'])
     const m = momentOf(v, { cp: 20, best: 'f1c4' }, { cp: -800, best: 'c6e5' })

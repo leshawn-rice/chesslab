@@ -305,7 +305,7 @@ test('statistics analyze games, name a weak spot and lead to its practice', asyn
   await page.getByRole('navigation').getByRole('link', { name: 'Statistics' }).click()
   await page.getByRole('button', { name: /^Analyze/ }).click()
   await expect(page.getByRole('button', { name: /^Analyze/ })).toHaveCount(0, { timeout: 40000 })
-  await expect(page.getByTestId('figure').first()).toContainText('The 30 days before have no games')
+  await expect(page.getByTestId('figure').first()).toContainText('The 30 days before have no games, which is too few to compare with.')
   await shot('statistics')
   await page.getByRole('heading', { name: 'By phase' }).scrollIntoViewIfNeeded()
   await shot('statistics-more')

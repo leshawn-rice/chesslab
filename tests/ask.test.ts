@@ -57,6 +57,28 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     expect(await ask(spanish, 'how do i get my pawn back', 'b')).toMatch(/^Qd4 is the way to do it\./)
     expect(await ask('e4 e5 Nf3 Qf6 Nc3 Qg6 d4 Qxe4+ Nxe4', 'can I win my queen back?', 'b')).toMatch(/^No\. I do not see a way to win the queen back by force right now\./)
   })
+  it('knows about trades, pieces to save, and pieces that are gone', async () => {
+    expect(await ask('e4 e5 d4 d6 dxe5 dxe5', 'Is trading queens good for me here?')).toMatch(/^Yes\. .*Qxd8\+.* Material is about even/)
+    expect(await ask(QUIET, 'would trading queens help me?')).toMatch(/^You cannot trade queens right now\./)
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6', 'can i save my bishop on c4?')).toMatch(/^Your bishop on c4 is not in danger right now\./)
+    expect(await ask(FORK, 'how do i save my knight and g2')).toMatch(/keeps/)
+    expect(await ask('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5', 'did I lose a pawn for nothing?', 'b')).toBe('I took your pawn with Nxe5 on move 5. You can win it back, starting with Qd4.')
+    expect(await ask('e4 e5 Nf3 Qf6 Nc3 Qg6 d4 Qxe4+ Nxe4', 'how did i lose my queen', 'b')).toMatch(/^I took your queen with Nxe4 on move 5\. .*Qxe4\+, was a blunder\./)
+  })
+  it('does not save a piece by losing a bigger one', async () => {
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 h6 Nxf7', 'can i save my rook', 'b', false)).toMatch(/^No, there is no move that keeps the rook on h8 safe without losing as much/)
+    const bishop = await ask('e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4', 'how do i save my bishop', 'w', false)
+    expect(bishop).toMatch(/^There is no move that keeps the bishop on b3 safe/)
+    expect(bishop).not.toMatch(/Qxc4/)
+    expect(await ask('e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+', 'how do i save my queen', 'b', false)).toMatch(/^There is no move that keeps the queen on d8 safe/)
+  })
+  it('turns yes and no around when a question asks whether something is bad', async () => {
+    const line = 'd4 d5 c4 dxc4 e3 e5 dxe5'
+    expect(await ask(line, 'would swapping queens hurt me', 'b', false)).toMatch(/^No\. Qxd1\+ is the best move/)
+    expect(await ask(line, 'is trading queens good', 'b', false)).toMatch(/^Yes\. Qxd1\+ is the best move/)
+    expect(await ask(line, 'is trading queens good or bad', 'b', false)).toMatch(/^Qxd1\+ is the best move/)
+    expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'was castling a mistake', 'w', false)).toMatch(/^No\. Castling on move 4/)
+  })
   it('says so when it does not understand', async () => {
     expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'should i have castled earlier')).toMatch(/^I am not sure what you mean/)
   })

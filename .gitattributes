@@ -10,3 +10,5 @@
 *.onnx binary
 *.bin binary
 *.gguf binary
+*.rtbw binary
+*.rtbz binary

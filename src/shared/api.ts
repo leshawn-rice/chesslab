@@ -1,3 +1,4 @@
+import type { TableResult, TableStatus } from './tablebase'
 import type { Bot, CustomBot } from './bots'
 import type { CoachQuestionAsked, CoachView } from './coach'
 import type { Lesson } from './lesson-of'
@@ -16,7 +17,7 @@ import type { ImportResult } from './imports'
 import type { Pace, Site, SiteAccount } from './sites'
 import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
-import type { Analysis, Evaluation, Verdict } from './review'
+import type { Analysis, Evaluation, Quality, Verdict } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; /** A key of PUZZLE_OPENINGS, for puzzles from the first twenty moves. */ opening?: string }
 export interface GameRecord {
@@ -38,6 +39,8 @@ export interface GameRecord {
   /** Hints or takebacks were used, so the game does not count toward the rating. */
   assisted: boolean
   evals: Evaluation[] | null
+  /** How carefully the review was made. Missing in reviews from before there was a choice, which were normal. */
+  quality?: Quality
   /** Set when the game started from a practice position. Such games are never rated. */
   drill?: { id: string; title: string; goal: 'win' | 'draw' | 'play'; area: Area; brief: string; plan: string[]; /** Moves already on the board at the start. */ from: number }
   /** Where an imported game came from. */
@@ -83,7 +86,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'coachUrl' | 'coachModel' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -106,7 +109,13 @@ export interface ApiMap {
   'ai:setKey': [[{ url: string; key: string }], AiStatus]
   'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
-  'engine:review': [[string], Evaluation[]]
+  /** Stockfish's view of every position of a game. `background` work waits for everything else. `again` replaces the review there is. */
+  'engine:review': [[id: string, how?: { background?: boolean; again?: boolean }], Evaluation[]]
+  /** The exact result of an ending and of each move in it. Null when no table covers it. */
+  'table:look': [[string], TableResult | null]
+  'table:status': [[], TableStatus]
+  /** Starts or stops the download of the tables for 5 pieces, or deletes them. */
+  'table:download': [['start' | 'stop' | 'remove'], TableStatus]
   /** Starts a live look at a position, reported through onAnalysis under the given number. Null stops it. */
   'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]
@@ -186,9 +195,12 @@ export interface ApiMap {
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
   'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number } & How], { due: string | null }]
   /** Saves everything but API keys to a file the person picks. Returns its name. */
-  'backup:save': [[], string | null]
+  /** With a password, the file is encrypted. */
+  'backup:save': [[password?: string], string | null]
   /** Lets the person pick a backup and checks it. Nothing changes until backup:restore. */
-  'backup:open': [[], BackupSummary | null]
+  'backup:open': [[], BackupSummary | 'locked' | null]
+  /** Opens the protected backup that was picked last. */
+  'backup:unlock': [[password: string], BackupSummary]
   /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again. */
   'backup:restore': [[], { copy: string; skipped: string[] }]
   'backup:undo': [[], void]
@@ -201,8 +213,8 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:check', 'puzzles:library', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
+  'puzzles:next', 'puzzles:check', 'puzzles:library', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

@@ -30,7 +30,7 @@ describe('studying games', () => {
   it('finds the same as when STUDY was last raised', () => {
     const found = JSON.stringify(studyGame(game('1'), 'b'))
     // If this fails on purpose, raise STUDY in insights.ts, so that saved findings are made again, and put the new value here.
-    expect([STUDY, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([1, '8f380ed3757f'])
+    expect([STUDY, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([2, '8f380ed3757f'])
   })
   it('notices another review, another side and added lines', () => {
     const g = game('1'), stamp = studyStamp(g, 'b')

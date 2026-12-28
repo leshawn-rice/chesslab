@@ -1,7 +1,7 @@
 {
   "name": "chesslab",
   "productName": "ChessLab",
-  "version": "0.5.0",
+  "version": "0.6.0-dev.1",
   "description": "Learn and play chess on Windows: courses, videos, puzzles, and bots that run on your own computer.",
   "author": "Leshawn Rice",
   "license": "AGPL-3.0-or-later",

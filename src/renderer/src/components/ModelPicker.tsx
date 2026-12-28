@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react'
 import type { AiStatus } from '@shared/api'
-import { LLAMA_CPP } from '@shared/bots'
+import { isLocal, LLAMA_CPP } from '@shared/bots'
 import { api } from '../api'
+import { useApp } from '../state'
+import { WhatIsSent } from './Privacy'
 
 const SERVICES = [
   { name: 'Anthropic', url: 'https://api.anthropic.com/v1' },
@@ -14,8 +16,9 @@ const sourceOf = (url: string): Source => (url === LLAMA_CPP ? 'llama' : url.sta
 const originOf = (url: string) => { try { return new URL(url).origin } catch { return '' } }
 
 /** Chooses where a language model runs, and which one: inside ChessLab, on a local server, or online with a key. */
-export function ModelPicker({ url, model, onChange }: { url: string; model: string; onChange: (next: { url: string; model: string }) => void }) {
+export function ModelPicker({ url, model, use, onChange }: { url: string; model: string; use: 'coach' | 'bot'; onChange: (next: { url: string; model: string }) => void }) {
   const list = useId()
+  const offline = useApp().settings.offline === 'on'
   const [source, setSource] = useState<Source>(sourceOf(url))
   const [address, setAddress] = useState(url === LLAMA_CPP ? '' : url)
   const [ai, setAi] = useState<AiStatus | null>(null)
@@ -95,11 +98,13 @@ export function ModelPicker({ url, model, onChange }: { url: string; model: stri
               <button className="btn" disabled={!key.trim() || !originOf(address)} onClick={() => run(async () => { setAi(await api('ai:setKey', { url: address, key })); setKey('') })}>Save key</button>
             </div>
           )}
-          {source === 'online' && <p className="small faint">Windows encrypts the key on this computer. Positions, moves and your questions are sent to the service, which may charge you for each answer.</p>}
+          {source === 'online' && <p className="small faint">Windows encrypts the key on this computer.</p>}
           <div className="row">
             <label className="field grow">Model<input list={list} value={model} onChange={(e) => onChange({ url: address, model: e.target.value })} /></label>
             <button className="btn" style={{ alignSelf: 'flex-end' }} disabled={busy} onClick={find}>{busy ? 'Looking…' : 'Find models'}</button>
           </div>
+          <WhatIsSent url={address} use={use} />
+          {offline && !isLocal(address) && <div className="note bad">Internet is off under Privacy in Settings, so ChessLab does not use this model.</div>}
           <datalist id={list}>{models.map((m) => <option key={m} value={m} />)}</datalist>
         </>
       )}

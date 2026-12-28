@@ -3,6 +3,7 @@ import { Chess } from 'chess.js'
 import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
+import { inTables, slip, type TableResult } from '@shared/tablebase'
 import { api } from '../api'
 import { audioSettings, playSound, prepare } from '../audio'
 import { spokenReplies, spokenStep } from '../lesson-voice'
@@ -12,6 +13,7 @@ import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
 import { Turn } from '../components/Turn'
 import { Back, Empty, Prose, THEMES } from '../components/ui'
+import { GameStudy } from './GameStudy'
 
 type StepOf<T extends Step['type']> = Extract<Step, { type: T }>
 const toArrows = (a: string[]): Arrow[] => a.map((x) => ({ from: x.slice(0, 2), to: x.slice(2) }))
@@ -89,13 +91,14 @@ export function LessonPage() {
     </>
   )
   // The first answer to each step helps find what to practice.
-  const onAnswer = (ok: boolean) => {
+  const onAnswer = (ok: boolean, part?: number) => {
     const area = ({ openings: 'opening', middlegame: 'middlegame', strategy: 'middlegame', endgames: 'endgame' } as Partial<Record<string, string>>)[course.area]
     const themes = [...new Set([lesson.practice, ...lesson.themes, area].filter((t): t is string => !!t))]
-    void api('practice:record', { kind: 'lesson', ref: `${lesson.id}:${step}`, themes, ok }).catch(console.error)
+    void api('practice:record', { kind: 'lesson', ref: `${lesson.id}:${step}${part === undefined ? '' : `.${part}`}`, themes, ok }).catch(console.error)
   }
   const props = { onAnswer, key: `${lesson.id}-${step}`, onReady: () => setReady(true), head, footer }
   if (current.type === 'video') return <VideoStep {...props} key={props.key} step={current} />
+  if (current.type === 'game') return <GameStudy {...props} key={props.key} step={current} />
   if (current.type === 'move') return <MoveStep {...props} key={props.key} step={current} />
   if (current.type === 'play') return <PlayStep {...props} key={props.key} step={current} />
   if (current.type === 'choice') return <ChoiceStep {...props} key={props.key} step={current} />
@@ -116,7 +119,7 @@ function PlayOut({ id }: { id: string }) {
 
 interface StepProps<T extends Step['type']> { step: StepOf<T>; onReady(): void; onAnswer(ok: boolean): void; head: React.ReactNode; footer: React.ReactNode }
 
-function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
+export function Layout({ board, head, footer, children }: { board?: React.ReactNode; head: React.ReactNode; footer: React.ReactNode; children: React.ReactNode }) {
   const panel = (
     <>
       <div className="panel-head">{head}</div>
@@ -139,10 +142,11 @@ function TextStep({ step, head, footer }: StepProps<'text'>) {
 }
 
 function VideoStep({ step, head, footer }: StepProps<'video'>) {
+  const offline = useApp().settings.offline === 'on'
   return (
     <div className="page" style={{ maxWidth: 940, gap: 18 }}>
       <div className="stack">{head}</div>
-      <div className="video">
+      {offline ? <div className="note info">Videos come from YouTube, and Internet is off under Privacy in Settings.</div> : <div className="video">
         <iframe
           title={step.title}
           src={`https://www.youtube-nocookie.com/embed/${youtubeId(step.url)}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&start=${step.start ?? 0}`}
@@ -150,7 +154,7 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
-      </div>
+      </div>}
       <div className="stack">
         <h3>{step.title}</h3>
         <p className="muted">{step.creator}. {step.description}</p>
@@ -180,6 +184,15 @@ function ChoiceStep({ step, onReady, onAnswer, head, footer }: StepProps<'choice
   )
 }
 
+/** What the endgame tables say about a move the lesson did not expect. `fine` when it keeps the result. */
+function tableSays(table: TableResult, san: string): { fine: boolean; text: string } | null {
+  const m = table.moves.find((x) => x.san === san)
+  if (!m) return null
+  const lost = slip(table.wdl, m.wdl)
+  if (lost === 'same') return { fine: true, text: `${san} ${table.wdl === 2 ? 'also wins' : table.wdl === -2 ? 'does not change the result' : 'also holds the draw'}. Look for the move this lesson is about.` }
+  return { fine: false, text: { 'win to draw': `${san} lets your opponent draw.`, 'win to loss': `${san} loses, and you were winning.`, 'draw to loss': `${san} loses, and you could hold a draw.` }[lost] }
+}
+
 function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) {
   const [fen, setFen] = useState(step.fen)
   const [ply, setPly] = useState(0)
@@ -188,7 +201,8 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
   const [done, setDone] = useState(false)
   const timer = useRef(0)
   const answered = useRef(false)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const moved = useRef(0)
+  useEffect(() => () => { clearTimeout(timer.current); moved.current++ }, [])
 
   const onMove = (uci: string) => {
     const g = new Chess(fen)
@@ -196,13 +210,21 @@ function MoveStep({ step, onReady, onAnswer, head, footer }: StepProps<'move'>) 
     const alternative = ply === 0 && step.accept.includes(m.san)
     // Any checkmate is a right answer, even one the author did not list.
     const right = m.san === step.line[ply] || alternative || g.isCheckmate()
-    if (!answered.current) { answered.current = true; onAnswer(right) }
+    const answer = (ok: boolean) => { if (!answered.current) { answered.current = true; onAnswer(ok) } }
+    if (right) answer(true)
     setFen(g.fen())
     setLast(uci)
     if (!right) {
-      playSound('wrong', 0.15)
-      setNote({ kind: 'bad', text: (ply === 0 && step.wrong[m.san]) || `${m.san} is legal, but it is not the move we are looking for.` })
       const [backFen, backLast] = [fen, last]
+      const known = ply === 0 ? step.wrong[m.san] : undefined
+      const turn = ++moved.current
+      void (known || !inTables(fen) ? Promise.resolve(null) : api('table:look', fen).catch(() => null)).then((table) => {
+        if (turn !== moved.current) return
+        const said = table && tableSays(table, m.san)
+        if (!said?.fine) answer(false)
+        playSound(said?.fine ? 'move' : 'wrong', 0.15)
+        setNote({ kind: said?.fine ? 'info' : 'bad', text: known ?? said?.text ?? `${m.san} is legal, but it is not the move we are looking for.` })
+      })
       timer.current = window.setTimeout(() => { setFen(backFen); setLast(backLast) }, 900)
       return
     }

@@ -4,8 +4,10 @@ import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, session } from 'electron'
 import { z } from 'zod'
-import { CHANNELS, type AiStatus, type ApiMap, type Channel, type Puzzle } from '@shared/api'
-import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
+import { TableDownload } from './table-download'
+import { Tablebase } from './tablebase'
+import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type Puzzle } from '@shared/api'
+import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
 import { lessonOf, type Lesson } from '@shared/lesson-of'
@@ -21,9 +23,10 @@ import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
 import { ideasOf, list } from '@shared/facts'
 import { problemWith, START_FEN } from '@shared/position'
-import { hasLines, type Evaluation } from '@shared/review'
-import { cleared, mayReturn, newServers, readBackup, startOf, writeBackup, type BackupData } from './backup'
+import { hasLines, qualityOf, type Evaluation } from '@shared/review'
+import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
+import { RANK } from './uci'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
 import { Trainer } from './practice'
@@ -44,6 +47,10 @@ let llama: LlamaServer
 let trainer: Trainer
 let voice: VoiceEngine
 const reviews = new Map<string, Promise<Evaluation[]>>()
+/** Games whose review someone is waiting for. */
+const awaited = new Set<string>()
+const quality = () => qualityOf(store.settings().analysis)
+const look = (fen: string) => bots.look(fen, quality())
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
 const picked = new Set<string>()
@@ -53,6 +60,8 @@ const trusted = new Set<string>()
 const resource = (...p: string[]) => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), ...p)
 const unpacked = (...p: string[]) => join(app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked'), ...p)
 let practice: PracticeContent | null = null
+/** Made at first use. */
+function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(() => (it ??= make()), { reset: () => { it = null } }) }
 const practiceContent = () => (practice ??= loadPractice(resource('content')))
 let choices: OpeningChoice[] | null = null
 const openings = () => (choices ??= openingChoices(practiceContent()))
@@ -91,10 +100,10 @@ async function checkBot(input: unknown): Promise<CustomBot> {
     const saved = store.customBots().some((b) => b.kind === 'uci' && b.command === bot.command)
     if (!saved && !picked.has(bot.command)) throw new Error('Choose the engine program with the Browse button.')
     if (!existsSync(bot.command)) throw new Error('That program no longer exists.')
-    // Arguments can make a program do anything, so the person agrees to them outside the window.
+    // The person agrees to the program outside the window, and again when it would start in another way: arguments can make a program do anything.
     const extra = [...bot.args, ...Object.entries(bot.options).map(([k, v]) => `${k} = ${v}`)]
-    if (extra.length && !trusted.has(startOf(bot)) && !store.customBots().some((b) => b.kind === 'uci' && startOf(b) === startOf(bot))) {
-      const { response } = await dialog.showMessageBox(win!, { type: 'question', title: 'ChessLab', message: `Start ${basename(bot.command)} with these arguments and options?`, detail: `${bot.command}\n\n${extra.join('\n').slice(0, 2000)}${extra.join('\n').length > 2000 ? '\n(and more that does not fit here)' : ''}`, buttons: ['Allow', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true })
+    if (!trusted.has(startOf(bot)) && !store.customBots().some((b) => b.kind === 'uci' && startOf(b) === startOf(bot))) {
+      const { response } = await dialog.showMessageBox(win!, { type: 'question', title: 'ChessLab', message: `Do you trust ${basename(bot.command)}?`, detail: `${bot.command}\n\nChessLab will start this program with full access: it can read, change and send your files, like any program you run. ChessLab does not check or limit it.${extra.length ? '\n\nIt starts with these arguments and options:\n' : ''}${extra.join('\n').slice(0, 2000)}${extra.join('\n').length > 2000 ? '\n(and more that does not fit here)' : ''}`, buttons: ['Trust and use it', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true })
       if (response !== 0) throw new Error('The engine was not changed.')
     }
     trusted.add(startOf(bot))
@@ -102,9 +111,14 @@ async function checkBot(input: unknown): Promise<CustomBot> {
   return bot
 }
 
+const OFFLINE = 'Internet is off under Privacy in Settings.'
+/** While ChessLab closes, the settings can no longer be read, and requests that still come in then must not fail on that. */
+let quitting = false
+const offline = () => quitting || store.settings().offline === 'on'
 /** The coach's model, or an error saying how to get one. */
 function coachModel(): { url: string; model: string } {
   const { coachUrl: url, coachModel: model } = store.settings()
+  if (url && model && !canUseModel(store.settings())) throw new Error(OFFLINE)
   if (!url || !model) throw new Error('Choose a model on the Coach page first.')
   return { url, model }
 }
@@ -114,7 +128,7 @@ async function moment(view: CoachView) {
   for (const m of view.moves.slice(0, -1)) g.move(m)
   const before = g.fen()
   g.move(view.moves.at(-1)!)
-  const [was, now] = view.evals ?? await Promise.all([bots.look(before), bots.look(g.fen())])
+  const [was, now] = view.evals ?? await Promise.all([look(before), look(g.fen())])
   const m = momentOf(view, was, now)
   const opening = view.opening && openings().find((o) => o.name === view.opening)
   return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
@@ -204,6 +218,15 @@ function findBot(id: string): Bot {
 /** The backup waiting for the person's yes, and the data it replaced. */
 let opened: BackupData | null = null
 let replaced: BackupData | null = null
+/** A protected backup that still needs its password. */
+let lockedFile: string | null = null
+/** Checks a backup, keeps it ready, and says what is in it. */
+function show(file: string): BackupSummary {
+  const { data, summary } = readBackup(file, (b) => CustomBotSchema.safeParse(b).success)
+  opened = data
+  lockedFile = null
+  return { ...summary, servers: newServers(data, store.dump()) }
+}
 const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
 /** Saves what is there now before it is replaced or cleared. */
 function keepCopy(before: 'restore' | 'reset'): { old: BackupData; copy: string } {
@@ -234,6 +257,10 @@ const LARGEST_IMPORT = 50_000_000
 // Tests answer for the chess sites themselves, and only when the app is not installed.
 const testHost = app.isPackaged ? undefined : process.env.CHESSLAB_SITES
 const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, init), testHost ? { chesscom: `${testHost}/chesscom`, lichess: `${testHost}/lichess` } : undefined)
+/** The tables for 5 pieces, which are downloaded only when asked for. */
+const tableFolder = () => join(app.getPath('userData'), 'tablebases')
+const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
+const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
 const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
@@ -283,18 +310,20 @@ const handlers: Handlers = {
   },
   'bots:move': ({ botId, rating, startFen, moves, plan }) => bots.move(findBot(botId), rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }),
   'engine:hint': (fen) => bots.hint(fen),
-  'engine:review': async (id) => {
+  'engine:review': async (id, how) => {
     const g = store.game(id)
     if (!g) throw new Error('That game no longer exists.')
-    if (g.evals) return g.evals
+    if (g.evals && !how?.again) return g.evals
+    if (!how?.background) awaited.add(id)
     // Opening a review twice joins the analysis that is already running.
     let run = reviews.get(id)
     if (!run) {
-      run = bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total)).then((evals) => {
+      const as = quality()
+      run = bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total), as, () => (awaited.has(id) ? RANK.watched : RANK.background)).then((evals) => {
         const latest = store.game(id)
-        if (latest) store.saveGame({ ...latest, evals })
+        if (latest) store.saveGame({ ...latest, evals, quality: as })
         return evals
-      }).finally(() => reviews.delete(id))
+      }).finally(() => { reviews.delete(id); awaited.delete(id) })
       reviews.set(id, run)
     }
     return run
@@ -302,7 +331,7 @@ const handlers: Handlers = {
   'engine:lines': async (id) => {
     const g = store.game(id)
     if (!g?.evals || hasLines(g.evals)) return
-    const seen = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total))
+    const seen = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total), g.quality, () => RANK.background)
     const latest = store.game(id)
     // A line for another best move would contradict the review the person has seen.
     if (latest?.evals?.length === seen.length) store.saveGame({ ...latest, evals: latest.evals.map((e, i) => ({ ...e, line: seen[i].line?.[0] === e.best ? seen[i].line : e.best ? [e.best] : [] })) })
@@ -329,12 +358,12 @@ const handlers: Handlers = {
   },
   'coach:ahead': async (views) => {
     const mine = ++aim
-    const { coachUrl, coachModel } = store.settings()
+    const model = canUseModel(store.settings())
     voice.drop()
     const keys = views.slice(0, 2).map(commentKey)
     if (writing && !keys.includes(writing.key)) writing.stop.abort()
     for (const view of views.slice(0, 2)) {
-      const text = await (coachUrl && coachModel ? write(view, true) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
+      const text = await (model ? write(view, true) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
       if (text === null || mine !== aim) return
       void voiceFor(text, true)
     }
@@ -348,9 +377,9 @@ const handlers: Handlers = {
     for (const m of q.moves) g.move(m)
     const asked = { ...q, question: q.question.slice(0, 500) }
     // Most questions are answered from the board and Stockfish alone.
-    const own = await answerNow(asked, { look: (fen) => bots.look(fen), among: (fen, moves) => bots.among(fen, moves) })
+    const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves) })
     if (own) return withVoice(own)
-    const now = await bots.look(g.fen())
+    const now = await look(g.fen())
     const n = askedAbout(asked)
     // A review's own scores belong to its last move only.
     const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
@@ -358,7 +387,7 @@ const handlers: Handlers = {
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
     const say = (text: string) => withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text)
-    if (settled(a) || !url || !model) return say(plainAnswer(a))
+    if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
       if (text && answerHolds(text, asked, a)) return say(whole(a, text))
@@ -415,6 +444,7 @@ const handlers: Handlers = {
   },
   'sites:list': () => store.accounts(),
   'sites:fetch': (want) => {
+    if (offline()) throw new Error(OFFLINE)
     const { site, username, days } = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) }).parse(want)
     return chessSites.once((signal) => chessSites.fetch(site, username.trim(), days, onImport, signal))
   },
@@ -485,8 +515,16 @@ const handlers: Handlers = {
     const best = await bots.among(fen, others)
     return { uci: best, san: san(best), share: null }
   },
+  'table:look': (fen) => tablebase().look(z.string().max(120).parse(fen)),
+  'table:status': () => tableDownload().status(),
+  'table:download': (what) => {
+    if (what === 'start') { if (offline()) throw new Error(OFFLINE); tableDownload().start() }
+    else if (what === 'stop') tableDownload().stop()
+    else if (what === 'remove') { tableDownload().remove(); tablebase.reset() }
+    return tableDownload().status()
+  },
   'openings:judge': async (q) => {
-    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(80), color: z.enum(['w', 'b']) }).parse(q)
+    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(400), color: z.enum(['w', 'b']) }).parse(q)
     const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
     const { m } = await moment(view)
     const best = m.was.best ? new Chess(m.fenBefore).move(m.was.best) : null
@@ -516,28 +554,35 @@ const handlers: Handlers = {
   },
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
   'practice:record': (a) => trainer.record(a),
-  'backup:save': async () => {
+  'backup:save': async (password) => {
+    if (password !== undefined && z.string().min(8).max(200).safeParse(password).error) throw new Error('Use a password of at least 8 characters.')
     const now = new Date()
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
     const r = await dialog.showSaveDialog(win!, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `chesslab-backup-${day}.json`), filters: JSON_FILE })
     if (r.canceled || !r.filePath) return null
     // Written beside the old file first, so that a full disk cannot ruin a good backup.
     const half = `${r.filePath}.part`
-    try { writeFileSync(half, writeBackup(store.dump(), now)); renameSync(half, r.filePath) } catch (e) { rmSync(half, { force: true }); throw e }
+    try { const plain = writeBackup(store.dump(), now); writeFileSync(half, password ? await lockBackup(plain, password) : plain); renameSync(half, r.filePath) } catch (e) { rmSync(half, { force: true }); throw e }
     return basename(r.filePath)
   },
   'backup:open': async () => {
     opened = null
+    lockedFile = null
     const r = await dialog.showOpenDialog(win!, { title: 'Choose a backup', filters: JSON_FILE, properties: ['openFile'] })
     if (r.canceled || !r.filePaths[0]) return null
-    const { data, summary } = readBackup(readFileSync(r.filePaths[0], 'utf8'), (b) => CustomBotSchema.safeParse(b).success)
-    opened = data
-    return { ...summary, servers: newServers(data, store.dump()) }
+    const file = readFileSync(r.filePaths[0], 'utf8')
+    lockedFile = isLocked(file) ? file : null
+    return lockedFile ? 'locked' : show(file)
+  },
+  'backup:unlock': async (password) => {
+    if (!lockedFile) throw new Error('Choose a backup first.')
+    return show(await unlockBackup(lockedFile, z.string().max(200).parse(password)))
   },
   'backup:restore': () => chessSites.once(async () => {
     if (!opened) throw new Error('Choose a backup first.')
     const { old, copy } = keepCopy('restore')
-    const skipped = swapData(opened)
+    // A file does not turn the internet back on.
+    const skipped = swapData(offline() ? { ...opened, settings: { ...opened.settings, offline: 'on' } } : opened)
     opened = null
     replaced = old
     return { copy, skipped }
@@ -559,8 +604,9 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme') win?.setTitleBarOverlay(titleBar())
     return saved
   }
@@ -601,6 +647,8 @@ function secureSession(): void {
   protocol.handle('app', (r) => servePage(r, csp))
   if (isDev) s.webRequest.onHeadersReceived((d, cb) => cb(isAppUrl(d.url) ? { responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } } : {}))
   // YouTube's player refuses to run without a referrer, and pages with an address like ours send none.
+  // Models are asked in llm.ts. Everything else goes through here: videos, chess sites and downloads.
+  s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^(https?|wss?):/i.test(d.url) && !isLocal(d.url) && offline() }))
   s.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/*'] }, (d, cb) => {
     const h = { ...d.requestHeaders }
     if (!h.Referer && !h.referer) h.Referer = 'https://www.youtube-nocookie.com/'
@@ -650,6 +698,7 @@ else {
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
     llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
+    llmAccess.offline = offline
     llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
     secureSession()
     for (const c of CHANNELS)
@@ -670,5 +719,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { voice?.close(); bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); llama?.stop(); store?.close() })
 }

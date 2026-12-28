@@ -26,6 +26,7 @@ path = [
   "src/**.css",
   "src/**.html",
   "tests/**.ts",
+  "tests/fixtures/*.mjs",
 ]
 SPDX-FileCopyrightText = "2026 Leshawn Rice"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
@@ -90,6 +91,13 @@ path = "content/puzzles.csv"
 SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
 SPDX-FileComment = "Selected from https://database.lichess.org/#puzzles"
+
+# Endgame tablebases for up to 4 pieces, and the names, sizes and checksums of those for 5
+[[annotations]]
+path = ["content/tablebases/*", "src/main/tablebase-files.json"]
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "LicenseRef-Syzygy-Tables"
+SPDX-FileComment = "From https://tablebase.lichess.ovh, made with https://github.com/syzygy1/tb"
 
 # Opening names
 [[annotations]]

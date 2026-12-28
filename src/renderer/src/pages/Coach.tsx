@@ -1,3 +1,4 @@
+import { canUseModel } from '@shared/bots'
 import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApp } from '../state'
@@ -8,7 +9,7 @@ import { PageHeader, Segmented } from '../components/ui'
 
 export function CoachPage() {
   const { games, settings, setSetting } = useApp()
-  const on = !!settings.coachModel && !!settings.coachUrl
+  const on = canUseModel(settings)
   const last = games.find((g) => g.botId !== 'imported' && g.result !== '*' && g.moves.length > 0)
   // A link from a game leads straight to the setup.
   const [params] = useSearchParams()

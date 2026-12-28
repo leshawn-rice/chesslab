@@ -8,7 +8,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
-import { checkCourse, CourseSchema } from '../src/shared/content.ts'
+import { checkCourse, CourseSchema, readGame } from '../src/shared/content.ts'
 
 const args = process.argv.slice(2)
 const d = args.indexOf('--depth')
@@ -48,7 +48,12 @@ for (const f of readdirSync(new URL('content/courses/', root)).filter((n) => n.e
   try {
     const course = CourseSchema.parse(parse(readFileSync(new URL(`content/courses/${f}`, root), 'utf8')))
     for (const e of checkCourse(course)) flag(id, e)
-    for (const lesson of course.lessons) lesson.steps.forEach((s, i) => jobs.push({ at: `${id}/${lesson.id} step ${i + 1}`, s }))
+    for (const lesson of course.lessons) lesson.steps.forEach((s, i) => {
+      const at = `${id}/${lesson.id} step ${i + 1}`
+      if (s.type !== 'game') return jobs.push({ at, s })
+      // Each "What would you play?" in a master game is checked like a lesson's move.
+      for (const q of readGame(s).stops) if (q.ask === 'move') jobs.push({ at: `${at}, ${q.at}`, s: { ...q, type: 'move', fen: q.played.before, line: [q.played.san] } })
+    })
   } catch (e) { flag(id, e.message) }
 }
 
@@ -67,7 +72,7 @@ async function checkStep({ at, s }, evaluate) {
       const lost = async (x) => { if (best.pv.split(' ')[0] === uci(x)) return { r: best, drop: 0 }; const r = await evaluate(fen, uci(x)); return { r, drop: chance(best.score) - chance(r.score) } }
       const mine = await lost(m)
       // An opponent's reply may be a natural mistake, so only a real blunder there is worth a look.
-      if (mine.drop > (ply % 2 ? 25 : 6)) flag(at, `${ply % 2 ? 'reply' : 'answer'} ${m} ${show(mine.r.score)}, best ${show(best.score)} ${san(fen, best.pv)}  ${fen}`)
+      if (mine.drop > (ply % 2 ? 25 : 6) && !s.human) flag(at, `${ply % 2 ? 'reply' : 'answer'} ${m} ${show(mine.r.score)}, best ${show(best.score)} ${san(fen, best.pv)}  ${fen}`)
       if (ply === 0) {
         for (const a of s.accept) { const x = await lost(a); if (x.drop > 6) flag(at, `accepted ${a} ${show(x.r.score)}, best ${show(best.score)}`) }
         for (const w of Object.keys(s.wrong)) { const x = await lost(w); if (x.drop < 4) flag(at, `"wrong" ${w} ${show(x.r.score)} is as good as ${m} ${show(mine.r.score)}`) }

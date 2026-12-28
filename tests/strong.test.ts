@@ -48,7 +48,6 @@ describe('strong search', () => {
   it('plays legal games and does not stalemate a bare king', () => {
     for (const fen of [new Chess().fen(), '7k/8/8/8/8/8/3Q4/K7 w - - 0 1']) {
       // The number of random values used in the first game depends on the computer's speed, so each game starts afresh.
-      // The engine does not know earlier positions, so with some seeds it repeats moves and draws.
       const random = seeded(9)
       // Checkmate needs the full depth, also on a busy computer.
       const ending = fen.startsWith('7k')

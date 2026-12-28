@@ -79,6 +79,9 @@ export const LLAMA_CPP = 'llama.cpp'
 /** Whether a model runs on this computer, so that nothing typed leaves it. */
 export const isLocal = (url: string): boolean => { if (url === LLAMA_CPP) return true; try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) } catch { return false } }
 
+/** Whether the coach has a language model it may use. */
+export const canUseModel = (s: { coachUrl?: string; coachModel?: string; offline?: string }): boolean => !!s.coachUrl && !!s.coachModel && (s.offline !== 'on' || isLocal(s.coachUrl))
+
 const LEGALITY_TRIES = 3
 
 /** Finds the first legal move a language model mentions, in SAN or UCI, preferring its last line. */

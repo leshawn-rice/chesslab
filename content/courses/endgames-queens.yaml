@@ -1,0 +1,161 @@
+id: endgames-queens
+title: Queen Endgames
+kind: interactive
+order: 14
+level: 1300 to 2000
+area: endgames
+rating: [1300, 2000]
+summary: Checks, hiding places, and how to win or hold with the strongest piece.
+lessons:
+  - id: eq-perpetual
+    title: Perpetual check
+    summary: Checks without end save half a point.
+    minutes: 8
+    rating: [1000, 1700]
+    practice: queenEndgame
+    themes: [defense]
+    playOut: perpetual
+    steps:
+      - type: text
+        title: The strongest defense in queen endgames
+        md: |
+          A lone queen can check an open king again and again. If the king cannot escape, the game is a draw, however far behind you are. The same position three times is enough.
+
+          - **Behind in material?** Look for checks first, and keep the enemy king in the open.
+          - **Ahead?** Give your king shelter before you do anything else.
+      - type: move
+        prompt: Black has two extra pawns and is about to promote. Save the game.
+        fen: 6k1/6p1/8/7Q/8/1p6/pq5P/7K w - - 0 1
+        line: [Qe8+, Kh7, Qh5+, Kg8, Qe8+]
+        only: true
+        notes: ["Only one square for the king. Keep going.", "The same position again."]
+        hint: Which two squares let your queen check the king back and forth?
+        wrong:
+          Qd5+: The king slips out through f8, and the checks run out.
+        explain: The king goes from g8 to h7 and back, and nothing can step in between. Draw.
+      - type: choice
+        prompt: You are a pawn ahead in a queen endgame. What matters most before you push the pawn?
+        options: ["A safe place for your king", "Trading all the pawns", "Keeping your queen next to your king"]
+        answer: 0
+        explain: An open king means checks, and checks mean a draw. A queen in the center helps too, because it covers many of the checking squares.
+  - id: eq-cross-check
+    title: Answer a check with a check
+    summary: How the side with the pawn gets out of the checks.
+    minutes: 8
+    rating: [1400, 2000]
+    practice: queenEndgame
+    themes: [passedPawn, promotion]
+    steps:
+      - type: text
+        title: Block with a check
+        md: |
+          Your opponent's queen gives check after check. The way out is a move that blocks the check and **gives check yourself**. Your opponent has to respond, and the queens come off.
+
+          So walk your king toward a line that it can share with the enemy king.
+      - type: move
+        prompt: You are in check. Get the queens off the board.
+        fen: 8/8/2P5/2q3k1/8/7Q/5K2/8 w - - 0 1
+        line: [Qe3+, Qxe3+, Kxe3, Kf6, c7]
+        only: true
+        notes: ["Take back.", "Black's king is too far away. Run."]
+        hint: Block the check with your queen, and look at g5.
+        explain: Without the queens, the pawn cannot be caught.
+      - type: move
+        prompt: In check again. The pawn is one step away.
+        fen: 8/4P3/8/4k3/2q5/8/6Q1/5K2 w - - 0 1
+        line: [Qe2+, Qxe2+, Kxe2, Kd6, e8=Q]
+        only: true
+        notes: ["Take back.", "Black attacks the pawn, one move too late."]
+        hint: Which square blocks the check and attacks the black king along the e-file?
+        explain: Every king move would have allowed a draw by more checks. The block with check wins.
+      - type: choice
+        prompt: In queen endgames, which matters more?
+        options: ["How far the passed pawn has advanced", "How many pawns each side has"]
+        answer: 0
+        explain: A queen can lead a pawn to promotion without help from the king. One pawn on the seventh row is often worth more than several at home.
+  - id: em-queen-pawn
+    title: Queen against a pawn on the seventh
+    summary: A win against most pawns, a draw against four.
+    minutes: 10
+    rating: [1400, 2000]
+    practice: endgame
+    themes: [promotion, stalemate]
+    playOut: queen-pawn
+    steps:
+      - type: text
+        title: Bring the king closer
+        fen: 7Q/8/8/8/6K1/8/4p3/3k4 w - - 0 1
+        md: |
+          Your queen alone cannot stop the pawn forever. The method is a staircase.
+
+          1. Give checks until the black king has to step **in front of** its pawn.
+          2. Use that free moment to bring your king one step closer.
+          3. Repeat.
+      - type: move
+        prompt: Force the king in front of the pawn, then use the time.
+        fen: 7Q/8/8/8/6K1/8/4p3/3k4 w - - 0 1
+        line: [Qd4+, Kc2, Qe3, Kd1, Qd3+, Ke1, Kf3]
+        notes: ["Pin down the pawn.", "Check, so that the king has to go to e1.", "The pawn is blocked. Use the moment."]
+        hint: Start with a check on the d-file.
+        explain: Black's king stood in the pawn's way for one move, and that was enough. Now the pawn falls or you mate.
+      - type: move
+        prompt: A c-pawn is one of the drawing pawns. You are Black. Find the only move.
+        fen: 8/8/8/5K2/8/1Q6/2p5/1k6 b - - 0 1
+        line: [Ka1]
+        only: true
+        hint: What happens if the queen takes the pawn?
+        wrong:
+          Kc1: In front of the pawn you give White the free move he needs to bring his king.
+        explain: If White takes on c2, you are stalemated. White never gets time to bring his king.
+      - type: move
+        prompt: You are White, and there is one more winning trick. Black's king is on the wrong side.
+        fen: 8/K7/8/8/8/8/k1p5/5Q2 w - - 0 1
+        line: [Qc1]
+        only: true
+        hint: Stand in front of the pawn.
+        explain: The queen blocks the pawn, and Black cannot chase her away without help. Now your king has all the time it needs.
+      - type: choice
+        prompt: Against which pawns on the seventh row can the defender usually draw?
+        options: ["Pawns on the a-, c-, f- and h-files", "Pawns on the b-, d-, e- and g-files", All of them]
+        answer: 0
+        explain: With those pawns the king can go to the corner, and taking or winning the pawn leaves stalemate. Your king has to be very close to win.
+  - id: eq-queen-rook
+    title: Queen against rook
+    summary: Separate the rook from its king, then fork them.
+    minutes: 11
+    rating: [1500, 2000]
+    practice: queenRookEndgame
+    themes: [zugzwang, fork]
+    playOut: queen-rook
+    steps:
+      - type: text
+        title: The position to aim for
+        fen: 1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1
+        view: white
+        md: |
+          With the king on the edge and the rook next to it, Black is safe only as long as they stay together. If it is **Black's move**, the rook has to leave, and the queen wins it with a fork.
+
+          If it is your move, use the queen to lose a move, with a triangle of checks.
+      - type: move
+        prompt: You have the right position, but it is your move. Pass the turn to Black.
+        fen: 1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1
+        line: [Qe5+, Ka8, Qa1+, Kb8, Qa5]
+        notes: ["Now to the corner, with check.", "Back to a5, and it is Black's move."]
+        hint: "Go around with checks: e5, a1, and back to a5."
+        explain: The same position as before, but now Black has to move. He has to give up the protection of the rook or walk into mate.
+      - type: move
+        prompt: Black moved the rook to h7. Find the fork.
+        fen: 1k6/7r/2K5/Q7/8/8/8/8 w - - 0 1
+        line: [Qe5+, Ka8, Qa1+, Kb8, Qb1+, Ka8, Qxh7]
+        accept: [Qb5+, Qd8+, Qb4+, Qd5]
+        notes: ["Check again, closer to the target.", "Now one square covers both the king and h7."]
+        hint: Use checks to reach the diagonal from b1 to h7.
+        explain: The rook was far from its king, so it could not be protected. Queen against king is an easy win.
+      - type: move
+        prompt: Now you are Black, with the rook. White was careless. Save the game.
+        fen: 6r1/8/8/1k6/8/QK6/8/8 b - - 0 1
+        line: [Rg3+, Kb2, Rxa3]
+        only: true
+        notes: ["The king had to step off the row."]
+        hint: The king and the queen are on the same row.
+        explain: A skewer. The defender should always look for checks like this one, and the attacker should keep the king and queen off the same line.

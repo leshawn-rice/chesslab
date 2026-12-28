@@ -12,6 +12,14 @@ import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Store } from './store'
 
+/** What a game shows. One damaged game, say from an edited backup, must not take all of practice and the statistics with it. */
+function findingsOf(game: GameRecord, color: 'w' | 'b'): GameFindings {
+  try { return studyGame(game, color) } catch {
+    const none = () => ({ moves: 0, loss: 0 })
+    return { accuracy: null, slips: [], lossByPhase: { opening: none(), middlegame: none(), endgame: none() }, wasWinning: false, afterOpening: null, chances: [], gifts: [], endgame: { kinds: {}, ahead: null } }
+  }
+}
+
 /** Enough games to show a pattern, recent enough to reflect how the person plays now. */
 const RECENT = 30
 /** Detailed patterns and trends need more games, and older ones still count. */
@@ -45,7 +53,7 @@ export class Trainer {
     const save = () => { this.store.saveFindings(batch); batch = [] }
     let since = performance.now()
     for (const { game, color } of waiting) {
-      const f = { stamp: studyStamp(game, color), found: studyGame(game, color) }
+      const f = { stamp: studyStamp(game, color), found: findingsOf(game, color) }
       saved.set(game.id, f)
       batch.push({ id: game.id, ...f })
       if (batch.length >= 20) save()
@@ -74,7 +82,7 @@ export class Trainer {
     return games.filter((x) => isReviewed(x.game)).map((x) => {
       const stamp = studyStamp(x.game, x.color), had = this.saved().get(x.game.id)
       if (had?.stamp === stamp) return { ...x, found: had.found }
-      const found = studyGame(x.game, x.color)
+      const found = findingsOf(x.game, x.color)
       this.saved().set(x.game.id, { stamp, found })
       return { ...x, found }
     })
@@ -157,7 +165,7 @@ export class Trainer {
     if (mode === 'gifts') return this.mistakes(everything, 10).filter((m) => m.slip.gift).slice(0, 10)
     if (detail) {
       const { label, theme } = describeDetail(detail)
-      const items: SessionItem[] = this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, theme ? 4 : 10)
+      const items: SessionItem[] = this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, !theme ? 10 : detail.startsWith('allowed') ? 7 : 4)
       const used = new Set<string>()
       while (theme && items.length < 10) {
         const puzzle = this.store.nextPuzzle(this.puzzles().filter((p) => !used.has(p.id)), { theme }, this.random)

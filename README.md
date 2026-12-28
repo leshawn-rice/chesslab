@@ -10,7 +10,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
 - **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles, an exercise in comparing moves and their answers before choosing one, drills for spotting threats, seeing moves ahead, square names and knight routes, and an opening trainer that takes your own lines.
 - **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. ChessLab works out the facts of each move with Stockfish and checks what the model says against them. The coach can speak, with voices that run on your computer. It stays silent in games against other bots.
-- **Game review** with Stockfish: a summary of each side, comments from the coach, and your mistakes to try again.
+- **Game review** with Stockfish: a summary of each side, comments from the coach, and your mistakes to try again. In **Settings** you choose between a fast, normal and deep look. Verdicts that a deeper look could change are marked as close calls.
 - **Import** of your games from Chess.com and Lichess, or from any PGN file or text.
 - **Keyboard play**: type a move such as `Nf3`, or move around the board with the arrow keys. Right-click a square to mark it red, or drag to draw an arrow.
 - **An analysis board** with variations, live evaluation and the best three lines. Build a position by hand, or paste a FEN or PGN, then study it or play a bot from there.
@@ -38,9 +38,11 @@ Open **My games** and choose **Import**. Type your username on Chess.com or Lich
 
 ## Your data
 
-Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account.
+Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account. The other data is not encrypted, so turn on device encryption in Windows if your computer could be lost.
 
-**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. To start over, choose **Clear progress** or **Clear everything** under **Reset ChessLab** in the same place. You can undo either one until you close ChessLab, but cleared API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
+Under **Privacy** in Settings you can read exactly what is sent to an online model, and turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
+
+**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. You can protect the file with a password. To start over, choose **Clear progress** or **Clear everything** under **Reset ChessLab** in the same place. You can undo either one until you close ChessLab, but cleared API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
 
 ## Run it from the source
 

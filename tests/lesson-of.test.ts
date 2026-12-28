@@ -30,6 +30,23 @@ it('does not take an even trade for a lost piece', () => {
     expect(learn('r3r1k1/ppp2ppp/2np1q2/8/2P1n1b1/P3PN2/1PQBBPPP/R3K2R b KQ - 0 14', move, 'Bf5', reply, { cp: -200 }, { cp: 0 })?.idea ?? '').not.toMatch(/already watching/)
   }
 })
+it('gives the material a line wins as the reason, not a threat', () => {
+  // 2...f6 lets White take on e5, because taking back costs Black a rook.
+  const fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', after = new Chess(fen)
+  after.move('f6')
+  const lines = (sans: string[], from: string) => { const g = new Chess(from); return sans.map((s) => g.move(s).lan) }
+  const view: CoachView = { startFen: fen, moves: ['f7f6'], color: 'b', playing: false }, now = lines(['Nxe5', 'fxe5', 'Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8', 'Nf6'], after.fen())
+  const l = lessonOf(momentOf(view, { cp: 30, best: 'b8c6', line: lines(['Nc6', 'Bb5', 'a6'], fen) }, { cp: 250, best: now[0], line: now }), view)!
+  expect(l.idea).toBe('The answer Nxe5 wins a lot of material for your opponent a few moves later.')
+})
+it('claims a win of material only when the score agrees', () => {
+  const fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', after = ['Nxe5', 'fxe5', 'Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8', 'Nf6']
+  expect(withLines(fen, 'f6', ['Nc6', 'Bb5', 'a6'], after, 30, 10)?.idea ?? '').not.toMatch(/wins|would have won/)
+})
+it('says that the king is under attack when that is worth far more than the pawn', () => {
+  const l = withLines('2Q5/7p/5ppk/p1pB4/2Pp4/3P2P1/P2b1PKP/4q3 b - - 5 32', 'Qe2', ['Qe7'], ['Qf8+', 'Kg5', 'h4+', 'Kh5', 'Qxf6', 'g5', 'Bf3+'], 70, 831)!
+  expect(l.idea).toBe('After Qf8+, your king comes under attack, with one check after another.')
+})
 it('says when the right square was taken with the wrong piece, or a piece in danger went to the wrong square', () => {
   expect(learn('4k3/8/8/3p4/4P3/2N5/8/3RK3 w - - 0 1', 'Rxd5', 'Nxd5', 'Ke7', { cp: 900 }, { cp: 500 })!.idea).toBe('Taking on d5 was right, but the knight was the one to do it.')
   expect(learn('4k3/7p/8/8/3p4/2N5/7P/4K3 w - - 0 1', 'Na2', 'Ne4', 'Ke7', { cp: 200 }, { cp: 0 })!.idea).toBe('Your knight on c3 was in danger, so it had to move, but there was a better square for it.')

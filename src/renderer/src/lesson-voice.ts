@@ -4,6 +4,7 @@ import type { Step } from '@shared/content'
 /** What is read when a step opens. Videos speak for themselves. */
 export function spokenStep(s: Step): string {
   if (s.type === 'video') return ''
+  if (s.type === 'game') return s.intro
   if (s.type === 'choice') return [s.prompt, ...s.options].join('\n')
   if (s.type !== 'text') return s.prompt
   return s.title ? `${s.title.replace(/[.:]$/, '')}${/[?!]$/.test(s.title) ? '' : '.'}\n\n${s.md}` : s.md
