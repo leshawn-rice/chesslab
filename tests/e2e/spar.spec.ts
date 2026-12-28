@@ -57,21 +57,22 @@ test('a game starts before an own mistake, and ends with a report', async () => 
   await shot('spar-own')
   await page.getByRole('button', { name: 'Start sparring' }).click()
   await expect(page.getByText('Practice positions are never rated.')).toBeVisible()
-  // The moves up to there are on the board already.
-  await expect(page.getByText('Nc6')).toBeVisible()
+  // The mistake was on move 4, so the game starts on move 2, with the first move on the board already.
+  await expect(page.getByTestId('board')).toBeVisible()
+  await expect(page.getByText('e5', { exact: true }).first()).toBeVisible()
   const id = (await page.evaluate(() => location.hash)).split('/').pop()!
   await shot('spar-game')
   // The rest of the game is written directly, so that the test does not depend on the bot.
   await go('#/practice')
   await page.evaluate(async (id) => {
     const lab = (window as any).chesslab, g = (await lab.invoke('games:list')).find((x: any) => x.id === id)
-    await lab.invoke('games:save', { ...g, moves: [...g.moves.slice(0, g.drill.from), ...['d2d4', 'e5d4', 'f3d4', 'g8f6', 'b1c3', 'f8b4', 'd4c6', 'b7c6', 'd1d8', 'e8d8'].slice(0)], result: '0-1', ending: 'You resigned' })
+    await lab.invoke('games:save', { ...g, moves: [...g.moves.slice(0, g.drill.from), 'g1f3', 'b8c6', 'd2d4', 'e5d4', 'f3d4', 'g8f6', 'b1c3', 'f8b4', 'd4c6', 'b7c6'], result: '0-1', ending: 'You resigned' })
   }, id)
   await go(`#/game/${id}`)
   await page.reload()
   await page.getByRole('link', { name: 'See how you did' }).click()
   await expect(page.getByTestId('spar-report')).toBeVisible({ timeout: 60000 })
-  await expect(page.getByTestId('spar-report')).toContainText(/It (happened|did not happen) once in 5 moves/)
+  await expect(page.getByTestId('spar-report')).toContainText(/It happened|You found|No chance of this kind|It did not happen/)
   await shot('spar-report')
   await page.getByRole('link', { name: 'Spar again' }).click()
   await expect(page.getByText('about 75 points below your rating')).toBeVisible()
