@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChessSites, importGames, undoImport } from '../src/main/chess-sites'
 import { Store } from '../src/main/store'
@@ -251,6 +254,44 @@ describe('chess sites', () => {
     const t = setup((p) => (p.endsWith('rating-history') ? json([]) : p.startsWith('/api/user') ? json({ perfs: {} }) : endless()))
     expect(JSON.stringify(await t.get('lichess', 'quiet_k').catch((e: Error) => e.message))).toContain('far more')
     expect(sent).toBeLessThan(80)
+  })
+  // Two games end at the same second, because a stop between them is the easiest place to lose one.
+  const month = ['1. e4 e5 0-1', '1. d4 d5 0-1', '1. c4 e5 0-1', '1. Nf3 d5 0-1'].map((m, i) => game(['2026-12-05', '2026-12-10', '2026-12-10', '2026-12-20'][i], m))
+  const monthly = (path: string) => (path.endsWith('2026/12') ? json({ games: month }) : path.endsWith('2026/11') ? json({ games: [] }) : usual(path))
+  const stream = ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4'].map((id, i) => lichess(id, ['01:00:00', '02:00:00', '02:00:00', '03:00:00'][i], ['1. e4 c5 0-1', '1. d4 d5 0-1', '1. c4 e5 0-1', '1. Nf3 d5 0-1'][i])).join('')
+  const flow = (path: string) => (path.startsWith('/api/games') ? new Response(stream) : json(path.endsWith('rating-history') ? [] : { perfs: {} }))
+  const openings = (s: Store) => s.ownGames().map((g) => g.moves[0]).sort()
+  it.each([['chesscom', 'quietknight', monthly], ['lichess', 'quiet_k', flow]] as const)('lose nothing and double nothing when a %s import is stopped after any game and tried again', async (site, name, answer) => {
+    for (let stopAt = 1; stopAt <= 4; stopAt++) {
+      const t = setup(answer)
+      const first = await t.sites.once((s) => t.sites.fetch(site, name, 30, (n) => { if (n === stopAt) t.sites.cancel() }, s))
+      expect(first.ids.length, `stopped after ${stopAt}`).toBeGreaterThanOrEqual(stopAt)
+      t.wait(5000)
+      await t.get(site, name)
+      expect(openings(t.store), `stopped after ${stopAt}`).toEqual(['c2c4', 'd2d4', 'e2e4', 'g1f3'])
+      t.wait(5000)
+      expect((await t.get(site, name)).ids).toEqual([])
+    }
+  })
+  it('go on where they were when ChessLab was closed in the middle', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'chesslab-import-')), file = join(dir, 'x.sqlite')
+    let clock = now
+    const run = async (store: Store, onGame: (n: number) => void) => { const sites = new ChessSites(() => store, async (u) => monthly(new URL(u).pathname), undefined, () => (clock += 1000)); return sites.once((s) => sites.fetch('chesscom', 'quietknight', 30, onGame, s)) }
+    const before = new Store(file)
+    // The data is closed under the import, as when the window goes away.
+    await expect(run(before, (n) => { if (n === 2) before.close() })).rejects.toThrow()
+    const after = new Store(file)
+    try {
+      expect(after.ownGames()).toHaveLength(2)
+      await run(after, () => {})
+      expect(openings(after)).toEqual(['c2c4', 'd2d4', 'e2e4', 'g1f3'])
+    } finally { after.close(); rmSync(dir, { recursive: true, force: true }) }
+  })
+  it('do not double games that also came from a file', async () => {
+    const t = setup(monthly)
+    await importGames(t.store, month.slice(0, 2).map((g) => g.pgn), () => {})
+    expect(await t.get('chesscom', 'quietknight')).toMatchObject({ ids: { length: 2 }, duplicateIds: { length: 2 } })
+    expect(openings(t.store)).toHaveLength(4)
   })
   it('run one at a time', async () => {
     const t = setup(usual)
