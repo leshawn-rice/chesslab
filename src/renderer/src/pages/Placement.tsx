@@ -62,7 +62,7 @@ export function PlacementPage() {
     void load(to, ids)
   }
 
-  const problem = error && <div className="note bad">{error}</div>
+  const problem = error && <div className="note bad" role="alert">{error}</div>
   if (stage === 'done' && result?.rating) {
     const near = botNear(bots, result.rating)
     return (
@@ -101,7 +101,7 @@ export function PlacementPage() {
   )
   const at = answers.length
   const total = QUESTIONS.length + STEPS.length
-  const head = (n: number, title: string) => <><h2>{title}</h2><Bar value={n} max={total} label="Placement progress" /></>
+  const head = (n: number, title: string) => <><h1>{title}</h1><Bar value={n} max={total} label="Placement progress" /></>
   if (stage === 'basics' && at < QUESTIONS.length) {
     const q = QUESTIONS[at]
     return (

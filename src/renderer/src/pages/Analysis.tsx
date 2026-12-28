@@ -55,7 +55,7 @@ export function AnalysisPage() {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div>{board.back && <Back {...board.back} />}<h2>{board.title}</h2>{!over && <Turn side={here.turn()} small>{here.turn() === 'w' ? 'White' : 'Black'} to move</Turn>}</div>
+          <div>{board.back && <Back {...board.back} />}<h1>{board.title}</h1>{!over && <Turn side={here.turn()} small>{here.turn() === 'w' ? 'White' : 'Black'} to move</Turn>}</div>
         </div>
         <div className="panel-body">
           <EngineLines fen={node.fen} on={engine} onToggle={() => setEngine(!engine)} view={{ analysis, done, error }} onPlay={play} onPoint={setPointed} />

@@ -30,7 +30,7 @@ export function SiteCard({ account, onChange }: Props) {
       <div className="row"><div className="grow"><h3>{name}</h3>{account.checkedAt && <p className="small muted">{account.username}, last checked {day(account.checkedAt)}</p>}</div>
         {!forgetting && <button className="btn sm quiet" onClick={() => setForgetting(true)}>Remove account</button>}</div>
       {account.ratings.length > 0 && <div className="row wrap ratings" style={{ gap: 22 }} data-testid={`ratings-${site}`}>
-        {account.ratings.map((r) => <div key={r.pace}><span className="small muted">{r.pace}</span><div className="value num">{r.rating}{r.rough && <span title="Still settling">?</span>}</div><span className="small faint">{r.games} {r.games === 1 ? 'game' : 'games'}{r.best ? `, best ${r.best}` : ''}</span></div>)}
+        {account.ratings.map((r) => <div key={r.pace}><span className="small muted">{r.pace}</span><div className="value num">{r.rating}{r.rough && <span title="Still settling">?<span className="sr"> (still settling)</span></span>}</div><span className="small faint">{r.games} {r.games === 1 ? 'game' : 'games'}{r.best ? `, best ${r.best}` : ''}</span></div>)}
       </div>}
       {!account.ratings.length && <p className="small muted">This account has no ratings yet.</p>}
       {shown && values.length > 1 && <div className="stack" style={{ gap: 8 }}>

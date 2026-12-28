@@ -31,8 +31,8 @@ export function Bots() {
       ))}
       {draft ? <Editor key={draft.id} initial={draft} onClose={() => setDraft(null)} /> : (
         <div className="courses">
-          <button className="card stack" onClick={() => setDraft(blank.uci())}><span className="row"><Badge bot={{ kind: 'uci' }} /><h3>Add a chess engine</h3></span><p className="muted">Any program that speaks UCI, the standard engine protocol: Leela Chess Zero, Maia weights through Leela, Stockfish builds and hundreds more.</p></button>
-          <button className="card stack" onClick={() => setDraft(blank.llm())}><span className="row"><Badge bot={{ kind: 'llm' }} /><h3>Add a language model</h3></span><p className="muted">A model file that ChessLab runs for you with llama.cpp, a local server such as Ollama or LM Studio, or an online service with an API key. Most of these play weakly, in their own strange way.</p></button>
+          <button className="card stack" onClick={() => setDraft(blank.uci())}><span className="row"><Badge bot={{ kind: 'uci' }} /><h2 className="h3">Add a chess engine</h2></span><p className="muted">Any program that speaks UCI, the standard engine protocol: Leela Chess Zero, Maia weights through Leela, Stockfish builds and hundreds more.</p></button>
+          <button className="card stack" onClick={() => setDraft(blank.llm())}><span className="row"><Badge bot={{ kind: 'llm' }} /><h2 className="h3">Add a language model</h2></span><p className="muted">A model file that ChessLab runs for you with llama.cpp, a local server such as Ollama or LM Studio, or an online service with an API key. Most of these play weakly, in their own strange way.</p></button>
         </div>
       )}
     </div>

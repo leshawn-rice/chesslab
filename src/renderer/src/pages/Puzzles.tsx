@@ -147,7 +147,7 @@ export function Puzzles() {
       )}</div>
       <aside className="side panel">
         <div className="panel-head">
-          <div className="row"><h2 className="grow">Puzzles</h2><Link className="btn sm" to="/puzzles/collections">Collections</Link></div>
+          <div className="row"><h1 className="grow">Puzzles</h1><Link className="btn sm" to="/puzzles/collections">Collections</Link></div>
           <div className="accuracy">
             <div><span className="small muted">Your rating</span><div className="value num" data-testid="puzzle-rating">{progress.puzzleRating}</div></div>
             <div><span className="small muted">Solved</span><div className="value num">{progress.puzzlesSolved}</div></div>
@@ -173,7 +173,7 @@ export function Puzzles() {
           </>}
         </div>
         <div className="panel-body" aria-live="polite">
-          {error && <div className="note bad">{error}</div>}
+          {error && <div className="note bad" role="alert">{error}</div>}
           {puzzle && (
             <>
               {!over && <Turn side={me}>Find the best move for {me === 'w' ? 'White' : 'Black'}.</Turn>}

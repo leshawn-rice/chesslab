@@ -56,7 +56,6 @@
 
   --link: var(--blue);
   --focus-color: var(--accent);
-  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--focus-color);
   --plot-bg: #1c1f23;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -141,7 +140,7 @@
 
   --reading-scale: 1;
 
-  --fs-2xs: 11px;  /* nav group labels */
+  --fs-2xs: 12px;  /* nav group labels */
   --fs-xs: 12px;   /* tags, captions */
   --fs-sm: 13.5px; /* secondary text */
   --fs-md: 15px;   /* body */

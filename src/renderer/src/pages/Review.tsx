@@ -144,7 +144,7 @@ export function ReviewPage() {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : gameTitle(game)}</h2><p className="small muted" data-testid="how-it-ended">{[outcome(game)[0], endingWord(game) ?? (game.drill && game.ending)].filter(Boolean).join(' · ')}{imported && ` · ${new Date(game.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}{game.imported && [SITE_NAMES[game.imported.site], game.imported.pace].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
+          <div><Back to="/games" label="My games" /><h1>{imported ? game.botName : gameTitle(game)}</h1><p className="small muted" data-testid="how-it-ended">{[outcome(game)[0], endingWord(game) ?? (game.drill && game.ending)].filter(Boolean).join(' · ')}{imported && ` · ${new Date(game.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}{game.imported && [SITE_NAMES[game.imported.site], game.imported.pace].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
             {game.imported && (game.imported.whiteRating || game.imported.blackRating) && <p className="small faint num">White {game.imported.whiteRating ?? 'unrated'}, Black {game.imported.blackRating ?? 'unrated'}</p>}</div>
         </div>
         <div className="panel-body">

@@ -19,7 +19,7 @@ export function Captured({ start, fen, by }: { start: string; fen: string; by: '
   return (
     <span className="captured" title={ahead > 0 ? `Ahead by ${ahead}` : undefined}>
       {taken.map((p, i) => <span key={i} style={{ display: 'contents' }}>{pieces[(by === 'w' ? 'b' : 'w') + p.toUpperCase()]({ svgStyle: { width: 18, height: 18, marginLeft: i && taken[i - 1] !== p ? 5 : 0 } })}</span>)}
-      {ahead > 0 && <b>+{ahead}</b>}
+      {ahead > 0 && <b><span aria-hidden>+{ahead}</span><span className="sr">Ahead by {ahead}</span></b>}
     </span>
   )
 }

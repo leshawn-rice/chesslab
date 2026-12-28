@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import type { GameRecord } from '@shared/api'
@@ -8,6 +8,7 @@ import { readPlacement } from '@shared/placement'
 import { botNear } from '../drill'
 import { useApp } from '../state'
 import { ClockPicker, type Clock } from '../components/ClockPicker'
+import { useArrows } from '../components/useArrows'
 import { Badge, PageHeader, Segmented } from '../components/ui'
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
@@ -29,6 +30,8 @@ export function Play() {
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w')
   const [clock, setClock] = useState<Clock>(null)
   const [error, setError] = useState('')
+  const opponents = useRef<HTMLDivElement>(null)
+  const keys = useArrows(opponents)
   const rating = botRating(bot, ratings[bot.id])
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
 
@@ -51,6 +54,7 @@ export function Play() {
       {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
       <div className="setup">
         <div className="stack" style={{ gap: 26 }}>
+          <div ref={opponents} {...keys} className="stack" style={{ gap: 26 }} role="group" aria-label="Opponent" aria-description="Use the arrow keys, and Enter to choose">
           {GROUPS.map(({ title, about, has }) => bots.some(has) && (
             <section key={title} className="section">
               <div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span></div>
@@ -67,6 +71,7 @@ export function Play() {
               </div>
             </section>
           ))}
+          </div>
           <p className="small faint">Want to practice something? <Link to="/coach">Tell the coach what</Link>. Bot ratings are approximate: they come from games between bots, not against people. <Link to="/bots">Add your own engine or local model</Link></p>
         </div>
         <div className="card stack" style={{ gap: 18 }}>

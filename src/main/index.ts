@@ -677,10 +677,11 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'offline' && v === 'on') { tableDownload().stop(); chessSites.cancel(); writing?.stop.abort() }
-    if (k === 'theme') win?.setTitleBarOverlay(titleBar())
+    if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
+    if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved
   }
 }
@@ -733,8 +734,10 @@ function secureSession(): void {
   s.setPermissionCheckHandler((_wc, permission) => allowed(permission))
 }
 
+/** How much larger than usual the person wants everything. */
+const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
 /** The window buttons, drawn over the app's own background. */
-const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: 36 } : { color: '#16181b', symbolColor: '#f2f3f4', height: 36 })
+const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
@@ -744,6 +747,7 @@ function createWindow(): void {
     icon: existsSync(icon) ? icon : undefined,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   })
+  win.webContents.on('did-finish-load', () => win?.webContents.setZoomFactor(zoom()))
   win.once('ready-to-show', () => {
     win?.show()
     // Usually nothing to do. After an update or a restored backup, this saves waiting on the first page that needs it.
