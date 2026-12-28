@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { coachOpponent } from '@shared/bots'
-import { leftOpening, momentOf, plainComment } from '@shared/coach'
+import { leftOpening, momentOf, plainRest } from '@shared/coach'
 import { bookView, describePlan, ideasFor, openingChoices, planMove, planPrompt, readPlan, settleSide, sideFor, SUGGESTED, type PlanDraft } from '@shared/plan'
 import { loadPractice } from '../src/main/content'
 
@@ -38,7 +38,7 @@ describe('coach game plans', () => {
     expect(bookView(choice('Italian Game'), start.fen(), 'd2d4').left).toEqual(['e4'])
     const v = { startFen: start.fen(), moves: ['d2d4'], color: 'w' as const, playing: true, opening: 'Italian Game' }
     const m = { ...momentOf(v, { cp: 30, best: 'e2e4' }, { cp: 25, best: 'd7d5' }), book: { left: ['e4'] } }
-    expect(leftOpening(m, v) + plainComment(m, v)).toMatch(/^That leaves the Italian Game, where e4 is usual here/)
+    expect(leftOpening(m, v) + plainRest(m, v)).toMatch(/^That leaves the Italian Game, where e4 is usual here/)
   })
 
   it('reads a model answer and drops whatever is not on offer', () => {
@@ -67,6 +67,16 @@ describe('coach game plans', () => {
     expect(first('opening', 900, [], 'b')).toBe('Caro-Kann Defense')
     expect(SUGGESTED.find((s) => s.name === first('tactics', 1100))?.sharp).toBe(true)
     expect(practice.positions.find((p) => p.title === first('endgame', 1500))?.level).toBe(1500)
+  })
+
+  it('says when it does not have what was named', () => {
+    const missing = (request: string, name: string, rest = '') => readPlan(`{"missing":"${name}",${rest}"exact":false}`, request, choices, practice)
+    expect(missing('I want to practice the Bongcloud', 'Bongcloud', '"broad":"any",')).toMatchObject({ missing: 'Bongcloud', broad: 'any' })
+    expect(missing('play the hippo defense', 'Hippo Defense')).toMatchObject({ missing: 'Hippo Defense', broad: 'opening' })
+    // Not something they wrote, a general word, or one that is there after all.
+    expect(missing('openings please', 'Bongcloud')?.missing).toBeUndefined()
+    expect(missing('openings please', 'openings')?.missing).toBeUndefined()
+    expect(missing('the italian game', 'Italian Game', '"opening":"Italian Game",')?.missing).toBeUndefined()
   })
 
   it('can pick a side at random, except where only one works', () => {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
+import { BackupSettings } from '../components/BackupSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
 import { PIECE_SETS, SETS, type PieceSet } from '../components/pieces'
@@ -64,6 +65,7 @@ export function SettingsPage() {
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
+      <BackupSettings />
       <section className="card">
         <h2>Keyboard</h2>
         <dl className="keys">

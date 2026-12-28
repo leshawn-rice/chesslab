@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { formatEval, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { api } from '../api'
 import { CoachPanel } from '../components/CoachPanel'
+import { openGame } from '../analysis'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
@@ -16,16 +17,18 @@ import { VerdictIcon } from '../components/VerdictIcon'
 import { BoardNav } from '../components/BoardNav'
 import { Back, Bar, Empty, gameTitle } from '../components/ui'
 
-
 export function ReviewPage() {
   const { id } = useParams()
   const { bots, games, reloadGames } = useApp()
   const { start, myRating } = useDrill()
+  const navigate = useNavigate()
   const game = games.find((g) => g.id === id)
   const [evals, setEvals] = useState<Evaluation[] | null>(game?.evals ?? null)
   const [progress, setProgress] = useState<[number, number]>([0, 1])
   const [error, setError] = useState('')
   const [ply, setPly] = useState(0)
+  /** How the player last moved on, which tells the coach what to prepare. */
+  const [step, setStep] = useState<'move' | 'key' | null>(null)
   /** The move whose better alternative is on the board, if any. */
   const [better, setBetter] = useState(0)
   const [flipped, setFlipped] = useState(false)
@@ -84,9 +87,17 @@ export function ReviewPage() {
       })
     } catch (e) { setError((e as Error).message); setStarting(false) }
   }
+  const analyze = () => {
+    const [White, Black] = imported ? game.botName.split(' vs. ') : game.playerColor === 'w' ? ['You', game.botName] : [game.botName, 'You']
+    openGame({ startFen: game.startFen, moves: game.moves, ply: fromPly, title: imported ? game.botName : gameTitle(game), back: { to: `/review/${game.id}`, label: 'Back to the review' }, flipped: view === 'black', headers: { White, Black, Result: game.result, Date: game.createdAt.slice(0, 10).replace(/-/g, '.') } })
+    navigate('/analysis')
+  }
   const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
   const chance = evals ? winChance(evals[ply]) : 50
-  const nextKey = mistakes.find((m) => m.ply + 1 > ply)
+  const nextKeys = mistakes.filter((m) => m.ply + 1 > ply).map((m) => m.ply + 1)
+  const nextKey = nextKeys[0]
+  const nextMoves = [ply + 1, ply + 2].filter((p) => p <= total)
+  const nextPlies = step === 'key' && nextKeys.length ? nextKeys.slice(0, 2) : step === 'move' || !nextKeys.length ? nextMoves : [...new Set([nextKeys[0], ...nextMoves])].slice(0, 2)
   const label = (m: ReviewedMove) => `${positions.numbers[m.ply]}${m.san}`
   if (retry && moves && evals) {
     const at = mistakes.findIndex((m) => m.ply === retry.ply), next = retry.all ? mistakes[at + 1] : undefined
@@ -124,7 +135,7 @@ export function ReviewPage() {
                   opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} retries={mistakes.length}
                   onRetry={() => setRetry({ ply: mistakes[0].ply, all: true })} onPly={setPly} />
               )}
-              <CoachPanel game={game.id} startFen={game.startFen} moves={game.moves.slice(0, ply)} color={imported ? null : game.playerColor} playing={false} />
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={imported ? null : game.playerColor} playing={false} evals={evals} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
@@ -134,9 +145,12 @@ export function ReviewPage() {
           <MoveList sans={positions.sans} ply={ply} onSelect={setPly} blackFirst={!firstWhite} marks={moves?.map((m) => m.verdict)} />
         </div>
         <div className="panel-foot">
-          <BoardNav ply={ply} total={total} onPly={setPly} onFlip={() => setFlipped(!flipped)} />
-          <div className="pair">{mistakes.length > 0 && <button className={`btn ${ply ? 'primary' : ''}`} disabled={!nextKey} onClick={() => nextKey && setPly(nextKey.ply + 1)}>{nextKey ? 'Next key moment' : 'No more moments'}</button>}
-          <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button></div>
+          <BoardNav ply={ply} total={total} onPly={(p) => { setStep('move'); setPly(p) }} onFlip={() => setFlipped(!flipped)} />
+          {mistakes.length > 0 && <button className={`btn block ${ply ? 'primary' : ''}`} disabled={!nextKey} onClick={() => { if (nextKey) { setStep('key'); setPly(nextKey) } }}>{nextKey ? 'Next key moment' : 'No more moments'}</button>}
+          <div className="pair">
+            <button className="btn" onClick={analyze}>Analyze</button>
+            <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
+          </div>
         </div>
       </aside>
     </div>

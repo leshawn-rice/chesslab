@@ -6,7 +6,7 @@ import type { Area, Insights, Slip } from './insights'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
 import type { PracticeContent } from './practice'
-import type { Evaluation, Verdict } from './review'
+import type { Analysis, Evaluation, Verdict } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
 export interface GameRecord {
@@ -53,6 +53,8 @@ export interface PracticeReport {
   name: string | null
   names: string[]
 }
+/** What is in a backup file that is about to be restored. */
+export interface BackupSummary { createdAt: string; games: number; lessons: number; puzzles: number }
 export interface Progress {
   lessons: Record<string, { step: number; done: boolean }>
   puzzleRating: number
@@ -80,16 +82,20 @@ export interface ApiMap {
   'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
   'engine:review': [[string], Evaluation[]]
+  /** Starts a live look at a position, reported through onAnalysis under the given number. Null stops it. */
+  'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]
-  /** A comment on the last move, from Stockfish and the rules alone. */
-  'coach:comment': [[CoachView], { text: string; verdict: Verdict }]
-  /** The same comment in the language model's words. Null when it was replaced by a newer one or strayed from the facts. */
+  /** A comment on the last move: its opening line, the rest from Stockfish and the rules alone, and the rest in the model's words if that is already written. */
+  'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict }]
+  /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], string | null]
   'coach:ask': [[CoachQuestionAsked], string]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'coach:plan': [[string], PlanAnswer | null]
-  /** Loads the coach's model ahead of its first comment. */
-  'coach:warm': [[], void]
+  /** Prepares comments the player is likely to want next, in order. Replaces what was asked before, so an empty list stops it. */
+  'coach:ahead': [[CoachView[]], void]
+  /** Loads the coach's voice, and its model if asked, ahead of the first comment. */
+  'coach:warm': [[{ model: boolean }], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
   'voice:say': [[{ text: string; voice: string; speed: number }], Float32Array]
   'games:list': [[], GameRecord[]]
@@ -110,6 +116,13 @@ export interface ApiMap {
   'practice:rush': [[], Puzzle[]]
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
   'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }], { due: string | null }]
+  /** Saves everything but API keys to a file the person picks. Returns its name. */
+  'backup:save': [[], string | null]
+  /** Lets the person pick a backup and checks it. Nothing changes until backup:restore. */
+  'backup:open': [[], BackupSummary | null]
+  /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again. */
+  'backup:restore': [[], { copy: string; skipped: string[] }]
+  'backup:undo': [[], void]
   'progress:get': [[], Progress]
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]
@@ -117,10 +130,11 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
+  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>
   onReviewProgress(cb: (gameId: string, done: number, total: number) => void): () => void
+  onAnalysis(cb: (id: number, analysis: Analysis) => void): () => void
 }

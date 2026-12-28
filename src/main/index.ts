@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Chess } from 'chess.js'
@@ -7,18 +7,21 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
-import { commentPrompt, leftOpening, momentOf, plainComment, questionPrompt, staysOnFacts, tidy, type CoachView } from '@shared/coach'
+import { afterLead, commentPrompt, leadOf, leftOpening, momentOf, plainRest, questionPrompt, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
+import { problemWith } from '@shared/position'
 import type { Evaluation } from '@shared/review'
+import { readBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { Store } from './store'
+import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
 // Tests run against their own profile.
@@ -93,20 +96,102 @@ async function moment(view: CoachView) {
   for (const m of view.moves.slice(0, -1)) g.move(m)
   const before = g.fen()
   g.move(view.moves.at(-1)!)
-  const evals = view.game && store.game(view.game)?.evals
-  const [was, now] = evals && evals.length > view.moves.length ? [evals[view.moves.length - 1], evals[view.moves.length]] : await Promise.all([bots.look(before), bots.look(g.fen())])
+  const [was, now] = view.evals ?? await Promise.all([bots.look(before), bots.look(g.fen())])
   const m = momentOf(view, was, now)
   const opening = view.opening && openings().find((o) => o.name === view.opening)
   return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
 }
-/** Stops the comment being written when a newer move makes it stale. */
-let commenting: AbortController | null = null
+
+/** The voice the coach speaks with, or null when it is silent. */
+function speech(): { voice: string; speed: number } | null {
+  const s = store.settings()
+  return s.voiceOn === 'off' || s.coachVoice === 'off' ? null : { voice: VOICES.some((v) => v.id === s.voice) ? s.voice! : DEFAULT_VOICE, speed: Number(s.voiceSpeed ?? 1) }
+}
+/** Makes speech before the window asks for it. Resolves when the first sentence is ready. */
+function voiceFor(text: string, ahead: boolean): Promise<unknown> {
+  const how = speech()
+  // The window asks for the later sentences itself, while the first one plays.
+  const made = how ? sentences(speakable(text)).slice(0, ahead ? undefined : 1).map((p) => voice.say(p, how.voice, how.speed, ahead).catch(() => undefined)) : []
+  return Promise.resolve(made[0])
+}
+/** Holds text for a moment, so that it appears together with its voice. */
+const withVoice = async (text: string) => { await Promise.race([voiceFor(text, false), new Promise((r) => setTimeout(r, 500))]); return text }
+/** Starts on the first sentence as soon as the model has finished it. */
+function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true): (soFar: string) => void {
+  let begun = false
+  return (soFar) => {
+    const [first, more] = begun ? [] : sentences(speakable(soFar))
+    if (!more) return
+    begun = true
+    const how = speech()
+    if (how && fits(soFar)) voice.say(first, how.voice, how.speed, ahead).catch(() => undefined)
+  }
+}
+
+/** The comment being written. A newer one stops it, because a local model writes one at a time. */
+let writing: { key: string; stop: AbortController; text: Promise<string | null> } | null = null
+/** Finished comments, so that going back is instant. */
+const written = new Map<string, string>()
+const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
+/** The rest of a comment in the model's words, or null when something newer took over. */
+function write(view: CoachView, ahead: boolean): Promise<string | null> {
+  const { url, model } = coachModel()
+  const key = commentKey(view)
+  const done = written.get(key)
+  if (done !== undefined) return Promise.resolve(done)
+  if (writing?.key === key) return writing.text
+  writing?.stop.abort()
+  const stop = new AbortController()
+  const work = async () => {
+    try {
+      const { m, now } = await moment(view)
+      if (stop.signal.aborted) return null
+      let rest = plainRest(m, view)
+      if (!m.over) {
+        const start = leftOpening(m, view)
+        const early = speakEarly(ahead, (t) => staysOnFacts(t, m))
+        const lead = leadOf(m, view)
+        const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view, now), 0.4, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
+        if (text && staysOnFacts(text, m)) rest = start + text
+      }
+      if (stop.signal.aborted) return null
+      if (written.size >= 400) written.delete(written.keys().next().value!)
+      written.set(key, rest)
+      return rest
+    } catch (e) {
+      if (stop.signal.aborted) return null
+      throw e
+    } finally { if (writing === mine) writing = null }
+  }
+  const mine: NonNullable<typeof writing> = (writing = { key, stop, text: Promise.resolve().then(work) })
+  return mine.text
+}
+/** Raised whenever the list of comments to prepare changes. */
+let aim = 0
 
 const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.customBots()]
 function findBot(id: string): Bot {
   const bot = listBots().find((b) => b.id === id)
   if (!bot) throw new Error('That bot no longer exists.')
   return bot
+}
+
+/** The backup waiting for the person's yes, and the data it replaced. */
+let opened: BackupData | null = null
+let replaced: BackupData | null = null
+const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
+/** Swaps all data for other data. Returns the engine bots left out, because a file must not name programs to run. */
+function swapData(d: BackupData): string[] {
+  for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') picked.add(b.command) }
+  const allowed = d.bots.filter((b) => b.kind !== 'uci' || picked.has(b.command))
+  // The same goes for model files: those known here stay, others only if they are there.
+  let models: Record<string, unknown> = {}
+  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
+  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && /^[a-z]:\\.*\.gguf$/i.test(e[1]) && existsSync(e[1]))
+  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }) } })
+  trainer = new Trainer(store, allPuzzles)
+  win?.setTitleBarOverlay(titleBar())
+  return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
 }
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
@@ -172,6 +257,12 @@ const handlers: Handlers = {
     }
     return run
   },
+  'engine:explore': (want) => {
+    if (!want) return bots.explore(null, () => {})
+    const problem = problemWith(want.fen)
+    if (problem) throw new Error(problem)
+    return bots.explore(want.fen, (a) => win?.webContents.send('analysis', want.id, a))
+  },
   'coach:explain': async (q) => {
     const { url, model } = coachModel()
     const reply = await chat(url, model, coachPrompt(q), 0.3)
@@ -179,38 +270,48 @@ const handlers: Handlers = {
   },
   'coach:comment': async (view) => {
     const { m } = await moment(view)
-    return { text: leftOpening(m, view) + plainComment(m, view), verdict: m.verdict }
+    const plain = plainRest(m, view)
+    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict }
   },
   'coach:say': async (view) => {
-    const { url, model } = coachModel()
-    commenting?.abort()
-    const mine = (commenting = new AbortController())
-    try {
-      const { m, now } = await moment(view)
-      if (mine.signal.aborted) return null
-      const text = tidy(await chat(url, model, commentPrompt(m, view, now), 0.4, 60000, mine.signal))
-      return text && staysOnFacts(text, m) ? leftOpening(m, view) + text : null
-    } catch (e) {
-      if (mine.signal.aborted) return null
-      throw e
+    const text = await write(view, false)
+    return text && withVoice(text)
+  },
+  'coach:ahead': async (views) => {
+    const mine = ++aim
+    const { coachUrl, coachModel } = store.settings()
+    voice.drop()
+    const keys = views.slice(0, 2).map(commentKey)
+    if (writing && !keys.includes(writing.key)) writing.stop.abort()
+    for (const view of views.slice(0, 2)) {
+      const text = await (coachUrl && coachModel ? write(view, true) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
+      if (text === null || mine !== aim) return
+      void voiceFor(text, true)
     }
   },
   'coach:ask': async (q) => {
     const { url, model } = coachModel()
     // A question matters more than the comment being written.
-    commenting?.abort()
+    writing?.stop.abort()
+    aim++
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
     const now = await bots.look(g.fen())
-    return tidy(await chat(url, model, questionPrompt({ ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }, now), 0.4, 90000)) || 'I have no answer to that. Try asking it another way.'
+    const early = speakEarly(false)
+    return withVoice(tidy(await chat(url, model, questionPrompt({ ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }, now), 0.4, 90000, undefined, (t) => early(tidy(t)))) || 'I have no answer to that. Try asking it another way.')
   },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()
     return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practiceContent()), 0, 90000), request, openings(), practiceContent())
   },
-  'coach:warm': async () => {
+  'coach:warm': async ({ model }) => {
+    const how = speech()
+    if (how) {
+      voice.warm(how.voice)
+      for (const line of STOCK_LINES) voice.say(line, how.voice, how.speed, true).catch(() => undefined)
+    }
     const { coachUrl, coachModel } = store.settings()
-    if (coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
+    if (model && coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
   },
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
   'games:list': () => store.games(),
@@ -260,6 +361,40 @@ const handlers: Handlers = {
   'practice:rush': () => trainer.rush(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
   'practice:record': (a) => trainer.record(a),
+  'backup:save': async () => {
+    const now = new Date()
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+    const r = await dialog.showSaveDialog(win!, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `chesslab-backup-${day}.json`), filters: JSON_FILE })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, writeBackup(store.dump(), now))
+    return basename(r.filePath)
+  },
+  'backup:open': async () => {
+    opened = null
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a backup', filters: JSON_FILE, properties: ['openFile'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    const { data, summary } = readBackup(readFileSync(r.filePaths[0], 'utf8'), (b) => CustomBotSchema.safeParse(b).success)
+    opened = data
+    return summary
+  },
+  'backup:restore': () => {
+    if (!opened) throw new Error('Choose a backup first.')
+    const now = new Date()
+    const old = store.dump()
+    const dir = join(app.getPath('userData'), 'backups')
+    mkdirSync(dir, { recursive: true })
+    const copy = join(dir, `before-restore-${now.toISOString().replace(/[:.]/g, '-')}.json`)
+    writeFileSync(copy, writeBackup(old, now))
+    const skipped = swapData(opened)
+    opened = null
+    replaced = old
+    return { copy, skipped }
+  },
+  'backup:undo': () => {
+    if (!replaced) throw new Error('There is nothing to undo.')
+    swapData(replaced)
+    replaced = null
+  },
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
@@ -294,7 +429,7 @@ function secureSession(): void {
     if (!h.Referer && !h.referer) h.Referer = 'https://www.youtube-nocookie.com/'
     cb({ requestHeaders: h })
   })
-  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen'))
+  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen' || permission === 'clipboard-sanitized-write'))
 }
 
 /** The window buttons, drawn over the app's own background. */
@@ -328,7 +463,7 @@ else {
       maiaModel: resource('models', 'maia2-rapid.onnx'),
       houseWorker: join(__dirname, 'house-worker.js')
     })
-    voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'))
+    voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
     llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
     llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
@@ -346,20 +481,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  // A voice that is running needs a moment to stop safely. This has to happen before the windows are gone:
-  // holding up the quit any later sometimes left ChessLab open for good.
-  let stopping = false
-  app.on('before-quit', (e) => {
-    if (!voice?.running) return
-    e.preventDefault()
-    if (stopping) return
-    stopping = true
-    for (const w of BrowserWindow.getAllWindows()) w.hide()
-    void voice.close().then((stopped) => {
-      if (stopped) return app.quit()
-      bots?.close(); llama?.stop(); store?.close()
-      process.kill(process.pid)
-    })
-  })
-  app.on('will-quit', () => { bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { voice?.close(); bots?.close(); llama?.stop(); store?.close() })
 }

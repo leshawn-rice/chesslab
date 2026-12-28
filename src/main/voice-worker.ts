@@ -1,16 +1,15 @@
-// Runs the voice model on its own thread, so the window and the engines never wait for it.
+// Runs the voice model in its own process, so the window and the engines never wait for it.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parentPort, workerData } from 'node:worker_threads'
 import * as ort from 'onnxruntime-node'
 import { phonemize } from 'phonemizer'
 import { toPhonemes } from '@shared/phonemes'
 import vocab from '@shared/voice-vocab.json'
 
-export interface SpeechJob { id: number; text: string; voice: string; speed: number }
+export interface SpeechJob { text: string; voice: string; speed: number }
 export const SPEECH_RATE = 24000
 const LIMIT = 510
-const { dir, threads, stop } = workerData as { dir: string; threads: number; stop: Int32Array }
+const dir = process.argv[2], threads = Number(process.argv[3])
 const ids = vocab as Record<string, number>
 const voices = new Map<string, Float32Array>()
 let session: Promise<ort.InferenceSession> | null = null
@@ -54,15 +53,6 @@ async function speak({ text, voice: id, speed }: SpeechJob): Promise<{ wave: Flo
   return { wave: polish(Float32Array.from(Object.values(out)[0].data as Float32Array)), phonemes }
 }
 
-let queue: Promise<void> = Promise.resolve()
-parentPort!.on('message', (job: SpeechJob | 'stop') => {
-  queue = queue.then(async () => {
-    if (job === 'stop') return parentPort!.close()
-    // Set from outside, because a message would wait behind work that is already queued.
-    if (Atomics.load(stop, 0)) return
-    try {
-      const { wave, phonemes } = await speak(job)
-      parentPort!.postMessage({ id: job.id, wave, phonemes }, [wave.buffer as ArrayBuffer])
-    } catch (e) { parentPort!.postMessage({ id: job.id, error: (e as Error).message }) }
-  })
+process.parentPort.on('message', async ({ data }: { data: SpeechJob }) => {
+  try { process.parentPort.postMessage(await speak(data)) } catch (e) { process.parentPort.postMessage({ error: (e as Error).message }) }
 })

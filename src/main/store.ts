@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
 import type { Attempt } from '@shared/insights'
+import type { BackupData } from './backup'
 import { START_RATING, updateRating } from '@shared/rating'
 
 /** Never edit a shipped migration; append a new one. */
@@ -187,6 +188,36 @@ export class Store {
       puzzleRating: this.puzzleRating(),
       puzzlesSolved: count('SELECT COUNT(*) n FROM puzzle_state WHERE solved = 1'),
       puzzlesDue: count('SELECT COUNT(*) n FROM puzzle_state WHERE due_at <= ?', this.now().toISOString())
+    }
+  }
+
+  /** Everything but API keys. */
+  dump(): BackupData {
+    const all = (sql: string) => this.db.prepare(sql).all() as never[]
+    return {
+      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(),
+      lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all('SELECT puzzle_id, solved, streak, due_at, seen_at FROM puzzle_state'),
+      attempts: all('SELECT at, kind, ref, themes, ok, rating, mine FROM attempts ORDER BY id'), cards: all('SELECT id, streak, due_at, seen_at FROM cards'), scores: all('SELECT mode, best FROM scores')
+    }
+  }
+  /** Replaces everything but API keys, or changes nothing if something goes wrong. */
+  load(d: BackupData): void {
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores']) this.db.exec(`DELETE FROM ${t}`)
+      const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
+      put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
+      for (const b of d.bots) this.saveBot(b)
+      for (const g of d.games) this.saveGame(g)
+      put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
+      put('INSERT INTO puzzle_state VALUES (?, ?, ?, ?, ?)', d.puzzles.map((p) => [p.puzzle_id, p.solved, p.streak, p.due_at, p.seen_at]))
+      put('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)', d.attempts.map((a) => [a.at, a.kind, a.ref, a.themes, a.ok, a.rating, a.mine]))
+      put('INSERT INTO cards VALUES (?, ?, ?, ?)', d.cards.map((c) => [c.id, c.streak, c.due_at, c.seen_at]))
+      put('INSERT INTO scores VALUES (?, ?)', d.scores.map((s) => [s.mode, s.best]))
+      this.db.exec('COMMIT')
+    } catch (e) {
+      this.db.exec('ROLLBACK')
+      throw e
     }
   }
 

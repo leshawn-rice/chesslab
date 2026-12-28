@@ -1,0 +1,33 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { moveNumber, type Tree } from '@shared/tree'
+
+/** The moves of an analysis, with each variation set in below the move it replaces. */
+export function MoveTree({ tree, at, onSelect }: { tree: Tree; at: number; onSelect: (id: number) => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const on = box.current?.querySelector<HTMLElement>('.on')
+    if (on && box.current) box.current.scrollTop = on.offsetTop - box.current.clientHeight / 2
+  }, [at, tree])
+  const line = (first: number): ReactNode[] => {
+    const out: ReactNode[] = []
+    let fresh = true
+    for (let id: number | undefined = first; id !== undefined; id = tree.nodes[id].children[0]) {
+      const node = tree.nodes[id]
+      const target = id
+      const number = moveNumber(tree, id)
+      const [main, ...others] = tree.nodes[node.parent].children
+      out.push(
+        <span key={id} className="tree-move">
+          {(fresh || !number.endsWith('...')) && <span className="faint num">{number}</span>}
+          <button className={at === id ? 'on' : ''} aria-current={at === id} onClick={() => onSelect(target)}>{node.san}</button>
+        </span>
+      )
+      fresh = main === id && others.length > 0
+      if (fresh) out.push(<div key={`v${id}`} className="variations">{others.map((o) => <div key={o}>{line(o)}</div>)}</div>)
+    }
+    return out
+  }
+  const first = tree.nodes[0].children[0]
+  if (first === undefined) return <p className="small faint grow">Move the pieces for either side. Every move you try is kept here.</p>
+  return <div className="tree" ref={box} data-testid="tree">{line(first)}</div>
+}

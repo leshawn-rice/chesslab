@@ -4,7 +4,7 @@ import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
 import { positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
-import { CHECKMATE, type Evaluation } from '@shared/review'
+import { CHECKMATE, type Analysis, type Evaluation } from '@shared/review'
 import { UciEngine, type UciCommand } from './uci'
 import { llmMove } from './llm'
 import { maiaMove } from './maia'
@@ -18,6 +18,9 @@ const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, t
 export class BotManager {
   private stockfish: UciEngine
   private analyst: UciEngine
+  /** The analysis board has an engine of its own, so a long look never holds up a hint or the coach. */
+  private explorer: UciEngine
+  private exploring: AbortController | null = null
   private engines = new Map<string, UciEngine>()
   private worker: Worker | null = null
   private waiting = new Map<number, { resolve: (uci: string | null) => void; reject: (e: Error) => void }>()
@@ -26,6 +29,7 @@ export class BotManager {
   constructor(private readonly paths: { stockfish: UciCommand; maiaModel: string; houseWorker: string }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish)
+    this.explorer = new UciEngine(paths.stockfish)
   }
 
   private house(fen: string, level: HouseLevel, seen: string[]): Promise<string | null> {
@@ -139,6 +143,15 @@ export class BotManager {
     return this.analyst.search(fen, [], 'go movetime 600')
   }
 
+  /** Studies one position with several lines. A new position, or null, ends the one before. */
+  async explore(fen: string | null, onInfo: (a: Analysis) => void): Promise<void> {
+    this.exploring?.abort()
+    this.exploring = null
+    if (!fen) return
+    const mine = (this.exploring = new AbortController())
+    await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
+  }
+
   async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void): Promise<Evaluation[]> {
     const game = new Chess(startFen)
     const out: Evaluation[] = []
@@ -153,7 +166,7 @@ export class BotManager {
   }
 
   close(): void {
-    for (const e of [this.stockfish, this.analyst, ...this.engines.values()]) e.stop()
+    for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.stop()
     void this.worker?.terminate()
   }
 }

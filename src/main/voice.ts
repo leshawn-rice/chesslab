@@ -1,27 +1,42 @@
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync } from 'node:fs'
+import { readdir, readFile, stat, unlink, utimes, writeFile } from 'node:fs/promises'
 import { cpus } from 'node:os'
 import { join } from 'node:path'
-import { Worker } from 'node:worker_threads'
+import { utilityProcess, type UtilityProcess } from 'electron'
 import { VOICES } from '@shared/speech'
 
 const KEEP = 60
-/** The longest passage takes a few seconds to make. */
-const CLOSE_LIMIT_MS = 10000
+/** How much finished speech to keep on disk. The least recently used goes first. A minute takes about 3 MB. */
+const STORE_BYTES = 100 * 1024 * 1024
+/** Raise this when the voice model or the pronunciation changes, so that old recordings are not used. */
+const STORE_VERSION = 1
 
-/** The coach's voice. Starts on first use and stays loaded. */
+interface Job { key: string; text: string; voice: string; speed: number; /** Made in case it is needed, so anything wanted now goes first. */ ahead: boolean; resolve: (w: Float32Array) => void; reject: (e: Error) => void }
+
+/** The coach's voice. Starts on first use and stays loaded. What it says is kept on disk, so repeated lines play at once. */
 export class VoiceEngine {
-  private worker: Worker | null = null
-  private waiting = new Map<number, { resolve: (w: Float32Array) => void; reject: (e: Error) => void }>()
+  private worker: UtilityProcess | null = null
+  private queue: Job[] = []
+  private making: Job | null = null
+  private stored = 0
   private recent = new Map<string, Promise<Float32Array>>()
-  private nextId = 1
   private closed = false
-  private readonly stop = new Int32Array(new SharedArrayBuffer(4))
 
-  constructor(private readonly dir: string, private readonly script: string) {}
+  constructor(private readonly dir: string, private readonly script: string, private readonly store: string) { mkdirSync(store, { recursive: true }) }
 
-  get running(): boolean { return this.worker !== null }
+  /** Loads the voice before it is needed. */
+  warm(voice: string): void {
+    if (!this.worker && !this.closed && existsSync(join(this.dir, 'model.onnx'))) this.request('', 'Ready.', voice, 1, false).catch(() => undefined)
+  }
+  /** Forgets work done ahead that has not started. */
+  drop(): void {
+    const gone = this.queue.filter((j) => j.ahead)
+    this.queue = this.queue.filter((j) => !j.ahead)
+    for (const j of gone) j.reject(new Error('This is no longer needed.'))
+  }
 
-  say(text: string, voice: string, speed: number): Promise<Float32Array> {
+  say(text: string, voice: string, speed: number, ahead = false): Promise<Float32Array> {
     if (this.closed) return Promise.reject(new Error('ChessLab is closing.'))
     if (!VOICES.some((v) => v.id === voice)) return Promise.reject(new Error('That voice does not exist.'))
     if (typeof text !== 'string' || !text.trim() || text.length > 600) return Promise.reject(new Error('That text cannot be read aloud.'))
@@ -29,54 +44,89 @@ export class VoiceEngine {
     const rate = Math.min(1.5, Math.max(0.6, Number(speed) || 1))
     const key = `${voice}|${rate}|${text}`
     const known = this.recent.get(key)
-    if (known) return known
-    const made = this.request(text, voice, rate)
+    if (known) {
+      const job = !ahead && this.queue.find((j) => j.key === key)
+      if (job) job.ahead = false
+      return known
+    }
+    const made = this.fetch(key, text, voice, rate, ahead)
     this.recent.set(key, made)
     made.catch(() => this.recent.delete(key))
     if (this.recent.size > KEEP) this.recent.delete(this.recent.keys().next().value!)
     return made
   }
 
-  private request(text: string, voice: string, speed: number): Promise<Float32Array> {
-    if (!this.worker) {
-      // Leave most of the processor to Stockfish and the window.
-      const w = new Worker(this.script, { workerData: { dir: this.dir, threads: Math.min(6, Math.max(2, cpus().length >> 1)), stop: this.stop } })
-      const fail = (e: Error) => {
-        if (this.worker === w) this.worker = null
-        for (const p of this.waiting.values()) p.reject(e)
-        this.waiting.clear()
-      }
-      w.on('message', ({ id, wave, error }: { id: number; wave?: Float32Array; error?: string }) => {
-        const p = this.waiting.get(id)
-        this.waiting.delete(id)
-        if (wave) p?.resolve(wave)
-        else p?.reject(new Error(`The voice could not read that. ${error}`))
-      })
-      w.on('error', fail)
-      w.on('exit', () => fail(new Error('The voice stopped working. Try again.')))
-      w.unref()
-      this.worker = w
+  private async fetch(key: string, text: string, voice: string, speed: number, ahead: boolean): Promise<Float32Array> {
+    const file = join(this.store, `${createHash('sha1').update(`${STORE_VERSION}|${key}`).digest('hex')}.pcm`)
+    const saved = await readFile(file).catch(() => null)
+    if (saved?.length) {
+      utimes(file, new Date(), new Date()).catch(() => undefined)
+      return Float32Array.from(new Int16Array(saved.buffer.slice(saved.byteOffset, saved.byteOffset + (saved.byteLength & ~1))), (x) => x / 32767)
     }
-    const id = this.nextId++
+    const wave = await this.request(key, text, voice, speed, ahead)
+    void this.keep(file, wave)
+    return wave
+  }
+
+  private async keep(file: string, wave: Float32Array): Promise<void> {
+    if (!wave.length) return
+    try {
+      await writeFile(file, Int16Array.from(wave, (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767)))
+      // Counting the folder now and then is enough.
+      if (this.stored++ % 50) return
+      const files = await Promise.all((await readdir(this.store)).map(async (f) => { const s = await stat(join(this.store, f)); return { f, size: s.size, at: s.mtimeMs } }))
+      let total = files.reduce((n, f) => n + f.size, 0)
+      for (const f of files.sort((a, b) => a.at - b.at)) {
+        if (total <= STORE_BYTES) break
+        await unlink(join(this.store, f.f))
+        total -= f.size
+      }
+    } catch { /* A full or locked disk only means the line is made again next time. */ }
+  }
+
+  private request(key: string, text: string, voice: string, speed: number, ahead: boolean): Promise<Float32Array> {
+    if (this.closed) return Promise.reject(new Error('ChessLab is closing.'))
     return new Promise((resolve, reject) => {
-      this.waiting.set(id, { resolve, reject })
-      this.worker!.postMessage({ id, text, voice, speed })
+      this.queue.push({ key, text, voice, speed, ahead, resolve, reject })
+      this.next()
     })
   }
 
-  /**
-   * Lets the passage being made finish, and drops the rest. Ending the thread in the middle of the model crashed ChessLab on exit.
-   * Answers false if the thread was still busy after the time limit.
-   */
-  close(): Promise<boolean> {
-    this.closed = true
-    Atomics.store(this.stop, 0, 1)
-    const w = this.worker
-    if (!w) return Promise.resolve(true)
-    return new Promise((resolve) => {
-      const timer = setTimeout(() => resolve(false), CLOSE_LIMIT_MS)
-      w.once('exit', () => { clearTimeout(timer); resolve(true) })
-      w.postMessage('stop')
+  private next(): void {
+    if (this.making || this.closed || !this.queue.length) return
+    const w = this.worker ?? this.start()
+    const now = this.queue.findIndex((j) => !j.ahead)
+    const [job] = this.queue.splice(Math.max(0, now), 1)
+    this.making = job
+    w.postMessage({ text: job.text, voice: job.voice, speed: job.speed })
+  }
+
+  private start(): UtilityProcess {
+    // The voice model gets its own process. Inside this one it sometimes left ChessLab open for good, or crashed it, when closing.
+    // Leave most of the processor to Stockfish and the window.
+    const w = utilityProcess.fork(this.script, [this.dir, String(Math.min(6, Math.max(2, cpus().length >> 1)))], { serviceName: 'ChessLab voice', stdio: 'ignore' })
+    const fail = (e: Error) => {
+      if (this.worker !== w) return
+      this.worker = null
+      const all = [...(this.making ? [this.making] : []), ...this.queue]
+      this.making = null
+      this.queue = []
+      for (const j of all) j.reject(e)
+    }
+    w.on('message', ({ wave, error }: { wave?: Float32Array; error?: string }) => {
+      const job = this.making
+      this.making = null
+      if (wave) job?.resolve(wave)
+      else job?.reject(new Error(`The voice could not read that. ${error}`))
+      this.next()
     })
+    w.on('exit', () => fail(new Error('The voice stopped working. Try again.')))
+    return (this.worker = w)
+  }
+
+  /** Stops at once, even in the middle of a sentence. */
+  close(): void {
+    this.closed = true
+    this.worker?.kill()
   }
 }

@@ -95,7 +95,7 @@ export function bookView(choice: OpeningChoice, fenBefore: string, uci: string):
 
 /** A request that leaves the exact choice to the coach. */
 export type Broad = 'opening' | 'middlegame' | 'endgame' | 'tactics' | 'weakness' | 'any'
-export interface PlanAnswer { draft: PlanDraft; exact: boolean; broad: Broad | null; /** Compared with the player's own level. */ harder: -1 | 0 | 1 }
+export interface PlanAnswer { draft: PlanDraft; exact: boolean; broad: Broad | null; /** Compared with the player's own level. */ harder: -1 | 0 | 1; /** Something they named that is not on offer. */ missing?: string }
 
 /** Openings the coach suggests by itself, with the rating each suits from. Sharp ones are for people who ask for tactics. */
 export const SUGGESTED: Array<{ name: string; level: number; sharp?: boolean }> = [
@@ -150,13 +150,14 @@ const Reply = z.object({
   color: z.enum(['white', 'black', 'random']).nullish().catch(null),
   style: z.enum(['attack', 'trade', 'defend', 'grab', 'pawns']).nullish().catch(null),
   level: z.number().min(100).max(4000).nullish().catch(null), exact: z.boolean().catch(false),
-  broad: z.enum(['opening', 'middlegame', 'endgame', 'tactics', 'weakness', 'any']).nullish().catch(null), difficulty: z.enum(['easier', 'harder']).nullish().catch(null)
+  broad: z.enum(['opening', 'middlegame', 'endgame', 'tactics', 'weakness', 'any']).nullish().catch(null), difficulty: z.enum(['easier', 'harder']).nullish().catch(null), missing: z.string().nullish().catch(null)
 })
 
 export function planPrompt(request: string, choices: OpeningChoice[], practice: PracticeContent): Array<{ role: 'system' | 'user'; content: string }> {
   return [
     { role: 'system', content: `You turn a chess player's request for a practice game into settings. Answer with one JSON object and nothing else:
-{"opening": name or null, "position": id or null, "color": "white", "black", "random" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "difficulty": "easier", "harder" or null, "broad": "opening", "middlegame", "endgame", "tactics", "weakness", "any" or null, "exact": true or false}
+{"opening": name or null, "position": id or null, "color": "white", "black", "random" or null, "style": "attack", "trade", "defend", "grab", "pawns" or null, "level": number or null, "difficulty": "easier", "harder" or null, "broad": "opening", "middlegame", "endgame", "tactics", "weakness", "any" or null, "missing": name or null, "exact": true or false}
+- missing: when they name an opening, or an endgame or theme, that is not in the lists, copy its name as they wrote it. For example "Hippo Defense". Otherwise null. General words such as "openings" or "gambits" are never missing.
 - broad: use this when they name a kind of practice but nothing specific, and leave opening and position null. "openings" or "teach me an opening" is "opening"; "endgames" is "endgame"; "strategy" or "plans" is "middlegame"; "tactics", "sharp" or "gambits" is "tactics"; "what I am bad at" is "weakness"; "anything", "surprise me" or "something hard" is "any". A theme in the list, such as rook endgames, is specific, not broad.
 - opening: copy one name exactly from the list of openings. For "against the X", use X.
 - position: only for a request about an endgame or a middlegame theme. Copy one id exactly. Use either opening or position, not both.
@@ -202,7 +203,12 @@ export function readPlan(reply: string, request: string, choices: OpeningChoice[
   const dropped = (!!a.opening && !opening && !position) || (!!a.position && !position)
   const fits = a.exact || (opening ? names(request, opening) : !position && !!(a.style || a.level || a.difficulty))
   const level = a.level ? Math.min(2200, Math.max(400, Math.round(a.level / 100) * 100)) : null
+  // Only a name the player really wrote, and that no list has.
+  const said = a.missing?.trim().replace(/^the /i, '') ?? ''
+  const own = words(said)
+  const generic = /^(play|practi[cs]e|lines?|moves?|endings?|chess|strategy|tactics?|(opening|endgame|middlegame|gambit|mate|checkmate|rook|pawn|queen|king|bishop|knight|white|black)s?)$/
+  const missing = own.some((w) => !generic.test(w)) && own.every((w) => words(request).includes(w)) && !choices.some((c) => names(said, c.name)) ? said : undefined
   // Something specific wins. Otherwise a style or a level alone is a normal game, and the rest is for the coach to choose.
   const broad = opening || position || ((a.style || a.level) && (a.broad === 'any' || a.broad === 'weakness')) ? null : a.broad ?? (a.style || a.level || a.difficulty ? null : word)
-  return { broad, harder: a.difficulty === 'harder' ? 1 : a.difficulty === 'easier' ? -1 : 0, draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : a.color ?? null, style: a.style ?? null, level }, exact: !!broad || (fits && !dropped) }
+  return { ...(missing ? { missing } : {}), broad: broad ?? (missing && !opening && !position ? 'opening' : null), harder: a.difficulty === 'harder' ? 1 : a.difficulty === 'easier' ? -1 : 0, draft: { opening, position, color: a.color === 'white' ? 'w' : a.color === 'black' ? 'b' : a.color ?? null, style: a.style ?? null, level }, exact: !!broad || (fits && !dropped) }
 }

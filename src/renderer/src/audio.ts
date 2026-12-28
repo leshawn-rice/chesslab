@@ -77,6 +77,8 @@ export interface Speaking { text: string; state: 'loading' | 'playing' }
 let speaking: Speaking | null = null
 let error: { text: string; message: string } | null = null
 let run = 0
+/** Settles when what is being said ends or stops. */
+let ending: Promise<void> = Promise.resolve()
 let nodes: AudioBufferSourceNode[] = []
 const listeners = new Set<() => void>()
 const tell = () => listeners.forEach((l) => l())
@@ -92,19 +94,33 @@ export function stopSpeaking(): void {
   if (speaking) { speaking = null; tell() }
 }
 
-/** Reads text aloud, stopping anything already being read. Resolves when it ends or is stopped. */
-export async function say(text: string, options: { voice?: string } = {}): Promise<void> {
+/**
+ * Reads text aloud, stopping anything already being read. Resolves when it ends or is stopped. Passages in a list are cut separately, so each can be prepared on its own.
+ * With `after`, it waits for what is being read, and is dropped if that is stopped.
+ */
+export async function say(passages: string | string[], options: { voice?: string; after?: boolean } = {}): Promise<void> {
   if (!now.voiceOn) return
-  stopSpeaking()
-  const mine = run
-  const parts = sentences(speakable(text))
+  const list = [passages].flat()
+  const text = list.join(' ')
+  const parts = list.flatMap((p) => sentences(speakable(p)))
+  if (!options.after) stopSpeaking()
   if (!parts.length) return
+  const mine = run
+  if (options.after && speaking) {
+    await ending
+    if (mine !== run) return
+  }
+  let end = () => {}
+  ending = new Promise((r) => (end = r))
+  try { await read(text, parts, options.voice ?? now.voice, mine) } finally { end() }
+}
+
+async function read(text: string, parts: string[], voice: string, mine: number): Promise<void> {
   const c = context()
   speaking = { text, state: 'loading' }
   error = null
   tell()
   const { voiceSpeed: speed } = now
-  const voice = options.voice ?? now.voice
   try {
     let next = api('voice:say', { text: parts[0], voice, speed })
     let at = 0

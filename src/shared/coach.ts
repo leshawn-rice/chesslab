@@ -5,8 +5,6 @@ import { CHECKMATE, reviewGame, type Evaluation, type Verdict } from './review'
 
 /** A position the coach looks at: the moves up to and including the one it talks about. */
 export interface CoachView {
-  /** A game under review. Its saved analysis is used, so that the coach and the review agree. */
-  game?: string
   startFen: string
   moves: string[]
   /** The player's side, or null for a game between two other people. */
@@ -15,6 +13,8 @@ export interface CoachView {
   playing: boolean
   /** The opening the player asked to practice. */
   opening?: string
+  /** Stockfish's view before and after the move, when a review already has it. */
+  evals?: [Evaluation, Evaluation]
 }
 export interface CoachQuestionAsked extends CoachView { question: string; earlier: Array<{ question: string; answer: string }> }
 /** What the coach knows about the last move of a view. */
@@ -63,22 +63,32 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
 }
 
 const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
-const opener: Record<Verdict, string[]> = {
-  best: ['is the move I would pick too', 'is the best move here', 'is exactly right'],
-  good: ['is a good move', 'is a sound move', 'works well'],
-  inaccuracy: ['is playable, but not the best', 'lets a little slip'],
-  mistake: ['is a mistake', 'gives something away'],
-  blunder: ['is a serious mistake', 'is a blunder']
+/** How a comment opens. The verdict is known before the model writes a word, and the voice keeps these lines ready, so the coach can speak at once. */
+const LEADS: Record<Verdict | 'mate', string[]> = {
+  mate: ["That's checkmate."],
+  best: ["That's the best move.", "That's exactly right.", "That's the move I would pick too."],
+  good: ["That's a good move.", "That's a solid move.", 'That works well.'],
+  inaccuracy: ["That's playable, but not the best.", 'That lets a little slip.', 'There was something better here.'],
+  mistake: ["That's a mistake.", 'That gives something away.', "That one doesn't work."],
+  blunder: ["That's a serious mistake.", "That's a blunder.", 'That move costs a lot.']
+}
+export const STOCK_LINES = Object.values(LEADS).flat()
+const isMate = (m: Moment) => m.ideas[0] === 'is checkmate'
+export function leadOf(m: Moment, view: CoachView): string {
+  const of = LEADS[isMate(m) ? 'mate' : m.verdict]
+  return of[Math.floor(view.moves.length / 2) % of.length]
 }
 
-/** A short comment from the facts alone. It is shown at once, and stays when there is no language model. */
-export function plainComment(m: Moment, view: CoachView): string {
+/** Models like to repeat the line they were asked to continue from. Works on a half-written answer too. */
+export const afterLead = (text: string, lead: string) => (text.startsWith(lead) ? text.slice(lead.length).trimStart() : lead.startsWith(text) ? '' : text)
+
+/** The rest of a comment from the facts alone, for when there is no language model. May be empty. */
+export function plainRest(m: Moment, view: CoachView): string {
   const mine = view.color === m.color
-  if (m.ideas[0] === 'is checkmate') return mine ? `${m.san} is checkmate. Well done!` : `${m.san} is checkmate.`
+  if (isMate(m)) return mine ? 'Well done!' : ''
   const lines: string[] = []
-  const pick = opener[m.verdict][view.moves.length % opener[m.verdict].length]
   const good = m.verdict === 'best' || m.verdict === 'good'
-  lines.push(`${m.san} ${pick}${good && m.ideas.length ? `. It ${list(m.ideas.slice(0, 2))}` : ''}.`)
+  if (good && m.ideas.length) lines.push(`It ${list(m.ideas.slice(0, 2))}.`)
   if (good && m.book?.note) lines.push(m.book.note)
   if (m.opening) lines.push(`This is the ${m.opening.replace(/^The /, '')}.`)
   if (!good) {
@@ -89,10 +99,10 @@ export function plainComment(m: Moment, view: CoachView): string {
       lines.push(`${m.bestSan} was better${why.length ? `, because it ${list(why.slice(0, 2))}` : ''}.`)
     }
   }
-  return lines.join(' ')
+  return leftOpening(m, view) + lines.join(' ')
 }
 
-/** Said before the comment when the player leaves the opening they asked for. */
+/** Said early in the comment when the player leaves the opening they asked for. */
 export const leftOpening = (m: Moment, v: CoachView): string => (m.book?.left && v.opening && m.color === v.color ? `That leaves the ${v.opening}, where ${m.book.left.join(' or ')} is usual here. Let's play on. ` : '')
 
 /** An engine score in words. */
@@ -112,7 +122,7 @@ const roles = (v: CoachView, mover: Color) => v.color === null ? `The move was m
 export function commentPrompt(m: Moment, v: CoachView, after: Evaluation): Message[] {
   const good = m.verdict === 'best' || m.verdict === 'good'
   return [
-    { role: 'system', content: `${VOICE} Comment on one move in one or two short sentences. ${good ? 'Say what the move does, using only what is listed under "What it does" and "Why the opening plays it". If nothing is listed, just say it is fine.' : 'Say what the move missed and why the better move helps.'} Do not say what to play next.` },
+    { role: 'system', content: `${VOICE} Comment on one move. Your comment already begins with "${leadOf(m, v)}" Continue from there with one or two short sentences, without repeating it or judging the move again. ${good ? 'Say what the move does, using only what is listed under "What it does" and "Why the opening plays it". If nothing is listed, say in a few words what the position is like now.' : 'Say what the move missed and why the better move helps.'} Do not say what to play next.` },
     { role: 'user', content: [
       roles(v, m.color),
       `Move played: ${inWords(m.fenBefore, m.san)}. Verdict: ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : `${m.verdict === 'inaccuracy' ? 'an' : 'a'} ${m.verdict}`}.`,

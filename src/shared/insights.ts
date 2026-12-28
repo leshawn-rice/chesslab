@@ -202,7 +202,7 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
 
 /** The longest run of days in a row, at any time. */
 export function longestStreak(stamps: string[]): number {
-  const days = [...new Set(stamps.map((s) => { const d = new Date(s); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 }))].sort((a, b) => a - b)
+  const days = [...new Set(stamps.filter((s) => !Number.isNaN(Date.parse(s))).map((s) => { const d = new Date(s); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 }))].sort((a, b) => a - b)
   let run = 0, longest = 0
   days.forEach((d, i) => { run = i && d - days[i - 1] === 1 ? run + 1 : 1; longest = Math.max(longest, run) })
   return longest

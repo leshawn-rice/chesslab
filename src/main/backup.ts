@@ -1,0 +1,56 @@
+// A backup is one JSON file with everything the person has done in ChessLab. API keys are never part of it.
+import { z } from 'zod'
+import type { BackupSummary, GameRecord, Settings } from '@shared/api'
+import type { CustomBot } from '@shared/bots'
+
+const FORMAT = 1
+const text = z.string().max(100_000)
+const when = z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s)))
+const count = z.number().int().min(0)
+const flag = z.number().int().min(0).max(1)
+const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
+/** A new setting has to be listed here, or this does not compile. */
+const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, pieces: true, motion: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true }
+
+// Loose, so that fields added to games later are kept.
+const Game = z.looseObject({
+  id: z.string().min(1).max(100), createdAt: when, updatedAt: z.string().max(40), botId: text, botName: text, botRating: z.number().nullable(), playerColor: z.enum(['w', 'b']),
+  startFen: z.string().max(120), moves: z.array(move), result: z.enum(['*', '1-0', '0-1', '1/2-1/2']), ending: text,
+  clock: z.object({ minutes: z.number().positive(), increment: z.number().min(0) }).nullable(), timeLeft: z.tuple([z.number(), z.number()]).nullable(), assisted: z.boolean(),
+  evals: z.array(z.object({ cp: z.number(), mate: z.number().optional(), best: move.nullable() })).nullable(),
+  drill: z.looseObject({ id: text, title: text, goal: z.enum(['win', 'draw', 'play']), area: text, brief: text, plan: z.array(text), from: count }).optional(),
+  plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()
+}).transform((g) => (g.evals && g.evals.length !== g.moves.length + 1 ? { ...g, evals: null } : g))
+
+/** Rows as they are in the database, apart from games and bots, which are whole records. */
+export const DataSchema = z.object({
+  settings: z.record(z.string(), text),
+  bots: z.array(z.unknown()),
+  games: z.array(Game),
+  lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
+  puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when })),
+  attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable() })),
+  cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when })),
+  scores: z.array(z.object({ mode: text, best: count }))
+})
+export type BackupData = Omit<z.infer<typeof DataSchema>, 'bots' | 'games'> & { bots: CustomBot[]; games: GameRecord[] }
+
+export const writeBackup = (data: BackupData, at: Date): string => JSON.stringify({ app: 'ChessLab', format: FORMAT, createdAt: at.toISOString(), data })
+
+/** Checks a whole backup before anything is touched. `isBot` decides whether a saved bot is well formed. */
+export function readBackup(file: string, isBot: (b: unknown) => boolean): { data: BackupData; summary: BackupSummary } {
+  let raw: { app?: unknown; format?: unknown; createdAt?: unknown; data?: unknown } | null
+  try { raw = JSON.parse(file.replace(/^\uFEFF/, '')) } catch { raw = null }
+  if (!raw || typeof raw !== 'object' || raw.app !== 'ChessLab') throw new Error('That file is not a ChessLab backup.')
+  if (typeof raw.format === 'number' && raw.format > FORMAT) throw new Error('That backup was made by a newer version of ChessLab.')
+  const read = DataSchema.safeParse(raw.data)
+  if (raw.format !== FORMAT || !read.success || !when.safeParse(raw.createdAt).success || !read.data.bots.every(isBot)) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
+  const unique = (ids: string[]) => new Set(ids).size === ids.length
+  const d = read.data as BackupData
+  if (!unique(d.games.map((g) => g.id)) || !unique(d.lessons.map((l) => l.lesson_id)) || !unique(d.puzzles.map((p) => p.puzzle_id)) || !unique(d.cards.map((c) => c.id)) || !unique(d.scores.map((s) => s.mode)) || !unique(d.bots.map((b) => b.id))) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
+  const settings = Object.fromEntries(Object.entries(d.settings).filter(([k]) => k in SETTINGS))
+  return {
+    data: { ...d, settings },
+    summary: { createdAt: raw.createdAt as string, games: d.games.length, lessons: d.lessons.filter((l) => l.done).length, puzzles: d.puzzles.filter((p) => p.solved).length }
+  }
+}

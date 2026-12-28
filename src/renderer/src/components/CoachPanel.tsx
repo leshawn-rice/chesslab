@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { GraduationCap, Send, Volume2, VolumeX } from 'lucide-react'
+import { GraduationCap, Send, Square, Volume2, VolumeX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { LLAMA_CPP } from '@shared/bots'
-import type { Verdict } from '@shared/review'
+import type { CoachView } from '@shared/coach'
+import type { Evaluation, Verdict } from '@shared/review'
 import { api } from '../api'
-import { audioSettings, stopSpeaking } from '../audio'
+import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
 import { useApp } from '../state'
-import { Speak } from './Speak'
 import { VerdictIcon } from './VerdictIcon'
 
-interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; text: string; writing: boolean; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
-  /** The game under review, whose saved analysis the coach should agree with. */
-  game?: string
   startFen: string
   moves: string[]
   /** Moves already on the board when the game started. The coach does not talk about those. */
@@ -29,10 +27,15 @@ interface Props {
   /** The opening being practiced, and what the coach says before the first move. */
   opening?: string
   hello?: string
+  /** In a review: Stockfish's view of every position, and the moves the player may look at next, likeliest first. */
+  evals?: Evaluation[]
+  ahead?: string[][]
 }
+/** A model on this computer costs nothing to use. */
+const isLocal = (url: string) => { if (url === LLAMA_CPP) return true; try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) } catch { return false } }
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. Nothing here can hold up a move. */
-export function CoachPanel({ game, startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -56,9 +59,12 @@ export function CoachPanel({ game, startFen, moves, from = 0, color, playing, li
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]) => ({ game, startFen, moves: list, color, playing, opening })
+  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, opening, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
 
-  useEffect(() => { gone.current = false; if (talks) void api('coach:warm').catch(() => undefined); return () => { gone.current = true } }, [talks])
+  useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
+  useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])
+  // A new move makes whatever is being said out of date.
+  useEffect(() => () => stopSpeaking(), [at])
   useEffect(() => {
     // A comment left half written gets its words when the player comes back to it.
     const before = lines.find((l) => l.at === at && !l.question)
@@ -67,24 +73,26 @@ export function CoachPanel({ game, startFen, moves, from = 0, color, playing, li
     // Someone clicking through a review only wants the comment where they stop.
     const timer = setTimeout(async () => {
       const id = before?.id ?? ++ids.current
+      let plain: string[] = []
       try {
-        if (before) change(id, { writing: true })
-        else {
-        const plain = await api('coach:comment', view(about))
+        const c = await api('coach:comment', view(about))
         if (stale || gone.current) return
+        plain = [c.lead, c.plain].filter(Boolean)
+        const said = !talks || c.written !== null
         const g = new Chess(startFen)
         for (const m of about) g.move(m)
-        setLines((all) => [...all, { id, at, label: g.history().at(-1)!, verdict: plain.verdict, text: plain.text, writing: talks }])
-        }
-        if (!talks) return
-        const said = await api('coach:say', view(about))
-        setTrouble('')
-        change(id, { ...(said ? { text: said, said: true } : {}), writing: false })
+        const line: Line = { id, at, label: g.history().at(-1)!, verdict: c.verdict, parts: !said ? [c.lead] : talks ? [c.lead, c.written!].filter(Boolean) : plain, writing: !said, said: talks && said }
+        setLines((all) => (before ? all.map((l) => (l.id === id ? line : l)) : [...all, line]))
+        if (said) return
+        if (!live) await new Promise((r) => setTimeout(r, 300))
+        const rest = stale ? null : await api('coach:say', view(about))
+        if (rest !== null) setTrouble('')
+        change(id, { parts: rest === null ? plain : [c.lead, rest].filter(Boolean), said: rest !== null, writing: false })
       } catch (e) {
-        change(id, { writing: false })
+        if (plain.length) change(id, { parts: plain, writing: false })
         if (!stale && !gone.current) setTrouble((e as Error).message)
       }
-    }, live ? 0 : 450)
+    }, live ? 0 : 120)
     return () => { stale = true; clearTimeout(timer) }
   }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -93,18 +101,38 @@ export function CoachPanel({ game, startFen, moves, from = 0, color, playing, li
     const q = question.trim()
     if (!q || asking || waiting) return
     const id = ++ids.current
-    const earlier = lines.filter((l) => l.question && l.text).slice(-3).map((l) => ({ question: l.question!, answer: l.text }))
-    setLines((all) => [...all, { id, at: here, label: '', question: q, text: '', writing: true }])
+    const earlier = lines.filter((l) => l.question && l.parts.length).slice(-3).map((l) => ({ question: l.question!, answer: l.parts.join(' ') }))
+    setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { change(id, { text: await api('coach:ask', { ...view(moves), question: q, earlier }), writing: false }) }
-    catch (e) { change(id, { text: `I could not answer that. ${(e as Error).message}`, writing: false }) }
+    try { change(id, { parts: [await api('coach:ask', { ...view(moves), question: q, earlier })], writing: false }) }
+    catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }
 
   const shown = live ? lines : lines.filter((l) => l.at === here)
   const last = shown.at(-1)
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [shown.length, last?.text])
+  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [shown.length, last?.parts.length])
+
+  // The next comments are prepared once this one is finished, so the current move always goes first.
+  const settled = !asking && (!at || lines.some((l) => l.at === at && !l.question && !l.writing))
+  const next = (ahead ?? []).slice(0, !on || isLocal(settings.coachUrl!) ? 2 : 1)
+  const nextKey = next.map((m) => m.length).join()
+  useEffect(() => { if (ahead && settled) void api('coach:ahead', next.map(view)).catch(() => undefined) }, [nextKey, settled, aloud]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** How much of the latest line has gone to the voice. */
+  const spoken = useRef<{ id: number; parts: number } | null>(null)
+  useEffect(() => {
+    if (!aloud || !last?.parts.length) { spoken.current = null; return }
+    const same = spoken.current?.id === last.id
+    const more = last.parts.slice(same ? spoken.current!.parts : 0)
+    spoken.current = { id: last.id, parts: last.parts.length }
+    if (more.length) void say(more, { after: same })
+  }, [aloud, last?.id, last?.parts.length])
+  const speaking = useSpeaking()
+  const speechError = useSpeechError()
+  const words = last?.parts.join(' ') ?? ''
+  const mine = !!speaking && words.includes(speaking.text)
   return (
     <section className="coach" aria-label="Coach">
       <div className="row">
@@ -117,11 +145,16 @@ export function CoachPanel({ game, startFen, moves, from = 0, color, playing, li
           <div key={l.id} className={`coach-line ${l.verdict ?? ''}`}>
             {l.question && <p className="asked">{l.question}</p>}
             {live && l.label && <span className="coach-move">{l.verdict && <VerdictIcon kind={l.verdict} size={17} />}{l.label}</span>}
-            <p>{l.text}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
+            <p>{l.parts.join(' ')}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
           </div>
         ))}
       </div>
-      {last && !last.writing && last.text && <Speak key={last.id} text={last.text} always={aloud} auto={aloud} />}
+      {voiceOn && last && words && (mine || !last.writing) && (
+        <button className="btn sm quiet" style={{ alignSelf: 'start' }} aria-pressed={mine} onClick={() => (mine ? stopSpeaking() : void say(last.parts))}>
+          {mine ? <Square size={14} aria-hidden /> : <Volume2 size={15} aria-hidden />} {mine ? 'Stop' : 'Listen'}
+        </button>
+      )}
+      {speechError && words.includes(speechError.text) && <div className="note bad" role="status">{speechError.message}</div>}
       {on && shared && <p className="small muted">Your opponent is using the model, so these comments come from Stockfish. You can ask questions on your turn.</p>}
       {trouble && <p className="small muted" role="status">The model did not answer, so these comments come from Stockfish alone. {trouble}</p>}
       {on ? (

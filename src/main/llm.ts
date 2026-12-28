@@ -31,7 +31,26 @@ class ServerError extends Error {
   }
 }
 
-async function request(url: string, init: RequestInit, timeoutMs: number, stop?: AbortSignal): Promise<any> {
+/** Reads a streamed answer, telling `onText` everything written so far. Servers that ignore `stream` send plain JSON instead. */
+async function readStream(res: Response, onText: (soFar: string) => void): Promise<string> {
+  const decoder = new TextDecoder()
+  let text = '', rest = ''
+  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+    const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n')
+    rest = lines.pop()!
+    for (const line of lines) {
+      const data = /^data:\s*(\{.*)/.exec(line)?.[1]
+      if (!data) continue
+      const part = JSON.parse(data)
+      if (part.error) throw new Error(`The model server stopped with an error: ${String(part.error.message ?? '').slice(0, 200)}`)
+      const more = part.choices?.[0]?.delta?.content
+      if (more) onText((text += more))
+    }
+  }
+  return text
+}
+
+async function request(url: string, init: RequestInit, timeoutMs: number, stop?: AbortSignal, onText?: (soFar: string) => void): Promise<any> {
   let res: Response
   try {
     res = await fetch(url, { ...init, signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(stop ? [stop] : [])]) })
@@ -39,13 +58,14 @@ async function request(url: string, init: RequestInit, timeoutMs: number, stop?:
     throw new Error((e as Error).name === 'TimeoutError' ? 'The model took too long to answer.' : `Nothing answered at ${new URL(url).origin}. Is the model server running?`)
   }
   if (!res.ok) throw new ServerError(res.status, await res.text())
+  if (onText && res.headers.get('content-type')?.includes('event-stream')) return { choices: [{ message: { content: await readStream(res, onText) } }] }
   return res.json()
 }
 
-/** Any server or service that speaks the OpenAI chat format. */
-export async function chat(baseUrl: string, model: string, messages: Message[], temperature: number, timeoutMs = 180000, stop?: AbortSignal): Promise<string> {
+/** Any server or service that speaks the OpenAI chat format. `onText` hears the answer as it is written. */
+export async function chat(baseUrl: string, model: string, messages: Message[], temperature: number, timeoutMs = 180000, stop?: AbortSignal, onText?: (soFar: string) => void): Promise<string> {
   const { url, headers } = await endpoint(baseUrl, 'chat/completions', model)
-  const send = (extra: object) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ model, messages, stream: false, ...extra }) }, timeoutMs, stop)
+  const send = (extra: object) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ model, messages, stream: !!onText, ...extra }) }, timeoutMs, stop, onText)
   const r = await send({ temperature }).catch((e) => {
     // Some online models refuse this setting.
     if (e instanceof ServerError && e.status === 400 && /temperature/i.test(e.body)) return send({})

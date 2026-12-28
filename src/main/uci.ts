@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { dirname } from 'node:path'
-import type { Evaluation } from '@shared/review'
+import type { Analysis, Evaluation } from '@shared/review'
 
 export interface UciCommand { command: string; args: string[]; env?: Record<string, string>; cwd?: string }
 
@@ -90,6 +90,38 @@ export class UciEngine {
       this.send(go)
       const best = (await done).split(/\s+/)[1]
       return { cp, ...(mate === undefined ? {} : { mate }), best: !best || best === '(none)' || best === '0000' ? null : best }
+    }
+    const next = this.queue.then(run, run)
+    this.queue = next.catch(() => {})
+    return next
+  }
+
+  /** Looks at a position for as long as `go` allows or until told to stop, and reports its best lines as they get better. */
+  analyze(fen: string, lines: number, go: string, onInfo: (a: Analysis) => void, signal: AbortSignal, timeoutMs = 90000): Promise<void> {
+    const run = async (): Promise<void> => {
+      if (signal.aborted) return
+      await this.start()
+      await this.configure({ MultiPV: String(lines) })
+      if (signal.aborted) return
+      const sign = fen.split(' ')[1] === 'b' ? -1 : 1
+      const found: Analysis = { depth: 0, lines: [] }
+      let told = 0
+      const tell = () => { told = Date.now(); onInfo({ depth: found.depth, lines: found.lines.filter(Boolean) }) }
+      const done = this.until((l) => {
+        const m = /\bdepth (\d+)\b.*\bmultipv (\d+)\b.*\bscore (cp|mate) (-?\d+)\b(?! (?:lowerbound|upperbound)).*\bpv (.+)$/.exec(l)
+        if (m) {
+          found.depth = Number(m[1])
+          found.lines[Number(m[2]) - 1] = { cp: m[3] === 'cp' ? Number(m[4]) * sign : 0, ...(m[3] === 'mate' ? { mate: Number(m[4]) * sign } : {}), moves: m[5].trim().split(/\s+/) }
+          if (Date.now() - told > 150) tell()
+        }
+        return l.startsWith('bestmove')
+      }, timeoutMs)
+      const halt = () => this.send('stop')
+      signal.addEventListener('abort', halt)
+      this.send(`position fen ${fen}`)
+      this.send(go)
+      try { await done } finally { signal.removeEventListener('abort', halt) }
+      if (!signal.aborted) tell()
     }
     const next = this.queue.then(run, run)
     this.queue = next.catch(() => {})
