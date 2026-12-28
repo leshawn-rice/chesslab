@@ -131,6 +131,7 @@
   kind: tactic
   title: "Fork"
   asks: [fork, double attack]
+  not: [attack doubled]
   lesson: wm-fork
   says: "A fork is one piece attacking two at the same time, and your opponent can save only one. Knights are the best at it, because they attack pieces that cannot attack them back."
 - id: pin
@@ -256,7 +257,7 @@
 - id: opening-principles
   kind: opening
   title: "What to do in the opening"
-  asks: [opening principle, opening rule, start a game, play the opening, improve opening, first move, opening tip]
+  asks: [opening principle, opening rule, start a game, play the opening, improve opening, good first move, best first move, opening tip]
   lesson: op-develop
   says: "Take a share of the center with a pawn, bring out your knights and bishops, and castle early. Move each piece once until the others are out, unless a second move wins something."
 - id: king-safety
@@ -378,7 +379,7 @@
 - id: answering-e4
   kind: opening
   title: "Answering e4 with e5"
-  asks: [against e4, answer e4, respond e4, e4 e5, king pawn]
+  asks: [against e4, answer e4, respond e4, e4 e5, king pawn opening]
   lesson: ob-e5
   moves: e4 e5
   says: "When you answer e4 with e5, you take an equal share of the center and open lines for your bishop and queen. You will meet many openings, but the same rules answer most of them: develop, castle, and hit back in the center with d5 when you can."
@@ -391,7 +392,7 @@
 - id: open-file
   kind: concept
   title: "Open files"
-  asks: [open file, half open file, rook belong, rook file, seventh rank, seventh row, where rook]
+  asks: [open file, half open file, semi open file, activate rook, use rook, rook belong, rook file, seventh rank, seventh row, where rook]
   lesson: mg-files
   says: "An open file has no pawns on it. Whoever controls it can enter the enemy camp, so put your rooks there. The best place to enter is often the seventh row, where a rook attacks pawns from the side and locks in the king."
 - id: opposite-castling
@@ -578,7 +579,7 @@
 - id: hold-pawn-ending
   kind: endgame
   title: "Draw against an extra pawn"
-  asks: [king against king pawn, draw king pawn, hold draw pawn, defend against pawn, lone king pawn]
+  asks: [king against king pawn, draw king pawn, hold draw pawn, defend king against pawn, lone king pawn]
   lesson: ep-hold
   says: "When you have only a king against a king and a pawn, stay in front of the pawn. When you have to step back, go straight back, so that you can take the opposition when the enemy king comes forward."
 - id: rule-of-square
@@ -734,7 +735,7 @@
 - id: endgame-trades
   kind: endgame
   title: "Ahead? Trade pieces, not pawns"
-  asks: [ahead in material, extra pawn, pawn up, pawn ahead, piece up, trade when ahead, trade pawn, win with more material]
+  asks: [ahead in material, extra pawn, pawn up, pawn ahead, piece up, trade when ahead, trade when behind, trade pawn, win with more material]
   lesson: pe-trades
   says: "When you are ahead, trade pieces and keep the pawns, because you need one of them to promote. When you are behind, trade pawns and keep the pieces. Always check the position after the trade."
 - id: patience
@@ -782,6 +783,210 @@
 - id: king-moves
   kind: rule
   title: "How the king moves"
-  asks: [how king move, king capture]
+  asks: [how king move, king capture, king take protect piece, two king next]
   lesson: fm-check
   says: "The king moves one square in any direction. It may capture, but it may never step onto a square that an enemy piece attacks."
+- id: piece-names
+  kind: rule
+  title: "Minor and major pieces"
+  asks: [minor piece, major piece, heavy piece, light piece, strongest piece, most powerful piece]
+  lesson: wm-value
+  says: "Knights and bishops are called minor pieces, and rooks and queens are major pieces. The queen is the strongest, worth about nine points. A rook is worth five, and a knight or bishop about three."
+- id: the-exchange
+  kind: concept
+  title: "Winning the exchange"
+  asks: [what the exchange, up the exchange, down the exchange, win the exchange, lose the exchange, exchange up, exchange down]
+  lesson: wm-value
+  says: "You win the exchange when you get a rook for a knight or a bishop. That is a gain of about two points. The side that has the rook is said to be the exchange up."
+- id: material-count
+  kind: concept
+  title: "Material"
+  asks: [what material, material advantage, material mean, count material, good trade point]
+  lesson: wm-value
+  says: "Material means the pieces and pawns on the board, counted in points. Before you trade, add up what you give and what you get. A bishop for a rook gains about two points, for example."
+- id: square-names
+  kind: rule
+  title: "The names of the squares"
+  asks: [notation, square name, name of the square, read move, coordinate, file and rank, row and column]
+  lesson: fm-goal
+  says: "Every square has a name. Files run up the board and have letters, a to h. Ranks run across and have numbers, 1 to 8. The letter always comes first, so the square on the e-file and the fourth rank is e4."
+- id: starting-pieces
+  kind: rule
+  title: "How a game starts"
+  asks: [who move first, who start, which color start, how many piece, how many pawn start, white first]
+  lesson: fm-goal
+  says: "White moves first, and then the players take turns. Each side starts with eight pawns, two knights, two bishops, two rooks, one queen and one king."
+- id: second-queen
+  kind: rule
+  title: "A second queen"
+  asks: [two queen, second queen, another queen, pawn become queen, more than one queen]
+  lesson: fm-special
+  says: "A pawn that reaches the last rank may become a queen even if you still have your first one. So you can have two queens or more."
+- id: castle-rook
+  kind: rule
+  title: "When castling is not allowed"
+  asks: [castle out of check, castle through check, castle while in check, castle rook attack, castle after king move, too late castle]
+  lesson: fm-special
+  says: "You may not castle out of check, through check or into check. It is also too late once the king or that rook has moved. Only the king's squares matter, so you may castle while your rook is attacked."
+- id: underpromotion
+  kind: tactic
+  title: "Underpromotion"
+  asks: [underpromotion, under promotion, promote to a knight, promote knight]
+  lesson: cw-review
+  says: "Underpromotion means that a pawn becomes something other than a queen. A knight is the usual choice, because it can give a check that a queen could not."
+- id: fools-mate
+  kind: mate
+  title: "The quickest checkmate"
+  asks: [fool mate, fastest checkmate, quickest checkmate, two move checkmate, 2 move checkmate, shortest game]
+  lesson: op-review
+  says: "The quickest checkmate takes two moves. White opens with f3 and g4, and Black's queen gives mate on h4. So be careful with the f- and g-pawns, because they are the king's front door."
+- id: legal-mate
+  kind: mate
+  title: "Legal's mate"
+  asks: [legal mate, legal trap]
+  lesson: op-king
+  says: "In Legal's mate, White moves a knight that seems to be pinned to the queen. If Black takes the queen, White's bishop and two knights give checkmate. It works because the pin is only to the queen and not to the king."
+- id: break-pin
+  kind: tactic
+  title: "How to deal with a pin"
+  asks: [break pin, get rid pin, escape pin, out of a pin, against pin, pinned knight]
+  lesson: op-king
+  says: "First check what stands behind the pinned piece. If it is the king, the piece can't move off the line. If it is the queen, it can move, and sometimes a surprise move wins at once. A check or a bigger threat is the usual way to break such a pin."
+- id: double-check
+  kind: tactic
+  title: "Double check"
+  asks: [double check]
+  lesson: cw-review
+  says: "In a double check, two pieces give check at the same time. Blocking and capturing do not help against both, so the king has to move."
+- id: x-ray
+  kind: tactic
+  title: "X-rays"
+  asks: [x ray, xray]
+  lesson: cw-review
+  says: "An x-ray is an attack or a protection that works through another piece. A rook can protect a square behind an enemy rook, for example. It is easy to miss when you calculate."
+- id: beginner-opening-white
+  kind: opening
+  title: "A first opening for White"
+  asks: [best opening beginner, opening beginner, good opening beginner, best opening white, which opening white, what opening white, what opening should play, easy opening, simple opening, opening learn first, best opening]
+  lesson: ow-italian
+  says: "No opening is best for everybody, but the Italian Game is a good first one. The pieces go to natural squares: the bishop to c4, where it looks at f7, and you can castle next move. If you want less to learn, the London System uses nearly the same setup every time."
+- id: beginner-opening-black
+  kind: opening
+  title: "A first opening for Black"
+  asks: [best opening black, which opening black, what opening black, opening black beginner, black beginner, easy defense, best defense e4, best defense against e4]
+  lesson: ob-e5
+  says: "Against e4, answering with e5 is a good first choice. You will meet many different openings, but the same rules answer most of them: develop, castle, and hit back in the center with d5 when you can."
+- id: gambit
+  kind: opening
+  title: "Gambits"
+  asks: [gambit, accept gambit, decline gambit]
+  lesson: ob-e5
+  says: "In a gambit, a player offers material, usually a pawn, to open lines or develop faster. The simplest test is to accept it. Then develop quickly, and give the pawn back if it helps you."
+- id: kings-gambit
+  kind: opening
+  title: "The King's Gambit"
+  asks: [king gambit, kings gambit]
+  lesson: ob-e5
+  says: "In the King's Gambit, White offers the f-pawn on move two to open the f-file. Black can take it. White's king is a little drafty, so play d5 soon, and give the pawn back if it helps you develop."
+- id: scotch
+  kind: opening
+  title: "The Scotch Game"
+  asks: [scotch]
+  lesson: ob-e5
+  says: "In the Scotch Game, White opens the center with d4 on move three. Take the pawn, and when White takes back, develop a piece with a threat. The knight to f6, which attacks e4, and the bishop to c5 are both good."
+- id: vienna
+  kind: opening
+  title: "The Vienna Gambit"
+  asks: [vienna]
+  lesson: ob-e5
+  says: "In the Vienna Gambit, White plays Nc3 and then f4, before finishing development. Do not take on f4, because White then pushes e5 and drives your knight home. Hit back in the center with d5."
+- id: danish
+  kind: opening
+  title: "The Danish Gambit"
+  asks: [danish]
+  lesson: ob-e5
+  says: "In the Danish Gambit, White gives a pawn or two for open lines. The push to d5 takes the fun away: you give a pawn back, develop, and the game is level."
+- id: petrov
+  kind: opening
+  title: "The Petrov Defense"
+  asks: [petrov, petroff, russian defense, russian game]
+  lesson: op-king
+  says: "In the Petrov, Black answers the attack on e5 with an attack on e4. When White takes on e5, do not take back at once, because the e-file opens onto your king. Chase the knight away with d6 first, and then take on e4."
+- id: philidor-defense
+  kind: opening
+  title: "The Philidor Defense"
+  asks: [philidor defense, philidor opening]
+  lesson: op-center
+  says: "In the Philidor Defense, Black protects e5 with the d-pawn. That is solid, but it shuts in the bishop on f8. White does best to challenge the center at once with d4."
+- id: fianchetto
+  kind: opening
+  title: "Fianchetto"
+  asks: [fianchetto, fianchettoed, bishop long diagonal, bishop on g7, bishop g2]
+  lesson: ob-kid
+  says: "A fianchetto puts a bishop on the long diagonal, behind a knight's pawn that moved one step. Black's bishop on g7 in the King's Indian is an example. It is quiet at first, but it becomes strong when the center opens."
+- id: after-opening
+  kind: plan
+  title: "What to do after the opening"
+  asks: [after opening, opening end, opening over, finish development]
+  lesson: mg-plan
+  says: "When your pieces are out and there is no tactic, make a plan. Ask what your opponent wants to do, which of your pieces is doing the least, and which pawn move would open the position in your favor. Improving your worst piece is always a good start."
+- id: rook-lift
+  kind: plan
+  title: "Rook lift"
+  asks: [rook lift, lift rook, rook third row]
+  lesson: mg-attack
+  says: "A rook lift brings a rook to the third row, from where it swings over to attack the king. It adds an attacker when there is no open file."
+- id: initiative
+  kind: concept
+  title: "A lead in development"
+  asks: [lead in development, ahead in development, behind in development]
+  lesson: op-king
+  says: "You have a lead in development when more of your pieces take part in the game. Use it quickly, before the other side catches up. Open lines, and bring in your last pieces, above all if the enemy king is still in the center."
+- id: connected-passers
+  kind: concept
+  title: "Connected passed pawns"
+  asks: [connected passed pawn, connected pawn, two passed pawn]
+  lesson: st-passed-pawns
+  says: "Connected passed pawns stand on neighboring files, so they can support each other. Two of them on the sixth row usually beat a rook, because it cannot stop both."
+- id: make-luft
+  kind: habit
+  title: "Give your king a way out"
+  asks: [luft, air king, escape square, push h3, h3 move, play h3]
+  lesson: st-prophylaxis
+  says: "If the king stands behind three unmoved pawns and the rooks want to leave the back row, a quiet pawn move gives it a way out. That prevents a back rank mate. Do it when you have time, and not instead of a developing move early on."
+- id: won-position
+  kind: plan
+  title: "How to win when you are ahead"
+  asks: [what do ahead, win a winning position, winning position, finish a won game, simplify, simplification, when winning]
+  lesson: pe-trades
+  says: "When you are ahead, trade pieces and keep your pawns, because you need one of them to promote. Check the position after each trade. A pawn endgame is final, so be sure that it is a win."
+- id: bishop-square
+  kind: concept
+  title: "Where bishops belong"
+  asks: [where bishop, bishop belong, good square bishop]
+  lesson: st-bishops
+  says: "A bishop wants open diagonals. Keep your center pawns off its color, because they block it. If they are fixed there, bring the bishop outside the pawn chain or trade it."
+- id: knight-square
+  kind: concept
+  title: "Where knights belong"
+  asks: [where knight, knight belong, knight rim, knight on the edge, knight edge, good square knight]
+  lesson: op-center
+  says: "A knight belongs near the center. On e4 it attacks eight squares, and in the corner only two. A knight on the edge has fewer squares too, so go there only for a good reason."
+- id: puzzles-tactics
+  kind: habit
+  title: "How to spot tactics"
+  asks: [spot tactic, see tactic, find tactic, find checkmate, improve tactic, better at tactic, miss tactic, find combination]
+  lesson: ta-calculation
+  says: "Look at checks first, then captures, then threats, and do it for your opponent too. Follow each line to a quiet position, and ask for the best reply, not the one you hope for."
+- id: defend-pawn-storm
+  kind: plan
+  title: "Defend against a pawn storm"
+  asks: [defend against pawn storm, against pawn storm, stop pawn storm]
+  lesson: pp-counterattack
+  says: "When pawns storm your king, look for a break in the center. The pawns have left home, so the enemy king is in danger too. If the center is locked, you need quick play on the other wing."
+- id: king-pawns
+  kind: concept
+  title: "The pawns in front of your king"
+  asks: [pawn in front king, push pawn king, move pawn king]
+  lesson: op-king
+  says: "Leave the pawns in front of your castled king where they are, unless you have a good reason to move them. Pawns can't go back, and every step can open a way in."

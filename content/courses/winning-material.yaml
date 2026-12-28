@@ -23,6 +23,8 @@ lessons:
           - Queen: **9**
 
           The king has no price, because losing it loses the game. These numbers are a guide. A well-placed knight can be better than a sleeping rook.
+
+          Knights and bishops are called **minor pieces**. Rooks and queens are **major pieces**.
       - type: choice
         prompt: You can trade your bishop for a rook. Is that a good trade?
         options: ["Yes, you gain about two points", "No, bishops are better", It is an even trade]

@@ -333,7 +333,7 @@ lessons:
         after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6
         view: black
         md: |
-          Black castles behind a bishop on g7 and lets White take the center. Then comes **e5**.
+          Black castles behind a bishop on g7 and lets White take the center. Putting a bishop on the long diagonal behind a pawn that moved one step is called a **fianchetto**. Then comes **e5**.
 
           If White closes the center with d5, Black attacks on the kingside with **f5** and White on the queenside with c5.
       - type: move
