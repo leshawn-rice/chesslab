@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
 import type { Attempt } from '@shared/insights'
+import { cardId, type OwnLine } from '@shared/practice'
 import type { BackupData } from './backup'
 import { START_RATING, updateRating } from '@shared/rating'
 
@@ -34,7 +35,9 @@ const MIGRATIONS = [
   CREATE INDEX idx_attempts_at ON attempts(at);
   CREATE TABLE cards (id TEXT PRIMARY KEY, streak INTEGER NOT NULL, due_at TEXT, seen_at TEXT NOT NULL);
   CREATE TABLE scores (mode TEXT PRIMARY KEY, best INTEGER NOT NULL);
-  `
+  `,
+  // Opening lines the person added.
+  `CREATE TABLE own_lines (id TEXT PRIMARY KEY, opening TEXT NOT NULL, side TEXT NOT NULL, name TEXT NOT NULL, pgn TEXT NOT NULL);`
 ]
 /** Days until a missed puzzle returns, after each success in a row. */
 const REVIEW_DAYS = [1, 3, 7, 16, 35]
@@ -166,6 +169,17 @@ export class Store {
     return due
   }
 
+  ownLines(): OwnLine[] {
+    return this.db.prepare('SELECT id, opening, side, name, pgn FROM own_lines ORDER BY rowid').all().map((r) => ({ ...r })) as unknown as OwnLine[]
+  }
+  addLine(l: OwnLine): void {
+    this.db.prepare('INSERT INTO own_lines VALUES (?, ?, ?, ?, ?)').run(l.id, l.opening, l.side, l.name, l.pgn)
+  }
+  deleteLine(id: string): void {
+    this.db.prepare('DELETE FROM own_lines WHERE id = ?').run(id)
+    this.db.prepare('DELETE FROM cards WHERE id = ?').run(cardId.own(id))
+  }
+
   bestScores(): Record<string, number> {
     return Object.fromEntries((this.db.prepare('SELECT mode, best FROM scores').all() as { mode: string; best: number }[]).map((r) => [r.mode, r.best]))
   }
@@ -193,6 +207,7 @@ export class Store {
     return {
       settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(),
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all('SELECT puzzle_id, solved, streak, due_at, seen_at FROM puzzle_state'),
+      lines: this.ownLines(),
       attempts: all('SELECT at, kind, ref, themes, ok, rating, mine FROM attempts ORDER BY id'), cards: all('SELECT id, streak, due_at, seen_at FROM cards'), scores: all('SELECT mode, best FROM scores')
     }
   }
@@ -200,11 +215,12 @@ export class Store {
   load(d: BackupData): void {
     this.db.exec('BEGIN IMMEDIATE')
     try {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
+      for (const l of d.lines) this.addLine(l)
       put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
       put('INSERT INTO puzzle_state VALUES (?, ?, ?, ?, ?)', d.puzzles.map((p) => [p.puzzle_id, p.solved, p.streak, p.due_at, p.seen_at]))
       put('INSERT INTO attempts (at, kind, ref, themes, ok, rating, mine) VALUES (?, ?, ?, ?, ?, ?, ?)', d.attempts.map((a) => [a.at, a.kind, a.ref, a.themes, a.ok, a.rating, a.mine]))

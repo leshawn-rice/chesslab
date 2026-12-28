@@ -9,7 +9,7 @@ export const OpeningSchema = z.object({
   level: z.number().int(),
   idea: z.string(),
   /** Moves in SAN, each optionally followed by a {note}. */
-  lines: z.array(z.object({ name: z.string(), pgn: z.string() })).min(1)
+  lines: z.array(z.object({ name: z.string(), pgn: z.string(), /** Set on the person's own lines, which can be deleted. */ id: z.string().optional() })).min(1)
 })
 export const PositionSchema = z.object({
   id, title: z.string(), kind: z.enum(['endgame', 'middlegame']), side: sideName, level: z.number().int(),
@@ -67,7 +67,38 @@ export function checkPractice(c: PracticeContent): string[] {
   return errors
 }
 
+/** A line the person added to the opening trainer. */
+export const OwnLineSchema = z.object({ id: z.string().regex(/^[\w-]{1,60}$/), opening: z.string().trim().min(1).max(60), side: sideName, name: z.string().trim().min(1).max(80), pgn: z.string().max(20000) })
+export type OwnLine = z.infer<typeof OwnLineSchema>
+export const LONGEST_LINE = 60
+
+/** Why a line cannot be practiced, or null when it can. */
+export function lineProblem(l: Pick<OwnLine, 'side' | 'pgn'>): string | null {
+  let n: number
+  try { n = readLine(l.pgn).length } catch { return 'That line has a move that is not legal.' }
+  if (n > LONGEST_LINE) return `That line is longer than ${LONGEST_LINE / 2} moves.`
+  return (n % 2 === 1) === (l.side === 'white') && n > 0 ? null : 'A line has to end with your own move.'
+}
+/** Writes moves the way opening lines are stored, stopping after the last move by the person's side. */
+export function writeLine(moves: Array<{ san: string; note?: string }>, side: 'white' | 'black'): string {
+  const end = Math.min(LONGEST_LINE, moves.length)
+  return moves.slice(0, (end % 2 === 1) === (side === 'white') ? end : end - 1).map((m) => (m.note ? `${m.san} {${m.note.replace(/[{}]/g, '')}}` : m.san)).join(' ')
+}
+/** The person's lines as openings, one for each name and side. */
+export function ownCourses(lines: OwnLine[]): OpeningCourse[] {
+  const out = new Map<string, OpeningCourse>()
+  for (const l of lines) {
+    const id = `own-${l.side}-${l.opening.toLowerCase()}`
+    const c = out.get(id) ?? out.set(id, { id, name: l.opening, side: l.side, level: 0, idea: 'Lines you added yourself.', lines: [] }).get(id)!
+    c.lines.push({ name: l.name, pgn: l.pgn, id: l.id })
+  }
+  return [...out.values()]
+}
+/** The card that remembers how well a line is known. */
+export const lineCard = (o: OpeningCourse, i: number) => (o.lines[i].id ? cardId.own(o.lines[i].id!) : cardId.opening(o.id, i))
+
 export const cardId = {
+  own: (lineId: string) => `opening:own:${lineId}`,
   mistake: (gameId: string, ply: number) => `game:${gameId}:${ply}`,
   opening: (openingId: string, line: number) => `opening:${openingId}:${line}`
 }

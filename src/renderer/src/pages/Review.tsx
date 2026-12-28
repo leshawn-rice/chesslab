@@ -5,6 +5,7 @@ import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation, type Re
 import { api } from '../api'
 import { CoachPanel } from '../components/CoachPanel'
 import { openGame } from '../analysis'
+import { SaveLine } from '../components/SaveLine'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
@@ -150,6 +151,7 @@ export function ReviewPage() {
             <button className="btn" onClick={analyze}>Analyze</button>
             <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
           </div>
+          <SaveLine startFen={game.startFen} moves={positions.sans.slice(0, fromPly).map((san) => ({ san }))} side={view} />
         </div>
       </aside>
     </div>

@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
+import { lineProblem, OwnLineSchema } from '@shared/practice'
 
 const FORMAT = 1
 const text = z.string().max(100_000)
@@ -29,6 +30,8 @@ export const DataSchema = z.object({
   games: z.array(Game),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
   puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when })),
+  /** Missing in backups from before people could add lines. */
+  lines: z.array(OwnLineSchema.refine((l) => !lineProblem(l))).default([]),
   attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable() })),
   cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when })),
   scores: z.array(z.object({ mode: text, best: count }))
@@ -47,7 +50,7 @@ export function readBackup(file: string, isBot: (b: unknown) => boolean): { data
   if (raw.format !== FORMAT || !read.success || !when.safeParse(raw.createdAt).success || !read.data.bots.every(isBot)) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
   const unique = (ids: string[]) => new Set(ids).size === ids.length
   const d = read.data as BackupData
-  if (!unique(d.games.map((g) => g.id)) || !unique(d.lessons.map((l) => l.lesson_id)) || !unique(d.puzzles.map((p) => p.puzzle_id)) || !unique(d.cards.map((c) => c.id)) || !unique(d.scores.map((s) => s.mode)) || !unique(d.bots.map((b) => b.id))) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
+  if (!unique(d.games.map((g) => g.id)) || !unique(d.lessons.map((l) => l.lesson_id)) || !unique(d.puzzles.map((p) => p.puzzle_id)) || !unique(d.cards.map((c) => c.id)) || !unique(d.lines.map((l) => l.id)) || !unique(d.scores.map((s) => s.mode)) || !unique(d.bots.map((b) => b.id))) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
   const settings = Object.fromEntries(Object.entries(d.settings).filter(([k]) => k in SETTINGS))
   return {
     data: { ...d, settings },

@@ -4,7 +4,7 @@ import type { Course } from './content'
 import type { Area, Insights, Slip } from './insights'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
-import type { PracticeContent } from './practice'
+import type { OwnLine, PracticeContent } from './practice'
 import type { Analysis, Evaluation, Verdict } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
@@ -108,6 +108,10 @@ export interface ApiMap {
   'placement:puzzle': [[{ rating: number; skip: string[] }], Puzzle | null]
   'placement:save': [[Placement], { settings: Settings; progress: Progress }]
   'practice:content': [[], PracticeContent]
+  'lines:list': [[], OwnLine[]]
+  /** Adds lines. One that is there already, move for move, is left out. Returns how many were new. */
+  'lines:add': [[OwnLine[]], number]
+  'lines:delete': [[string], OwnLine[]]
   'practice:report': [[], PracticeReport]
   'practice:session': [[{ mode: SessionMode; area?: Area }], SessionItem[]]
   'practice:rush': [[], Puzzle[]]
@@ -128,7 +132,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:add', 'lines:delete', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

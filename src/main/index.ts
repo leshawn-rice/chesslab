@@ -9,7 +9,7 @@ import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, ty
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { afterLead, commentPrompt, leadOf, leftOpening, momentOf, plainRest, questionPrompt, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
-import type { PracticeContent } from '@shared/practice'
+import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
@@ -355,6 +355,20 @@ const handlers: Handlers = {
     return { settings: store.setSetting('placement', JSON.stringify(p)), progress: store.progress() }
   },
   'practice:content': practiceContent,
+  'lines:list': () => store.ownLines(),
+  'lines:add': (input) => {
+    const lines = OwnLineSchema.array().min(1).max(100).parse(input)
+    for (const l of lines) { const p = lineProblem(l); if (p) throw new Error(p) }
+    const plain = (l: { side: string; pgn: string }) => `${l.side} ${l.pgn.replace(/\s*\{[^}]*\}/g, '')}`
+    const known = new Set(store.ownLines().map(plain))
+    const fresh = lines.filter((l) => !known.has(plain(l)) && known.add(plain(l)))
+    for (const l of fresh) store.addLine(l)
+    return fresh.length
+  },
+  'lines:delete': (id) => {
+    store.deleteLine(id)
+    return store.ownLines()
+  },
   'practice:report': () => trainer.report(),
   'practice:session': ({ mode, area }) => trainer.session(mode, area),
   'practice:rush': () => trainer.rush(),
