@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react'
+import { ENDINGS } from '@shared/ending'
 import type { GameQuery } from '@shared/find-games'
 
 const RESULTS: Array<[GameQuery['result'], string]> = [['all', 'Any result'], ['won', 'Won'], ['lost', 'Lost'], ['draw', 'Draw'], ['open', 'In progress']]
@@ -13,6 +14,7 @@ export function GameFilter({ query, onChange }: { query: GameQuery; onChange: (q
     <div className="game-filter" role="search">
       <label className="search"><Search size={17} aria-hidden /><input type="search" aria-label="Search games" placeholder="Opponent, opening or date" value={query.text} onChange={(e) => onChange({ ...query, text: e.target.value })} /></label>
       {pick('result', 'Result', RESULTS)}
+      {pick('ending', 'Ending', [['all', 'Any ending'], ...ENDINGS.map((e): [GameQuery['ending'], string] => [e, e])])}
       {pick('kind', 'Kind of game', KINDS)}
       {pick('sort', 'Sort', SORTS)}
     </div>

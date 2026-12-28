@@ -51,20 +51,22 @@ function endingOf(end: Chess, result: string, h: Headers): string {
   if (end.isCheckmate()) return 'Checkmate'
   const said = (h.Termination ?? '').toLowerCase()
   const won = result === '1-0' || result === '0-1'
+  const lichess = /lichess\.org/i.test(h.Site ?? '')
   if (won) {
     const loser = (result === '1-0' ? h.Black : h.White) ?? 'The other side'
     if (/time/.test(said)) return 'Out of time'
     if (/abandon/.test(said)) return `${loser} left the game`
     if (/rules/.test(said)) return 'Decided by the site'
-    return /resign|^normal$/.test(said) ? `${loser} resigned` : result === '1-0' ? 'White won' : 'Black won'
+    return /resign/.test(said) || (said === 'normal' && lichess) ? `${loser} resigned` : result === '1-0' ? 'White won' : 'Black won'
   }
   if (result !== '1/2-1/2') return 'Not finished'
-  if (end.isStalemate()) return 'Stalemate'
+  if (end.isStalemate() || /stalemate/.test(said)) return 'Stalemate'
   if (/time/.test(said)) return 'Out of time, but the other side could not win'
-  if (end.isInsufficientMaterial()) return 'Not enough pieces to mate'
+  if (end.isInsufficientMaterial() || /insufficient/.test(said)) return 'Not enough pieces to mate'
   if (/repetition/.test(said) || end.isThreefoldRepetition()) return 'Threefold repetition'
   if (/50/.test(said) || end.isDrawByFiftyMoves()) return 'Fifty moves without progress'
-  return 'Draw agreed'
+  // Without a word about it, how it was drawn would be a guess.
+  return /agree/.test(said) || (said === 'normal' && lichess) ? 'Draw agreed' : 'Draw'
 }
 
 export function fromPgn(pgn: string, { id, stamp }: { id: string; stamp: string }): GameRecord {

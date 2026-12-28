@@ -104,7 +104,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
 
-Bot ratings are approximate. Those of our own bots come from 1,295 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
+“Played like” in a review is a rough estimate from that game's moves, calibrated on 200 games between bots of known strength. On games held back it was typically off by about 300 points from the moves alone. Bot ratings are approximate. Those of our own bots come from 1,295 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
 
 ## License
 

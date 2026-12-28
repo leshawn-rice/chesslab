@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
 import { knows, readPlacement } from '@shared/placement'
+import { myGameRating } from '@shared/game-rating'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
 import { SectionBadge } from '../components/sections'
 import { api } from '../api'
@@ -16,7 +17,7 @@ const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame
 const COURSE_AREA: Partial<Record<Area, 'openings' | 'middlegame' | 'endgames'>> = { opening: 'openings', middlegame: 'middlegame', endgame: 'endgames' }
 
 export function Practice() {
-  const { progress, reloadGames } = useApp()
+  const { progress, games, settings, reloadGames } = useApp()
   const [report, setReport] = useState<PracticeReport | null>(null)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState<{ left: number; done: number; total: number } | null>(null)
@@ -52,6 +53,7 @@ export function Practice() {
   const { insights } = report
   const focus = insights.areas.filter((a) => a.evidence.length && a.need > 0.5).slice(0, 3)
   const enough = insights.gamesStudied > 0 || insights.answers >= 4
+  const played = games.filter((g) => !g.assisted && !g.drill && g.result !== '*').flatMap((g) => { const value = myGameRating(g, games, settings.placement); return value === null ? [] : [{ value, label: g.botName, at: g.createdAt }] }).sort((a, b) => a.at.localeCompare(b.at)).slice(-50)
   const worst = Math.max(...insights.phases.map((p) => p.lossPerMove), 0.1)
   return (
     <div className="page">
@@ -134,6 +136,13 @@ export function Practice() {
             <div className="card stack">
               <h3>Accuracy</h3>
               <LineChart values={insights.accuracy.map((x) => x.value)} min={0} max={100} height={90} label="Accuracy in recent games" describe={(i) => `Against ${insights.accuracy[i].label}: ${insights.accuracy[i].value}%`} />
+            </div>
+          )}
+          {played.length > 2 && (
+            <div className="card stack" data-testid="game-ratings">
+              <h3>How strong you played</h3>
+              <p className="small muted">A rough estimate for each reviewed game. Look at the direction, not at single games.</p>
+              <LineChart values={played.map((x) => x.value)} min={Math.min(...played.map((x) => x.value)) - 100} max={Math.max(...played.map((x) => x.value)) + 100} height={90} label="Estimated rating in recent games" describe={(i) => `Against ${played[i].label}: like about ${played[i].value}`} />
             </div>
           )}
           {insights.openings.length > 0 && (

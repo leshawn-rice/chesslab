@@ -53,7 +53,7 @@ describe('reading games from other sites', () => {
   it('reads promotions, on both sides', () => {
     const g = fromPgn('[Result "1/2-1/2"]\n\n1. h4 g5 2. hxg5 h6 3. gxh6 a5 4. h7 a4 5. hxg8=Q a3 6. Qg3 axb2 7. Qg4 bxa1=N *', ids)
     expect(g.moves).toEqual(expect.arrayContaining(['h7g8q', 'b2a1n']))
-    expect(g.ending).toBe('Draw agreed')
+    expect(g.ending).toBe('Draw')
   })
   it('reads Lichess clocks, comments, links and exact times', () => {
     const g = fromPgn(lichess('AbCdEf12', '09:08:07'), ids)

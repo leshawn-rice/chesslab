@@ -13,6 +13,9 @@ import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
 import { LineChart } from '../components/LineChart'
 import { MoveList } from '../components/MoveList'
+import { endingWord } from '@shared/ending'
+import { outcome } from './Games'
+import { gameRatings, knownRatings } from '@shared/game-rating'
 import { GameSummary, WORDS } from '../components/GameSummary'
 import { RetryMove } from '../components/RetryMove'
 import { OpeningLine, openingOf } from '../components/OpeningLine'
@@ -22,7 +25,7 @@ import { Back, Bar, Empty, gameTitle, Segmented } from '../components/ui'
 
 export function ReviewPage() {
   const { id } = useParams()
-  const { bots, games, reloadGames } = useApp()
+  const { bots, games, settings, reloadGames } = useApp()
   const { start, myRating } = useDrill()
   const navigate = useNavigate()
   const game = games.find((g) => g.id === id)
@@ -74,6 +77,7 @@ export function ReviewPage() {
   const mySide = own ?? 'w'
   const players = importedNames(game)
   const turning = moves && evals ? turningPoint(moves, evals) : null
+  const ratings = evals ? gameRatings(game, evals, knownRatings(game, games, settings.placement)) : [null, null]
   const showBetter = !!weak && better === ply && !!current.bestUci
   const arrows: Arrow[] = showBetter && current.bestUci ? [{ from: current.bestUci.slice(0, 2), to: current.bestUci.slice(2, 4) }] : []
 
@@ -119,7 +123,7 @@ export function ReviewPage() {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : gameTitle(game)}</h2><p className="small muted">{game.ending}{imported && ` · ${new Date(game.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}{game.imported && [SITE_NAMES[game.imported.site], game.imported.pace].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
+          <div><Back to="/games" label="My games" /><h2>{imported ? game.botName : gameTitle(game)}</h2><p className="small muted" data-testid="how-it-ended">{[outcome(game)[0], endingWord(game) ?? (game.drill && game.ending)].filter(Boolean).join(' · ')}{imported && ` · ${new Date(game.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`}{game.imported && [SITE_NAMES[game.imported.site], game.imported.pace].filter(Boolean).map((x) => ` · ${x}`).join('')}</p>
             {game.imported && (game.imported.whiteRating || game.imported.blackRating) && <p className="small faint num">White {game.imported.whiteRating ?? 'unrated'}, Black {game.imported.blackRating ?? 'unrated'}</p>}</div>
         </div>
         <div className="panel-body">
@@ -139,7 +143,7 @@ export function ReviewPage() {
                   </div>}
                 </div>
               ) : (
-                <GameSummary sides={[{ name: own ? 'You' : 'White', moves: moves.filter((m) => sideOf(m) === mySide) }, { name: !own ? 'Black' : imported ? players[own === 'w' ? 1 : 0] : game.botName, moves: moves.filter((m) => sideOf(m) !== mySide) }]}
+                <GameSummary sides={[{ name: own ? 'You' : 'White', moves: moves.filter((m) => sideOf(m) === mySide), rating: ratings[mySide === 'w' ? 0 : 1] }, { name: !own ? 'Black' : imported ? players[own === 'w' ? 1 : 0] : game.botName, moves: moves.filter((m) => sideOf(m) !== mySide), rating: ratings[mySide === 'w' ? 1 : 0] }]}
                   opening={openingOf(game.startFen, game.moves)?.name ?? null} turning={turning && { ...turning, label: label(moves[turning.ply]) }} retries={mistakes.length}
                   onRetry={() => setRetry({ ply: mistakes[0].ply, all: true })} onPly={setPly} />
               )}
