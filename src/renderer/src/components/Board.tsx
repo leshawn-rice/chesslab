@@ -4,6 +4,7 @@ import { Chessboard } from 'react-chessboard'
 import { useApp } from '../state'
 import { usePieces } from './pieces'
 import { lessMotion } from '../motion'
+import { Coordinates, useOutside } from './Coordinates'
 import { useBoardKeys, useNoPieceStops } from './useBoardKeys'
 import { useMoveSound } from './useMoveSound'
 import { VerdictIcon, type Mark } from './VerdictIcon'
@@ -47,6 +48,7 @@ interface Props {
 
 export function Board({ fen, orientation = 'white', movable = null, onMove, lastMove, arrows = [], highlight = [], badge, empty, labels = true, onSquare }: Props) {
   const { settings } = useApp()
+  const outside = useOutside()
   const pieces = usePieces()
   useMoveSound(fen, lastMove)
   const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
@@ -94,12 +96,13 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 30, 20, 0.28) 58%)' : 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)' })
 
   return (
+    <Coordinates orientation={orientation} shown={labels}>
     <div className={`board-wrap ${active || onSquare ? '' : 'off'}`} data-testid="board" data-fen={fen} ref={wrap} {...keys.wrap}>
       <div className="pieces" aria-hidden><Chessboard
         options={{
           id: 'board',
           position: typeof empty === 'object' ? empty : empty ? {} : fen,
-          showNotation: labels,
+          showNotation: labels && !outside,
           pieces,
           boardOrientation: orientation,
           allowDragging: active,
@@ -133,5 +136,6 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
         </div>
       )}
     </div>
+    </Coordinates>
   )
 }

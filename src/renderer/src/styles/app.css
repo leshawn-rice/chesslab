@@ -176,7 +176,9 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 
 /* ---------- Boards ---------- */
 .mini { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 8px; overflow: hidden; flex: none; }
-.mini i { display: block; aspect-ratio: 1; min-width: 0; }
+.mini i { display: block; aspect-ratio: 1; min-width: 0; position: relative; }
+.mini b { position: absolute; left: 2px; top: 1px; font-size: 9px; font-weight: 700; line-height: 1; font-style: normal; }
+.mini b.file { left: auto; top: auto; right: 2px; bottom: 1px; }
 .mini svg { display: block; }
 
 /* The board takes the largest square the window allows, beside a panel of the same height.
@@ -192,6 +194,13 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .panel-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
 .board-wrap { position: relative; border-radius: 6px; overflow: hidden; }
 .board-wrap.off { cursor: default; }
+/* Letters and numbers beside the board. The frame stays square, so nothing else has to move. */
+.framed { --edge: 18px; position: relative; padding: 0 0 var(--edge) var(--edge); }
+.framed > .ranks, .framed > .files { position: absolute; display: flex; font-size: 12px; font-weight: 600; line-height: 1; color: var(--text-2); user-select: none; }
+.framed > .ranks { left: 0; top: 0; bottom: var(--edge); width: var(--edge); flex-direction: column; }
+.framed > .files { left: var(--edge); right: 0; bottom: 0; height: var(--edge); }
+.framed span { flex: 1; display: grid; place-items: center; }
+.with-eval:has(.framed) .eval { height: calc(var(--board) - 18px); }
 main:focus, main:focus-visible { box-shadow: none; }
 .skip { position: fixed; top: 6px; left: 8px; z-index: 50; translate: 0 -60px; }
 .skip:focus { translate: 0 0; }

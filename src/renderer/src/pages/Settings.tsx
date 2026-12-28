@@ -44,9 +44,13 @@ export function SettingsPage() {
             ))}</div>
           </div>
           <figure>
-            <MiniBoard fen={PREVIEW} />
+            <MiniBoard fen={PREVIEW} labels />
             <figcaption className="small faint">Preview</figcaption>
           </figure>
+        </div>
+        <div className="setting">
+          <div><b>Coordinates</b><p className="small muted">Where the letters and numbers of the squares go.</p></div>
+          <Segmented label="Coordinates" value={settings.coordinates ?? 'inside'} onChange={(v) => void setSetting('coordinates', v)} options={[['inside', 'On the board'], ['outside', 'Outside']]} />
         </div>
         <div className="setting">
           <div><b>Motion</b><p className="small muted">Less motion turns off sliding pieces and other animations.</p></div>

@@ -34,6 +34,39 @@ test('piece sets and boards change the preview at once, and are kept', async () 
   await expect.poll(square).toEqual(after)
 })
 
+test('coordinates can go outside the board, and turn with it', async () => {
+  await page.getByRole('group', { name: 'Coordinates' }).getByRole('button', { name: 'Outside' }).click()
+  await expect(page.locator('.looks figure .files')).toHaveText('abcdefgh')
+  await page.evaluate(() => (window as any).chesslab.invoke('games:save', {
+    id: 'coords', createdAt: '2026-12-01T10:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    moves: ['e2e4', 'e7e5'], result: '1-0', ending: 'Pip resigned.', clock: null, timeLeft: null, assisted: false, evals: [{ cp: 20, best: 'e2e4' }, { cp: 20, best: 'e7e5' }, { cp: 20, best: 'g1f3' }]
+  }))
+  await page.evaluate(() => { location.hash = '#/review/coords' })
+  await page.reload()
+  const board = page.getByTestId('board'), all = page.locator('.framed')
+  await expect(all.locator('.ranks')).toHaveText('87654321')
+  await page.getByRole('button', { name: /flip/i }).click()
+  await expect(all.locator('.ranks')).toHaveText('12345678')
+  await expect(all.locator('.files')).toHaveText('hgfedcba')
+  for (const [width, height] of [[1280, 800], [960, 640]]) {
+    await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [width, height])
+    await page.waitForTimeout(400)
+    const [b, bar, numbers] = [(await board.boundingBox())!, (await page.locator('.eval').boundingBox())!, (await all.locator('.ranks').boundingBox())!]
+    expect(numbers.x).toBeGreaterThanOrEqual(bar.x + bar.width)
+    expect(b.x).toBeGreaterThanOrEqual(numbers.x + numbers.width - 1)
+    expect(Math.abs(bar.height - b.height)).toBeLessThan(3)
+    expect((await all.boundingBox())!.y + (await all.boundingBox())!.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight))
+    if (process.env.CHESSLAB_SHOTS) await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, `coords-${width}.png`) })
+  }
+  if (process.env.CHESSLAB_SHOTS) {
+    await page.evaluate(() => { location.hash = '#/play' }); await page.getByRole('button', { name: /^Pip/ }).click(); await page.getByRole('button', { name: 'Start game' }).click()
+    await expect(all).toBeVisible(); await page.waitForTimeout(500); await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, 'coords-game.png') })
+  }
+  await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'coordinates', 'inside'))
+  await page.evaluate(() => { location.hash = '#/settings' })
+  await page.reload()
+})
+
 test('no piece touches the top of its square', async () => {
   for (const set of ['Rounded', 'Classic', 'Wood', 'Simple']) {
     await page.getByRole('group', { name: 'Pieces' }).getByRole('button', { name: set }).click()

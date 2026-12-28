@@ -11,6 +11,7 @@ import { freshBoard, keepBoard, keptBoard, openGame } from '../analysis'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { usePieces } from '../components/pieces'
+import { Coordinates, useOutside } from '../components/Coordinates'
 import { useBoardKeys, useNoPieceStops } from '../components/useBoardKeys'
 import { PlayHere } from '../components/PlayHere'
 import { Back, Segmented } from '../components/ui'
@@ -83,11 +84,12 @@ export function SetupPage() {
   }
   const box = useRef<HTMLDivElement>(null)
   useNoPieceStops(box)
+  const outside = useOutside()
   const keys = useBoardKeys({ fen, orientation: flipped ? 'black' : 'white', active: false, editing: true, selected: held, targets: [], click, clear: () => setHeld(null), play: () => undefined })
 
   return (
     <ChessboardProvider options={{
-      id: 'setup', position: placement, pieces: art, boardOrientation: flipped ? 'black' : 'white', allowDrawingArrows: false, animationDurationInMs: 0,
+      id: 'setup', position: placement, pieces: art, boardOrientation: flipped ? 'black' : 'white', allowDrawingArrows: false, animationDurationInMs: 0, showNotation: !outside,
       lightSquareStyle: { backgroundColor: colors.light }, darkSquareStyle: { backgroundColor: colors.dark },
       lightSquareNotationStyle: { color: colors.dark, fontWeight: 700 }, darkSquareNotationStyle: { color: colors.light, fontWeight: 700 },
       squareStyles: held ? { [held]: { background: 'rgba(214, 178, 26, 0.7)' } } : {},
@@ -100,7 +102,7 @@ export function SetupPage() {
       onSquareClick: ({ square }) => click(square)
     }}>
       <div className="table" ref={box}>
-        <div className={`board-wrap setup-board ${tool}`} data-testid="board" data-fen={fen} {...keys.wrap}><div className="pieces" aria-hidden><Chessboard /></div>{keys.extras}</div>
+        <Coordinates orientation={flipped ? 'black' : 'white'}><div className={`board-wrap setup-board ${tool}`} data-testid="board" data-fen={fen} {...keys.wrap}><div className="pieces" aria-hidden><Chessboard /></div>{keys.extras}</div></Coordinates>
         <aside className="side panel">
           <div className="panel-head"><div><Back to="/analysis" label="Analysis" /><h2>Set up a position</h2><p className="small muted">Drag a piece, or click it and then its square. Drag it off the board to remove it.</p></div></div>
           <div className="panel-body">
