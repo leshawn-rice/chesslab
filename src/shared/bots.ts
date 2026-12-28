@@ -27,21 +27,22 @@ export type Bot = BotBase &
 export type CustomBot = Extract<Bot, { kind: 'uci' | 'llm' }>
 
 /** The characters' ratings come from games between them and Stockfish at set strengths (measure-bots.mjs and
- * play-reviewed-games.mjs in scripts), about 45 to 110 for most. Pip played only 35, and nobody is weaker, so 100 is a rough guess.
+ * play-reviewed-games.mjs in scripts), about 1500 in all. Up to Milo they are off by up to 150 points, and from Hugo by up to 100.
+ * Pip has nobody weaker to play, so 100 is a rough guess.
  * They are on Stockfish's scale. Lichess ratings run higher: about the same up to 1000, 100 to 200 more at 1450, and 200 to 400 more from 1750.
  * Measure again after changing a level. */
 export const BUILT_IN_BOTS: Bot[] = [
   { id: 'coach', kind: 'coach', name: 'Coach', badge: 'C', range: { min: 400, max: 2200, step: 100 }, blurb: 'Plays at the level you pick and talks about your moves as you go. You can ask questions. Never rated.' },
   { id: 'pip', kind: 'house', name: 'Pip', badge: 'P', rating: 100, blurb: 'Just learned how the pieces move. Pushes pawns and often plays anything.', level: { depth: 1, quiesce: false, noise: 200, blunder: 0.66, timeMs: 300, style: 'pawns', taste: 120 } },
-  { id: 'greta', kind: 'house', name: 'Greta', badge: 'G', rating: 450, blurb: 'Grabs whatever she can reach and forgets that you get a turn too.', openings: ['Scandinavian', 'Scotch'], level: { depth: 1, quiesce: false, noise: 60, blunder: 0.2, timeMs: 300, style: 'grab', taste: 100 } },
+  { id: 'greta', kind: 'house', name: 'Greta', badge: 'G', rating: 400, blurb: 'Grabs whatever she can reach and forgets that you get a turn too.', openings: ['Scandinavian', 'Scotch'], level: { depth: 1, quiesce: false, noise: 60, blunder: 0.2, timeMs: 300, style: 'grab', taste: 100 } },
   { id: 'tilda', kind: 'house', name: 'Tilda', badge: 'T', rating: 650, blurb: 'Brings her queen out at once and keeps moving it. Chase it, and develop your pieces while she runs.', openings: ['Scandinavian', 'Vienna'], level: { depth: 2, quiesce: false, noise: 100, blunder: 0.19, timeMs: 500, style: 'queen', taste: 100 } },
-  { id: 'milo', kind: 'house', name: 'Milo', badge: 'M', rating: 850, blurb: 'Heads straight for your king and loves a check. Leaves pieces hanging on the way.', openings: ['Italian', 'French'], level: { depth: 2, quiesce: false, noise: 70, blunder: 0.09, timeMs: 500, style: 'attack', taste: 70 } },
+  { id: 'milo', kind: 'house', name: 'Milo', badge: 'M', rating: 800, blurb: 'Heads straight for your king and loves a check. Leaves pieces hanging on the way.', openings: ['Italian', 'French'], level: { depth: 2, quiesce: false, noise: 70, blunder: 0.09, timeMs: 500, style: 'attack', taste: 70 } },
   { id: 'hugo', kind: 'house', name: 'Hugo', badge: 'H', rating: 1200, blurb: 'Loves his knights and hops them toward your king. Look out for forks.', openings: ['Four Knights', 'Petrov'], level: { depth: 2, quiesce: true, noise: 60, blunder: 0.04, timeMs: 600, style: 'knights', taste: 60 } },
-  { id: 'nadia', kind: 'house', name: 'Nadia', badge: 'N', rating: 1450, blurb: 'Swaps pieces whenever the trade is fair, and rarely gives anything away for free.', openings: ['Caro-Kann', 'London'], level: { depth: 3, quiesce: true, noise: 25, blunder: 0.01, timeMs: 800, style: 'trade', taste: 60 } },
-  { id: 'iris', kind: 'house', name: 'Iris', badge: 'I', rating: 1650, blurb: 'Loves her bishops, gives them long diagonals and hates to trade them. Block their way with pawns, or swap them off.', openings: ['Italian', "King's Indian"], level: { depth: 4, quiesce: true, noise: 20, blunder: 0.005, timeMs: 1200, style: 'bishops', taste: 50 } },
-  { id: 'otto', kind: 'house', name: 'Otto', badge: 'O', rating: 1850, blurb: 'Tucks his king away, keeps his pieces protected and looks far ahead. Beat him with a plan, not a trick.', openings: ["Queen's Gambit", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 10, blunder: 0, timeMs: 1500, style: 'defend', taste: 30 } },
-  { id: 'vera', kind: 'house', name: 'Vera', badge: 'V', rating: 1950, blurb: 'Takes away your good squares one by one until you run out of moves. Trade pieces to get some room.', openings: ['Ruy Lopez', 'Slav'], level: { depth: 5, quiesce: true, noise: 25, blunder: 0, timeMs: 1200, strong: true, style: 'squeeze', taste: 25 } },
-  { id: 'soren', kind: 'house', name: 'Soren', badge: 'S', rating: 2100, blurb: 'Puts every piece on its best square and punishes slow moves. The strongest of the characters.', openings: ['Catalan', "King's Indian", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 20, blunder: 0, timeMs: 1500, strong: true, style: 'active', taste: 20 } },
+  { id: 'nadia', kind: 'house', name: 'Nadia', badge: 'N', rating: 1500, blurb: 'Swaps pieces whenever the trade is fair, and rarely gives anything away for free.', openings: ['Caro-Kann', 'London'], level: { depth: 3, quiesce: true, noise: 25, blunder: 0.01, timeMs: 800, style: 'trade', taste: 60 } },
+  { id: 'iris', kind: 'house', name: 'Iris', badge: 'I', rating: 1700, blurb: 'Loves her bishops, gives them long diagonals and hates to trade them. Block their way with pawns, or swap them off.', openings: ['Italian', "King's Indian"], level: { depth: 4, quiesce: true, noise: 20, blunder: 0.005, timeMs: 1200, style: 'bishops', taste: 50 } },
+  { id: 'otto', kind: 'house', name: 'Otto', badge: 'O', rating: 1950, blurb: 'Tucks his king away, keeps his pieces protected and looks far ahead. Beat him with a plan, not a trick.', openings: ["Queen's Gambit", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 10, blunder: 0, timeMs: 1500, style: 'defend', taste: 30 } },
+  { id: 'vera', kind: 'house', name: 'Vera', badge: 'V', rating: 2050, blurb: 'Takes away your good squares one by one until you run out of moves. Trade pieces to get some room.', openings: ['Ruy Lopez', 'Slav'], level: { depth: 5, quiesce: true, noise: 25, blunder: 0, timeMs: 1200, strong: true, style: 'squeeze', taste: 25 } },
+  { id: 'soren', kind: 'house', name: 'Soren', badge: 'S', rating: 2150, blurb: 'Puts every piece on its best square and punishes slow moves. The strongest of the characters.', openings: ['Catalan', "King's Indian", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 20, blunder: 0, timeMs: 1500, strong: true, style: 'active', taste: 20 } },
   { id: 'maia', kind: 'maia', name: 'Maia', badge: 'Ma', range: { min: 1200, max: 1600, step: 100 }, blurb: 'A neural network trained on human games. Makes the moves, and the mistakes, people make at the rating you pick.' },
   { id: 'stockfish', kind: 'stockfish', name: 'Stockfish', badge: 'SF', range: { min: 1320, max: 3000, step: 20 }, blurb: 'The classic engine, held back to the rating you pick.' },
   { id: 'stockfish-full', kind: 'stockfish', full: true, name: 'Stockfish Unleashed', badge: 'SF', rating: 3300, blurb: 'No limits. Nobody beats it, but you can see how long you last.' }
@@ -66,7 +67,8 @@ export function coachOpponent(rating: number, style?: Style): { bot: Bot; rating
   const mix = (a: number, b: number) => a + (b - a) * t
   // The strongest bots search in another way, so there is nothing in between: take the nearer one.
   if (low.level.strong !== high.level.strong) return { bot: { ...base, kind: 'house', level: styled((t < 0.5 ? low : high).level, style) }, rating }
-  const { depth, quiesce, timeMs, strong } = low.level
+  // How far a bot looks ahead has no halfway, so that comes from the nearer one.
+  const { depth, quiesce, timeMs, strong } = (t < 0.5 ? low : high).level
   return { bot: { ...base, kind: 'house', level: styled({ depth, quiesce, timeMs, ...(strong ? { strong } : {}), noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder) }, style) }, rating }
 }
 

@@ -16,6 +16,9 @@ describe('coach', () => {
     expect(kinds.slice(8, 13)).toEqual(Array(5).fill('maia'))
     expect(kinds.slice(13)).toEqual(Array(6).fill('stockfish'))
     const blunders = [400, 500, 600, 700, 800, 900].map((r) => { const { bot } = coachOpponent(r); return bot.kind === 'house' ? bot.level.blunder : 0 })
+    // Close to Otto it looks as far ahead as Otto does.
+    const { bot } = coachOpponent(1900, 'attack')
+    expect(bot.kind === 'house' && bot.level.depth).toBe(6)
     expect([...blunders].sort((a, b) => b - a)).toEqual(blunders)
   })
 
