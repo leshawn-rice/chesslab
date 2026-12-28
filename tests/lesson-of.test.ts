@@ -33,6 +33,24 @@ it('puts checkmate first, and names a back rank mate only when it is one', () =>
   expect(plain.idea).toBe('')
   expect(plain.next).toMatch(/each check/)
 })
+/** Like `learn`, with the lines the engine expects before and after the move. */
+const withLines = (fen: string, move: string, before: string[], after: string[], was: number, now: number) => {
+  const read = (from: string, sans: string[]) => { const g = new Chess(from); return sans.map((s) => g.move(s).lan) }
+  const g = new Chess(fen), uci = g.move(move).lan, a = read(fen, before), b = read(g.fen(), after)
+  const view: CoachView = { startFen: fen, moves: [uci], color: new Chess(fen).turn(), playing: false }
+  return lessonOf(momentOf(view, { cp: was, best: a[0], line: a }, { cp: now, best: b[0], line: b }), view)!
+}
+it('names a tactic only when the line of the engine shows it at once', () => {
+  const FORK = 'r5r1/pk3pp1/1pp5/5b2/1P1RN2b/3R4/P1P5/7K b - - 2 35'
+  const allowed = withLines(FORK, 'Be1', ['Rad8', 'Rxd8', 'Rxd8'], ['Nd6+', 'Kc7', 'Nxf5', 'Bxb4'], -500, -150)
+  expect(allowed.idea).toBe('Now your opponent has a fork: Nd6+, then Kc7 and Nxf5. A fork is one piece attacking two at once.')
+  expect(allowed.next).toMatch(/one enemy piece could attack two of yours/)
+  // Without a line there is no proof.
+  expect(learn(FORK, 'Be1', 'Rad8', 'Nd6+', { cp: -500 }, { cp: -150 })!.idea).not.toMatch(/fork/)
+  const missed = withLines('rnbr2k1/pppp1pp1/3b1q2/3p1P1p/1P1P4/5N2/P1PBP1PP/R2QKB1R w KQ - 1 10', 'e3', ['Bg5', 'Qxf5', 'Bxd8', 'Nc6'], ['Nc6', 'c3', 'Ne7'], 500, 60)
+  expect(missed.idea).toMatch(/^You had a skewer here: Bg5, then Qxf5 and Bxd8\./)
+  expect(missed.next).toMatch(/When two enemy pieces stand/)
+})
 it('says nothing about good moves, and names the sides when nobody is "you"', () => {
   expect(learn(new Chess().fen(), 'e4', 'e4', 'e5', { cp: 30 }, { cp: 30 })).toBeNull()
   expect(learn('2kr1bnr/p4ppp/1pp5/3pnq2/8/P1N2P1P/1PPBP2P/R2QKBR1 w - - 4 12', 'Rg4', 'f4', 'Nxg4', { cp: 0 }, { cp: -300 }, null)!.idea).toMatch(/^Black's knight .* less than White's rook/)

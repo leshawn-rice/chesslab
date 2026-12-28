@@ -3,8 +3,11 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import type { CoachView, Moment } from './coach'
-import { capital, gainOf, ideasOf, nameFor, other, passed } from './facts'
+import { capital, gainOf, ideasOf, nameFor, other, passed, type Naming } from './facts'
 import { phaseOf } from './insights'
+import { motifsOf, pinnedBy } from './motifs'
+import type { Evaluation } from './review'
+import { winningMotifs } from './weakness'
 
 export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string }
 
@@ -17,6 +20,41 @@ function backRow(g: Chess, mated: Color): boolean {
   if (!king || king[1] !== home || !g.attackers(king, other(mated)).some((s) => s[1] === home && 'rq'.includes(g.get(s)!.type))) return false
   const files = [-1, 0, 1].map((d) => String.fromCharCode(king.charCodeAt(0) + d)).filter((f) => f >= 'a' && f <= 'h')
   return files.every((f) => g.get(`${f}${front}` as Square)?.color === mated)
+}
+
+type Named = 'fork' | 'skewer' | 'discovered' | 'trapped' | 'pin'
+/** What a tactic is called, how to see it coming, and how to find it. */
+const ADVICE: Record<Named, { what: string; about: string; against: string; use: string }> = {
+  fork: { what: 'a fork', about: ' A fork is one piece attacking two at once.', against: 'Before you move, look for squares where one enemy piece could attack two of yours, above all when one of the two is your king.', use: 'Look for a square where one of your pieces attacks two of theirs. Moves that also give check are the easiest to find.' },
+  skewer: { what: 'a skewer', about: ' In a skewer, the front piece has to step aside, and the one behind it can be taken.', against: 'When two of your pieces stand on one row, column or diagonal, ask whether an enemy bishop, rook or queen can attack the front one.', use: 'When two enemy pieces stand on one row, column or diagonal, look for a bishop, rook or queen that can attack the front one.' },
+  discovered: { what: 'a discovered attack', about: ' One piece moves, and the piece behind it attacks.', against: 'Look for enemy pieces standing in front of their own bishop, rook or queen. When the front one moves, the one behind it attacks.', use: 'When one of your pieces stands in front of your own bishop, rook or queen, look at every move the front one has. Try checks first.' },
+  trapped: { what: 'a way to trap a piece', about: '', against: 'Before you send a piece far forward, check that it has a safe square to go back to.', use: 'When an enemy piece has only a few squares left, look for a safe way to attack it.' },
+  pin: { what: 'a pin to use', about: '', against: 'When a piece of yours stands between your king and an enemy bishop, rook or queen, do not count on it to protect anything.', use: 'Look for enemy pieces that cannot move because their own king is behind them. What they seem to protect is often free to take.' }
+}
+/** The pin a line uses, told from the board. Pins are named wrongly too often to go by the name alone. */
+function pinIn(fens: string[], pinned: Color): { on: Square; by: Square; g: Chess } | null {
+  for (const fen of fens) {
+    const g = new Chess(fen)
+    for (const p of g.board().flat()) if (p?.color === pinned && p.type !== 'k') { const by = pinnedBy(g, p.square); if (by) return { on: p.square, by, g } }
+  }
+  return null
+}
+/**
+ * A tactic that starts at once and wins something, with the moves that show it. Pieces left hanging and defenders that are drawn
+ * away are told from the board elsewhere, because their names are wrong too often.
+ */
+function tactic(fen: string, e: Evaluation, last: { to: string; captured: boolean } | null): { motif: Named; what: string; line: string; held: (theirs: Naming, by: Naming) => string } | null {
+  if (!e.line || e.line.length < 3) return null
+  const start = e.line.slice(0, 3), won = winningMotifs(fen, e, last ?? undefined), early = motifsOf(fen, start, last ?? undefined)
+  const motif = (['fork', 'skewer', 'discovered', 'trapped', 'pin'] as const).find((x) => won.includes(x) && early.includes(x))
+  if (!motif) return null
+  const g = new Chess(fen), fens: string[] = [], sans = start.map((u) => { const san = g.move(u).san; fens.push(g.fen()); return san })
+  const pin = motif === 'pin' ? pinIn(fens.slice(0, 2), other(new Chess(fen).turn())) : null
+  if (motif === 'pin' && !pin) return null
+  return {
+    motif, what: ADVICE[motif].what, line: `${sans[0]}, then ${sans[1]} and ${sans[2]}`,
+    held: (theirs, by) => (pin ? ` ${capital(theirs.has)} ${NAMES[pin.g.get(pin.on)!.type]} on ${pin.on} cannot leave its line, because ${by.has} ${NAMES[pin.g.get(pin.by)!.type]} on ${pin.by} would then attack the king.` : ADVICE[motif].about)
+  }
 }
 
 /** The lesson of a move that was not good, for the side that played it. Null for good moves. */
@@ -62,14 +100,10 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
     }
   }
   if (best?.captured && gainOf(m.fenBefore, best) >= 3) return missed(m, best, them.has)
-  if (reply && !reply.captured) {
-    const g = new Chess(m.fenAfter)
-    g.move(reply.san)
-    const safe = !g.moves({ verbose: true }).some((x) => x.captured && x.to === reply.to && gainOf(g.fen(), x) > 0)
-    const type = (reply.promotion ?? reply.piece) as PieceSymbol
-    const hit = g.board().flat().filter((p) => p !== null).filter((p) => p.color === m.color && p.type !== 'p' && g.attackers(p.square, foe).includes(reply.to) && (WORTH[p.type] > WORTH[type] || !g.attackers(p.square, m.color).length))
-    if (safe && hit.length > 1) return { idea: `${reply.san} attacks ${me.has} ${NAMES[hit[0].type]} and ${NAMES[hit[1].type]} at the same time. That is a fork, and usually only one of them can be saved.`, next: 'Before you move, look for squares where one enemy piece could attack two of yours, above all when one of the two is your king.' }
-  }
+  const now = tactic(m.fenAfter, m.now, { to: moved.to, captured: !!moved.captured })
+  if (now) return { idea: `Now ${them.is} ${them.is === 'I' || them.is === 'you' ? 'have' : 'has'} ${now.what}: ${now.line}.${now.held(me, them)}`, next: ADVICE[now.motif].against }
+  const had = tactic(m.fenBefore, m.was, m.came && { to: m.came.to, captured: !!m.came.captured })
+  if (had) return { idea: `${capital(me.is)} had ${had.what} here: ${had.line}.${had.held(them, me)}`, next: ADVICE[had.motif].use }
   if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has)
   if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
   if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }
