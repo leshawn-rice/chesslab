@@ -22,7 +22,8 @@ describe('questions about chess in general', () => {
   })
   it.each([['how does black play the kings indian', 'kings-indian'], ['how should white play against the sicilian', 'against-sicilian'], ['is it good to take the pawn in the queens gambit', 'queens-gambit'], ['how do i play the kings indian', 'kings-indian'],
     ['is it ok to castle once my rook has already moved?', 'castle-rook'], ['what do i do when i have no plan', 'make-a-plan'], ['how do you attack when both sides castled on opposite sides', 'opposite-castling'], ['should i move the pawns in front of my castled king', 'king-pawns'],
-    ['what does having more space do for you', 'space'], ['can you win with just a king and one pawn', 'king-pawn-ending'], ['what is a double check', 'double-check'], ['how do i draw a rook endgame a pawn down', 'philidor'], ['can you checkmate with only a knight', 'too-few-pieces']])('%s: %s', (q, id) => {
+    ['what does having more space do for you', 'space'], ['can you win with just a king and one pawn', 'king-pawn-ending'], ['what is a double check', 'double-check'], ['how do i draw a rook endgame a pawn down', 'philidor'], ['can you checkmate with only a knight', 'too-few-pieces'], ['why did my rating drop', 'rating-drop'], ['why did my rating go down', 'rating-drop'], ['can i take back a move', 'touch-move'], ['should i do puzzles every day', 'how-many-puzzles'],
+    ['should i use a computer to review my games', 'go-over-games'], ['how do i stop running out of time', 'manage-time'], ['what happens when i run out of time', 'out-of-time'], ['how can i get better at endgames', 'improve'], ['how do i checkmate with bishop and knight', 'bishop-knight-mate']])('%s: %s', (q, id) => {
     expect(aboutChess(q) || fitsLesson(q, entries)).toBe(true)
     expect(fromLessons(q, entries)!.text).toContain(entries.find((e) => e.id === id)!.says)
   })
@@ -30,7 +31,7 @@ describe('questions about chess in general', () => {
   it.each(['what is the benko gambit', 'who invented the ruy lopez'])('%s: nothing checked', (q) => { expect(aboutChess(q)).toBe(true); expect(fromLessons(q, entries)).toBeNull() })
   it('do not get the meaning of a word that was not asked for', () => {
     const say = (question: string) => plainAnswer(answerFor({ startFen: new Chess().fen(), moves: [], color: 'w', playing: false, question, earlier: [] }, { cp: 0, best: null }, null))
-    for (const q of ['how do i checkmate with bishop and knight', 'how do chess clocks work', 'is there a fork']) expect(say(q), q).toMatch(/no checked answer/)
+    for (const q of ['how do chess clocks work', 'is there a fork']) expect(say(q), q).toMatch(/no checked answer/)
     expect(say('what is checkmate')).toMatch(/^Checkmate is/)
   })
   it('do not get the best move of the game as an answer, also when no lesson knows', async () => {

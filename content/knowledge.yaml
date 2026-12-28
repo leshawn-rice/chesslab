@@ -741,7 +741,7 @@
 - id: patience
   kind: endgame
   title: "Do not hurry"
-  asks: [patience, do not hurry, hurry, rush, improve endgame, play the endgame, endgame principle, endgame rule, endgame tip]
+  asks: [patience, do not hurry, hurry, rush, play the endgame, endgame principle, endgame rule, endgame tip]
   lesson: pe-patience
   says: "When your opponent cannot do anything, you have time. Bring your king to its best square, improve your worst piece, and stop what your opponent wants to do. Then push the pawn, because a pawn cannot go back."
 - id: active-king
@@ -1033,13 +1033,13 @@
   title: "Touch-move"
   asks: [touch move, touch piece, touch a piece, touched, take back move, jadoube, adoube]
   lesson: fm-table
-  says: "At a tournament, a piece you touch to move it must move, and an enemy piece you touch to take it must be taken, if that is legal. To straighten a piece, say \"I adjust\" first. Friends at home can agree on what they like."
+  says: "At a tournament, a piece you touch to move it must move, and an enemy piece you touch to take it must be taken, if that is legal. To straighten a piece, say \"I adjust\" first, and only when it is your turn. Friends at home can agree on what they like."
 - id: time-controls
   kind: rule
   title: "Time controls"
   asks: [time control, blitz, rapid, classical game, increment, how long game take, what 10+5]
   lesson: fm-table
-  says: "A time control of 10+5 means 10 minutes for the whole game and 5 more seconds for every move. FIDE counts the extra seconds of 60 moves. Up to 10 minutes for each player is blitz, less than 60 is rapid, and anything longer is classical. Websites may draw the lines a little differently."
+  says: "A time control of 10+5 means 10 minutes for the whole game and 5 more seconds for every move. FIDE counts the extra seconds of 60 moves. Up to 10 minutes for each player is blitz, less than 60 is rapid, and 60 minutes or more is classical. Websites may draw the lines a little differently."
 - id: out-of-time
   kind: rule
   title: "Running out of time"
@@ -1049,7 +1049,7 @@
 - id: manage-time
   kind: habit
   title: "Using your time well"
-  asks: [manage time, time management, time trouble, use my time, play too fast, play too slow, spend time, think per move, how long think]
+  asks: [stop running out of time, avoid running out of time, keep running out of time, always run out of time, manage time, time management, time trouble, use my time, play too fast, play too slow, spend time, think per move, how long think]
   lesson: fm-table
   says: "Many coaches advise playing the opening moves you know quickly, and taking more time when pieces can be taken, when you are in danger, and when you choose a plan. Keep some time for the end of the game."
 - id: rating
@@ -1067,10 +1067,10 @@
 - id: improve
   kind: habit
   title: "How to get better at chess"
-  asks: [improve at chess, improve my chess, improve my game, how do i improve, how can i improve, how should i practice, get better, better chess, better player, stronger player, how to practice, how to study, study chess, get good at chess]
-  not: [improve my position, improve the position, improve my piece, improve a piece, improve my worst piece, better at calculation, improve my calculation, improve calculation, better at tactics, improve my tactics, better at endgames, improve my endgame, better at openings, better at attacking, better at defending, better at puzzles]
+  asks: [better at endgames, improve my endgame, improve at chess, improve my chess, improve my game, how do i improve, how can i improve, how should i practice, get better, better chess, better player, stronger player, how to practice, how to study, study chess, get good at chess]
+  not: [improve my position, improve the position, improve my piece, improve a piece, improve my worst piece, better at calculation, improve my calculation, improve calculation, better at tactics, improve my tactics, better at openings, better at attacking, better at defending, better at puzzles]
   lesson: fm-improve
-  says: "Do a few puzzles on most days, play games with enough time to think, and go over them afterward. In a 2005 study of tournament players, serious study alone predicted ratings better than playing in tournaments did, though that does not prove it was the cause."
+  says: "Coaches often advise doing a few puzzles on most days, playing games with enough time to think, and going over them afterward. A 2005 study did not test that advice. It found that among tournament players, hours of serious study alone predicted ratings best, which does not prove they were the cause."
 - id: how-many-puzzles
   kind: habit
   title: "How many puzzles to do"
@@ -1080,12 +1080,25 @@
 - id: go-over-games
   kind: habit
   title: "Going over your own games"
-  asks: [go over game, analyze my game, analyse my game, review my game, learn from my game, learn from loss, study my game]
+  asks: [go over game, analyze my game, analyse my game, review my game, learn from my game, learn from loss, study my game, computer to review games, computer to analyze games]
   lesson: fm-improve
-  says: "Coaches often suggest going through the game without a computer first. Then look at the review, find the one or two moves that changed the game most, and find out why you played them. Try those positions again. Your losses teach you the most."
+  says: "Coaches often suggest going through the game without a computer first. Then look at the review, find the one or two moves that changed the game most, and find out why you played them. Try those positions again. Many coaches would start with your losses."
 - id: how-many-openings
   kind: habit
   title: "How many openings to learn"
   asks: [how many opening, how many openings, opening should i learn, number of opening, study opening, learn opening]
   lesson: fm-improve
   says: "Many teachers recommend three at the start: one first move as White, one answer when White plays e4, and one when White plays d4. That is advice, and not a law. You get the same kinds of positions again and again, and learn more from each game."
+- id: bishop-knight-mate
+  kind: endgame
+  title: "Mate with bishop and knight"
+  asks: [bishop knight mate, checkmate bishop and knight, mate knight and bishop, bishop and knight against king]
+  lesson: em-bishop-knight
+  says: "A bishop and a knight can force checkmate, but only in a corner of the bishop's color. Push the king to the edge first. When it runs to the wrong corner, drive it to the right one, with the knight moving in the shape of a W. With best play it takes 33 moves at most."
+- id: two-knights
+  kind: endgame
+  title: "Two knights against a king"
+  asks: [two knight, two knights checkmate, two knights mate, two knights win]
+  not: [two knights defense, two knights attack, two knights variation, two knights opening]
+  lesson: em-two-knights
+  says: "Two knights and a king can give checkmate, but they cannot force it. Unless mate is there on the very next move, the lone king can always hold the draw. If the defender still has a pawn, two knights can sometimes win, though it can take very long."

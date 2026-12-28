@@ -113,8 +113,12 @@ describe('what the coach knows about chess', () => {
     ['How do I analyze my games?', 'go-over-games'],
     ['How do I learn from my losses?', 'go-over-games'],
     ['How many openings should I learn?', 'how-many-openings'],
-    ['How do I improve my calculation?', 'calculate']
+    ['How do I improve my calculation?', 'calculate'],
+    ['Can two knights checkmate?', 'two-knights'],
+    ['Why can two knights not force mate?', 'two-knights'],
+    ['How do I checkmate with bishop and knight?', 'bishop-knight-mate'],
+    ['How do you mate with a knight and a bishop against a lone king?', 'bishop-knight-mate']
   ])('%s', (q, id) => expect(ids(q)[0]).toBe(id))
   it('names both things a question asks about', () => expect(ids('What is the difference between a pin and a skewer?')).toEqual(expect.arrayContaining(['pin', 'skewer'])))
-  it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Grünfeld Defense?', 'Can two knights checkmate?', 'What is the King’s Indian Attack?', 'How do I checkmate with bishop and knight?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))
+  it.each(['What is the weather today?', 'Who is the world champion?', 'Tell me a joke', 'hello', '', 'Who invented chess?', 'Should I resign?', 'Is my opponent cheating?', 'What is a good book for beginners?', 'What is a hexagon?', 'What is the Grünfeld Defense?', 'What is the King’s Indian Attack?'])('has nothing to say about: %s', (q) => expect(ids(q)).toEqual([]))
 })

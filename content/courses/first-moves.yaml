@@ -387,7 +387,9 @@ lessons:
           - If you touch an enemy piece to take it, you must take it, as long as you legally can.
           - Once you let go of a piece on a new square, the move stands.
 
-          To straighten a piece, say "I adjust" first. Many players say it in French: **j'adoube**. Touching a piece by accident does not count.
+          To straighten a piece, wait until it is **your turn**, and say "I adjust" before you touch it. Many players say it in French: **j'adoube**. Touching a piece by accident does not count.
+
+          When you castle, **touch the king first**. If you touch the rook first and then the king, you may not castle on that side on this move.
 
           Friends at home can agree on what they like. On a screen, you can still change your mind until you drop the piece.
       - type: move
@@ -415,7 +417,7 @@ lessons:
 
           - **Blitz:** 10 minutes or less
           - **Rapid:** more than 10 minutes, but less than 60
-          - **Classical**, or standard: longer than that
+          - **Classical**, or standard: 60 minutes or more
 
           Websites may draw these lines a little differently.
       - type: choice
@@ -435,12 +437,12 @@ lessons:
           - Do not move at once because your opponent moves at once.
           - Keep some time for the end of the game.
 
-          While you are learning, choose games that leave you time to think. In a very short game you mostly repeat what you can already do.
+          Many coaches also advise learners to choose games that leave them time to think. In our opinion, you learn less from very short games, because you mostly repeat what you can already do.
       - type: choice
         prompt: You have 10 minutes for the whole game. Which move deserves the most time?
-        options: [Your first move, A move where several pieces can be taken, Taking back a piece when only one of yours can do it]
+        options: [Your first move, A move where several pieces can be taken, Moving your king out of check when it has only one legal move]
         answer: 1
-        explain: Several captures mean several lines to look at, and one mistake can cost a piece. The other two moves almost play themselves.
+        explain: Several captures mean several lines to look at, and one mistake can cost a piece. You can know your first move before the game, and with a single legal move there is nothing to decide.
   - id: fm-improve
     title: Ratings, and how to get better
     summary: What your number means, and what is known about good practice.
@@ -476,9 +478,11 @@ lessons:
         md: |
           In a study published in 2005, two large groups of tournament players told researchers how they had spent their time with chess. **Serious study alone** predicted their ratings better than playing in tournaments or taking lessons did. All of it together explained about 40 percent of the differences between players.
 
-          Be careful with this. The players had to remember their own hours, and a study like this cannot prove that studying was the cause. It does suggest that only playing games is not the whole answer.
+          Be careful with this. The players had to remember their own hours, and a study like this cannot prove that studying was the cause. The players were also much stronger than a beginner: a later study puts their average rating at about 2000. It does suggest that only playing games is not the whole answer.
 
           *Charness and others, The role of deliberate practice in chess expertise, Applied Cognitive Psychology, 2005.*
+
+          *Burgoyne and others, American Journal of Psychology, 2019, for the average rating.*
       - type: text
         title: Little and often
         md: |
@@ -493,7 +497,7 @@ lessons:
         prompt: You have an hour for puzzles this week. Which way fits the research on learning best?
         options: [The whole hour on Sunday, About ten minutes on six days, Reading the solutions of old puzzles again]
         answer: 1
-        explain: Practice that is spread out usually stays longer. This was measured mostly with other subjects, but there is no good reason to think that chess is the exception.
+        explain: Practice that is spread out usually stays longer. We expect the same for chess, but this review did not test it.
       - type: text
         title: Go over your own games
         md: |
@@ -519,7 +523,7 @@ lessons:
         prompt: You have lost a game because you missed a fork. What helps you most now?
         options: [Learning a new opening, "Playing the next game at once", "Finding the moment in the game, and practicing forks for a few days"]
         answer: 2
-        explain: The game told you what to work on. Practice goes further when it is about something that really happens to you.
+        explain: The game told you what to work on. We think practice helps most when it is about something that really happens to you, though we know of no study that tested this for chess.
       - type: text
         title: A week that works
         md: |
