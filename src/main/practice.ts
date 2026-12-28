@@ -156,10 +156,10 @@ export class Trainer {
   /** The training plan for this week, brought up to date and saved. */
   week(courses: Course[], change?: WeekChange): WeekView {
     const { all, everything } = this.look()
-    const settings = this.store.settings(), saved = readWeek(settings.weekPlan)
+    const settings = this.store.settings(), saved = readWeek(settings.weekPlan), reviewed = this.store.reviews()
     const facts: WeekFacts = {
       now: this.now(), recent: this.stats(30), all: () => this.stats(null), placement: readPlacement(settings.placement), courses, lessons: this.store.progress().lessons,
-      attempts: this.store.attempts(5000), games: playedGames(all).map((g) => ({ at: g.updatedAt, drill: g.drill?.area ?? null })),
+      attempts: this.store.attempts(5000), games: playedGames(all).map((g) => ({ id: g.id, at: g.updatedAt, drill: g.drill?.area ?? null, reviewed: reviewed.has(g.id) })),
       mistakesDue: this.mistakes(everything).length, linesDue: this.dueNow(this.openings()).length
     }
     const plan = planWeek(saved, facts, change)

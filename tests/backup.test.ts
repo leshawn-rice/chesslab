@@ -18,6 +18,7 @@ function filled(): Store {
   s.setKey('https://a.example', new Uint8Array([115, 101, 99]))
   s.saveBot(bot)
   s.saveGame(game)
+  s.addReview(game.id)
   s.saveLesson({ id: 'l', step: 2, done: true })
   s.recordPuzzle({ id: 'p', fen: '', moves: [], rating: 600, themes: ['fork'] }, false)
   s.recordCard('c', { ok: true })
@@ -65,6 +66,15 @@ describe('backup', () => {
     to.load(data)
     expect(to.dump()).toEqual(from.dump())
     expect(to.keyOrigins()).toEqual(['https://mine.example'])
+  })
+  it('keeps which reviews were gone through, once and only for games that are there', () => {
+    const s = filled()
+    s.addReview('nobody')
+    s.addReview(game.id)
+    expect(s.dump().reviews).toHaveLength(1)
+    expect([...s.reviews()]).toEqual([game.id])
+    s.deleteGame(game.id)
+    expect(s.reviews().size).toBe(0)
   })
   it('can clear progress and keep settings, bots and keys', () => {
     const s = filled()
@@ -129,7 +139,7 @@ describe('backup', () => {
   }, 120_000)
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
-    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'scores', 'settings', 'sites'])
+    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'reviews', 'scores', 'settings', 'sites'])
   })
   it('brings an engine back only if it starts exactly as one that was set up here', () => {
     const e = bot as Extract<CustomBot, { kind: 'uci' }>, two = { ...e, options: { Hash: '16', Threads: '1' } }

@@ -449,6 +449,7 @@ const handlers: Handlers = {
     return chessSites.once(() => importGames(store, list.flatMap(splitPgn), onImport))
   },
   'games:undoImport': (ids) => chessSites.once(async () => undoImport(store, z.array(z.string()).max(100_000).parse(ids))),
+  'games:reviewed': (id) => store.addReview(id),
   'games:side': (id, side) => {
     const g = store.game(id)
     if (g?.botId !== 'imported' || !['w', 'b'].includes(side)) throw new Error('Only imported games have a side to choose.')
