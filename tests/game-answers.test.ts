@@ -19,12 +19,12 @@ describe('which questions are about the whole game', () => {
     ["what's my worst move", 'biggest'], ['Did I miss any winning opportunities?', 'missed'], ['could I have won', 'missed'], ['Which phase was weakest?', 'phase'],
     ['What should I have done differently in the endgame?', 'inPhase'], ['how was my opening?', 'inPhase'], ['Why did I lose despite having more material?', 'material'],
     ['what was the turning point', 'turning'], ['How did I play?', 'story'], ['what was my best move', 'best'], ['What should I learn from this game?', 'learn'], ['what happened on move 12?', 'move'],
-    ['was i ever winning?', 'ahead'], ['Was I ever ahead?', 'ahead'], ['did I ever have a winning position?', 'ahead'], ['when was i ahead the most', 'ahead'], ['was my opponent ever winning', 'ahead'], ['was I ever losing', 'losing'], ['how did i lose this', 'why'],
+    ['was i ever winning?', 'ahead'], ['how did I lose my queen', 'lostPiece'], ['was this game close?', 'close'], ['did i deserve to win', 'deserved'], ['was my opponent good', 'compare'], ['should i have traded queens earlier?', 'tradedQueens'], ['Was I ever ahead?', 'ahead'], ['did I ever have a winning position?', 'ahead'], ['when was i ahead the most', 'ahead'], ['was my opponent ever winning', 'ahead'], ['was I ever losing', 'losing'], ['how did i lose this', 'why'],
     ['what move lost me the game', 'losing'], ['at what point was the game over', 'losing'], ['did i throw away a win?', 'missed'], ['was there a checkmate i missed', 'missed'], ['what was the best move i played', 'best'],
     ['which of my moves were bad', 'mistakes'], ['could i have drawn this', 'draw'], ['who played better', 'compare'], ['was resigning the right call', 'resign'], ['any tips from this game?', 'learn'], ['did i lose because of the endgame or the opening', 'phase']
   ])('%s', (q, topic) => expect(gameTopic(q)).toBe(topic))
   it.each(['was that a mistake?', 'did I make a mistake there?', 'why did I lose my queen?', 'what is my best move', 'what should I have played instead of Nf3', 'what went wrong here?', 'why am I losing',
-    'how do I stop making mistakes', 'what is the best opening', 'could I have won the queen', 'what was my opponent threatening?', 'what opening is this', 'am I winning', 'what are common mistakes in the Italian', 'was I ahead here?', 'how did I lose my queen'
+    'how do I stop making mistakes', 'what is the best opening', 'could I have won the queen', 'what was my opponent threatening?', 'what opening is this', 'am I winning', 'what are common mistakes in the Italian', 'was I ahead here?'
   ])('not %s', (q) => expect(gameTopic(q)).toBeNull())
   it('takes "did I blunder?" during a game as the move just played', () => {
     expect([gameTopic('did I blunder', false), gameTopic('did I make any mistakes', false)]).toEqual([null, 'mistakes'])
@@ -59,6 +59,23 @@ describe('answers about the whole game', { timeout: 60000 }, () => {
     expect(ask('was there a checkmate i missed')).toBe('No, you did not miss a forced checkmate.')
     expect(ask('could i have drawn this')).toMatch(/^With good moves, yes\. You were still holding the balance on move/)
     expect(ask('who played better', opera, o)).toMatch(/^You played more accurately\./)
+  })
+  it('answers what people ask about the game as a whole', () => {
+    expect(ask('was this game close?')).toMatch(/^(Yes, it was close|It went back and forth|Not really\.) ?/)
+    expect(ask('did i deserve to win', opera, o)).toMatch(/^You played more accurately, with \d+% against \d+%, and you were clearly better for more of the game\. You won by checkmate\.$/)
+    expect(ask('how did I lose my queen', opera, o)).toMatch(/^Your opponent took your queen with Nxb8 on move 16\./)
+    expect(ask('how did I lose my rook')).toMatch(/rook/)
+    expect(ask('should i have traded queens earlier?', opera, o)).toBe('No. It was possible on moves 15 and 16, but it was not the best move there.')
+  })
+  it('sees a win that repeated moves gave away', () => {
+    // Black is winning, and lets the same position come up three times.
+    const moves = play('e4 e5 Nf3 Nc6 Ng1 Nb8 Nf3 Nc6 Ng1 Nb8'), evals = [0, ...moves.map(() => -500)].map((cp) => ({ cp, best: null as string | null }))
+    evals[moves.length] = { cp: 0, best: null }
+    const game: WholeGame = { moves, result: '1/2-1/2', ending: 'Repetition', from: 0 }
+    expect(ask('what was my worst move', game, evals, 'b')).toMatch(/^Your biggest mistake came on move 5, when you played Nb8\. .*The same position came up for the third time, so the game is a draw\./)
+    // When the losing side repeats, it was the move before that allowed it.
+    const flipped = evals.map((x, i) => (i ? { ...x, cp: i === moves.length ? 0 : 500 } : x))
+    expect(ask('what was my worst move', game, flipped, 'w')).toMatch(/when you played Ng1\. .*That lets your opponent play Nb8\. The same position then comes up for the third time/)
   })
   it('looks past a short chance to where the game was really lost', () => {
     // White is lost from the third move on, apart from one position that Black gives back.

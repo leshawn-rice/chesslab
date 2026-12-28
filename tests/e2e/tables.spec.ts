@@ -71,6 +71,8 @@ test('exact endgame results', async () => {
     const card = page.locator('section', { has: page.getByRole('heading', { name: 'Endgame tables' }) })
     await card.scrollIntoViewIfNeeded()
     expect(asked).toEqual([])
+    // A finished ChessLab only talks to the real server, which tests should leave alone.
+    if (process.env.CHESSLAB_EXE) return
     await card.getByRole('button', { name: 'Download' }).click()
     await expect(card.getByRole('button', { name: 'Stop' })).toBeVisible()
     await expect.poll(() => asked.length).toBe(1)

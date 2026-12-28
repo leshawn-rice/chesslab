@@ -1,18 +1,19 @@
 // Answers questions about a whole game, such as "Where did I start losing?", from Stockfish's view of every position in it.
 // Everything is said by ChessLab itself. The language model has no part in this.
-import { Chess, type Color } from 'chess.js'
+import { Chess, type Color, type PieceSymbol } from 'chess.js'
+import { NAMES } from './bots'
 import { momentOf, type CoachQuestionAsked } from './coach'
 import type { GameRecord } from './api'
 import type { Ending } from './ending'
 import { capital, list, nameFor, other, sansIn, squaresIn, standing, whyBad } from './facts'
 import { AREAS, phaseOf, studyGame, type Area, type Phase } from './insights'
 import { openingName } from './openings'
-import { accuracyOf, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from './review'
+import { accuracyOf, reviewGame, turningPoint, winChance, withRepetition, type Evaluation, type ReviewedMove } from './review'
 
 /** The game that a question may be about: all of it, also when the board shows an earlier position. */
 export interface WholeGame { moves: string[]; result: '*' | '1-0' | '0-1' | '1/2-1/2'; ending: Ending | null; /** Moves already on the board at the start, which nobody chose. */ from: number; /** The names of White and Black, for questions that use them. */ names?: [string, string] }
 
-export type GameTopic = 'ahead' | 'draw' | 'compare' | 'resign' | 'mistakes' | 'biggest' | 'losing' | 'missed' | 'phase' | 'inPhase' | 'why' | 'material' | 'turning' | 'story' | 'best' | 'learn' | 'move'
+export type GameTopic = 'close' | 'deserved' | 'lostPiece' | 'tradedQueens' | 'ahead' | 'draw' | 'compare' | 'resign' | 'mistakes' | 'biggest' | 'losing' | 'missed' | 'phase' | 'inPhase' | 'why' | 'material' | 'turning' | 'story' | 'best' | 'learn' | 'move'
 const ONE = /\b(here|(?<!\b(?:was|were|is|are) )there|that|this move|last move|just now|this position|in this)\b(?! (game|match)\b)/
 const PIECES = /\b(my|the|a|an|his|her|their) (\w+ )?(queen|rook|bishop|knight|pawn|piece|exchange|tempo)s?\b/
 const PART = /\b(opening|middle ?game|end ?game)\b/
@@ -47,6 +48,11 @@ export function gameTopic(question: string, finished = true): GameTopic | null {
   if (has(/\b(was|were) (i|we|white|black|they|he|she|(my|the) opponent) (ever|at any point|at some point|once) (\w+ )?(winning|ahead|better|on top)\b|\bwhen (was|were) (i|we|white|black|they|my opponent) (\w+ )?(ahead|winning|better|best)\b/) && !has(ONE)) return 'ahead'
   if (has(/\b(did|do|have) (i|we|white|black|they|my opponent) (ever|at any point|at some point) (have|had|get|got|stand|reach) (a |an )?(\w+ )?(winning|won|better|good) (position|game)\b/)) return 'ahead'
   if (has(/\b(could|should|can) (i|we|white|black|they|my opponent) have (drawn|saved|held)\b|\bhave (gotten|got|made|forced) (a )?draw\b/) && !has(ONE) && !has(PIECES)) return 'draw'
+  if (has(/\b(was|is) (this|the|it|my) ?(a |an )?(\w+ )?(game )?(a )?close( game| match)?\b|\bhow close was (this|the|it|my)\b/) && !has(PIECES)) return 'close'
+  if (has(/\bdeserved?\b.*\b(win|won|lose|lost|draw|this|it|to)\b/)) return 'deserved'
+  if (has(/\b(was|is|were) (my opponent|they|he|she|white|black) (\w+ )?(good|strong|weak|bad|any good)\b|\bhow (good|strong|well|bad) (was|did|were) (my opponent|they|he|she|white|black)\b/)) return 'compare'
+  if (finished && has(/\bshould (i|we) have (\w+ )?(traded|exchanged|swapped)( off)?( the| our)? queens\b/)) return 'tradedQueens'
+  if (has(/\b(how|when|where) did (i|we) (\w+ ){0,3}(lose|losing|drop|hang|blunder)( away)? (my|a|the) (queen|rook|bishop|knight|piece)\b/)) return 'lostPiece'
   if (has(/\bwho (played|did|was) (\w+ )?(better|best|worse|more accurate\w*)\b/) && !has(ONE)) return 'compare'
   if (finished && has(/\bresign(ed|ing)?\b/) && has(/\b(was|should|did|have|right|too (early|soon)|wrong|mistake)\b/)) return 'resign'
   if (has(/^\W*(so |and |but |ok |okay )*how did (i|we|white|black|they|my opponent) (\w+ )?(lose|win)\b/) && !has(PIECES) && !has(ONE)) return 'why'
@@ -80,8 +86,9 @@ const PHASES: Phase[] = ['opening', 'middlegame', 'endgame']
 const WORTH: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 const ASK_SIDE = 'Choose which side was yours at the top of the review, so that I can answer that.'
 
-export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' | 'color' | 'playing'>, game: WholeGame, evals: Evaluation[], topic = gameTopic(q.question)): string | null {
+export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' | 'color' | 'playing'>, game: WholeGame, known: Evaluation[], topic = gameTopic(q.question)): string | null {
   if (!topic) return null
+  const evals = withRepetition(q.startFen, game.moves, known)
   const all = reviewGame(q.startFen, game.moves, evals)
   const sideOf = (m: ReviewedMove) => m.fenBefore.split(' ')[1] as Color
   const number = (m: ReviewedMove) => Number(m.fenBefore.split(' ')[5])
@@ -125,11 +132,17 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   if (topic === 'turning') {
     const t = turningPoint(all.filter((m) => m.ply >= game.from), evals)
     if (!t) return `No single move decided this game${soFar}. ${over ? '' : `Right now, ${standing(evals.at(-1)!, q)}.`}`.trim()
-    return `The turning point came on move ${number(all[t.ply])}, when ${nameFor(sideOf(all[t.ply]), q).is} played ${all[t.ply].san}. It was ${verdict(all[t.ply])}. ${why(all[t.ply])} After that, ${stood(t.ply + 1)}.`
+    return `The turning point came on move ${number(all[t.ply])}, when ${nameFor(sideOf(all[t.ply]), q).is} played ${all[t.ply].san}. It was ${verdict(all[t.ply])}. ${why(all[t.ply])} After that, ${stood(t.ply + 1)}.${game.ending === 'Time' ? ' In the end the clock decided it.' : ''}`
   }
   if (topic === 'mistakes' && !who) return (['w', 'b'] as const).map((c) => { const ms = costly(theirs(c)); return ms.length ? `${capital(nameFor(c, q).is)} made ${counts(ms)}, and the most costly was ${short(ms[0])}.` : `${capital(nameFor(c, q).is)} made no real mistakes.` }).join(' ')
   if (topic === 'biggest' && !who) { const [m] = costly(all); return m ? `The biggest mistake of the game came on move ${number(m)}, when ${nameFor(sideOf(m), q).is} played ${m.san}. It was ${verdict(m)}. ${why(m)}` : 'Neither side made a real mistake.' }
 
+  /** How often a clear lead went from one side to the other. */
+  function turns(): number {
+    let lead = 0, n = 0
+    for (const e of evals.slice(game.from)) { const c = winChance(e), now = c >= 65 ? 1 : c <= 35 ? -1 : 0; if (now && lead && now !== lead) n++; if (now) lead = now }
+    return n
+  }
   /** The game in a few sentences, which works without knowing whose it was. */
   const story = (): string => {
     const out: string[] = [], opening = q.startFen === new Chess().fen() ? openingName(game.moves) : null
@@ -153,6 +166,11 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     return game.ending === 'Checkmate' ? `${won} won by checkmate.` : game.ending === 'Time' ? `${won} won because ${loser.is} ran out of time.` : game.ending === 'Resignation' ? `${won} won when ${loser.is} resigned.` : `${won} won.`
   }
   if (topic === 'story') return story()
+  if (topic === 'close') {
+    const spots = evals.slice(game.from), level = spots.filter((e) => Math.abs(winChance(e) - 50) <= 15).length / spots.length, flips = turns()
+    const tail = over ? ended() : `Right now, ${standing(evals.at(-1)!, q)}.`
+    return level >= 0.6 ? `Yes, it was close: neither side was clearly better for ${Math.round(level * 100)}% of the game. ${tail}` : flips >= 2 ? `It went back and forth: the lead changed hands ${flips} times. ${tail}` : `Not really. One side was clearly better for ${Math.round((1 - level) * 100)}% of the game. ${tail}`
+  }
   if (topic === 'compare') {
     const [w, b] = (['w', 'b'] as const).map((c) => ({ c, n: accuracyOf(theirs(c)) ?? 0, bad: costly(theirs(c)) })), [top, less] = w.n >= b.n ? [w, b] : [b, w]
     const part = (x: typeof w) => `${nameFor(x.c, q).is} played with ${x.n}% accuracy${x.bad.length ? ` and made ${counts(x.bad)}` : ' and made no real mistakes'}`
@@ -160,7 +178,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   }
   if (!who) return ASK_SIDE
 
-  const own = theirs(who), me = nameFor(who, q), slips = costly(own)
+  const own = theirs(who), me = nameFor(who, q), foe = nameFor(other(who), q), slips = costly(own)
   if (!own.length) return `${capital(me.is)} ${me.is === 'you' ? 'have' : 'has'} not made a move yet.`
 
   /** Where the game got away from a side: the move after which it never recovered. */
@@ -201,6 +219,32 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   }
 
   switch (topic) {
+    case 'deserved': {
+      const spare = (c: Color) => (100 * evals.slice(game.from).filter((_, i) => chance(i + game.from, c) >= 65).length) / (evals.length - game.from)
+      const mine = accuracyOf(own) ?? 0, foes = accuracyOf(theirs(other(who))) ?? 0, better = spare(who), worse = spare(other(who))
+      const fair = Math.abs(mine - foes) < 3 ? 'Both sides played about equally well' : `${capital(mine > foes ? me.is : foe.is)} played more accurately`
+      const long = Math.abs(better - worse) < 10 ? 'neither side was clearly better for much longer than the other' : `${was(better > worse ? who : other(who))} clearly better for more of the game`
+      return `${fair}, with ${mine}% against ${foes}%, and ${long}. ${over ? ended() : ''}`.trim()
+    }
+    case 'lostPiece': {
+      const type = (Object.keys(NAMES) as PieceSymbol[]).find((t) => new RegExp(`\\b${NAMES[t]}\\b`).test(low)), h = new Chess(q.startFen), played = game.moves.map((x) => h.move(x))
+      // A loss is a capture that was not paid for on the move before or after it.
+      const net = (x: (typeof played)[number], i: number) => WORTH[x.captured!] - (played[i - 1]?.captured ? WORTH[played[i - 1].captured!] : 0) - (played[i + 1]?.captured && played[i + 1].to === x.to ? WORTH[x.promotion ?? x.piece] ?? 0 : 0)
+      // The most costly one, and the first of those.
+      const gone = played.map((x, i) => ({ x, i })).filter(({ x, i }) => x.color !== who && x.captured && i >= game.from && (type ? x.captured === type : WORTH[x.captured] >= 3)
+        && net(x, i) >= 2).sort((a, b) => net(b.x, b.i) - net(a.x, a.i) || a.i - b.i)[0]
+      const name = type ? NAMES[type] : 'piece'
+      if (!gone) return type && played.some((x) => x.color !== who && x.captured === type) ? `${capital(me.has)} ${name} was traded, not lost: ${me.is} got about as much for it.` : `${capital(me.is)} did not lose a ${name} for nothing in this game${soFar}.`
+      const cause = own.filter((m) => m.ply < gone.i && gone.i - m.ply <= 6 && weak(m)).sort((a, b) => b.loss - a.loss)[0], n = Number(played[gone.i].before.split(' ')[5])
+      return `${capital(foe.is)} took ${me.own} ${NAMES[gone.x.captured!]} with ${gone.x.san} on move ${n}.${cause ? ` It goes back to ${me.own} move ${cause.san} on move ${number(cause)}, ${verdict(cause)}. ${why(cause)}` : ''}`
+    }
+    case 'tradedQueens': {
+      const could = own.flatMap((m) => { const t = new Chess(m.fenBefore).moves({ verbose: true }).find((x) => x.piece === 'q' && x.captured === 'q'); return t ? [{ m, t }] : [] })
+      const best = could.find(({ m, t }) => m.bestUci === t.lan && m.san !== t.san && weak(m)), did = could.find(({ m, t }) => m.san === t.san)
+      if (best) return `Yes. On move ${number(best.m)}, ${best.t.san} was the best move, and ${me.is} played ${best.m.san} instead, ${verdict(best.m)}.`
+      if (did) return `The queens came off with ${did.t.san} on move ${number(did.m)}. ${could[0] !== did ? `It was possible from move ${number(could[0].m)} on, but nothing was lost by waiting.` : 'That was the first chance to do it.'}`
+      return could.length ? `No. It was possible on ${could.length === 1 ? 'move' : 'moves'} ${list(could.slice(0, 4).map(({ m }) => String(number(m))))}, but it was not the best move there.` : `${capital(me.is)} never had the chance to take ${foe.own === 'their' && foe.is !== 'your opponent' ? foe.own : `${foe.has}`} queen with ${me.own} queen in this game.`
+    }
     case 'ahead': {
       const spots = evals.map((_, i) => i).filter((i) => i >= game.from), top = spots.reduce((a, i) => (chance(i, who) > chance(a, who) ? i : a), game.from)
       const when = top <= game.from ? 'at the start' : `after ${all[top - 1].san} on move ${number(all[top - 1])}`
@@ -255,10 +299,11 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     case 'phase': {
       const stats = PHASES.map((p) => { const ms = own.filter((m) => phaseOf(m.fenBefore) === p); return { p, ms, n: accuracyOf(ms) ?? 0 } }).filter((x) => x.ms.length >= 3)
       if (stats.length < 2) return stats.length ? `Nearly all of this game was the ${stats[0].p}, so there is nothing to compare it with. ${capital(me.has)} accuracy there was ${stats[0].n}%.` : `${capital(me.is)} made too few moves to compare the parts of the game.`
+      const worst = costly(own)[0]
       const sorted = [...stats].sort((a, b) => a.n - b.n), low1 = sorted[0], top = sorted.at(-1)!
       if (top.n - low1.n < 4) return `${capital(me.is)} played every part about equally well: ${list(stats.map((s) => `${s.n}% accuracy in the ${s.p}`))}.`
       const wantsBest = /\b(strongest|best|strong)\b/.test(low), pick = wantsBest ? top : low1, rest = stats.filter((s) => s !== pick), bad = costly(pick.ms)
-      return `${capital(me.has)} ${wantsBest ? 'strongest' : 'weakest'} part was the ${pick.p}, with ${pick.n}% accuracy${bad.length ? ` and ${counts(bad)}` : ''} in ${some(pick.ms.length, 'move')}. It was ${list(rest.map((s) => `${s.n}% in the ${s.p}`))}.${bad.length && !wantsBest ? ` The move that cost the most there was ${short(bad[0])}.` : ''}`
+      return `${capital(me.has)} ${wantsBest ? 'strongest' : 'weakest'} part was the ${pick.p}, with ${pick.n}% accuracy${bad.length ? ` and ${counts(bad)}` : ''} in ${some(pick.ms.length, 'move')}. It was ${list(rest.map((s) => `${s.n}% in the ${s.p}`))}.${bad.length && !wantsBest ? ` The move that cost the most there was ${short(bad[0])}.` : ''}${worst && !wantsBest && worst !== bad[0] && worst.loss >= 20 && phaseOf(worst.fenBefore) !== pick.p ? ` The most costly move of the whole game came in the ${phaseOf(worst.fenBefore)}, though: ${short(worst)}.` : ''}`
     }
     case 'inPhase': {
       const p = (/\bopening\b/.test(low) ? 'opening' : /\bmiddle/.test(low) ? 'middlegame' : 'endgame') as Phase, ms = own.filter((m) => phaseOf(m.fenBefore) === p), bad = costly(ms)
