@@ -4,6 +4,7 @@ import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, typ
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
 import { hasLines } from '@shared/review'
+import { isMine } from '@shared/repertoire'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Store } from './store'
@@ -58,6 +59,9 @@ export class Trainer {
     const due = this.mistakes(everything)
     const dueByArea: PracticeReport['dueByArea'] = {}
     for (const { slip } of due) dueByArea[slip.area] = (dueByArea[slip.area] ?? 0) + 1
+    // Positions that have left the repertoire are no longer asked.
+    const kept = new Set(this.store.repertoire().filter(isMine).map((m) => cardId.repertoire(m.side, m.key)))
+    const openings = [...this.store.cards()].filter(([id]) => id.startsWith('opening:') && (!id.startsWith('opening:rep:') || kept.has(id)))
     const now = this.now().toISOString()
     const stamps = this.store.answers().map((a) => a.at)
     const start = this.now()
@@ -69,8 +73,8 @@ export class Trainer {
       giftsDue: this.mistakes(everything, 10).filter((m) => m.slip.gift).length,
       mistakesDue: due.length,
       dueByArea,
-      openingsDue: [...this.store.cards()].filter(([id, c]) => id.startsWith('opening:') && c.due !== null && c.due <= now).map(([id]) => id),
-      openingsSeen: [...this.store.cards().keys()].filter((id) => id.startsWith('opening:')),
+      openingsDue: openings.filter(([, c]) => c.due !== null && c.due <= now).map(([id]) => id),
+      openingsSeen: openings.map(([id]) => id),
       today: stamps.filter((s) => s >= start.toISOString()).length,
       streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now()),
       best: this.store.bestScores(),
@@ -166,6 +170,8 @@ export class Trainer {
     // Going back or taking a lesson again is not a first try.
     if (a.kind === 'lesson' && this.store.hasAttempt('lesson', a.ref)) return { due: null }
     this.store.addAttempt({ kind: a.kind, ref: a.ref, themes: a.themes, ok: a.ok, rating: a.rating ?? null, mine: a.rating === undefined ? null : this.store.puzzleRating() }, a, this.store.card(a.ref)?.seen)
-    return { due: a.kind === 'mistake' || a.kind === 'opening' ? this.store.recordCard(a.ref, a) : null }
+    if (a.kind !== 'mistake' && (a.kind !== 'opening' || a.ref.startsWith('opening:odd:'))) return { due: null }
+    // A repertoire is for using, so its moves never stop coming back.
+    return { due: this.store.recordCard(a.ref, a, a.ref.startsWith('opening:rep:') ? Infinity : undefined) }
   }
 }

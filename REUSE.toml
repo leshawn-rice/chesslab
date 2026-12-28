@@ -98,6 +98,13 @@ SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
 SPDX-FileComment = "Built from https://github.com/lichess-org/chess-openings"
 
+# Opening book: how often each move is played, counted in Lichess games
+[[annotations]]
+path = "src/shared/opening-book.json"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "Counted from https://database.lichess.org by scripts/build-opening-book.mjs"
+
 # Move and capture sounds, trimmed
 [[annotations]]
 path = "src/shared/pieces-recorded.json"

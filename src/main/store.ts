@@ -8,6 +8,7 @@ import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
 import type { Attempt } from '@shared/insights'
 import { cardId, type OwnLine } from '@shared/practice'
+import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
 import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
 import type { BackupData } from './backup'
@@ -45,8 +46,12 @@ const MIGRATIONS = [
   `CREATE TABLE sites (site TEXT PRIMARY KEY, record TEXT NOT NULL);`,
   // Reviews that adapt. Cards from before keep a null stability until their next answer. Answers now say how they were given.
   ['puzzle_state', 'cards'].map((t) => `ALTER TABLE ${t} ADD COLUMN stability REAL; ALTER TABLE ${t} ADD COLUMN difficulty REAL; ALTER TABLE ${t} ADD COLUMN reps INTEGER; ALTER TABLE ${t} ADD COLUMN lapses INTEGER;`).join(' ') +
-    ['ms INTEGER', 'hints INTEGER', 'idea INTEGER', 'tries INTEGER', 'shown INTEGER', 'gap REAL'].map((c) => ` ALTER TABLE attempts ADD COLUMN ${c};`).join('')
+    ['ms INTEGER', 'hints INTEGER', 'idea INTEGER', 'tries INTEGER', 'shown INTEGER', 'gap REAL'].map((c) => ` ALTER TABLE attempts ADD COLUMN ${c};`).join(''),
+  // Moves of the person's repertoire. Each belongs to the position it is played from.
+  `CREATE TABLE repertoire (side TEXT NOT NULL, key TEXT NOT NULL, uci TEXT NOT NULL, san TEXT NOT NULL, next TEXT NOT NULL, note TEXT NOT NULL, hard INTEGER NOT NULL, ord INTEGER NOT NULL, PRIMARY KEY (side, key, uci));`
 ]
+/** The migration that added the repertoire. */
+const REPERTOIRE = 7
 interface CardRow { streak: number; due_at: string | null; seen_at: string; stability: number | null; difficulty: number | null; reps: number | null; lapses: number | null }
 const CARD = 'streak, due_at, seen_at, stability, difficulty, reps, lapses'
 const toCard = (r: CardRow): Card => {
@@ -69,7 +74,10 @@ export class Store {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;')
     let v = (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
     if (v > MIGRATIONS.length) throw new Error('This data was saved by a newer version of ChessLab.')
+    const old = v
     for (; v < MIGRATIONS.length; v++) this.db.exec(`BEGIN; ${MIGRATIONS[v]} PRAGMA user_version = ${v + 1}; COMMIT;`)
+    // Lines saved earlier become the start of the repertoire. They also stay in the opening trainer.
+    if (old < REPERTOIRE && this.ownLines().length) this.together(() => this.putMoves(movesOfLines(this.ownLines())))
   }
 
   settings(): Settings {
@@ -210,7 +218,7 @@ export class Store {
     return (this.db.prepare('SELECT at, kind FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string; kind: string }[]).map((r) => ({ at: r.at, kind: r.kind }))
   }
   openingsLearned(): number {
-    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND streak > 0").get() as { n: number }).n)
+    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND id NOT LIKE 'opening:rep:%' AND streak > 0").get() as { n: number }).n)
   }
 
   /** Cards seen before. due is null once a card is learned for good. */
@@ -242,6 +250,31 @@ export class Store {
     this.db.prepare('DELETE FROM cards WHERE id = ?').run(cardId.own(id))
   }
 
+  repertoire(): RepMove[] {
+    return (this.db.prepare('SELECT side, key, next AS "to", uci, san, note, hard, ord FROM repertoire ORDER BY rowid').all() as unknown as Array<Omit<RepMove, 'hard'> & { hard: number }>).map((r) => ({ ...r, hard: !!r.hard }))
+  }
+  /** How often each position of the repertoire was asked and missed, and how surprises went. */
+  repertoireResults(): { ref: string; asked: number; missed: number }[] {
+    return (this.db.prepare("SELECT ref, COUNT(*) asked, SUM(1 - ok) missed FROM attempts WHERE kind = 'opening' AND (ref LIKE 'opening:rep:%' OR ref LIKE 'opening:odd:%') GROUP BY ref").all() as { ref: string; asked: number; missed: number }[]).map((r) => ({ ...r }))
+  }
+  private putMoves(moves: RepMove[]): void {
+    const s = this.db.prepare(`INSERT INTO repertoire (side, key, uci, san, next, note, hard, ord) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(side, key, uci) DO UPDATE SET note = excluded.note, hard = excluded.hard, ord = excluded.ord`)
+    for (const m of moves) s.run(m.side, m.key, m.uci, m.san, m.to, m.note, m.hard ? 1 : 0, m.ord)
+  }
+  /** Saves and deletes moves, or changes nothing if what is left would not make sense. */
+  changeRepertoire({ put, drop }: RepChange): RepMove[] {
+    this.together(() => {
+      const s = this.db.prepare('DELETE FROM repertoire WHERE side = ? AND key = ? AND uci = ?')
+      const known = new Set(this.repertoire().map(refOf))
+      for (const m of drop) { s.run(m.side, m.key, m.uci); known.delete(refOf(m)) }
+      this.putMoves(put)
+      const problem = repertoireProblem(put.filter((m) => !known.has(refOf(m))), this.repertoire())
+      if (problem) throw new Error(problem)
+    })
+    return this.repertoire()
+  }
+
   bestScores(): Record<string, number> {
     return Object.fromEntries((this.db.prepare('SELECT mode, best FROM scores').all() as { mode: string; best: number }[]).map((r) => [r.mode, r.best]))
   }
@@ -270,6 +303,7 @@ export class Store {
       settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(),
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
+      repertoire: this.repertoire(),
       sites: this.accounts(),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
@@ -282,12 +316,13 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'sites']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
       for (const l of d.lines) this.addLine(l)
+      this.putMoves(d.repertoire ?? movesOfLines(d.lines))
       for (const a of d.sites) this.saveAccount(a)
       put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
       const card = (c: CardRow) => [c.streak, c.due_at, c.seen_at, c.stability, c.difficulty, c.reps, c.lapses]

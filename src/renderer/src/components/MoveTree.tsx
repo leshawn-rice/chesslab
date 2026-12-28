@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { moveNumber, type Tree } from '@shared/tree'
 
 /** The moves of an analysis, with each variation set in below the move it replaces. */
-export function MoveTree({ tree, at, onSelect }: { tree: Tree; at: number; onSelect: (id: number) => void }) {
+export function MoveTree({ tree, at, onSelect, mark }: { tree: Tree; at: number; onSelect: (id: number) => void; /** Shown right after a move. */ mark?: (id: number) => ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const on = box.current?.querySelector<HTMLElement>('.on')
@@ -19,7 +19,7 @@ export function MoveTree({ tree, at, onSelect }: { tree: Tree; at: number; onSel
       out.push(
         <span key={id} className="tree-move">
           {(fresh || !number.endsWith('...')) && <span className="faint num">{number}</span>}
-          <button className={at === id ? 'on' : ''} aria-current={at === id} onClick={() => onSelect(target)}>{node.san}</button>
+          <button className={at === id ? 'on' : ''} aria-current={at === id} onClick={() => onSelect(target)}>{node.san}</button>{mark?.(target)}
         </span>
       )
       if (node.note) out.push(<span key={`n${id}`} className="tree-note">{node.note} </span>)

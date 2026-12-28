@@ -18,6 +18,7 @@ It includes or builds on the work below, which keeps its own licenses. The Sourc
 | DirectML.dll, which comes with ONNX Runtime | Microsoft's own terms. It is not free software | https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4/License |
 | dxcompiler.dll, which comes with ONNX Runtime and Electron | University of Illinois/NCSA | https://github.com/microsoft/DirectXShaderCompiler |
 | Puzzles | CC0 1.0 | https://database.lichess.org/#puzzles |
+| Opening book, counted from the games of the Lichess database | CC0 1.0 | https://database.lichess.org |
 | Names of openings and variations | CC0 1.0 | https://github.com/lichess-org/chess-openings |
 | react-chessboard, dnd-kit, React, React Router, zod | MIT | https://www.npmjs.com |
 | Chess pieces by Colin M.L. Burnett (Cburnett). They come with react-chessboard, and ChessLab does not show them | BSD-3-Clause, one of the licenses the artist offers | https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces |
