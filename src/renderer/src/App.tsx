@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useApp } from './state'
 import { Trouble } from './components/Trouble'
 import { PIECES } from './components/pieces'
 import { SectionIcon, SECTIONS, type Section } from './components/sections'
+import { focusScreen, useScreenFocus } from './components/useScreenFocus'
 import { Home } from './pages/Home'
 import { Learn, CoursePage } from './pages/Learn'
 import { LessonPage } from './pages/Lesson'
@@ -53,7 +54,7 @@ function NavItem({ of, count = 0 }: { of: Section; count?: number }) {
   return (
     <NavLink to={to} end={to === '/'} className="nav-item" title={name}>
       <SectionIcon of={of} /><span>{name}</span>
-      {count > 0 && <span className="tag gold count" title="Missed puzzles due for review">{count}</span>}
+      {count > 0 && <span className="tag gold count" title="Missed puzzles due for review">{count}<span className="sr"> missed puzzles due</span></span>}
     </NavLink>
   )
 }
@@ -62,16 +63,10 @@ export function App() {
   const { progress } = useApp()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
-  const first = useRef(true)
-  useEffect(() => {
-    main.current?.scrollTo(0, 0)
-    // The Tab key goes on from the new screen, not from the menu.
-    if (!first.current && !main.current?.contains(document.activeElement)) main.current?.focus({ preventScroll: true })
-    first.current = false
-  }, [pathname])
+  useScreenFocus(main, pathname)
   return (
     <div className="app">
-      <button className="btn skip" onClick={() => main.current?.focus()}>Jump to the page</button>
+      <button className="btn skip" onClick={() => focusScreen(main.current)}>Jump to the page</button>
       <nav className="sidebar" aria-label="Main">
         <div className="brand"><span className="brand-mark" aria-hidden>{PIECES.wN()}</span><span>ChessLab</span></div>
         {NAV.map(({ label, items }) => (

@@ -24,9 +24,17 @@ export function LineChart({ values, min, max, baseline, label, describe, selecte
     const r = e.currentTarget.getBoundingClientRect()
     return Math.max(0, Math.min(values.length - 1, Math.round(((e.clientX - r.left) / r.width) * (values.length - 1))))
   }
+  // Where a click does nothing, the arrow keys read the values one by one.
+  const key = (e: React.KeyboardEvent) => {
+    const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: values.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault(); e.stopPropagation()
+    setOver(Math.max(0, Math.min(values.length - 1, to)))
+  }
+  const reading = onSelect ? { role: 'img' } : { role: 'slider', tabIndex: 0, 'aria-readonly': true, 'aria-valuemin': 1, 'aria-valuemax': values.length, 'aria-valuenow': at + 1, 'aria-valuetext': describe(at), onKeyDown: key, onBlur: () => setOver(null) }
   return (
     <figure style={{ margin: 0 }}>
-      <div style={{ position: 'relative', height, cursor: onSelect ? 'pointer' : 'default' }} role="img" aria-label={label}
+      <div style={{ position: 'relative', height, cursor: onSelect ? 'pointer' : 'default' }} {...reading} aria-label={label}
         onMouseMove={(e) => setOver(index(e))} onMouseLeave={() => setOver(null)} onClick={(e) => onSelect?.(index(e))}>
         <svg width="100%" height={height} viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden>
           {baseline !== undefined && <line x1="0" x2="100" y1={y(baseline)} y2={y(baseline)} stroke="var(--border-strong)" vectorEffect="non-scaling-stroke" />}

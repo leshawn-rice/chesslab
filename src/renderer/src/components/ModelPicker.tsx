@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { AiStatus } from '@shared/api'
 import { isLocal, LLAMA_CPP } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
+import { useArrows } from './useArrows'
 import { WhatIsSent } from './Privacy'
 
 const SERVICES = [
@@ -52,9 +53,11 @@ export function ModelPicker({ url, model, use, onChange }: { url: string; model:
   })
   const hasKey = !!ai?.keyOrigins.includes(originOf(address))
   const service = SERVICES.find((s) => s.url === address)
+  const box = useRef<HTMLDivElement>(null)
+  const keys = useArrows(box)
   return (
     <div className="stack">
-      <div className="seg" role="group" aria-label="Where the model runs">
+      <div ref={box} {...keys} className="seg" role="group" aria-label="Where the model runs">
         {([['llama', 'Inside ChessLab'], ['server', 'Local server'], ['online', 'Online, with an API key']] as const).map(([s, l]) => (
           <button key={s} className={`btn sm ${source === s ? 'on' : ''}`} aria-pressed={source === s} onClick={() => pick(s)}>{l}</button>
         ))}

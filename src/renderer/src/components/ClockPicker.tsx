@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { GameRecord } from '@shared/api'
+import { useArrows } from './useArrows'
 
 export type Clock = GameRecord['clock']
 const PRESETS: Array<[string, Clock]> = [
@@ -14,10 +15,12 @@ export function ClockPicker({ onChange }: { onChange: (c: Clock) => void }) {
   const [minutes, setMinutes] = useState('20')
   const [increment, setIncrement] = useState('5')
   const custom = (m: string, i: string) => onChange({ minutes: within(m, 1, 180), increment: within(i, 0, 60) })
+  const box = useRef<HTMLDivElement>(null)
+  const keys = useArrows(box)
   return (
     <div className="stack" style={{ gap: 8 }}>
       <span className="eyebrow">Clock</span>
-      <div className="clocks" role="group" aria-label="Clock">
+      <div ref={box} {...keys} className="clocks" role="group" aria-label="Clock">
         {PRESETS.map(([name, clock]) => <button key={name} className={`btn sm ${chosen === name ? 'on' : ''}`} aria-pressed={chosen === name} onClick={() => { setChosen(name); onChange(clock) }}>{name}</button>)}
         <button className={`btn sm ${chosen === 'Custom' ? 'on' : ''}`} aria-pressed={chosen === 'Custom'} onClick={() => { setChosen('Custom'); custom(minutes, increment) }}>Custom</button>
       </div>

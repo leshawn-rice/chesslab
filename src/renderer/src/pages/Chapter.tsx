@@ -87,6 +87,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     let next = tree, to = at
     for (const m of moves) { try { const r = addMove(next, to, m); next = r.tree; to = r.id } catch { break } }
     if (next !== tree) write(next, { tree, at, what: 'Added the line' })
+    else setMessage({ kind: 'good', text: 'These moves are already in the chapter.' })
   }
   const remove = () => { setAt(node.parent); setTip(node.parent); write(removeMove(tree, at), { tree, at, what: `Deleted ${node.san}` }) }
   const mark = (m: string) => {
@@ -113,6 +114,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
       <aside className="side panel chapter">
         <div className="panel-head">
           <div><Back to={`/notebooks/${book.id}`} label={book.name} />
+            <h1 className="sr">{title}</h1>
             <input className="chapter-title" aria-label="Chapter title" maxLength={LONGEST_NAME} value={title} onChange={(e) => { setTitle(e.target.value); if (e.target.value.trim()) later({ title: e.target.value }) }} onBlur={() => { if (!title.trim()) setTitle(chapter.title) }} />
             {!here.isGameOver() && <Turn side={here.turn()} small>{here.turn() === 'w' ? 'White' : 'Black'} to move</Turn>}</div>
           {chapter.link && <Link className="small" to={chapter.link}>{chapter.link.startsWith('/review') ? 'Open the game review' : 'Open the lesson'}</Link>}

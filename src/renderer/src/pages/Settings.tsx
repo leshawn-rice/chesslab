@@ -1,3 +1,4 @@
+import { useRef, type ReactNode } from 'react'
 import { readPlacement } from '@shared/placement'
 import { Link } from 'react-router-dom'
 import { canUseModel } from '@shared/bots'
@@ -12,10 +13,16 @@ import { ResetSettings } from '../components/ResetSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
 import { PIECE_SETS, SETS, type PieceSet } from '../components/pieces'
+import { useArrows } from '../components/useArrows'
 import { PageHeader, Segmented } from '../components/ui'
 
 /** A position with every kind of piece on both colors of square. */
 const PREVIEW = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5'
+
+function Choices({ label, children }: { label: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  return <div ref={box} {...useArrows(box)} className="swatches" role="group" aria-label={label}>{children}</div>
+}
 
 export function SettingsPage() {
   const { settings, setSetting } = useApp()
@@ -36,17 +43,17 @@ export function SettingsPage() {
         <div className="setting looks">
           <div className="stack" style={{ gap: 18 }}>
             <div><b>Board</b><p className="small muted">Used in lessons, games and puzzles.</p></div>
-            <div className="swatches" role="group" aria-label="Board">{Object.entries(BOARD_COLORS).map(([k, b]) => (
+            <Choices label="Board">{Object.entries(BOARD_COLORS).map(([k, b]) => (
               <button key={k} className={`swatch ${board === k ? 'on' : ''}`} aria-pressed={board === k} onClick={() => setSetting('board', k)}>
                 <i aria-hidden>{[b.light, b.dark, b.dark, b.light].map((c, n) => <span key={n} style={{ background: c }} />)}</i>{b.name}
               </button>
-            ))}</div>
+            ))}</Choices>
             <b>Pieces</b>
-            <div className="swatches" role="group" aria-label="Pieces">{Object.entries(PIECE_SETS).map(([k, name]) => (
+            <Choices label="Pieces">{Object.entries(PIECE_SETS).map(([k, name]) => (
               <button key={k} className={`swatch wide ${pieces === k ? 'on' : ''}`} aria-pressed={pieces === k} onClick={() => setSetting('pieces', k)}>
                 <i aria-hidden>{(['wN', 'bQ'] as const).map((p, n) => <span key={p} style={{ background: n ? colors.light : colors.dark }}>{SETS[k as PieceSet][p]()}</span>)}</i>{name}
               </button>
-            ))}</div>
+            ))}</Choices>
           </div>
           <figure>
             <MiniBoard fen={PREVIEW} labels />
@@ -56,6 +63,10 @@ export function SettingsPage() {
         <div className="setting">
           <div><b>Coordinates</b><p className="small muted">Where the letters and numbers of the squares go.</p></div>
           <Segmented label="Coordinates" value={settings.coordinates ?? 'inside'} onChange={(v) => void setSetting('coordinates', v)} options={[['inside', 'On the board'], ['outside', 'Outside']]} />
+        </div>
+        <div className="setting">
+          <div><b>Text size</b><p className="small muted">Makes everything in ChessLab larger, not only the text.</p></div>
+          <Segmented label="Text size" value={settings.textSize ?? 'normal'} onChange={(v) => void setSetting('textSize', v)} options={[['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']]} />
         </div>
         <div className="setting">
           <div><b>Motion</b><p className="small muted">Less motion turns off sliding pieces and other animations.</p></div>
@@ -91,7 +102,9 @@ export function SettingsPage() {
         <dl className="keys">
           <dt><kbd>N</kbd><kbd>f</kbd><kbd>3</kbd></dt><dd>Type any move on your turn, then press Enter</dd>
           <dt><kbd>Tab</kbd></dt><dd>Go to the board, then use the arrow keys to pick a square and Enter to move</dd>
-          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Step through the moves of a game</dd>
+          <dt><kbd>F6</kbd></dt><dd>Go between the menu and the page</dd>
+          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Step through the moves of a game, or go between the choices in a group</dd>
+          <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go through a list of moves or opponents, then press Enter to pick one</dd>
           <dt><kbd>Home</kbd><kbd>End</kbd></dt><dd>Go to the first or latest position</dd>
           <dt><kbd>Esc</kbd></dt><dd>Put a piece down, or close what is open</dd>
         </dl>

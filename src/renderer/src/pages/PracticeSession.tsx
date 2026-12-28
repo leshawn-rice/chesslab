@@ -54,7 +54,7 @@ export function PracticeSession() {
   const shared = {
     head: (
       <div className="panel-head">
-        <div><Back to="/practice" label="Practice" /><div className="row"><h2 className="grow">{title}</h2><span className="small muted num">{at + 1} of {items.length}</span></div></div>
+        <div><Back to="/practice" label="Practice" /><div className="row"><h1 className="grow">{title}</h1><span className="small muted num">{at + 1} of {items.length}</span></div></div>
         <div className="ticks" aria-hidden>{items.map((_, i) => <i key={i} className={i < results.length ? (results[i] ? 'past' : 'miss') : i === at ? 'now' : ''} />)}</div>
       </div>
     ),
@@ -140,7 +140,7 @@ function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: I
         <p className="small muted">{review ? why : `Chosen for: ${why}`}</p>
         {!over && <Turn side={mine}>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</Turn>}
         <Feedback state={state} first={outcome.current === true} due={due} wrong={!!wrong && !mate.current && !checking} going={ply > 1} />
-        {error && <div className="note bad">{error}</div>}
+        {error && <div className="note bad" role="alert">{error}</div>}
         {checking && <div className="note" role="status">Checking your move…</div>}
         {over && <PuzzleNotes puzzle={puzzle} />}
         </div>
@@ -208,7 +208,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
         {slip.gift && <p><b>Your opponent has just made a mistake.</b> Find what it offers.</p>}
         <p className="muted">From your game against {opponent} on {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. You played {slip.san}.</p>
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} due={due} wrong={!!tried} />}
-        {error && <div className="note bad">{error}</div>}
+        {error && <div className="note bad" role="alert">{error}</div>}
         {over && <div className="note"><b>{slip.bestSan} was the strongest move.</b>{slip.what}</div>}
         {over && <Speak text={spoken} />}
         </div>

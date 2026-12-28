@@ -20,7 +20,7 @@
 .palette { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .palette .btn { padding: 0; aspect-ratio: 1; background: var(--square); border-color: transparent; }
 .palette .btn.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
-.palette .btn:focus-visible { box-shadow: var(--focus); }
+.palette .btn:focus-visible { outline-offset: 4px; }
 .palette .btn > div { width: 100%; }
 .setup-board:not(.move) [data-square] { cursor: crosshair; }
 .castling { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: var(--fs-sm); }

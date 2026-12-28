@@ -72,7 +72,7 @@ export function Drill({ kind }: { kind: DrillKind }) {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice" label="Practice" /><h2>{title}</h2></div>
+          <div><Back to="/practice" label="Practice" /><h1>{title}</h1></div>
           {running && <Bar value={round - 1 + (given ? 1 : 0)} max={ROUNDS} label={`Question ${round} of ${ROUNDS}`} />}
           <div className="accuracy">
             <div><span className="small muted">Right</span><div className="value num" data-testid="score">{right}</div></div>

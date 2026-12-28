@@ -50,7 +50,7 @@ export function Attacks() {
         onSquare={running && !checked ? (s) => s !== q.from && setPicked(picked.includes(s) ? picked.filter((x) => x !== s) : [...picked, s]) : undefined} /></div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice" label="Practice" /><h2>Attacked squares</h2></div>
+          <div><Back to="/practice" label="Practice" /><h1>Attacked squares</h1></div>
           {running && <Bar value={round - 1 + (checked ? 1 : 0)} max={ROUNDS} label={`Question ${round} of ${ROUNDS}`} />}
           <div className="accuracy">
             <div><span className="small muted">Right</span><div className="value num" data-testid="score">{right}</div></div>

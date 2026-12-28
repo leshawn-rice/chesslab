@@ -4,6 +4,7 @@ import { piecesOf, START_FEN, type Pieces } from '@shared/position'
 import { api } from '../api'
 import { playSound } from '../audio'
 import { Board, BOARD_COLORS } from '../components/Board'
+import { useArrows } from '../components/useArrows'
 import { usePieces } from '../components/pieces'
 import { Back, Bar } from '../components/ui'
 import { useApp } from '../state'
@@ -27,6 +28,8 @@ export function Rebuild() {
   const [best, setBest] = useState(0)
   const [left, setLeft] = useState(0)
   const [error, setError] = useState('')
+  const palette = useRef<HTMLDivElement>(null)
+  const keys = useArrows(palette)
   const boards = useRef<Record<number, string[]> | null>(null)
   const fail = (e: Error) => setError(e.message)
   useEffect(() => { api('practice:report').then((r) => { const b = r.best[MODE] ?? 0; setBest(b); if (b) setSize(Math.max(FEWEST_PIECES, b - 1)) }).catch(fail) }, [])
@@ -75,7 +78,7 @@ export function Rebuild() {
       <div><Board fen={START_FEN} empty={Object.fromEntries(Object.entries(pieces).map(([s, pieceType]) => [s, { pieceType }]))} marks={marks} onSquare={running && phase === 'build' ? click : undefined} /></div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><Back to="/practice" label="Practice" /><div className="row"><h2 className="grow">Rebuild a position</h2>{running && phase === 'look' && <span className={`clock on ${left <= 3 ? 'low' : ''}`} role="timer">{left}</span>}</div></div>
+          <div><Back to="/practice" label="Practice" /><div className="row"><h1 className="grow">Rebuild a position</h1>{running && phase === 'look' && <span className={`clock on ${left <= 3 ? 'low' : ''}`} role="timer">{left}</span>}</div></div>
           {running && <Bar value={round - 1 + (phase === 'checked' ? 1 : 0)} max={ROUNDS} label={`Position ${round} of ${ROUNDS}`} />}
           <div className="accuracy">
             <div><span className="small muted">All right</span><div className="value num" data-testid="score">{perfect.boards}</div></div>
@@ -89,7 +92,7 @@ export function Rebuild() {
           {running && phase === 'look' && <p data-testid="prompt" aria-live="polite"><b>Remember these {total} pieces.</b></p>}
           {running && phase === 'build' && <>
             <p data-testid="prompt" aria-live="polite"><b>Put the {total} pieces back.</b> {Object.keys(got).length} placed.</p>
-            <div className="palette" role="group" aria-label="Pieces" style={{ '--square': colors.light } as CSSProperties}>
+            <div ref={palette} {...keys} className="palette" role="group" aria-label="Pieces" style={{ '--square': colors.light } as CSSProperties}>
               {ART.map((p) => <button key={p} className={`btn ${tool === p ? 'on' : ''}`} aria-pressed={tool === p} aria-label={pieceName(p)} onClick={() => setTool(p)}><div>{art[p]()}</div></button>)}
             </div>
             <p className="small muted">Choose a piece, and then click its squares. Click it again to take it off.</p>

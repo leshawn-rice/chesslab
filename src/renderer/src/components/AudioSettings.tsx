@@ -32,7 +32,7 @@ export function AudioSettings() {
               const playing = speaking?.text === text
               return (
                 <div className="row" key={v.id}>
-                  <button className={`btn grow option ${a.voice === v.id ? 'on' : ''}`} aria-pressed={a.voice === v.id} onClick={() => void setSetting('voice', v.id)}>{v.name} <span className="small faint">{v.about}</span></button>
+                  <button className={`btn grow option ${a.voice === v.id ? 'on' : ''}`} aria-pressed={a.voice === v.id} onClick={() => void setSetting('voice', v.id)}>{v.name} <span className="small muted">{v.about}</span></button>
                   <button className="btn quiet icon" aria-label={playing ? `Stop ${v.name}` : `Hear ${v.name}`} onClick={() => (playing ? stopSpeaking() : void say(text, { voice: v.id }))}>{playing ? <Square size={14} aria-hidden /> : <Play size={14} aria-hidden />}</button>
                 </div>
               )
