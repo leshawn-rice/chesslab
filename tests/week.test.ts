@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Attempt } from '@shared/insights'
 import type { Placement } from '@shared/placement'
 import type { Stats } from '@shared/stats'
-import { GOALS, monday, planWeek, readWeek, viewWeek, type WeekFacts, type WeekGoal, type WeekPlan } from '@shared/week'
+import { firstOf, GOALS, monday, planWeek, readWeek, viewWeek, type WeekFacts, type WeekGoal, type WeekPlan } from '@shared/week'
 import { cleared, readBackup, writeBackup } from '../src/main/backup'
 import { loadCourses } from '../src/main/content'
 import { Trainer } from '../src/main/practice'
@@ -92,6 +92,14 @@ describe('a plan for the week', () => {
     expect(new Date(planWeek(null, facts({ now: sat })).until).getTime() - sat.getTime()).toBeGreaterThan(7 * 86400000)
     // A clock that ran ahead.
     expect(planWeek(p, facts({ now: new Date(2026, 10, 1) })).from).toBe(new Date(2026, 10, 1).toISOString())
+  })
+  it('works on what the Practice page names first', () => {
+    for (const key of ['lead', 'detail:missed:fork', 'area:threats', null]) {
+      const f = facts({ recent: stats(key) })
+      expect(firstOf(f.recent, f.all)?.title).toBe(key ? planWeek(null, f).focus.title : undefined)
+      expect(firstOf(stats(null, 2), () => stats(key))?.key).toBe(key ?? undefined)
+    }
+    expect(firstOf(stats('lead', 2), () => stats('lead', 4))).toBeNull()
   })
   it('is saved, kept in backups, and cleared with the progress', () => {
     const s = new Store(':memory:'), t = new Trainer(s, () => [], () => WED)

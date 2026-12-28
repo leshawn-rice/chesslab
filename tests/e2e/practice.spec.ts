@@ -430,7 +430,11 @@ test('thinking a position through compares moves and says what each allows', asy
     const c = new Chess(await fen()), said = await page.getByTestId('candidate').count()
     const text = await step.innerText()
     if (kind === 'stand') await page.getByRole('button', { name: 'About equal' }).click()
-    else await play(c.moves({ verbose: true }).filter((m) => !new Chess(m.after).isGameOver() && (!m.promotion || m.promotion === 'q'))[kind === 'candidate' ? said * 3 : 0])
+    else {
+      const all = c.moves({ verbose: true }).filter((m) => !new Chess(m.after).isGameOver() && (!m.promotion || m.promotion === 'q'))
+      // Some positions have only a few moves.
+      await play(all[kind === 'candidate' ? said * Math.min(3, Math.floor(all.length / 3) || 1) : 0])
+    }
     if (kind === 'stand' && i < 8) await shot('think-judge')
     await expect.poll(async () => (await page.getByTestId('candidate').count()) + (await step.innerText()) !== said + text).toBe(true)
   }

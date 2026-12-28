@@ -71,18 +71,36 @@ export function lessonsAhead(courses: Course[], done: (id: string) => boolean, p
 const TITLES: Partial<Record<string, string>> = { lead: 'Winning endgames when you are ahead' }
 const titleOf = (key: string): string => TITLES[key] ?? (key.startsWith('detail:') ? describeDetail(key.slice(7) as DetailKey).label : AREAS[key.slice(5) as Area].label)
 
+/**
+ * What stands out most: from the last 30 days, or from all games when those are too few. Statistics, Practice and the plan for the
+ * week all name this first. Null `advice.focus` means that nothing stands out, and null altogether that there are too few games.
+ */
+export function standsOut(recent: Stats, all: () => Stats): { stats: Stats; older: boolean } | null {
+  if (recent.reviewed >= FEWEST_GAMES) return { stats: recent, older: false }
+  const stats = all()
+  return stats.reviewed >= FEWEST_GAMES ? { stats, older: true } : null
+}
+/** The same for the Practice page. */
+export interface First { key: string; title: string; text: string; action: { label: string; to: string } | null }
+export function firstOf(recent: Stats, all: () => Stats): First | null {
+  const { stats, older } = standsOut(recent, all) ?? {}
+  const a = stats?.advice
+  return a?.focus ? { key: a.focus, title: titleOf(a.focus), text: a.text + (older ? OLDER : ''), action: a.action } : null
+}
+const OLDER = ' There are few games from the last 30 days, so this looks at all of them.'
+
 /** What to work on, and the reason. */
 export function focusOf(f: WeekFacts, goal: WeekGoal): WeekPlan['focus'] {
   if (goal !== 'auto') return { key: `area:${goal}`, title: AREAS[goal].label, why: 'You chose this goal.', again: false }
-  const recent = f.recent.reviewed >= FEWEST_GAMES
-  const s = recent ? f.recent : f.all()
-  if (s.reviewed >= FEWEST_GAMES) {
-    const older = recent ? '' : ' There are few games from the last 30 days, so this looks at all of them.'
+  const found = standsOut(f.recent, f.all)
+  if (found) {
+    const s = found.stats, older = found.older ? OLDER : ''
     return s.advice.focus
       ? { key: s.advice.focus, title: titleOf(s.advice.focus), why: s.advice.text + older, again: false }
       : { key: 'steady', title: 'A bit of everything', why: `No clear weak spot stands out in ${s.reviewed} analyzed games, so this week mixes everything.${older}`, again: false }
   }
-  const few = `The plan needs at least ${FEWEST_GAMES} analyzed games to see what goes wrong, and there ${s.reviewed === 1 ? 'is 1' : `are ${s.reviewed}`} so far.`
+  const { reviewed } = f.all()
+  const few = `The plan needs at least ${FEWEST_GAMES} analyzed games to see what goes wrong, and there ${reviewed === 1 ? 'is 1' : `are ${reviewed}`} so far.`
   const p = f.placement
   const start = p?.rating ? `Until then it starts from your placement, at about ${p.rating}${p.missed.length ? ', with a few rules to go over' : ''}.` : 'Until then it goes through the lessons in order.'
   return { key: 'start', title: p?.missed.length ? 'The rules you were unsure of' : 'A good start', why: `${few} ${start}`, again: false }
