@@ -6,7 +6,8 @@ import { guessName, importedNames } from './insights'
 export interface ImportResult {
   /** The new games, newest first. */
   ids: string[]
-  duplicates: number
+  /** The games that were here already. */
+  duplicateIds: string[]
   /** Why each game that could not be read was left out. */
   failed: string[]
   /** Chess960 and other variants, which ChessLab does not play. */
@@ -16,7 +17,7 @@ export interface ImportResult {
   /** There are more games to get than one download takes. */
   more?: boolean
 }
-export const emptyResult = (): ImportResult => ({ ids: [], duplicates: 0, failed: [], variants: 0 })
+export const emptyResult = (): ImportResult => ({ ids: [], duplicateIds: [], failed: [], variants: 0 })
 
 export interface Names { general: string[]; sites: Partial<Record<Site, string>> }
 /** What the person is called: the names they picked, and their accounts. */

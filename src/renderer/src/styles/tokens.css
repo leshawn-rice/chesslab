@@ -64,7 +64,7 @@
 
   --border: #dfe2dd;
   --border-mid: #c5cac3;
-  --border-strong: #848c84;
+  --border-strong: #7b837b;
 
   --text: #1c2023;
   --text-2: #495057;
@@ -173,7 +173,9 @@
 }
 
 /* Reduced motion: OS preference, or data-reduce-motion on <html>. */
-[data-reduce-motion]:not([data-reduce-motion='false']) { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+[data-reduce-motion='true'] { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+[data-reduce-motion='true'] * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+  * { animation: none !important; }
 }

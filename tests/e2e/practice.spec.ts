@@ -192,6 +192,36 @@ test('timed puzzles count solves, end after three misses and keep the best score
   await expect(page.getByTestId('best')).toHaveText('0')
 })
 
+test('a review sums up the game, and a mistake can be tried again', async () => {
+  await page.evaluate(() => { location.hash = '/review/seed' })
+  const summary = page.getByRole('region', { name: 'Game summary' })
+  await expect(summary).toBeVisible({ timeout: 30000 })
+  await expect(page.getByTestId('accuracy')).toContainText('%')
+  await expect(page.getByTestId('accuracy-other')).toContainText('%')
+  await expect(summary).toContainText("King's Pawn Game")
+  await expect(summary.getByRole('button', { name: '3. Qxd7+' })).toBeVisible()
+  await shot('review-summary')
+  await summary.getByRole('button', { name: /^Retry your/ }).click()
+  await expect(page.getByText(/In the game you played/)).toBeVisible()
+  while (!(await page.getByText('In the game you played 3. Qxd7+.').isVisible())) {
+    await page.getByRole('button', { name: 'Show answer' }).click()
+    await page.getByRole('button', { name: 'Next mistake' }).click()
+  }
+  await move('g4', 'd7')
+  await expect(page.getByText('Qxd7+ is what you played. Look for something else.')).toBeVisible()
+  await expect(page.locator('.board-badge')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show answer' }).click()
+  await expect(page.getByText(/was the strongest move/)).toBeVisible()
+  await shot('review-retry')
+  await page.getByRole('button', { name: 'Back to the review' }).click()
+  await expect(page.getByText(/Blunder: Qxd7/)).toBeVisible()
+  await page.getByRole('button', { name: 'Retry this move' }).click()
+  const best: string = await page.evaluate(async () => (await (window as any).chesslab.invoke('games:list')).find((g: any) => g.id === 'seed').evals[4].best)
+  await move(best.slice(0, 2), best.slice(2, 4))
+  await expect(page.getByText('Correct.')).toBeVisible({ timeout: 15000 })
+  await page.evaluate(() => { location.hash = '/practice' })
+})
+
 test('a reviewed game can be played on from any position', async () => {
   await page.evaluate(() => { location.hash = '#/review/seed' })
   await page.getByRole('button', { name: 'Next key moment' }).click()

@@ -76,15 +76,15 @@ export function AnalysisPage() {
             {error && <div className="note bad" role="alert"><b>The engine stopped</b>{error}</div>}
             {lines.map((l, i) => (
               <button key={i} className="engine-line" data-testid="engine-line" title="Play the first move of this line" onClick={() => play(l.moves[0])} onMouseEnter={() => setPointed(i)} onMouseLeave={() => setPointed(0)}>
-                <b className="num">{formatEval({ ...l, best: null })}</b><span>{readLine(node.fen, l.moves)}</span>
+                <b className={`num chip ${winChance({ ...l, best: null }) < 50 ? 'dark' : ''}`}>{formatEval({ ...l, best: null })}</b><span>{readLine(node.fen, l.moves)}</span>
               </button>
             ))}
           </section>
           <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
           <MoveTree tree={tree} at={at} onSelect={select} />
-          {at !== 0 && <div className="row wrap">
+          {at !== 0 && <div className="row">
             {!inMainLine(tree, at) && <button className="btn sm" onClick={() => patch({ tree: promote(tree, at) })}><CornerLeftUp size={14} /> Make this the main line</button>}
-            <button className="btn sm quiet" onClick={() => patch({ tree: removeMove(tree, at), at: node.parent, tip: node.parent })}><Trash2 size={14} /> Delete from here</button>
+            <button className="btn sm quiet" aria-label="Delete from here" title="Delete this move and what follows" onClick={() => patch({ tree: removeMove(tree, at), at: node.parent, tip: node.parent })}><Trash2 size={14} />{inMainLine(tree, at) && ' Delete from here'}</button>
           </div>}
         </div>
         <div className="panel-foot">

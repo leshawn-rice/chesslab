@@ -22,6 +22,7 @@ function filled(): Store {
   s.recordCard('c', true)
   s.saveScore('puzzles-180', 7)
   s.addLine({ id: 'x1', opening: 'Mine', side: 'white', name: 'Main line', pgn: 'e4 {Go} c5 Nf3' })
+  s.saveAccount({ site: 'chesscom', username: 'QuietKnight', from: 1, through: 2, checkedAt: '2026-12-01T00:00:00.000Z', ratings: [{ pace: 'Rapid', rating: 500, games: 3 }], history: [{ pace: 'Rapid', points: [['2026-12-01', 500]] }] })
   return s
 }
 const at = new Date('2026-12-28T00:00:00Z')
@@ -54,7 +55,7 @@ describe('backup', () => {
   })
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
-    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'custom_bots', 'games', 'lesson_progress', 'own_lines', 'puzzle_state', 'scores', 'settings'])
+    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'custom_bots', 'games', 'lesson_progress', 'own_lines', 'puzzle_state', 'scores', 'settings', 'sites'])
   })
   it('drops settings it does not know', () => {
     const file = JSON.parse(writeBackup(filled().dump(), at))

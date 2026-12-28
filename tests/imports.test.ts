@@ -1,0 +1,234 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ChessSites, importGames, undoImport } from '../src/main/chess-sites'
+import { Store } from '../src/main/store'
+import { Trainer } from '../src/main/practice'
+import { buildGoals } from '@shared/goals'
+import { fromPgn, readText, splitPgn, toPgn } from '@shared/pgn'
+import { ratingHistory } from '@shared/rating'
+import { chesscomRatings, historyFromGames, lichessHistory, lichessRatings, mainRating, paceOf } from '@shared/sites'
+
+const MATE = '1. f3 e5 2. a3 a6 3. g4 Qh4# 0-1'
+// Made-up games by made-up players, shaped like the files the sites give out.
+const chesscom = (o: { white?: string; black?: string; moves?: string; day?: string; end?: string; elo?: number } = {}) => `[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "${o.day ?? '2026.12.20'}"]
+[Round "-"]
+[White "${o.white ?? 'PawnStormer'}"]
+[Black "${o.black ?? 'QuietKnight'}"]
+[Result "0-1"]
+[WhiteElo "${o.elo ?? 512}"]
+[BlackElo "498"]
+[TimeControl "900+10"]
+[EndTime "4:25:49 GMT+0000"]
+[Termination "${o.end ?? 'QuietKnight won by checkmate'}"]
+
+${o.moves ?? MATE}
+`
+const lichess = (id: string, time: string, moves = '1. e4 { [%eval 0.2] [%clk 0:10:00] } 1... c5 { [%clk 0:09:58] } 2. Nf3 (2. c3 d5) 2... d6 0-1') => `[Event "Rated rapid game"]
+[Site "https://lichess.org/${id}"]
+[Date "2026.12.21"]
+[White "OtherOne"]
+[Black "quiet_k"]
+[Result "0-1"]
+[UTCDate "2026.12.21"]
+[UTCTime "${time}"]
+[WhiteElo "1500"]
+[BlackElo "1480"]
+[Variant "Standard"]
+[TimeControl "600+0"]
+[Termination "Time forfeit"]
+
+${moves}
+
+
+`
+const ids = { id: 'x', stamp: '2026-12-28T00:00:00.000Z' }
+
+describe('reading games from other sites', () => {
+  it('keeps everything a Chess.com file says', () => {
+    const g = fromPgn(chesscom({ moves: MATE }), ids)
+    expect(g).toMatchObject({ botId: 'imported', botName: 'PawnStormer vs. QuietKnight', ending: 'Checkmate', clock: { minutes: 15, increment: 10 }, assisted: true, botRating: null, imported: { site: 'chesscom', whiteRating: 512, blackRating: 498, pace: 'Rapid' } })
+    expect(new Date(g.createdAt).toDateString()).toBe('Sun Dec 20 2026')
+  })
+  it('reads promotions, on both sides', () => {
+    const g = fromPgn('[Result "1/2-1/2"]\n\n1. h4 g5 2. hxg5 h6 3. gxh6 a5 4. h7 a4 5. hxg8=Q a3 6. Qg3 axb2 7. Qg4 bxa1=N *', ids)
+    expect(g.moves).toEqual(expect.arrayContaining(['h7g8q', 'b2a1n']))
+    expect(g.ending).toBe('Draw agreed')
+  })
+  it('reads Lichess clocks, comments, links and exact times', () => {
+    const g = fromPgn(lichess('AbCdEf12', '09:08:07'), ids)
+    expect(g).toMatchObject({ createdAt: '2026-12-21T09:08:07.000Z', ending: 'Out of time', moves: ['e2e4', 'c7c5', 'g1f3', 'd7d6'], imported: { site: 'lichess', url: 'https://lichess.org/AbCdEf12', pace: 'Rapid' } })
+    expect(toPgn(g)).toContain('[Site "https://lichess.org/AbCdEf12"]')
+  })
+  it('says how games ended in its own words', () => {
+    const end = (said: string) => fromPgn(chesscom({ moves: '1. e4 e5 0-1', end: said }), ids).ending
+    expect(['QuietKnight won by resignation', 'QuietKnight won on time', 'QuietKnight won - game abandoned'].map(end)).toEqual(['PawnStormer resigned', 'Out of time', 'PawnStormer left the game'])
+  })
+  it('reads older text files and names that hold the separator', () => {
+    expect(readText(new Uint8Array([0x4a, 0xf6, 0x72, 0x67]))).toBe('Jörg')
+    expect(fromPgn(chesscom({ white: 'A vs. B', moves: '1. e4 *' }), ids).botName).toBe('A vs B vs. QuietKnight')
+  })
+  it('knows the pace of a game', () => {
+    expect([paceOf('60', 'chesscom'), paceOf('180+2', 'chesscom'), paceOf('600', 'chesscom'), paceOf('1/86400', 'chesscom'), paceOf('1800', 'lichess'), paceOf('-', 'lichess'), paceOf('?', 'pgn')]).toEqual(['Bullet', 'Blitz', 'Rapid', 'Daily', 'Classical', 'Daily', undefined])
+  })
+})
+
+describe('importing', () => {
+  it('skips copies, variants and broken games, and keeps the rest', async () => {
+    const store = new Store(':memory:')
+    const file = [chesscom(), lichess('AbCdEf12', '09:08:07'), chesscom({ moves: '1. e4 Ke4 0-1', white: 'Broken' }), '[White "A"]\n[Variant "Chess960"]\n\n1. e4 *\n'].join('\n')
+    const r = await importGames(store, splitPgn(file))
+    expect([r.ids.length, r.duplicateIds.length, r.variants, r.failed.length]).toEqual([2, 0, 1, 1])
+    const again = await importGames(store, splitPgn(file))
+    expect([again.ids.length, again.duplicateIds.length]).toEqual([0, 2])
+    await expect(importGames(store, splitPgn('hello there'))).rejects.toThrow('could not read')
+    await expect(importGames(store, [])).rejects.toThrow('no games')
+  })
+  it('works out the side from a picked name, an account, or the person', async () => {
+    const store = new Store(':memory:')
+    await importGames(store, [chesscom({ moves: MATE }), lichess('AbCdEf12', '09:08:07')])
+    const sides = () => store.ownGames().map((g) => g.side)
+    expect(sides()).toEqual([null, null])
+    expect(new Trainer(store, () => []).report().names).toHaveLength(4)
+    store.saveAccount({ site: 'lichess', username: 'Quiet_K', from: null, through: null, checkedAt: null, ratings: [], history: [] })
+    expect(sides()).toEqual(['b', null])
+    store.setSetting('playerName', 'someone\npawnstormer')
+    expect(sides()).toEqual(['b', 'w'])
+    const g = store.ownGames()[1]
+    store.saveGame({ ...store.game(g.id)!, imported: { ...g.imported!, chosen: 'b' } })
+    expect(store.ownGames()[1]).toMatchObject({ side: 'b', playerColor: 'b' })
+  })
+  it('counts toward weaknesses, but not toward the rating or the daily goals', async () => {
+    const store = new Store(':memory:')
+    store.setSetting('playerName', 'QuietKnight')
+    await importGames(store, [chesscom({ moves: MATE })])
+    const games = store.ownGames()
+    expect(new Trainer(store, () => []).report().unstudied).toEqual([games[0].id])
+    expect(ratingHistory(games)).toHaveLength(1)
+    expect(buildGoals({ now: new Date(), games, answers: [], puzzlesSolved: 0, openingsLearned: 0, best: {}, courses: [] }).today.map((g) => g.done)).toEqual([0, 0, 0])
+  })
+  it('fills in details of games imported by older versions, and keeps their analysis', async () => {
+    const store = new Store(':memory:')
+    const { imported: _i, ...old } = fromPgn(chesscom({ moves: MATE }), ids)
+    store.saveGame({ ...old, evals: [] })
+    await importGames(store, [chesscom({ moves: MATE })])
+    expect(store.games()).toMatchObject([{ id: 'x', evals: [], imported: { site: 'chesscom' } }])
+  })
+})
+
+describe('ratings on other sites', () => {
+  it('are read from what the sites send', () => {
+    const rapid = { last: { rating: 512 }, best: { rating: 640 }, record: { win: 5, loss: 6, draw: 1 } }
+    expect(chesscomRatings({ chess_rapid: rapid, chess960_daily: rapid, fide: 0 })).toEqual([{ pace: 'Rapid', rating: 512, best: 640, games: 12 }])
+    expect(chesscomRatings('nonsense')).toEqual([])
+    const user = { perfs: { blitz: { games: 3, rating: 1500, prov: true }, rapid: { games: 40, rating: 1480 }, classical: { games: 0, rating: 1500 } } }
+    const ratings = lichessRatings(user)
+    expect(ratings.map((r) => [r.pace, !!r.rough])).toEqual([['Blitz', true], ['Rapid', false]])
+    expect(mainRating({ site: 'lichess', username: 'x', from: null, through: null, checkedAt: null, ratings, history: [] })?.pace).toBe('Rapid')
+    expect(lichessHistory([{ name: 'Rapid', points: [[2026, 0, 5, 1400], [2026, 11, 1, 1480], ['x']] }, { name: 'Atomic', points: [[2026, 0, 5, 1]] }])).toEqual([{ pace: 'Rapid', points: [['2026-01-05', 1400], ['2026-12-01', 1480]] }])
+  })
+  it('can be followed through the imported games', () => {
+    const g = (day: string, elo: number) => ({ ...fromPgn(chesscom({ day, elo }), ids), side: 'w' as const })
+    expect(historyFromGames([g('2026.12.20', 530), g('2026.12.18', 512)], 'chesscom')).toEqual([{ pace: 'Rapid', points: [['2026-12-18', 512], ['2026-12-20', 530]] }])
+  })
+})
+
+describe('chess sites', () => {
+  const now = Date.parse('2026-12-28T00:00:00Z')
+  const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status })
+  const at = (iso: string) => Date.parse(iso) / 1000
+  const game = (day: string, moves: string, rules = 'chess') => ({ rules, end_time: at(`${day}T12:00:00Z`), pgn: chesscom({ moves, day: day.replaceAll('-', '.') }) })
+  const pages: Record<string, () => Response> = {
+    '/pub/player/quietknight/stats': () => json({ chess_rapid: { last: { rating: 498 }, record: { win: 9, loss: 9, draw: 0 } } }),
+    '/pub/player/quietknight/games/archives': () => json({ archives: ['2026/08', '2026/11', '2026/12'].map((m) => `https://api.chess.com/pub/player/quietknight/games/${m}`) }),
+    '/pub/player/quietknight/games/2026/11': () => json({ games: [game('2026-11-02', '1. e4 e5 0-1'), game('2026-11-29', '1. d4 d5 0-1')] }),
+    '/pub/player/quietknight/games/2026/12': () => json({ games: [game('2026-12-20', '1. c4 e5 0-1', 'chess960'), game('2026-12-20', '1. c4 e5 0-1')] })
+  }
+  const setup = (answer: (path: string, init: RequestInit) => Response | Promise<Response>, patience = 1000) => {
+    const store = new Store(':memory:')
+    const asked: string[] = []
+    let clock = now
+    const sites = new ChessSites(() => store, async (url, init) => { asked.push(url); return answer(new URL(url).pathname, init) }, undefined, () => clock, patience)
+    const get = (site: 'chesscom' | 'lichess', name: string, days = 30) => sites.once((s) => sites.fetch(site, name, days, () => {}, s))
+    return { store, asked, sites, get, wait: (ms: number) => { clock += ms } }
+  }
+  const usual = (path: string) => pages[path]?.() ?? json({}, 404)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('get recent Chess.com games and ratings, then only newer ones', async () => {
+    const seen: RequestInit[] = []
+    const t = setup((p, init) => { seen.push(init); return usual(p) })
+    const r = await t.get('chesscom', 'QuietKnight')
+    expect([r.ids.length, r.variants, r.problem]).toEqual([2, 1, undefined])
+    expect(t.asked.every((u) => u.startsWith('https://api.chess.com/pub/player/quietknight/'))).toBe(true)
+    expect(seen.every((i) => JSON.stringify(i.headers) === '{"User-Agent":"ChessLab","Accept":"application/json"}' && i.credentials === 'omit' && !i.body)).toBe(true)
+    expect(t.store.accounts()).toMatchObject([{ username: 'QuietKnight', through: now, ratings: [{ pace: 'Rapid', rating: 498 }] }])
+    expect(t.store.ownGames().map((g) => g.side)).toEqual(['b', 'b'])
+    // Newest first, so that the button to review the newest is right.
+    expect(t.store.game(r.ids[0])!.moves[0]).toBe('c2c4')
+    t.asked.length = 0
+    t.wait(1000)
+    expect((await t.get('chesscom', 'quietknight', 20)).ids).toEqual([])
+    expect(t.asked.filter((u) => /games\/2026/.test(u))).toEqual(['https://api.chess.com/pub/player/quietknight/games/2026/12'])
+    // Going further back asks for the older months again.
+    expect(await t.get('chesscom', 'quietknight', 90)).toMatchObject({ duplicateIds: { length: 2 }, ids: [expect.any(String)] })
+  })
+  it('bring games back after an import was undone', async () => {
+    const t = setup(usual)
+    const { ids } = await t.get('chesscom', 'quietknight')
+    t.store.saveGame({ ...t.store.game(ids[0])!, id: 'played', botId: 'pip' })
+    undoImport(t.store, [...ids, 'played', 'gone'])
+    expect(t.store.games().map((g) => g.id)).toEqual(['played'])
+    expect((await t.get('chesscom', 'quietknight', 20)).ids).toHaveLength(1)
+    expect((await t.get('chesscom', 'quietknight')).ids).toHaveLength(1)
+  })
+  it('explain an unknown name, a busy site, and no connection', async () => {
+    const t = setup(() => json({}, 404))
+    await expect(t.get('chesscom', 'nobody')).rejects.toThrow('no player with that username')
+    expect(t.store.accounts()).toEqual([])
+    await expect(t.get('lichess', '../../x')).rejects.toThrow('only letters')
+    const off = setup(() => { throw new TypeError('net::ERR_INTERNET_DISCONNECTED') })
+    await expect(off.get('lichess', 'quiet_k')).rejects.toThrow('Check your internet connection')
+    const busy = setup(() => json({}, 429))
+    await expect(busy.get('lichess', 'quiet_k')).rejects.toThrow('slow down')
+    await expect(busy.get('lichess', 'quiet_k')).rejects.toThrow('slow down')
+    // It really does leave the site alone for a while.
+    expect(busy.asked).toHaveLength(1)
+    const odd = setup(() => new Response('<html>'))
+    await expect(odd.get('chesscom', 'quietknight')).rejects.toThrow('could not read')
+    const slow = setup((_p, init) => new Promise((_, no) => init.signal!.addEventListener('abort', () => no(new Error('aborted')))), 20)
+    await expect(slow.get('chesscom', 'quietknight')).rejects.toThrow('too long')
+  })
+  it('keep what came through when a download stops halfway', async () => {
+    let down = true
+    const t = setup((p) => (down && p.endsWith('2026/12') ? json({}, 500) : usual(p)))
+    expect(await t.get('chesscom', 'quietknight', 60)).toMatchObject({ ids: [expect.any(String), expect.any(String)], problem: expect.stringContaining('not answering') })
+    expect(t.store.accounts()[0].through).toBe(Date.parse('2026-11-29T12:00:00Z'))
+    down = false
+    expect((await t.get('chesscom', 'quietknight', 60)).ids).toHaveLength(1)
+  })
+  it('read a Lichess stream cut anywhere, and can be stopped', async () => {
+    const body = lichess('aaaaaaa1', '01:00:00') + lichess('aaaaaaa2', '02:00:00', '1. d4 d5 0-1') + lichess('aaaaaaa3', '03:00:00', '1. c4 e5 0-1')
+    let started = () => {}
+    let endless = false
+    const t = setup((p) => {
+      if (p === '/api/user/quiet_k') return json({ perfs: { rapid: { games: 12, rating: 1480 } } })
+      if (p.endsWith('rating-history')) return json([])
+      const bytes = new TextEncoder().encode(body)
+      return new Response(new ReadableStream({ start(c) { for (let i = 0; i < bytes.length; i += 97) c.enqueue(bytes.slice(i, i + 97)); if (endless) started(); else c.close() } }))
+    })
+    expect(await t.get('lichess', 'quiet_k')).toMatchObject({ ids: { length: 3 }, failed: [] })
+    expect(t.store.ownGames().map((g) => g.createdAt.slice(11, 13))).toEqual(['03', '02', '01'])
+    expect(new URL(t.asked[2]).searchParams.get('max')).toBe('1000')
+
+    endless = true
+    started = () => setTimeout(() => t.sites.cancel(), 30)
+    expect((await t.get('lichess', 'quiet_k')).problem).toContain('You stopped')
+  })
+  it('run one at a time', async () => {
+    const t = setup(usual)
+    const first = t.get('chesscom', 'quietknight')
+    await expect(t.get('chesscom', 'quietknight')).rejects.toThrow('still importing')
+    await first
+  })
+})

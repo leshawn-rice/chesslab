@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { parseMove, type Bot, type CustomBot } from '@shared/bots'
-import { accuracyOf, reviewGame } from '@shared/review'
+import { accuracyOf, reviewGame, turningPoint } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
 import { chat, listModels, llmAccess, llmMove } from '../src/main/llm'
 
@@ -110,6 +110,10 @@ describe('engines', () => {
     expect(r[5]).toMatchObject({ san: 'Nf6', verdict: 'blunder' })
     expect(r[5].practice).toBeTruthy()
     expect(r[6].verdict).toBe('best')
+    const turn = turningPoint(r, evals)!
+    expect(turn).toMatchObject({ ply: 5, white: false })
+    expect(turn.to).toBeLessThan(turn.from)
+    expect(turningPoint(r.slice(0, 1), evals.slice(0, 2))).toBeNull()
     expect(accuracyOf(r.filter((m) => m.ply % 2 === 0))!).toBeGreaterThan(accuracyOf(r.filter((m) => m.ply % 2 === 1))!)
   })
 })

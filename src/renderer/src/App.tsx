@@ -17,6 +17,7 @@ import { TimedPuzzles } from './pages/TimedPuzzles'
 import { Positions } from './pages/Positions'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { PlacementPage } from './pages/Placement'
+import { ImportGames } from './pages/ImportGames'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
@@ -46,9 +47,16 @@ export function App() {
   const { progress } = useApp()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
-  useEffect(() => { main.current?.scrollTo(0, 0) }, [pathname])
+  const first = useRef(true)
+  useEffect(() => {
+    main.current?.scrollTo(0, 0)
+    // The Tab key goes on from the new screen, not from the menu.
+    if (!first.current && !main.current?.contains(document.activeElement)) main.current?.focus({ preventScroll: true })
+    first.current = false
+  }, [pathname])
   return (
     <div className="app">
+      <button className="btn skip" onClick={() => main.current?.focus()}>Jump to the page</button>
       <nav className="sidebar" aria-label="Main">
         <div className="brand"><span className="brand-mark" aria-hidden>{PIECES.wN()}</span><span>ChessLab</span></div>
         {NAV.map(({ label, items }) => (
@@ -60,7 +68,7 @@ export function App() {
         <div className="nav-foot"><NavItem to="/settings" name="Settings" icon={SettingsIcon} /></div>
       </nav>
       <div className="titlebar" />
-      <main ref={main}>
+      <main ref={main} tabIndex={-1}>
         <Trouble key={pathname}><Routes>
           <Route path="/" element={<Home />} />
           <Route path="/learn" element={<Learn key="i" kind="interactive" />} />
@@ -79,6 +87,7 @@ export function App() {
           <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/placement" element={<PlacementPage />} />
           <Route path="/games" element={<Games />} />
+          <Route path="/games/import" element={<ImportGames />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/analysis" element={<AnalysisPage />} />
           <Route path="/analysis/setup" element={<SetupPage />} />
