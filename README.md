@@ -11,6 +11,8 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles and a drill for square names.
 - **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. It stays silent in games against other bots.
 - **Game review** with Stockfish.
+- **An analysis board** with variations, live evaluation and the best three lines. Build a position by hand, or paste a FEN or PGN, then study it or play a bot from there.
+- **Backup** of everything but API keys to one file, in Settings.
 
 ## Run it
 

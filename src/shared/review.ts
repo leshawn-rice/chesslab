@@ -10,6 +10,8 @@ export interface Evaluation {
   mate?: number
   best: string | null
 }
+/** The engine's best lines so far, best first. */
+export interface Analysis { depth: number; lines: Array<{ cp: number; mate?: number; moves: string[] }> }
 export type Verdict = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
 export interface ReviewedMove {
   ply: number

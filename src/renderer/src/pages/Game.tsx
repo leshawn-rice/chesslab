@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
-import { Flag, Lightbulb, RefreshCw, Undo2, User } from 'lucide-react'
+import { Flag, Handshake, Lightbulb, RefreshCw, Undo2, User } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { LLAMA_CPP } from '@shared/bots'
+import { OFFER_AGAIN, takesDraw } from '@shared/draw'
 import { reachedGoal } from '@shared/insights'
 import { readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
@@ -36,6 +37,7 @@ function ended(c: Chess): Pick<GameRecord, 'result' | 'ending'> | null {
   return { result: '1/2-1/2', ending: c.isStalemate() ? 'Stalemate' : c.isInsufficientMaterial() ? 'Not enough pieces to mate' : c.isThreefoldRepetition() ? 'Threefold repetition' : 'Fifty moves without progress' }
 }
 
+const atLeastOneMove = (g: GameRecord, from: number) => g.moves.length >= from + 2
 const playsOn = (g: GameRecord) => g.drill?.id.startsWith('review:')
 
 export function GamePage() {
@@ -56,6 +58,8 @@ function Table({ saved }: { saved: GameRecord }) {
   const [note, setNote] = useState('')
   const [hint, setHint] = useState<Arrow[]>([])
   const [confirming, setConfirming] = useState(false)
+  /** The move at which a draw was last offered. */
+  const [offered, setOffered] = useState(-Infinity)
   const [retry, setRetry] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [now, setNow] = useState(() => performance.now())
@@ -186,6 +190,20 @@ function Table({ saved }: { saved: GameRecord }) {
     } catch (e) { setProblem((e as Error).message) }
   }
 
+  const canOffer = myTurn && atLeastOneMove(game, from) && game.moves.length - offered >= OFFER_AGAIN * 2
+  const offerDraw = async () => {
+    const at = game.moves.length
+    setOffered(at)
+    setNote('')
+    try {
+      const e = await api('engine:hint', chess.fen())
+      const g = latest.current
+      if (g.moves.length !== at || g.result !== '*') return
+      if (takesDraw(e, other(me), chess.moveNumber())) { token.current++; update({ ...g, result: '1/2-1/2', ending: `${g.botName} accepted your draw offer` }) }
+      else setNote(`${g.botName} wants to play on. You can offer again in ${OFFER_AGAIN} moves.`)
+    } catch (e) { setProblem((e as Error).message) }
+  }
+
   const shown = useMemo(() => { const c = new Chess(game.startFen); game.moves.slice(0, ply).forEach((m) => c.move(m)); return c.fen() }, [game.moves, game.startFen, ply])
   const atEnd = ply === game.moves.length
   const change = useMemo(() => {
@@ -250,6 +268,7 @@ function Table({ saved }: { saved: GameRecord }) {
                 <div className="board-nav">
                   <button className="btn" disabled={!canTakeBack} onClick={takeBack}><Undo2 size={16} /> Take back</button>
                   <button className="btn" disabled={!myTurn} onClick={askHint}><Lightbulb size={16} /> Hint</button>
+                  {(!drill || drill.goal === 'play') && <button className="btn" disabled={!canOffer} title="Offer a draw" onClick={() => void offerDraw()}><Handshake size={16} /> Draw</button>}
                   <button className="btn" onClick={() => setConfirming(true)}><Flag size={16} /> Resign</button>
                 </div>
                 <p className="small faint">{drill ? 'Practice positions are never rated.' : game.botId === 'coach' ? 'Games with the coach are never rated, so take back as often as you like.' : game.assisted ? 'This game is unrated, because you used a hint or a takeback.' : 'Hints and takebacks make a game unrated.'}</p>
@@ -258,7 +277,7 @@ function Table({ saved }: { saved: GameRecord }) {
             <div className="row wrap">
               {game.moves.length > 0 && <Link className="btn primary" to={`/review/${game.id}`}>Review this game</Link>}
               {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : `/play?bot=${game.botId}`}>Play again</Link>}
-              {drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
+              {drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}
         </div>

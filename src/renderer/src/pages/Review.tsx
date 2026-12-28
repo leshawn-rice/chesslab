@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { accuracyOf, formatEval, reviewGame, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { api } from '../api'
 import { CoachPanel } from '../components/CoachPanel'
+import { openGame } from '../analysis'
 import { botNear, useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board, type Arrow } from '../components/Board'
@@ -20,6 +21,7 @@ export function ReviewPage() {
   const { id } = useParams()
   const { bots, games, reloadGames } = useApp()
   const { start, myRating } = useDrill()
+  const navigate = useNavigate()
   const game = games.find((g) => g.id === id)
   const [evals, setEvals] = useState<Evaluation[] | null>(game?.evals ?? null)
   const [progress, setProgress] = useState<[number, number]>([0, 1])
@@ -81,6 +83,11 @@ export function ReviewPage() {
       })
     } catch (e) { setError((e as Error).message); setStarting(false) }
   }
+  const analyze = () => {
+    const [White, Black] = imported ? game.botName.split(' vs. ') : game.playerColor === 'w' ? ['You', game.botName] : [game.botName, 'You']
+    openGame({ startFen: game.startFen, moves: game.moves, ply: fromPly, title: imported ? game.botName : game.drill?.title ?? `Game with ${game.botName}`, back: { to: `/review/${game.id}`, label: 'Back to the review' }, flipped: view === 'black', headers: { White, Black, Result: game.result, Date: game.createdAt.slice(0, 10).replace(/-/g, '.') } })
+    navigate('/analysis')
+  }
   const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
   const chance = evals ? winChance(evals[ply]) : 50
   const nextKeys = mistakes.filter((m) => m.ply + 1 > ply).map((m) => m.ply + 1)
@@ -138,8 +145,11 @@ export function ReviewPage() {
         </div>
         <div className="panel-foot">
           <BoardNav ply={ply} total={total} onPly={(p) => { setStep('move'); setPly(p) }} onFlip={() => setFlipped(!flipped)} />
-          <div className="pair">{mistakes.length > 0 && <button className="btn primary" disabled={!nextKey} onClick={() => { if (nextKey) { setStep('key'); setPly(nextKey) } }}>{nextKey ? 'Next key moment' : 'No more moments'}</button>}
-          <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button></div>
+          {mistakes.length > 0 && <button className="btn primary block" disabled={!nextKey} onClick={() => { if (nextKey) { setStep('key'); setPly(nextKey) } }}>{nextKey ? 'Next key moment' : 'No more moments'}</button>}
+          <div className="pair">
+            <button className="btn" onClick={analyze}>Analyze</button>
+            <button className="btn" disabled={starting || here.isGameOver()} onClick={() => void playFrom()}>Play from here</button>
+          </div>
         </div>
       </aside>
     </div>

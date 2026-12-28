@@ -7,9 +7,8 @@ import { api } from '../api'
 import { readPlacement } from '@shared/placement'
 import { botNear } from '../drill'
 import { useApp } from '../state'
+import { ClockPicker, type Clock } from '../components/ClockPicker'
 import { Badge, PageHeader, Segmented } from '../components/ui'
-
-const CLOCKS = [{ label: 'No clock', clock: null }, { label: '5 min', clock: { minutes: 5, increment: 0 } }, { label: '10 min', clock: { minutes: 10, increment: 0 } }, { label: '15 + 10', clock: { minutes: 15, increment: 10 } }]
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
   { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' },
@@ -28,18 +27,17 @@ export function Play() {
   const bot = bots.find((b) => b.id === botId) ?? bots[0]
   const [ratings, setRatings] = useState<Record<string, number>>({ coach: Math.min(2200, Math.max(400, Math.round((level ?? 800) / 100) * 100)), ...(near.bot.range && near.rating ? { [near.bot.id]: near.rating } : {}) })
   const [color, setColor] = useState<'w' | 'b' | 'random'>('w')
-  const [clock, setClock] = useState(0)
+  const [clock, setClock] = useState<Clock>(null)
   const [error, setError] = useState('')
   const rating = botRating(bot, ratings[bot.id])
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
 
   const start = async () => {
     const now = new Date().toISOString()
-    const c = CLOCKS[clock].clock
     const game: GameRecord = {
       id: crypto.randomUUID(), createdAt: now, updatedAt: now, botId: bot.id, botName: bot.name, botRating: rating ?? null,
       playerColor: color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color, startFen: new Chess().fen(), moves: [], result: '*', ending: '',
-      clock: c, timeLeft: c && [c.minutes * 60000, c.minutes * 60000], assisted: false, evals: null
+      clock, timeLeft: clock && [clock.minutes * 60000, clock.minutes * 60000], assisted: false, evals: null
     }
     try {
       await api('games:save', game)
@@ -84,9 +82,7 @@ export function Play() {
           <div className="stack" style={{ gap: 8 }}><span className="eyebrow">You play</span>
             <Segmented fill label="You play" value={color} onChange={setColor} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} />
           </div>
-          <div className="stack" style={{ gap: 8 }}><span className="eyebrow">Clock</span>
-            <Segmented fill label="Clock" value={clock} onChange={setClock} options={CLOCKS.map((c, i) => [i, c.label] as const)} />
-          </div>
+          <ClockPicker onChange={setClock} />
           {error && <div className="note bad" role="alert">{error}</div>}
           <button className="btn primary lg block" onClick={start}>Start game</button>
         </div>
