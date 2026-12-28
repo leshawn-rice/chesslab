@@ -31,7 +31,7 @@ export function CoachPage() {
   )
   return (
     <div className="page narrow">
-      <PageHeader title="Coach" sub="The coach talks about your moves in its own games, in reviews, and when you play on from a review. It stays silent in your games against other bots." />
+      <PageHeader title="Coach" section="coach" sub="The coach talks about your moves in its own games, in reviews, and when you play on from a review. It stays silent in your games against other bots." />
       <PlanGame />
       <section className="card settings">
         <div className="setting"><div><b>Review with the coach</b><p className="small muted">{last ? `Your last game was against ${last.botName}. ${last.ending}.` : 'Finish a game first, then go through it together.'}</p></div>{last && <Link className="btn" to={`/review/${last.id}`}>Review it</Link>}</div>

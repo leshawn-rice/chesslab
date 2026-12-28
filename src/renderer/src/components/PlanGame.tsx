@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { GraduationCap } from 'lucide-react'
 import { describePlan, ideasFor, levelFor, openingChoices, settleSide, sideFor, STYLE_LIMIT, STYLES, type Broad, type Idea, type PlanDraft } from '@shared/plan'
 import { setUp, type PracticeContent } from '@shared/practice'
 import { api } from '../api'
@@ -81,7 +80,7 @@ export function PlanGame() {
   const positions = (kind: 'endgame' | 'middlegame') => practice.positions.filter((p) => p.kind === kind).map((p) => <option key={p.id} value={`p:${p.id}`}>{p.title}</option>)
   return (
     <section className="card stack" style={{ gap: 14 }} aria-label="Play the coach">
-      <div className="row" style={{ gap: 14 }}><span className="badge gold" aria-hidden><GraduationCap size={26} /></span><div><h2>Play the coach</h2><p className="muted">Every move gets a comment, and you can take moves back. These games are never rated.</p></div></div>
+      <div className="row" style={{ gap: 14 }}><div><h2>Play the coach</h2><p className="muted">Every move gets a comment, and you can take moves back. These games are never rated.</p></div></div>
       {on && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); void ask() }}>
           <input className="grow" aria-label="What do you want to practice?" placeholder="I want to practice openings" maxLength={500} value={request} onChange={(e) => setRequest(e.target.value)} />

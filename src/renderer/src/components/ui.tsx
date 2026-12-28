@@ -1,3 +1,4 @@
+import { SectionBadge, type Section } from './sections'
 import { Fragment, type ReactNode } from 'react'
 import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -40,9 +41,10 @@ export const Bar = ({ value, max, label, loss }: { value: number; max: number; l
   <div className={`bar ${loss ? 'loss' : max > 0 && value >= max ? 'done' : ''}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}><i style={{ width: `${max ? (100 * value) / max : 0}%` }} /></div>
 )
 
-export function PageHeader({ title, sub, back, children }: { title: string; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode }) {
+export function PageHeader({ title, section, sub, back, children }: { title: string; /** Shows the section's icon beside the title. */ section?: Section; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode }) {
   return (
     <header className="page-head">
+      {section && <SectionBadge of={section} size="md" />}
       <div className="grow">
         {back && <Back {...back} />}
         <h1>{title}</h1>
@@ -61,7 +63,7 @@ export const gameTitle = (g: Pick<GameRecord, 'botId' | 'botName' | 'drill'>) =>
 export function Segmented<T extends string | number>({ label, value, options, onChange, fill }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; fill?: boolean }) {
   return (
     <div className={`seg ${fill ? 'fill' : ''}`} role="group" aria-label={label}>
-      {options.map(([v, l]) => <button key={v} className={`btn ${v === value ? 'on' : ''}`} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}
+      {options.map(([v, l]) => <button type="button" key={v} className={`btn ${v === value ? 'on' : ''}`} aria-pressed={v === value} onClick={() => onChange(v)}>{l}</button>)}
     </div>
   )
 }
