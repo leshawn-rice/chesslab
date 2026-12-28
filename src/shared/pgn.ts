@@ -36,7 +36,7 @@ export class VariantError extends Error {}
 
 const FIGURES = '♔♕♖♗♘♙♚♛♜♝♞♟'
 /** Moves as some books and programs print them, written the usual way. */
-const plainMoves = (pgn: string) => pgn.replace(/[♔-♟]\uFE0E?/g, (c) => 'KQRBNP'[FIGURES.indexOf(c[0]) % 6].replace('P', '')).replace(/\be\.\s?p\./g, '').replace(/½\s*[-–]\s*½/g, '1/2-1/2').replace(/\b([O0])[–—]([O0])(?:[–—]([O0]))?/g, (_, a, b, c) => [a, b, c].filter(Boolean).join('-'))
+export const plainMoves = (pgn: string) => pgn.replace(/[♔-♟]\uFE0E?/g, (c) => 'KQRBNP'[FIGURES.indexOf(c[0]) % 6].replace('P', '')).replace(/\be\.\s?p\./g, '').replace(/½\s*[-–]\s*½/g, '1/2-1/2').replace(/\b([O0])[–—]([O0])(?:[–—]([O0]))?/g, (_, a, b, c) => [a, b, c].filter(Boolean).join('-'))
 
 /** Text from a file, which older programs may not have saved as UTF-8. */
 export function readText(bytes: Uint8Array): string {

@@ -3,6 +3,8 @@ import { Bookmark } from 'lucide-react'
 import type { Puzzle } from '@shared/api'
 import { explain, PUZZLE_OPENINGS, type Collection, type CollectionChange } from '@shared/puzzles'
 import { api } from '../api'
+import { draftOfPuzzle } from '@shared/notebook'
+import { AddToNotebook } from './AddToNotebook'
 import { Speak } from './Speak'
 import { THEMES } from './ui'
 
@@ -19,6 +21,7 @@ export function PuzzleNotes({ puzzle }: { puzzle: Puzzle }) {
         {puzzle.themes.map((t) => THEMES[t]).filter(Boolean).map((t) => <span key={t} className="tag">{t}</span>)}
       </div>
       <Keep key={puzzle.id} puzzle={puzzle.id} />
+      <AddToNotebook key={`n${puzzle.id}`} plain make={() => draftOfPuzzle(puzzle, `Puzzle: ${puzzle.themes.map((t) => THEMES[t]).find(Boolean) ?? 'Tactics'}`)} />
     </>
   )
 }

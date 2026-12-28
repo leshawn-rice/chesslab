@@ -43,9 +43,12 @@ describe('backup', () => {
     // What comes out of it brings back everything, with the person's own collections of puzzles and their order.
     const own = filled()
     own.changeCollections({ do: 'create', id: 'c1', name: 'Forks I miss', puzzle: 'p2' })
+    own.changeNotebooks({ do: 'create', id: 'n1', name: 'Endings' })
+    own.changeNotebooks({ do: 'add', notebook: 'n1', id: 'h1', draft: { title: 'Rooks', pgn: '1. e4 {Go} *', flipped: false } })
     const to = new Store(':memory:')
     to.load(readBackup(await unlockBackup(await lockBackup(writeBackup(own.dump(), at), 'pass word'), 'pass word'), () => true).data)
     expect(to.collections()).toEqual([{ id: 'c1', name: 'Forks I miss', puzzles: ['p2'] }])
+    expect(to.notebook('n1')!.chapters.map((c) => c.title)).toEqual(['Rooks'])
     expect(to.dump()).toEqual(own.dump())
     // Without its password it cannot be mistaken for an ordinary one.
     expect(() => readBackup(locked, () => true)).toThrow()
@@ -126,7 +129,7 @@ describe('backup', () => {
   }, 120_000)
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
-    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'own_lines', 'puzzle_state', 'repertoire', 'scores', 'settings', 'sites'])
+    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'scores', 'settings', 'sites'])
   })
   it('brings an engine back only if it starts exactly as one that was set up here', () => {
     const e = bot as Extract<CustomBot, { kind: 'uci' }>, two = { ...e, options: { Hash: '16', Threads: '1' } }
