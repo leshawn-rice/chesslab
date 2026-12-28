@@ -20,7 +20,7 @@ const Game = z.looseObject({
   id: z.string().min(1).max(100), createdAt: when, updatedAt: z.string().max(40), botId: text, botName: text, botRating: z.number().nullable(), playerColor: z.enum(['w', 'b']),
   startFen: z.string().max(120), moves: z.array(move), result: z.enum(['*', '1-0', '0-1', '1/2-1/2']), ending: text,
   clock: z.object({ minutes: z.number().positive(), increment: z.number().min(0) }).nullable(), timeLeft: z.tuple([z.number(), z.number()]).nullable(), assisted: z.boolean(),
-  evals: z.array(z.object({ cp: z.number(), mate: z.number().optional(), best: move.nullable() })).nullable(),
+  evals: z.array(z.object({ cp: z.number(), mate: z.number().optional(), best: move.nullable(), line: z.array(move).max(20).optional() })).nullable(),
   drill: z.looseObject({ id: text, title: text, goal: z.enum(['win', 'draw', 'play']), area: text, brief: text, plan: z.array(text), from: count }).optional(),
   imported: z.looseObject({ site: z.enum(['chesscom', 'lichess', 'pgn']), whiteRating: z.number().nullable(), blackRating: z.number().nullable(), url: z.string().regex(/^https:\/\/(www\.chess\.com|lichess\.org)\//).optional(), pace: z.enum(PACES).optional(), chosen: z.enum(['w', 'b']).optional() }).optional(),
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()

@@ -5,6 +5,7 @@ import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
 import { knows, readPlacement } from '@shared/placement'
 import type { Memory } from '@shared/scheduler'
+import { Patterns } from '../components/Patterns'
 import { myGameRating } from '@shared/game-rating'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
 import { SectionBadge } from '../components/sections'
@@ -36,14 +37,15 @@ export function Practice() {
       for (;;) {
         if (!here.current) return
         setReport(r)
-        const id = r.unstudied.find((x) => !tried.has(x))
+        const waiting = [...r.unstudied, ...r.unlined].filter((x) => !tried.has(x))
+        const id = waiting[0]
         if (!id) break
-        const left = r.unstudied.filter((x) => !tried.has(x)).length
+        const left = waiting.length
         tried.add(id)
         setChecking({ left, done: 0, total: 1 })
         const off = window.chesslab.onReviewProgress((game, done, total) => { if (game === id) setChecking({ left, done, total }) })
         // One game that cannot be checked must not hold up the rest.
-        try { await api('engine:review', id) } catch (e) { failed = (e as Error).message } finally { off() }
+        try { await api(r.unstudied.includes(id) ? 'engine:review' : 'engine:lines', id) } catch (e) { failed = (e as Error).message } finally { off() }
         r = await api('practice:report')
       }
       if (failed && here.current) setError(`Some games could not be checked. ${failed}`)
@@ -130,6 +132,7 @@ export function Practice() {
       {!enough && <Empty title="Nothing to show yet"><p>Finish a game or solve a few puzzles, and your weak spots will show up here.</p><Link className="btn" to="/play">Play a game</Link></Empty>}
       {enough && !focus.length && <div className="card"><p className="muted">No clear weak spot yet. Keep playing, and check back after a few more games.</p></div>}
       {focus.map((a) => <Focus key={a.area} report={a} due={report.dueByArea[a.area] ?? 0} rating={progress.puzzleRating} />)}
+      <Patterns insights={insights} due={report.giftsDue} />
       {insights.habits.map((h) => <div key={h} className="note info">{h}</div>)}
 
       {insights.gamesStudied > 0 && (
@@ -143,6 +146,7 @@ export function Practice() {
                 <Bar value={Math.round(p.lossPerMove * 10)} max={Math.round(worst * 10)} label={`${PHASES[p.phase]} loss per move`} loss />
               </div>
             ))}
+            {[insights.splits.color, insights.splits.pace].filter((rows) => rows.length > 1).map((rows) => <p key={rows[0].label} className="small muted">{rows.map((r) => `${r.label}: ${r.lossPerMove.toFixed(1)}% in ${r.games} ${r.games === 1 ? 'game' : 'games'}`).join(' · ')}</p>)}
           </div>
           {insights.accuracy.length > 2 && (
             <div className="card stack">

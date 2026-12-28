@@ -257,6 +257,40 @@ test('a hint points at the piece, and the puzzle comes back', async () => {
   await shot('memory')
 })
 
+test('patterns over several games show how sure they are, and missed chances can be tried', async () => {
+  // Three games in which Black leaves the queen on h4 and White does not take it. The last was reviewed before lines were kept.
+  await page.evaluate(async (startFen) => {
+    const line = (cp: number, ...l: string[]) => ({ cp, best: l[0], line: l })
+    const evals = [line(20, 'e2e4'), line(20, 'e7e5'), line(20, 'g1f3'), line(20, 'b8c6'), line(900, 'f3h4', 'd7d5', 'e4d5'), line(30, 'h4e7', 'd2d4'), line(30, 'd2d4')]
+    for (const [i, pace] of [5, 10, 10].entries()) await (window as any).chesslab.invoke('games:save', {
+      id: `gift${i}`, createdAt: `2026-12-26T1${i}:00:00Z`, updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
+      moves: ['e2e4', 'e7e5', 'g1f3', 'd8h4', 'b1c3', 'h4e7'], result: '0-1', ending: 'You resigned', clock: { minutes: pace, increment: 0 }, timeLeft: null, assisted: false,
+      evals: i < 2 ? evals : evals.map(({ cp, best }) => ({ cp, best }))
+    })
+    location.hash = '/'
+  }, new Chess().fen())
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  const pattern = page.getByTestId('pattern').filter({ hasText: 'Pieces you could have taken' })
+  await expect(pattern).toContainText('3 times in 3 games', { timeout: 30000 })
+  await expect(pattern).toContainText('Low confidence')
+  await expect.poll(() => page.evaluate(async () => (await (window as any).chesslab.invoke('practice:report')).unlined.length), { timeout: 30000 }).toBe(0)
+  await pattern.getByText('By color, time control and phase').click()
+  await expect(pattern).toContainText('Rapid: 2 in 2 games')
+  await pattern.scrollIntoViewIfNeeded()
+  await shot('patterns')
+  const gifts = page.getByRole('region', { name: 'Your opponents' })
+  await expect(gifts).toContainText('Missed captures')
+  await gifts.scrollIntoViewIfNeeded()
+  await shot('gifts')
+  await gifts.getByRole('link', { name: 'Try the ones you missed' }).click()
+  await expect(page.getByText('Your opponent has just made a mistake.')).toBeVisible()
+  await expect.poll(fen).toContain('P2q')
+  await move('f3', 'h4')
+  await expect(page.getByText(/^Correct/).first()).toBeVisible()
+  await shot('gift-session')
+  await page.evaluate(async () => { for (const i of [0, 1, 2]) await (window as any).chesslab.invoke('games:delete', `gift${i}`) })
+})
+
 test('square names can be drilled from either side', async () => {
   test.setTimeout(60000)
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()

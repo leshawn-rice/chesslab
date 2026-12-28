@@ -1,6 +1,8 @@
 # Third-party notices
 
-ChessLab is free software under the GNU General Public License, version 3 or later (see LICENSE). It includes or builds on the work below.
+ChessLab is free software under the GNU Affero General Public License, version 3 or later (see LICENSE). Its source is at https://github.com/leshawn-rice/chesslab.
+
+It includes or builds on the work below, which keeps its own licenses. The Source column says where to get the source, including that of Stockfish and eSpeak NG, which are under the GNU GPL. The installed app has the license texts in THIRD-PARTY-LICENSES.txt, in its `resources` folder.
 
 | Part | License | Source |
 | --- | --- | --- |
@@ -8,16 +10,26 @@ ChessLab is free software under the GNU General Public License, version 3 or lat
 | Maia-2 rapid network, converted to ONNX | MIT, text in models/MAIA2-LICENSE.txt | https://github.com/CSSLab/maia2 |
 | llama.cpp b13735, Vulkan build, with LLVM's OpenMP library | MIT, and Apache-2.0 with LLVM exceptions (texts beside the program) | https://github.com/ggml-org/llama.cpp |
 | Kokoro-82M voice model and voices, as ONNX | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M and https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX |
-| phonemizer.js, with eSpeak NG | Apache-2.0, and GPL-3.0 for eSpeak NG | https://github.com/xenova/phonemizer.js |
+| Misaki: how its symbols follow from eSpeak's, rewritten for ChessLab | Apache-2.0 | https://github.com/hexgrad/misaki |
+| phonemizer.js, with eSpeak NG | Apache-2.0, and GPL-3.0-or-later for eSpeak NG | https://github.com/xenova/phonemizer.js and https://github.com/espeak-ng/espeak-ng |
+| FSRS-6: the review schedule and its default weights, rewritten for ChessLab. Copyright (c) 2022 Open Spaced Repetition | MIT | https://github.com/open-spaced-repetition/py-fsrs |
 | Recorded piece sounds, trimmed: "chess_move_on_alabaster" by mh2o and "Chess Pieces Drop" by IENBA | CC0 1.0 | https://freesound.org/s/351518 and https://freesound.org/s/755250 |
-| ONNX Runtime | MIT | https://github.com/microsoft/onnxruntime |
+| ONNX Runtime. Copyright (c) Microsoft Corporation | MIT | https://github.com/microsoft/onnxruntime |
+| DirectML.dll, which comes with ONNX Runtime | Microsoft's own terms. It is not free software | https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4/License |
+| dxcompiler.dll, which comes with ONNX Runtime and Electron | University of Illinois/NCSA | https://github.com/microsoft/DirectXShaderCompiler |
 | Puzzles | CC0 1.0 | https://database.lichess.org/#puzzles |
+| Opening book, counted from the games of the Lichess database | CC0 1.0 | https://database.lichess.org |
 | Names of openings and variations | CC0 1.0 | https://github.com/lichess-org/chess-openings |
 | react-chessboard, dnd-kit, React, React Router, zod | MIT | https://www.npmjs.com |
+| Chess pieces by Colin M.L. Burnett (Cburnett). They come with react-chessboard, and ChessLab does not show them | BSD-3-Clause, one of the licenses the artist offers | https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces |
+| adm-zip, cookie, define-data-property, define-properties, es-define-property, es-errors, escape-string-regexp, globalthis, gopd, has-property-descriptors, matcher, object-keys, scheduler, serialize-error, set-cookie-parser, type-fest | MIT | https://www.npmjs.com |
+| global-agent | BSD-3-Clause | https://www.npmjs.com |
+| semver | ISC | https://www.npmjs.com |
+| tslib | 0BSD | https://www.npmjs.com |
 | chess.js | BSD-2-Clause | https://github.com/jhlywa/chess.js |
 | Lucide icons, yaml | ISC | https://www.npmjs.com |
 | Figtree | SIL Open Font License 1.1, text in src/renderer/src/styles/fonts | https://github.com/erikdkennedy/figtree |
-| Electron | MIT, with Chromium's notices beside the program | https://www.electronjs.org |
+| Electron | MIT, with Chromium's notices beside the program. Its d3dcompiler_47.dll is Microsoft's, under Microsoft's own terms | https://www.electronjs.org |
 
 The chess pieces and the app icon are original and are drawn by `scripts/draw-pieces.mjs`.
 

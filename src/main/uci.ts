@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { dirname } from 'node:path'
-import type { Analysis, Evaluation } from '@shared/review'
+import { LINE, type Analysis, type Evaluation } from '@shared/review'
 
 export interface UciCommand { command: string; args: string[]; env?: Record<string, string>; cwd?: string }
 
@@ -80,18 +80,20 @@ export class UciEngine {
       const sign = blackToMove ? -1 : 1
       let cp = 0
       let mate: number | undefined
+      let line: string[] = []
       const done = this.until((l) => {
         const m = /\bscore (cp|mate) (-?\d+)\b(?! (?:lowerbound|upperbound))/.exec(l)
         if (m) {
           if (m[1] === 'cp') { cp = Number(m[2]) * sign; mate = undefined }
           else mate = Number(m[2]) * sign
+          line = / pv (.+)$/.exec(l)?.[1].trim().split(/\s+/).slice(0, LINE) ?? line
         }
         return l.startsWith('bestmove')
       }, timeoutMs)
       this.send(`position fen ${startFen}${moves.length ? ` moves ${moves.join(' ')}` : ''}`)
       this.send(go)
       const best = (await done).split(/\s+/)[1]
-      return { cp, ...(mate === undefined ? {} : { mate }), best: !best || best === '(none)' || best === '0000' ? null : best }
+      return { cp, ...(mate === undefined ? {} : { mate }), best: !best || best === '(none)' || best === '0000' ? null : best, ...(line.length && line[0] === best ? { line } : {}) }
     }
     const next = this.queue.then(run, run)
     this.queue = next.catch(() => {})

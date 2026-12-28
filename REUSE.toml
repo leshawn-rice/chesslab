@@ -1,0 +1,120 @@
+# Who wrote each file in this repository, and under which license. `reuse lint` checks that nothing is missing.
+# Format: https://reuse.software/spec-3.3/
+#
+# When two blocks match a file, the later one counts. Data, sounds, fonts, models and pictures are listed one by one on purpose:
+# a new file of that kind fails `reuse lint` until someone writes down where it came from.
+#
+# This covers only the files in Git. Programs and models that are downloaded or installed (Stockfish, Maia-2, llama.cpp,
+# Kokoro, the npm packages) are in THIRD-PARTY-NOTICES.md.
+
+version = 1
+
+# ChessLab's own code, tests, scripts and settings
+[[annotations]]
+path = [
+  ".gitattributes",
+  ".gitignore",
+  ".github/**",
+  "*.md",
+  "*.ts",
+  "package.json",
+  "package-lock.json",
+  "tsconfig.json",
+  "scripts/**",
+  "src/**.ts",
+  "src/**.tsx",
+  "src/**.css",
+  "src/**.html",
+  "tests/**.ts",
+]
+SPDX-FileCopyrightText = "2026 Leshawn Rice"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# ChessLab's own lessons, practice positions, pieces, icon and screenshots.
+[[annotations]]
+path = [
+  "content/courses/*.yaml",
+  "content/practice/*.yaml",
+  "src/renderer/src/components/pieces.json",
+  "build/icon.png",
+  "docs/screenshots/*.png",
+]
+SPDX-FileCopyrightText = "2026 Leshawn Rice"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Spaced repetition: FSRS-6 and its default weights, rewritten for ChessLab
+[[annotations]]
+path = "src/shared/scheduler.ts"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 Leshawn Rice", "2022 Open Spaced Repetition"]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND MIT"
+SPDX-FileComment = "Follows https://github.com/open-spaced-repetition/py-fsrs"
+
+# Speech sounds: the mapping from eSpeak's alphabet follows misaki/espeak.py.
+# Misaki's license file does not name a holder, so the account that publishes it is given.
+[[annotations]]
+path = "src/shared/phonemes.ts"
+SPDX-FileCopyrightText = ["2026 Leshawn Rice", "hexgrad"]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND Apache-2.0"
+SPDX-FileComment = "Changed from https://github.com/hexgrad/misaki"
+
+# The voice model's symbol table, from its config.json. The same note about the holder applies.
+[[annotations]]
+path = "src/shared/voice-vocab.json"
+SPDX-FileCopyrightText = "hexgrad"
+SPDX-License-Identifier = "Apache-2.0"
+SPDX-FileComment = "From https://huggingface.co/hexgrad/Kokoro-82M"
+
+# Maia-2: the board encoding matches its board_to_tensor
+[[annotations]]
+path = "src/shared/maia.ts"
+SPDX-FileCopyrightText = ["2026 Leshawn Rice", "2024 CSSLab"]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND MIT"
+SPDX-FileComment = "Follows https://github.com/CSSLab/maia2"
+
+# Maia-2: its move list, reference results from its network, and its license text
+[[annotations]]
+path = [
+  "src/shared/maia-moves.json",
+  "tests/fixtures/maia-reference.json",
+  "models/MAIA2-LICENSE.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2024 CSSLab"
+SPDX-License-Identifier = "MIT"
+SPDX-FileComment = "From https://github.com/CSSLab/maia2"
+
+# Puzzles
+[[annotations]]
+path = "content/puzzles.json"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "Selected from https://database.lichess.org/#puzzles"
+
+# Opening names
+[[annotations]]
+path = "src/shared/opening-names.json"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "Built from https://github.com/lichess-org/chess-openings"
+
+# Opening book: how often each move is played, counted in Lichess games
+[[annotations]]
+path = "src/shared/opening-book.json"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "Counted from https://database.lichess.org by scripts/build-opening-book.mjs"
+
+# Move and capture sounds, trimmed
+[[annotations]]
+path = "src/shared/pieces-recorded.json"
+SPDX-FileCopyrightText = ["mh2o", "IENBA"]
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "From https://freesound.org/s/351518 and https://freesound.org/s/755250"
+
+# Figtree font and its license text
+[[annotations]]
+path = "src/renderer/src/styles/fonts/*"
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)"
+SPDX-License-Identifier = "OFL-1.1"

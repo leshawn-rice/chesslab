@@ -1,6 +1,6 @@
 # ChessLab
 
-A Windows app for learning chess, from the first move to about 2000. It is free software, needs no account, and keeps your games and progress on your computer. Only the videos, online models and fetching your games from another site use the internet.
+A Windows app for learning chess, from the first move to about 2000. It is free software under the AGPL, needs no account, and keeps your games and progress on your computer. Only the videos, online models and fetching your games from another site use the internet.
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
@@ -94,7 +94,7 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 
 | Workflow | When | What it does |
 | --- | --- | --- |
-| Tests | Every push and pull request | Type check, unit tests and a build |
+| Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
 | Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there, apart from Maia and videos |
 
@@ -116,4 +116,10 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+ChessLab's own code, lessons and artwork are under the GNU Affero General Public License, version 3 or later. See [LICENSE](LICENSE). You may use, change and share ChessLab, also commercially, if you share your source as that license requires.
+
+To use ChessLab's own code in a closed-source product, you need a [separate paid license](COMMERCIAL-LICENSE.md).
+
+The work of others keeps its own licenses. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists it and says where to get the source, including Stockfish's and eSpeak NG's. `REUSE.toml` names the author and license of every file here, and the texts are in `LICENSES`.
+
+ChessLab's source is at https://github.com/leshawn-rice/chesslab. For contributions, see [CONTRIBUTING.md](CONTRIBUTING.md).

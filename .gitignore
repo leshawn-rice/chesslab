@@ -11,3 +11,4 @@ models/*.onnx
 vendor/
 local-ai/
 models/voice/
+build/THIRD-PARTY-LICENSES.txt
