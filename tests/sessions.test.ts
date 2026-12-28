@@ -14,7 +14,7 @@ let bots: BotManager
 const open = () => (bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' }))
 afterEach(() => bots.close())
 // The same depth gives the same answer. Only the time limit, which is there for slow computers, can cut a search short when many tests run at once.
-QUALITIES.fast.ms = 60000
+Object.assign(QUALITIES.fast, { ms: 60000 })
 /** What an engine still has going on. Nothing should be left when all answers are in. */
 const inside = (name: 'stockfish' | 'analyst' | 'explorer') => (bots as unknown as Record<string, UciEngine>)[name] as unknown as { proc: { kill(): void } | null; listeners: Set<unknown>; jobs: unknown[]; doing: unknown }
 const fens = (moves: string[]) => { const g = new Chess(); return [g.fen(), ...moves.map((m) => { g.move(m); return g.fen() })] }
