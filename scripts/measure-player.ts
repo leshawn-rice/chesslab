@@ -26,7 +26,7 @@ if (process.argv.includes('--play')) {
 
   const pick = async (p: Player, game: Chess, moves: string[], seen: string[]): Promise<string> => {
     if (p.kind !== 'house' || p.level!.blunder < 0.5) {
-      const book = bookMove(moves, p.openings)
+      const book = bookMove(moves, p.openings, Math.random, p.start)
       if (book) return book
     }
     if (p.kind === 'house') return chooseMove(game.fen(), p.level!, Math.random, seen)!
@@ -50,7 +50,7 @@ if (process.argv.includes('--play')) {
       if (review) {
         const again = new Chess()
         for (let i = 0; i <= moves.length; i++) {
-          evals.push(again.isCheckmate() ? { cp: again.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null } : again.isGameOver() ? { cp: 0, best: null } : await engine.search(again.fen(), [], 'go depth 14 movetime 400', { UCI_LimitStrength: 'false' }))
+          evals.push(again.isCheckmate() ? { cp: again.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null } : again.isGameOver() ? { cp: 0, best: null } : await engine.search(again.fen(), [], 'go depth 14 movetime 4000', { UCI_LimitStrength: 'false' }, 60000, true))
           if (i < moves.length) again.move(moves[i])
         }
       }

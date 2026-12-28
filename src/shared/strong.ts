@@ -1,6 +1,6 @@
 // A faster, better informed search for the strongest house bots. It remembers positions it has seen,
 // tries likely moves first and skips hopeless ones, so it sees much further in the same time.
-import type { Board, Move } from './engine'
+import { dead, type Board, type Move } from './engine'
 
 // The same numbers as in engine.ts, which imports this file.
 const P = 1, N = 2, B = 3, R = 4, K = 6
@@ -38,7 +38,7 @@ export function judge(b: Board): number {
       if (r < back[i][f]) back[i][f] = r
     } else if (kind !== K) { heavy += VALUE[kind]; force[i] += VALUE[kind]; if (kind === B) bishops[i]++ }
   }
-  if (!pawns && heavy <= VALUE[B]) return 0
+  if (!pawns && heavy <= 4 * VALUE[B] && dead(b)) return 0
   const mid = Math.min(1, heavy / 6000)
   const end = 1 - mid
   // A bare king is driven to the edge, with the other king close by.
@@ -93,8 +93,10 @@ export function judge(b: Board): number {
 
 export class Halt extends Error {}
 
-/** Searches below the root. `timed` tells it whether it may stop at the deadline. */
-export function deepSearch(b: Board, deadline: number, clock: { timed: boolean }): (depth: number, alpha: number, beta: number, ply: number) => number {
+/** When to stop, and the positions of the game so far, by key. */
+export interface Clock { until: number; past: ReadonlySet<number> }
+/** Searches below the root. */
+export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: number, beta: number, ply: number) => number {
   const keys = new Float64Array(SIZE)
   const facts = new Int32Array(SIZE * 3) // score, move, depth * 4 + kind
   const killers = new Int32Array(80)
@@ -104,10 +106,11 @@ export function deepSearch(b: Board, deadline: number, clock: { timed: boolean }
   const code = (m: Move) => m.from | (m.to << 7) | (m.promo << 14)
 
   const search = (depth: number, alpha: number, beta: number, ply: number, skip = false): number => {
-    if ((++nodes & 1023) === 0 && clock.timed && Date.now() > deadline) throw new Halt()
+    if ((++nodes & 1023) === 0 && Date.now() > clock.until) throw new Halt()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
     const key = b.key()
+    if (b.half >= 4 && clock.past.has(key)) return 0
     if (b.half >= 4) for (let i = path.length - 2; i >= 0 && i >= path.length - b.half; i -= 2) if (path[i] === key) return 0
     if (check) depth = Math.max(1, depth + 1)
     if (ply > 40) return judge(b)
