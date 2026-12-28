@@ -4,6 +4,7 @@ import { App } from './App'
 import { AppProvider } from './state'
 import './styles/tokens.css'
 import './styles/app.css'
+import './styles/analysis.css'
 
 createRoot(document.getElementById('root')!).render(
   <HashRouter>

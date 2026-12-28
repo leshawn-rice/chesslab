@@ -5,7 +5,7 @@ import type { Area, Insights, Slip } from './insights'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
 import type { PracticeContent } from './practice'
-import type { Evaluation, Verdict } from './review'
+import type { Analysis, Evaluation, Verdict } from './review'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
 export interface GameRecord {
@@ -79,6 +79,8 @@ export interface ApiMap {
   'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
   'engine:review': [[string], Evaluation[]]
+  /** Starts a live look at a position, reported through onAnalysis under the given number. Null stops it. */
+  'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]
   /** A comment on the last move, from Stockfish and the rules alone. */
   'coach:comment': [[CoachView], { text: string; verdict: Verdict }]
@@ -114,10 +116,11 @@ export interface ApiMap {
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'engine:review', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
+  'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
   'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>
   onReviewProgress(cb: (gameId: string, done: number, total: number) => void): () => void
+  onAnalysis(cb: (id: number, analysis: Analysis) => void): () => void
 }

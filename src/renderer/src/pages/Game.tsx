@@ -257,7 +257,7 @@ function Table({ saved }: { saved: GameRecord }) {
             <div className="row wrap">
               {game.moves.length > 0 && <Link className="btn primary" to={`/review/${game.id}`}>Review this game</Link>}
               {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : `/play?bot=${game.botId}`}>Play again</Link>}
-              {drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
+              {drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}
         </div>

@@ -12,6 +12,7 @@ import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } fr
 import type { PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
+import { problemWith } from '@shared/position'
 import type { Evaluation } from '@shared/review'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
@@ -171,6 +172,12 @@ const handlers: Handlers = {
     }
     return run
   },
+  'engine:explore': (want) => {
+    if (!want) return bots.explore(null, () => {})
+    const problem = problemWith(want.fen)
+    if (problem) throw new Error(problem)
+    return bots.explore(want.fen, (a) => win?.webContents.send('analysis', want.id, a))
+  },
   'coach:explain': async (q) => {
     const { url, model } = coachModel()
     const reply = await chat(url, model, coachPrompt(q), 0.3)
@@ -292,7 +299,7 @@ function secureSession(): void {
     if (!h.Referer && !h.referer) h.Referer = 'https://www.youtube-nocookie.com/'
     cb({ requestHeaders: h })
   })
-  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen'))
+  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen' || permission === 'clipboard-sanitized-write'))
 }
 
 /** The window buttons, drawn over the app's own background. */
