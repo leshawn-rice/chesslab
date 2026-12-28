@@ -1,14 +1,15 @@
 # ChessLab
 
-A Windows app for learning chess, from the first move to about 2000. It is free software, needs no account, and keeps your games and progress on your computer. Only the videos and online models use the internet.
+A Windows app for learning chess, from the first move to about 2000. It is free software, needs no account, and keeps your games and progress on your computer. Only the videos, online models, and fetching your games from Chess.com or Lichess use the internet.
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
-- **Bots**: five of our own from about 250 to 1450, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
+- **Bots**: nine of our own from about 100 to 2100, Maia (a neural network that plays like people rated 1000 to 2000), and Stockfish.
+- **Importing** games from PGN files, pasted text, or your Chess.com or Lichess username, to review them with the coach. It also shows your ratings there.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles** that follow your rating and bring back the ones you miss.
 - **Placement** for new players: a few rules questions and puzzles set a starting level. It can be skipped, and taken again in Settings.
-- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles and a drill for square names.
+- **Practice** built from your own games, puzzles and lessons: it names your weak spots and has you fix your own mistakes. It also has timed puzzles, and drills for spotting threats, seeing moves ahead, square names and knight routes.
 - **A coach** that plays at the level you pick, talks about every move, and is active in reviews and when you play on from one. Pick an opening, a position or a style for it to play. With a language model you can just say what you want to practice, and it explains more and answers questions. It stays silent in games against other bots.
 - **Game review** with Stockfish.
 - **An analysis board** with variations, live evaluation and the best three lines. Build a position by hand, or paste a FEN or PGN, then study it or play a bot from there.
@@ -78,7 +79,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 
 Your games and progress are in `%APPDATA%\chesslab\chesslab.sqlite`.
 
-Bot ratings are estimates and have not been measured against rated players.
+Bot ratings are approximate. Those of our own bots come from 1,295 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
 
 ## License
 

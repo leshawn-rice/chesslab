@@ -92,8 +92,8 @@ describe('coach game plans', () => {
 
   it('says what will really happen', () => {
     expect(describePlan({ ...none, opening: 'Caro-Kann Defense' }, choices, practice, 900)).toBe("We'll play the Caro-Kann Defense, and you have Black. I'll play at about 900. It starts 1. e4 c6 2. d4 d5.")
-    expect(describePlan({ ...none, style: 'attack', level: 2000 }, choices, practice, 900)).toContain('about 1450, going for your king')
-    const { bot } = coachOpponent(1450, 'attack')
+    expect(describePlan({ ...none, style: 'attack', level: 2000 }, choices, practice, 900)).toContain('about 1850, going for your king')
+    const { bot } = coachOpponent(1850, 'attack')
     expect(bot.kind === 'house' && bot.level).toMatchObject({ depth: 6, style: 'attack', noise: 10, blunder: 0 })
   })
 })
