@@ -416,6 +416,15 @@ test('an opening comes with plans, and with traps to solve', async () => {
   await expect(page.getByText('practiced')).toHaveCount(3)
 })
 
+test('results are shown by opening and color', async () => {
+  await nav('Practice')
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: 'My results' }).click()
+  await expect(page.getByRole('heading', { name: 'With White' })).toBeVisible()
+  await expect(page.getByTestId('opening-result').first()).toContainText('lost')
+  await shot('opening-results')
+})
+
 test('a reviewed game says how strong each side played', async () => {
   // A finished game between two bots, with its review.
   const moves = 'd2d4 f7f5 g2g3 g8f6 f1g2 e7e6 g1f3 f8e7 e1g1 e8g8 c1g5 a7a5 b1a3 h7h6 g5f4 f6e4 f3e5 b8c6 a3c4 d7d6 e5c6 e6e5 c6d8 e7d8 d4e5 g8h8 e5d6 c7c6 d6d7 c8d7 d1d7 d8g5 d7b7 a5a4 c4d6 g5f4 d6f5 g7g6 b7g7'.split(' ')

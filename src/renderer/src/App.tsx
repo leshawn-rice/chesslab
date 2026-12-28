@@ -17,6 +17,7 @@ import { TimedPuzzles } from './pages/TimedPuzzles'
 import { Positions } from './pages/Positions'
 import { OpeningPage, Openings } from './pages/OpeningTrainer'
 import { OpeningIdeas } from './pages/OpeningIdeas'
+import { OpeningResultsPage } from './pages/OpeningResults'
 import { RepertoirePage } from './pages/Repertoire'
 import { RepertoirePractice } from './pages/RepertoirePractice'
 import { PlacementPage } from './pages/Placement'
@@ -89,6 +90,7 @@ export function App() {
           <Route path="/practice/openings/:id" element={<OpeningPage />} />
           <Route path="/practice/repertoire" element={<RepertoirePage />} />
           <Route path="/practice/repertoire/practice" element={<RepertoirePractice />} />
+          <Route path="/practice/openings/results" element={<OpeningResultsPage />} />
           <Route path="/practice/openings/:id/ideas" element={<OpeningIdeas />} />
           <Route path="/practice/timed" element={<TimedPuzzles />} />
           <Route path="/practice/squares" element={<Squares />} />

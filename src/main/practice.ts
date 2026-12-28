@@ -5,6 +5,7 @@ import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { cardId } from '@shared/practice'
 import { hasLines } from '@shared/review'
 import { isMine } from '@shared/repertoire'
+import { openingResults, type OpeningResult } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Store } from './store'
@@ -31,7 +32,7 @@ export class Trainer {
       return color && (game.result !== '*' || game.botId === 'imported') && game.moves.length - (game.drill?.from ?? 0) >= 6 ? [{ game, color }] : []
     })
     const recent = [...finished.filter((x) => !x.game.drill).slice(0, RECENT), ...finished.filter((x) => x.game.drill).slice(0, RECENT)]
-    return { all, recent, studied: this.study(recent), everything: this.study(finished) }
+    return { all, finished, recent, studied: this.study(recent), everything: this.study(finished) }
   }
 
   private study(games: Omit<Studied, 'found'>[]): Studied[] {
@@ -52,6 +53,12 @@ export class Trainer {
       .filter((s) => { const c = cards.get(cardId.mistake(game.id, s.ply)); return !c || (c.due !== null && c.due <= now) })
       .map((slip) => ({ kind: 'mistake' as const, slip, gameId: game.id, opponent: game.botId === 'imported' ? importedNames(game)[color === 'w' ? 1 : 0] : game.botName, date: game.createdAt, color })))
       .sort((a, b) => b.slip.loss - a.slip.loss)
+  }
+
+  openingResults(): OpeningResult[] {
+    const { finished, everything } = this.look()
+    const found = new Map(everything.map((x) => [x.game.id, x.found]))
+    return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
   }
 
   report(): PracticeReport {

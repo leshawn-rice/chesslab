@@ -39,3 +39,7 @@
 .btn.rep-course { justify-content: flex-start; text-align: left; }
 
 .card.spot { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.wdl { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.wdl .win { background: var(--green); }
+.wdl .draw { background: var(--faint, #8a93a6); }
+.wdl .loss { background: var(--red); }
