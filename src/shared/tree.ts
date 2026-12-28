@@ -115,7 +115,7 @@ export function readTree(pgn: string): Tree {
     if (token === ')') { const back = open.pop(); if (back) ({ at, skip } = back); continue }
     if (skip) continue
     if (token[0] === '{' || token[0] === ';') {
-      const text = token.replace(/^[{;]|\}$/g, '').replace(/\[%[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()
+      const text = token.replace(/^[{;]|\}$/g, '').replace(/\[%[^[\]]*\]/g, '').replace(/\s+/g, ' ').trim()
       if (text && at) { const n = tree.nodes[at]; tree = { ...tree, nodes: { ...tree.nodes, [at]: { ...n, note: n.note && n.note !== text ? `${n.note} ${text}` : text } } } }
       continue
     }

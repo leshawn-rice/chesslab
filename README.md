@@ -96,7 +96,7 @@ GitHub runs three workflows from `.github/workflows`. None of them has write acc
 | --- | --- | --- |
 | Tests | Every push and pull request | Type check, unit tests and a build |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
-| Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there |
+| Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there, apart from Maia and videos |
 
 ## Where things are
 

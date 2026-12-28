@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GraduationCap, Send, Square, Volume2, VolumeX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
-import { LLAMA_CPP } from '@shared/bots'
+import { isLocal, LLAMA_CPP } from '@shared/bots'
 import type { CoachView } from '@shared/coach'
 import type { Evaluation, Verdict } from '@shared/review'
 import { api } from '../api'
@@ -31,8 +31,6 @@ interface Props {
   evals?: Evaluation[]
   ahead?: string[][]
 }
-/** A model on this computer costs nothing to use. */
-const isLocal = (url: string) => { if (url === LLAMA_CPP) return true; try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) } catch { return false } }
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. Nothing here can hold up a move. */
 export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead }: Props) {

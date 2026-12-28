@@ -11,6 +11,8 @@ const MOST_GAMES = 1000
 /** Lichess sorts by when games began, so long games that began earlier need a second look. */
 const LICHESS_OVERLAP = 7 * 86_400_000
 const HOSTS: Record<Site, string> = { chesscom: 'https://api.chess.com', lichess: 'https://lichess.org' }
+/** More than any month or download should need. Anything longer is not read to the end. */
+const MOST_BYTES = 30_000_000
 type Progress = (done: number, total: number | null) => void
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 /** A message meant for the person. */
@@ -80,7 +82,7 @@ export class ChessSites {
   private readonly resting = new Map<Site, number>()
 
   /** `hosts` is only for tests. */
-  constructor(private readonly store: () => Store, private readonly net: Fetch, private readonly hosts = HOSTS, private readonly now: () => number = Date.now, private readonly patience = 30_000) {}
+  constructor(private readonly store: () => Store, private readonly net: Fetch, private readonly hosts = HOSTS, private readonly now: () => number = Date.now, private readonly patience = 30_000, private readonly most = MOST_BYTES) {}
 
   /** Runs one import at a time. */
   async once<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
@@ -114,10 +116,30 @@ export class ChessSites {
   }
   private async json(site: Site, path: string, signal: AbortSignal): Promise<unknown> {
     const r = await this.get(site, path, signal)
-    try { return await r.json() } catch (e) {
+    try {
+      const text = new TextDecoder()
+      let all = ''
+      for await (const part of this.parts(site, r)) all += text.decode(part, { stream: true })
+      return JSON.parse(all + text.decode())
+    } catch (e) {
       signal.throwIfAborted()
+      if (e instanceof SiteError) throw e
       throw new SiteError(`${SITE_NAMES[site]} sent something ChessLab could not read. Try again later.`, { cause: e })
     }
+  }
+
+  /** An answer piece by piece, given up when it gets too long. */
+  private async *parts(site: Site, r: Response): AsyncGenerator<Uint8Array> {
+    const reader = r.body!.getReader()
+    let bytes = 0
+    try {
+      for (;;) {
+        const part = await reader.read()
+        if (part.done) return
+        if ((bytes += part.value.length) > this.most) throw new SiteError(`${SITE_NAMES[site]} sent far more than ChessLab expected, so it stopped reading.`)
+        yield part.value
+      }
+    } finally { void reader.cancel().catch(() => {}) }
   }
 
   async fetch(site: Site, username: string, days: number, onProgress: Progress, signal: AbortSignal): Promise<ImportResult> {
@@ -184,11 +206,12 @@ export class ChessSites {
     const text = new TextDecoder()
     let waiting = ''
     let read = 0
+    let bytes = 0
     const take = (pgn: string) => {
       importer.add(pgn)
       onProgress(++read, null)
-      const at = /\[UTCDate "(\d{4})\.(\d\d)\.(\d\d)"\][^]*?\[UTCTime "([\d:]{8})"\]/.exec(pgn)
-      if (at) reached(Date.parse(`${at[1]}-${at[2]}-${at[3]}T${at[4]}Z`))
+      const day = /\[UTCDate "(\d{4})\.(\d\d)\.(\d\d)"\]/.exec(pgn), time = /\[UTCTime "([\d:]{8})"\]/.exec(pgn)
+      if (day && time) reached(Date.parse(`${day[1]}-${day[2]}-${day[3]}T${time[1]}Z`))
     }
     const reader = r.body!.getReader()
     for (;;) {
@@ -202,6 +225,10 @@ export class ChessSites {
         signal.throwIfAborted()
         throw new SiteError('The connection to Lichess was lost. Try again to get the rest.', { cause: e })
       } finally { clearTimeout(timer) }
+      if ((bytes += part.value?.length ?? 0) > this.most) {
+        void reader.cancel().catch(() => {})
+        throw new SiteError('Lichess sent far more than ChessLab expected, so it stopped reading.')
+      }
       waiting += part.done ? text.decode() : text.decode(part.value, { stream: true })
       // The last game may still be on its way. Each one starts with its event.
       const cut = part.done ? waiting.length : waiting.lastIndexOf('\n[Event "') + 1

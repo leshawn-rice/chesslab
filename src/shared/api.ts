@@ -59,7 +59,7 @@ export interface PracticeReport {
   names: string[]
 }
 /** What is in a backup file that is about to be restored. */
-export interface BackupSummary { createdAt: string; games: number; lessons: number; puzzles: number }
+export interface BackupSummary { createdAt: string; games: number; lessons: number; puzzles: number; /** Model servers on other computers that it would start to use. */ servers: string[] }
 export interface Progress {
   lessons: Record<string, { step: number; done: boolean }>
   puzzleRating: number

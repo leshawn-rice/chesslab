@@ -2,7 +2,8 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { _electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { launchApp } from './launch'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
 import { CourseSchema } from '../../src/shared/content'
@@ -16,7 +17,7 @@ for (const course of courses)
     const profile = mkdtempSync(join(tmpdir(), 'chesslab-lessons-'))
     const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
     delete env.ELECTRON_RUN_AS_NODE
-    const app = await _electron.launch({ args: ['.'], env })
+    const app = await launchApp(env)
     try {
       const page = await app.firstWindow()
       const problems: string[] = []

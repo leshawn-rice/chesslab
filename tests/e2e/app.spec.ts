@@ -3,7 +3,9 @@ import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { pathToFileURL } from 'node:url'
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { launchApp } from './launch'
 import { Chess } from 'chess.js'
 
 let app: ElectronApplication
@@ -19,7 +21,7 @@ const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8')) as Arra
 async function launch() {
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
-  app = process.env.CHESSLAB_EXE ? await _electron.launch({ executablePath: process.env.CHESSLAB_EXE, env }) : await _electron.launch({ args: ['.'], env })
+  app = await launchApp(env)
   page = await app.firstWindow()
   page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('youtube')) problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
@@ -299,6 +301,24 @@ test('the window cannot make the app run a program the person did not choose', a
   const save = (command: string) => page.evaluate((c) => (window as any).chesslab.invoke('bots:save', { id: 'custom-x', kind: 'uci', name: 'x', badge: 'x', blurb: '', command: c, args: [], moveTimeMs: 100, options: {} }).then(() => 'saved', (e: Error) => e.message), command)
   expect(await save('C:\\Windows\\System32\\cmd.exe')).toContain('Browse')
   expect(await page.evaluate(() => typeof (window as any).require)).toBe('undefined')
+  // Nor how a program starts: the person is asked outside the window, and here says no.
+  await app.evaluate(({ dialog }, exe) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [exe] }); (globalThis as any).asked = []; dialog.showMessageBox = (async (_w: unknown, o: { detail: string }) => { (globalThis as any).asked.push(o.detail); return { response: 1, checkboxChecked: false } }) as any }, process.execPath)
+  const exe = await page.evaluate(() => (window as any).chesslab.invoke('bots:pickProgram'))
+  const start = (args: string[]) => page.evaluate(([c, a]) => (window as any).chesslab.invoke('bots:save', { id: 'custom-x', kind: 'uci', name: 'x', badge: 'x', blurb: '', command: c, args: a, moveTimeMs: 100, options: {} }).then(() => 'saved', (e: Error) => e.message), [exe, args] as const)
+  expect(await start(['-e', 'evil'])).toContain('not changed')
+  expect(await app.evaluate(() => (globalThis as any).asked)).toEqual([expect.stringContaining('evil')])
+  expect(await start([])).toBe('saved')
+  await page.evaluate(() => (window as any).chesslab.invoke('bots:delete', 'custom-x'))
+})
+
+test('the window cannot read files or use the camera, microphone or location', async () => {
+  expect(page.url()).toMatch(/^app:\/\/chesslab\/index\.html/)
+  const file = pathToFileURL(join(process.cwd(), 'package.json')).href
+  const read = (url: string) => page.evaluate((u) => fetch(u).then(async (r) => (r.ok ? (await r.text()).slice(0, 20) : 'refused'), () => 'refused'), url)
+  for (const url of [file, 'app://chesslab/../main/index.js', 'app://chesslab/..%5cmain%5cindex.js', 'app://chesslab/%2e%2e%2fmain%2findex.js', 'app://other/index.html']) expect(await read(url), url).toBe('refused')
+  const state = (name: string) => page.evaluate((n) => navigator.permissions.query({ name: n as PermissionName }).then((p) => p.state), name)
+  for (const name of ['camera', 'microphone', 'geolocation', 'notifications', 'clipboard-read']) expect(await state(name), name).not.toBe('granted')
+  problems.length = 0
 })
 
 test('puzzles: a miss is scheduled, a solve raises the rating', async () => {

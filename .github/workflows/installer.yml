@@ -1,11 +1,11 @@
-# Builds the Windows installer, installs it on a clean computer, and runs the app tests on the installed copy.
+# Builds the Windows installer, installs it on a clean computer, and runs the app tests on what was installed.
 # The installer is not kept: it is larger than the free artifact storage, and it has no real Maia network (see below).
 name: Installer
 on:
   push:
     branches: [main, development]
     # The version changes in package.json, so each new version is tried.
-    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, .github/workflows/installer.yml]
+    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, scripts/testable-copy.mjs, .github/workflows/installer.yml]
   # GitHub offers manual starts only once this file is on the default branch.
   workflow_dispatch:
 
@@ -51,6 +51,18 @@ jobs:
           if ($p.ExitCode) { throw "The installer ended with code $($p.ExitCode)." }
           $exe = "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe"
           if (!(Test-Path $exe)) { throw 'ChessLab was not installed where it should be.' }
-          "CHESSLAB_EXE=$exe" >> $env:GITHUB_ENV
-      - name: Run the app tests on the installed copy
-        run: npx --no-install playwright test app --workers 1 --trace off --grep-invert Maia
+          "INSTALLED=$exe" >> $env:GITHUB_ENV
+      - name: Start it as it is
+        run: |
+          $p = Start-Process $env:INSTALLED -PassThru
+          foreach ($i in 1..30) { Start-Sleep 1; $p.Refresh(); if ($p.HasExited -or $p.MainWindowTitle) { break } }
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'ChessLab') { throw 'ChessLab did not open its window.' }
+          taskkill /pid $p.Id /t /f
+      # The installed app refuses to be controlled, so the tests use a copy that differs in that one switch.
+      - name: Make a copy that tests can control
+        run: |
+          node scripts/testable-copy.mjs $env:INSTALLED $env:RUNNER_TEMP/chesslab
+          "CHESSLAB_EXE=$env:RUNNER_TEMP\chesslab\ChessLab.exe" >> $env:GITHUB_ENV
+      # YouTube did not play its video on GitHub's computers, so that test only runs at home.
+      - name: Run the app tests on that copy
+        run: npx --no-install playwright test app --workers 1 --trace off --grep-invert "Maia|video lessons"
