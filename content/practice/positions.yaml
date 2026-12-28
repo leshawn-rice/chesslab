@@ -224,6 +224,96 @@
   brief: "You have only a bishop against a rook. Find the safe corner."
   plan: ["Go to the corner of the color that your bishop does not run on.", "When White's rook checks on the back row, put the bishop next to your king.", "If the rook takes too much away, it is stalemate."]
   fen: 7k/8/5K2/8/8/3b4/8/R7 b - - 0 1
+- id: key-squares
+  title: Walk to a key square
+  kind: endgame
+  side: white
+  level: 1000
+  goal: win
+  brief: "You have an extra pawn on c4. Lead it to promotion."
+  plan: ["The key squares are b6, c6 and d6. Your king wins if it reaches one of them.", "Go around the pawn, on the side away from the black king.", "Keep the pawn at home until your king is in front of it."]
+  fen: 8/8/5k2/8/2P5/4K3/8/8 w - - 0 1
+- id: distant-opposition
+  title: The distant opposition
+  kind: endgame
+  side: white
+  level: 1300
+  goal: win
+  brief: "The kings are far apart. Only one first move wins."
+  plan: ["Leave an odd number of squares between the kings, with Black to move.", "When Black comes closer, take the normal opposition.", "The key squares of the f-pawn are e5, f5 and g5."]
+  fen: 3k4/8/8/8/8/2K2P2/8/8 w - - 0 1
+- id: rook-cutoff
+  title: Build a fence
+  kind: endgame
+  side: white
+  level: 1700
+  goal: win
+  brief: "You have a rook and a pawn against a rook. Keep the black king away and win."
+  plan: ["Cut the black king off with your rook on the d-file.", "Push the pawn before Black can check from the front.", "Aim for the Lucena position."]
+  fen: 8/8/4k3/6r1/1KP5/8/8/7R w - - 0 1
+- id: short-side
+  title: King to the short side
+  kind: endgame
+  side: black
+  level: 1700
+  goal: draw
+  brief: "White threatens mate and has an extra pawn. Hold the draw."
+  plan: ["Move your king to the short side, toward the h-file.", "Take your rook to the long side, as far from the white king as possible.", "Check from the side whenever the white king leaves the pawn."]
+  fen: 4k3/8/4K3/4P2R/8/8/8/3r4 b - - 0 1
+- id: bad-bishop
+  title: Good bishop against bad bishop
+  kind: endgame
+  side: white
+  level: 1700
+  goal: win
+  brief: "Black's pawns all stand on the color of his bishop. Use that."
+  plan: ["Attack two pawns at once, so that the black bishop has only one good square.", "Then make Black move.", "Your king enters on d6 or f6."]
+  fen: 8/3bk3/4p1p1/1p1pK1Pp/1P1P1P1P/8/8/3B4 w - - 0 1
+- id: bishop-stops
+  title: The bishop from far away
+  kind: endgame
+  side: white
+  level: 1100
+  goal: draw
+  brief: "Your king is far from the passed pawn. Hold with the bishop."
+  plan: ["Cover a square on the pawn's path from far away.", "Give up the bishop for the pawn if you have to."]
+  fen: 4K3/8/8/B7/4k3/7p/8/8 w - - 0 1
+- id: knight-outpost
+  title: The knight on its outpost
+  kind: endgame
+  side: white
+  level: 1600
+  goal: win
+  brief: "Your knight stands well, and Black's pawns are weak. Win the endgame."
+  plan: ["Chase away the bishop that protects d6.", "Take the weak pawns one by one.", "Keep the knight on squares where no pawn can attack it."]
+  fen: 8/5kp1/3p2p1/p1pPb2p/PpP1N2P/1P4P1/5PK1/8 w - - 0 1
+- id: perpetual
+  title: Saved by checks
+  kind: endgame
+  side: white
+  level: 1300
+  goal: draw
+  brief: "Black is about to promote. Hold the draw with checks."
+  plan: ["Find two squares from which the queen can check back and forth.", "Do not stop checking."]
+  fen: 6k1/6p1/8/7Q/8/1p6/pq5P/7K w - - 0 1
+- id: pawn-up-trade
+  title: Trade at the right moment
+  kind: endgame
+  side: white
+  level: 1500
+  goal: win
+  brief: "You have an extra pawn in a rook endgame. Find the trade that wins."
+  plan: ["Offer the rook trade that brings your king closer to the center.", "After the trade, get your king in front of the pawn."]
+  fen: 8/k7/5R2/3PK3/r7/8/8/8 w - - 0 1
+- id: two-weaknesses
+  title: Two weaknesses
+  kind: endgame
+  side: white
+  level: 1600
+  goal: win
+  brief: "Black's pieces are tied to your a-pawn. Win on the other side of the board."
+  plan: ["Send your king to the kingside pawns.", "Let Black take the a-pawn if it costs him time.", "Create a second passed pawn."]
+  fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
 - id: isolated-pawn-attack
   title: Attack with an isolated queen pawn
   kind: middlegame
