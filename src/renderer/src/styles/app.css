@@ -328,6 +328,7 @@ a.lesson-row:hover { background: var(--surface-2); }
 button.lesson-row { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--border); cursor: pointer; }
 button.lesson-row:hover { background: var(--surface-2); }
 button.lesson-row[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+button.lesson-row[aria-pressed='true'] .faint { color: var(--text-2); }
 summary { cursor: pointer; font-weight: 600; min-height: 24px; }
 .small.start:not(.btn), .section-head > a, .row > a.link, .row.small > a, button.link:not(.back) { display: inline-flex; align-items: center; min-height: 24px; }
 details ul { margin: 8px 0 0; padding-left: 20px; }
