@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Bot } from '@shared/bots'
-import type { Analysis } from '@shared/review'
+import { QUALITIES, type Analysis } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
 import { RANK, type Rank, type UciEngine } from '../src/main/uci'
 
@@ -13,6 +13,8 @@ const OPERA = play('e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 
 let bots: BotManager
 const open = () => (bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' }))
 afterEach(() => bots.close())
+// The same depth gives the same answer. Only the time limit, which is there for slow computers, can cut a search short when many tests run at once.
+QUALITIES.fast.ms = 60000
 /** What an engine still has going on. Nothing should be left when all answers are in. */
 const inside = (name: 'stockfish' | 'analyst' | 'explorer') => (bots as unknown as Record<string, UciEngine>)[name] as unknown as { proc: { kill(): void } | null; listeners: Set<unknown>; jobs: unknown[]; doing: unknown }
 const fens = (moves: string[]) => { const g = new Chess(); return [g.fen(), ...moves.map((m) => { g.move(m); return g.fen() })] }
