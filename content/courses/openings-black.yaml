@@ -10,7 +10,7 @@ lessons:
   - id: ob-e5
     title: Answering e4 with e5
     summary: Classical chess against the Italian, the Scotch and the King's Gambit.
-    minutes: 10
+    minutes: 14
     themes: [e4e5, italianGame]
     steps:
       - type: text
@@ -40,10 +40,36 @@ lessons:
         accept: [d6, Na5, h6]
         hint: Which pawn move frees your game at once?
         explain: When Black gets d5 in safely, the opening problems are usually solved.
+      - type: move
+        prompt: In the Vienna Gambit, White attacks your center before finishing development. Do not take on f4.
+        after: 1. e4 e5 2. Nc3 Nf6 3. f4
+        line: [d5, fxe5, Nxe4]
+        notes: ["White took. Your knight has a fine square now."]
+        hint: Hit back in the center with your other pawn.
+        wrong:
+          exf4: White plays e5, and your knight has to go all the way home.
+          d6: It holds the pawn, but shuts in your bishop. You can do more.
+        explain: You have an equal game with active pieces. The rule is the same as before. Answer an attack on the wing side of the center with d5.
+      - type: move
+        prompt: White gave a pawn to open lines. Give one back and finish your development.
+        after: 1. e4 e5 2. d4 exd4 3. c3
+        line: [d5]
+        accept: [Nf6, Nc6, dxc3, Qe7]
+        hint: Which pawn move frees your bishop and breaks up White's center?
+        wrong:
+          c5: You hang on to the pawn and fall behind in development.
+        explain: Against the Danish Gambit, d5 takes the fun away. If White takes with the pawn, your queen comes to d5 and the game is level.
+      - type: move
+        prompt: White has played a slow move, and your king is castled. Your bishop on c5 is a target for d4. Stay flexible.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Re1
+        line: [a6]
+        accept: [a5, h6, Bb6, Re8, Ng4, Bg4]
+        hint: Give your bishop a safe house on a7.
+        explain: The bishop goes to a7, out of reach of b4 and d4, and still looks at f2.
   - id: ob-caro
     title: The Caro-Kann
     summary: Solid, with a free bishop.
-    minutes: 10
+    minutes: 14
     rating: [1000, 1900]
     practice: smotheredMate
     themes: [caroKann]
@@ -76,10 +102,36 @@ lessons:
         wrong:
           e6: Playable, but the bishop on c8 is now stuck behind your own pawns. Getting that bishop out is the main reason to play the Caro-Kann.
         explain: Then play e6, and attack the base of White's chain with c5.
+      - type: move
+        prompt: White defended the knight on e4 with the bishop and forgot something in the center.
+        after: 1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Bd3
+        line: [Qxd4]
+        hint: The bishop on d3 blocks the queen's view.
+        explain: You are a clean pawn up. Go back to d8 with the queen when she is attacked, and develop.
+      - type: move
+        prompt: In the Exchange Variation, White's bishop sits on d3 and the light squares on the other wing are empty. Develop with pressure on d4.
+        after: 1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Bd3
+        line: [Nc6, c3, Nf6, Bf4, Bg4]
+        accept: [Nf6]
+        notes: ["White supports d4. Bring the other knight.", "Now the bishop that so many defenses lock in."]
+        hint: Knights first, then the bishop goes outside the pawns.
+        wrong:
+          e5: It opens the game for White's better developed pieces.
+          Bg4: White just plays f3 or a queen move, and the bishop has to go back.
+        explain: All your minor pieces have good squares. Next come Qd7 to guard b7, e6 and Bd6.
+      - type: move
+        prompt: White attacks d5 with the c-pawn, in the Panov Attack. Add a defender that develops.
+        after: 1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4
+        line: [Nf6]
+        accept: [e6]
+        hint: The knight has a natural square.
+        wrong:
+          Bf5: The bishop leaves b7 behind, and Qb3 will hit two pawns.
+        explain: White will often get an isolated pawn on d4. The middlegame course shows how to play against it.
   - id: ob-french
     title: The French Defense
     summary: Give White space, then attack it.
-    minutes: 10
+    minutes: 13
     rating: [1100, 1900]
     themes: [frenchDefense, pawnBreak]
     steps:
@@ -110,10 +162,41 @@ lessons:
         options: ["Trade it, for example with b6 and Ba6", Leave it at home all game, Give it up for a pawn]
         answer: 0
         explain: Trading your worst piece for a good enemy piece is one of the simplest ways to improve a position.
+      - type: move
+        prompt: White left d4 with one defender too few, or so it seems. Black's queen and knight both look at it. Think before you take.
+        after: 1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Bd3 cxd4 7. cxd4
+        line: [Bd7]
+        only: true
+        hint: What happens on b5 at the end of all the trades on d4?
+        wrong:
+          Nxd4: White trades on d4 and then checks on b5. Your queen is lost.
+          Bb4+: White blocks or moves the king, and you still have not dealt with b5.
+        explain: Now the check on b5 is covered, and the pawn on d4 is really in danger. Many games have been lost by leaving this move out.
+      - type: move
+        prompt: Meet the knight on c3 with a pin, the Winawer Variation. Then strike at the center.
+        after: 1. e4 e6 2. d4 d5 3. Nc3
+        line: [Bb4, e5, c5, a3, Bxc3+, bxc3, Ne7]
+        accept: [Nf6, dxe4]
+        notes: ["White pushed. Attack the base.", "Give up the bishop, and ruin the pawns.", "Now develop toward f5."]
+        hint: Pin the knight that protects e4.
+        wrong:
+          f5: It opens the e-file against your own king and weakens e5.
+        explain: White has the bishops and you have targets on c3 and c2. Expect Qg4 and know your answer, which is Qc7 or castling.
+      - type: move
+        prompt: White trades on d5, and the position looks the same for both sides. Develop so that White cannot get an easy attack.
+        after: 1. e4 e6 2. d4 d5 3. exd5 exd5 4. Nf3
+        line: [Nf6, Bd3, Bd6, O-O, O-O]
+        accept: [Bd6, Nc6, Bg4]
+        notes: ["Mirror White's bishop.", "And your king."]
+        hint: Your bad bishop on c8 is free now, so just bring everything out.
+        wrong:
+          Qe7+: White blocks with the bishop, and your own bishop is shut in.
+          c5: White takes, and you have an isolated pawn for nothing.
+        explain: Equal does not mean drawn. The open e-file will decide who gets active first.
   - id: ob-sicilian
     title: The Sicilian Defense
     summary: Unbalance the game from move one.
-    minutes: 11
+    minutes: 15
     rating: [1200, 2000]
     themes: [sicilianDefense]
     steps:
@@ -146,10 +229,40 @@ lessons:
         options: [Speed, Saving every pawn, Trading pawns on the side where you are being attacked]
         answer: 0
         explain: In a race, a move that carries your own attack forward is often the best defense.
+      - type: move
+        prompt: The Siberian Trap in the Smith-Morra Gambit. White's last move was natural and wrong. Aim at h2.
+        after: 1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 e6 6. Bc4 Qc7 7. O-O Nf6 8. Qe2
+        line: [Ng4, h3, Nd4]
+        accept: [d6]
+        notes: ["White attacks your knight. Do not move it."]
+        hint: Your queen looks down the diagonal at h2. One white piece guards that square.
+        wrong:
+          Bc5: White pushes e5, and your knight and king get into trouble.
+          d5: White opens the center while your king is still there.
+        explain: The knight attacks the queen on e2 and the guard on f3. White must lose the queen or be mated on h2. Without 9. h3 the position is just fine for you.
+      - type: move
+        prompt: White has skipped the center and put the bishop on c4. Blunt it.
+        after: 1. e4 c5 2. Bc4
+        line: [e6]
+        accept: [Nc6, a6, d6]
+        hint: The bishop is looking at f7. Put a pawn in its way.
+        wrong:
+          e5: This gives the bishop a free diagonal and a hole on d5 for life.
+        explain: The pawn on e6 prepares d5 with a gain of time. A bishop on c4 is good against e5, and much less so against the Sicilian.
+      - type: move
+        prompt: White answers the Najdorf with a quiet bishop move. Take your share of the center.
+        after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2
+        line: [e5, Nb3, Be7, O-O, O-O]
+        accept: [e6, Qc7, Nbd7, g6]
+        notes: ["The knight has gone back. Develop.", "Safety first."]
+        hint: Push the pawn that chases the knight.
+        wrong:
+          b5: White plays Bf3 and threatens e5, opening the diagonal to your rook.
+        explain: You leave a hole on d5, but White has no easy way to use it. In return you own the center and know where every piece goes.
   - id: ob-qgd
     title: Answering d4 with d5
     summary: The Queen's Gambit Declined and the Slav.
-    minutes: 10
+    minutes: 15
     themes: [queensGambit, d4d5, slavDefense]
     steps:
       - type: text
@@ -177,10 +290,40 @@ lessons:
         notes: ["Develop.", "Take now, when White needs time to win the pawn back.", "White stopped b5. Bring the bishop to its best diagonal."]
         hint: Support d5 with the c-pawn.
         explain: White will win back the pawn on c4, and you have used the time to free your bishop.
+      - type: move
+        prompt: White trades on d5 at once. Which way do you take back, and how do you continue?
+        after: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5
+        line: [exd5, Bg5, c6, e3, Be7]
+        accept: [Nxd5]
+        notes: ["Your bishop on c8 sees daylight. Now make d5 solid.", "Step out of the pin."]
+        hint: Keep a pawn in the center.
+        wrong:
+          Bb4: You leave a center pawn hanging.
+        explain: This is the Carlsbad structure. White will try the minority attack on the queenside. You play for the e4 square and the kingside.
+      - type: move
+        prompt: The Lasker Trap in the Albin Countergambit. White has just taken your bishop. Look closer at the pawn on e3.
+        after: 1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. Bxb4
+        line: [exf2+, Ke2, fxg1=N+]
+        only: true
+        notes: ["The king had to step up, because taking would lose the queen. Now promote, but not to a queen."]
+        hint: Take with check. The next capture is even better.
+        wrong:
+          Qxd1+: After the king takes, you are just a piece down.
+        explain: The knight gives check, and White's king cannot escape the attack that follows with Bg4 and the queen. If Black made a queen instead, White would trade queens on d8 and be fine.
+      - type: move
+        prompt: White has developed calmly. Free your game with the standard break.
+        after: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4
+        line: [c5]
+        accept: [b6, Nbd7, dxc4, a6, c6, Ne4]
+        hint: Which pawn can challenge d4?
+        wrong:
+          g5: You break your own king's cover for nothing. White has the h-file to use.
+          Bd7: The bishop does nothing there and blocks the knight.
+        explain: Several systems are good here. With c5 you equalize the center at once. With b6 or Ne4 you go for slower solutions.
   - id: ob-kid
     title: The King's Indian
     summary: Let White build a center, then storm the king.
-    minutes: 12
+    minutes: 15
     rating: [1300, 2000]
     practice: discoveredAttack
     themes: [kingsIndian, pawnBreak]
@@ -213,3 +356,238 @@ lessons:
         line: [f5]
         hint: Your pawns on d6 and e5 point to the kingside. Push there.
         explain: Next come f4 and g5-g4. Attack on the side where your pawn chain points.
+      - type: move
+        prompt: White plays the Four Pawns Attack and grabs everything. Hit the center before it moves.
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f4 O-O 6. Nf3
+        line: [c5, d5, e6]
+        accept: [e5, Na6]
+        notes: ["White closed it. Attack it again."]
+        hint: The bishop on g7 wants the long diagonal opened.
+        wrong:
+          Nfd7: You step back and White's center rolls on.
+          d5: That loses a pawn move and helps White push e5.
+        explain: The bigger a center is, the more it needs support. You open lines while White still has to castle.
+      - type: move
+        prompt: Your pawn storm has reached f4, and White is breaking through on the c-file. Who is faster?
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O Nc6 8. d5 Ne7 9. Ne1 Nd7 10. Nd3 f5 11. Bd2 Nf6 12. f3 f4 13. c5
+        line: [g5]
+        accept: [c6, Kh8, h5, dxc5]
+        hint: Continue on your side.
+        wrong:
+          b6: You open the queenside, where White is stronger.
+        explain: The plan is Ng6, h5, Rf7, Bf8 and g4. The bishop on f8 guards d6, and the rook swings to g7. Your attack aims at the king, so White has to be very precise.
+      - type: move
+        prompt: White pins your knight with a bishop on g5 before you have played e5. With the knight pinned, e5 is awkward. Challenge d4 with the other pawn.
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Be2 O-O 6. Bg5
+        line: [c5]
+        accept: [Nbd7, h6, Na6, Nc6, c6]
+        hint: Your usual break is less good here, so use its neighbor.
+        explain: The Averbakh Variation is designed to make e5 difficult. Asking what your opponent's setup prevents is the best way to choose a plan.
+  - id: ob-nimzo
+    title: The Nimzo-Indian
+    summary: Fight for e4 with pieces.
+    minutes: 13
+    rating: [1400, 2000]
+    practice: pin
+    themes: [nimzoIndian, d4Nf6, pawnStructure]
+    steps:
+      - type: text
+        title: Control without occupation
+        after: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4
+        view: black
+        arrows: [b4c3, f6e4]
+        md: |
+          White wants to play **e4**. Your knight on f6 stops it, and your bishop pins the knight that would support it.
+
+          You are often happy to trade on c3. White then has **doubled c-pawns**, which cannot protect each other. In return White gets the pair of bishops.
+      - type: move
+        prompt: Start the Nimzo-Indian.
+        after: 1. d4
+        line: [Nf6, c4, e6, Nc3, Bb4]
+        accept: [d5]
+        notes: ["Open the bishop's diagonal.", "Now the pin."]
+        hint: Knight, pawn, then the bishop comes to b4.
+        explain: If White avoids it with Nf3 on move three, play d5 for a Queen's Gambit, or b6 for the Queen's Indian.
+      - type: move
+        prompt: White asked your bishop at once. Trade, and castle.
+        after: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. a3
+        line: [Bxc3+, bxc3, O-O]
+        only: true
+        notes: ["White has doubled pawns. There is no rush to attack them."]
+        hint: You did not go to b4 in order to go back.
+        wrong:
+          Be7: White plays e4 and gets everything the opening was meant to stop.
+          Ba5: White plays b4, and the bishop is nearly trapped.
+        explain: The pawn on c4 is the target. You will attack it with Ba6, Na5 and Rc8.
+      - type: move
+        prompt: Now go after the front doubled pawn. Your bishop and knight both want to look at c4.
+        after: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. a3 Bxc3+ 5. bxc3 O-O 6. e3 b6 7. Bd3 Ba6 8. e4 Nc6 9. Ne2
+        line: [Na5]
+        accept: [Ne8]
+        hint: Which knight can add an attacker?
+        wrong:
+          d5: This lets White undouble the pawns by trading.
+        explain: The pawn on c4 is attacked twice and hard to protect. White has to attack quickly on the kingside to make up for it.
+      - type: move
+        prompt: White avoids doubled pawns with Qc2. Castle, and use the time when White takes back with the queen.
+        after: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2
+        line: [O-O, a3, Bxc3+, Qxc3, b6]
+        accept: [d5, c5, d6, Nc6]
+        notes: ["White asks. Trade.", "Aim your other bishop at e4."]
+        hint: Nothing is attacked yet, so make your king safe.
+        explain: White has two bishops, and you are ahead in development. Bb7 and d6 or d5 come next.
+      - type: move
+        prompt: White has gone for the center without preparation. Two trades win a pawn.
+        after: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Bd2 O-O 5. e4
+        line: [Bxc3, Bxc3, Nxe4]
+        notes: ["The pawn on e4 has lost its guard."]
+        hint: Which piece protects e4?
+        wrong:
+          d6: That is solid, but something can be won.
+        explain: This is the whole point of the opening. White's e4 needs more support than it seems.
+      - type: choice
+        prompt: After you give up the bishop for the knight on c3, what kind of position do you want?
+        options: ["Closed, with fixed pawns", "Wide open, with long diagonals", "One without any pawns"]
+        answer: 0
+        explain: Knights like closed positions, and doubled pawns are weakest when they cannot move. Pawns on d6 and e5 suit you.
+  - id: ob-flank
+    title: Meeting the London, English and Réti
+    summary: What to do when White does not fight for the center at once.
+    minutes: 13
+    rating: [1000, 1800]
+    themes: [londonSystem, englishOpening, retiOpening, center]
+    steps:
+      - type: text
+        title: Take what you are given
+        after: 1. d4 d5 2. Bf4 Nf6 3. e3 c5
+        view: black
+        arrows: [d8b6]
+        md: |
+          Quiet openings are not harmless, but they give you a free choice. A good general plan:
+
+          - Take your share of the center with **d5** or **e5**.
+          - Against the London, attack **b2** and **d4** early. The bishop has left the queenside.
+          - Against the English and the Réti, build a center and develop behind it.
+      - type: move
+        prompt: Meet the London with an early c5 and pressure on b2.
+        after: 1. d4 d5 2. Bf4 Nf6 3. e3
+        line: [c5, c3, Nc6, Nd2, Qb6]
+        accept: [e6, Bf5, g6, Nbd7]
+        notes: ["Add pressure on d4.", "The bishop has left c1. What does it no longer guard?"]
+        hint: Challenge d4 with a side pawn.
+        wrong:
+          Nh5: One piece chases another, and White retreats with a good game.
+        explain: White must spend a move on b2. The queen often stands well on b6.
+      - type: move
+        prompt: White's bishop on f4 is the pride of the London. Offer to trade it.
+        after: 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3
+        line: [Bd6, Bg3, O-O]
+        accept: [cxd4, Nh5, Be7, Qb6]
+        notes: ["White keeps the tension. Castle, and let White take if White wants."]
+        hint: Use the same diagonal.
+        wrong:
+          Ne4: White takes, and your pawn on e4 is weak.
+        explain: Without that bishop, White's setup loses its bite. If White trades on d6, your queen comes to a good square.
+      - type: move
+        prompt: White plays the English. Take the center from the other side.
+        after: 1. c4
+        line: [e5, Nc3, Nf6, g3, d5, cxd5, Nxd5]
+        accept: [Nf6, e6, c5, c6, g6]
+        notes: ["Develop.", "White prepares the long diagonal. Open the center first.", "Take back with the knight."]
+        hint: It will look like a Sicilian with colors changed.
+        wrong:
+          d5: White takes, and your queen comes out too early.
+        explain: You have a Sicilian with colors reversed. White has one extra move, so play soundly with Nb6, Be7 and castling.
+      - type: move
+        prompt: White has put a knight on f3 before you had one on c6. Gain space, and keep it.
+        after: 1. c4 e5 2. Nc3 Nf6 3. Nf3
+        line: [Nc6]
+        accept: [d6]
+        hint: Is it time for e4 yet?
+        explain: Protect first. You can push e4 later, when White's knight has no good square.
+      - type: move
+        prompt: In the Réti, White attacks d5 from the side. Gain space instead of trading.
+        after: 1. Nf3 d5 2. c4
+        line: [d4]
+        accept: [e6, c6, dxc4]
+        hint: The pawn can run past.
+        wrong:
+          Nf6: White takes on d5, and your knight will be chased from the center.
+          Nc6: White takes and gains time on your queen.
+        explain: The pawn on d4 takes c3 away from White's knight. Support it with c5 or Nc6 and later e5.
+      - type: move
+        prompt: White hides behind g3 and Bg2 and keeps the center closed. Take the space on offer.
+        after: 1. Nf3 d5 2. g3 Nf6 3. Bg2 c6 4. O-O Bg4 5. d3
+        line: [Nbd7]
+        accept: [e6, Bh5, h6, Qc7, Bxf3]
+        hint: You want to play e5. Which move prepares it?
+        wrong:
+          e5: White takes the pawn, because nothing guards it yet.
+          Ne4: White takes, or chases the knight, and your pawns break up.
+        explain: Next comes e5, and you have a broad center, a developed bishop and no weaknesses.
+      - type: choice
+        prompt: White plays a slow setup and does not touch the center for six moves. What do you gain?
+        options: ["Time to build your own center", "A chance for an early queen attack", "Nothing at all"]
+        answer: 0
+        explain: Quiet openings let you reach any setup you like. Take the center and make White prove a plan.
+  - id: ob-review
+    title: "Review: openings for Black"
+    summary: Traps, breaks and only moves, mixed together.
+    minutes: 13
+    rating: [1200, 1900]
+    themes: [openingTrap, pawnBreak, calculation]
+    steps:
+      - type: text
+        title: Black to move, unless stated
+        md: |
+          Black is a move behind, so the first question is always what White threatens. After that, look for the break in the center that belongs to the opening.
+      - type: move
+        prompt: White has just taken on e5 with the knight.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nxe5
+        line: [Qd4]
+        accept: [Qg5]
+        hint: Two white things on two different squares are not protected.
+        explain: Knight and pawn are both attacked, and you win the pawn back.
+      - type: move
+        prompt: White's bishop has just landed on h6 against your Dragon. Your knight on f6 has friends on c4 and the long diagonal.
+        after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 9. Bc4 Bd7 10. O-O-O Rc8 11. Bb3 Ne5 12. h4 Nc4 13. Bxc4 Rxc4 14. h5 Nxh5 15. g4 Nf6 16. Bh6
+        line: [Nxe4]
+        hint: Take something with an attack on the queen.
+        explain: You open the diagonal and attack the queen. After Qe3 comes the sacrifice on c3.
+      - type: move
+        prompt: White has just grabbed the pawn on d5 with the knight, trusting a pin.
+        after: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5
+        line: [Nxd5, Bxd8, Bb4+]
+        only: true
+        notes: ["White took the queen. Now the check."]
+        hint: Is the pin real?
+        explain: White has to give the queen back, and you are a piece up.
+      - type: move
+        prompt: White has pushed past your knight in the Two Knights. Find the counterpunch.
+        after: 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. e5
+        line: [d5]
+        hint: Leave the knight where it is and attack the bishop.
+        wrong:
+          Nh5: The knight on the edge is out of play, and White castles with a big lead.
+        explain: The answer to e5 in the open games is nearly always d5.
+      - type: move
+        prompt: White took on e5 in your King's Indian and traded queens. Is the pawn lost?
+        after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. dxe5 dxe5 8. Qxd8 Rxd8 9. Nxe5
+        line: [Nxe4]
+        accept: [Re8]
+        hint: Your bishop is behind the knight.
+        explain: The diagonal opens, and White's knight on e5 falls.
+      - type: move
+        prompt: Your opponent plays the London and has just put the queen on b3 against yours. Gain space.
+        after: 1. d4 d5 2. Bf4 c5 3. e3 Nc6 4. Nf3 Nf6 5. c3 Qb6 6. Qb3
+        line: [c4]
+        accept: [e6]
+        hint: Use a pawn to ask the queen a question.
+        wrong:
+          Qxb3: White takes back with the a-pawn and gets an open file for the rook.
+        explain: White must trade on b6, which opens the a-file for you, or go back to c2 and allow Bf5 with another gain of time.
+      - type: choice
+        prompt: You are Black and have equalized. The position is quiet. What is a good attitude?
+        options: ["Play for a plan as if the game had just begun", "Offer a draw", "Attack at any cost"]
+        answer: 0
+        explain: Equal positions are won by the player who has the better plan. Black has solved the opening, and now anything can happen.
