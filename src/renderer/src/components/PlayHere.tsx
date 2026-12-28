@@ -7,7 +7,7 @@ import { useApp } from '../state'
 import { Segmented } from './ui'
 
 /** Chooses a bot and a side, then starts an unrated game from a position. */
-export function PlayHere({ startFen, moves = [], onCancel }: { startFen: string; moves?: string[]; onCancel: () => void }) {
+export function PlayHere({ startFen, moves = [], onCancel, onStart }: { startFen: string; moves?: string[]; onCancel: () => void; onStart?: () => void }) {
   const { bots } = useApp()
   const { start, myRating } = useDrill()
   const near = botNear(bots, myRating)
@@ -21,6 +21,7 @@ export function PlayHere({ startFen, moves = [], onCancel }: { startFen: string;
   const rating = botRating(bot, strength[bot.id])
   const go = async () => {
     setBusy(true)
+    onStart?.()
     try {
       const last = here.history().at(-1)
       await start({

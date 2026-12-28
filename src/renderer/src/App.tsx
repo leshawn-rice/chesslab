@@ -19,6 +19,7 @@ import { PlacementPage } from './pages/Placement'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
+import { SetupPage } from './pages/Setup'
 import { Bots } from './pages/Bots'
 import { CoachPage } from './pages/Coach'
 import { SettingsPage } from './pages/Settings'
@@ -79,6 +80,7 @@ export function App() {
           <Route path="/games" element={<Games />} />
           <Route path="/review/:id" element={<ReviewPage />} />
           <Route path="/analysis" element={<AnalysisPage />} />
+          <Route path="/analysis/setup" element={<SetupPage />} />
           <Route path="/bots" element={<Bots />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/settings" element={<SettingsPage />} />

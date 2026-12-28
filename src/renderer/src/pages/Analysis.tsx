@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Check, Copy, CornerLeftUp, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { openingName } from '@shared/openings'
 import { START_FEN } from '@shared/position'
 import { CHECKMATE, formatEval, winChance } from '@shared/review'
@@ -92,6 +93,7 @@ export function AnalysisPage() {
               <button className="btn grow" disabled={over} onClick={() => setPlaying(true)}>Play from here</button>
               <button className="btn grow" onClick={() => setBoard(freshBoard())}>New board</button>
             </div>
+            <Link className="btn block" to="/analysis/setup">Set up a position or paste a game</Link>
             <div className="row">
               <button className="btn sm quiet grow" onClick={() => void copy('pgn', treeToPgn(tree, board.headers))}>{copied === 'pgn' ? <Check size={14} /> : <Copy size={14} />} Copy PGN</button>
               <button className="btn sm quiet grow" onClick={() => void copy('fen', node.fen)}>{copied === 'fen' ? <Check size={14} /> : <Copy size={14} />} Copy FEN</button>
