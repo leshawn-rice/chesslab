@@ -191,7 +191,7 @@ export class Store {
     return (this.db.prepare('SELECT at, kind FROM attempts ORDER BY id DESC LIMIT 20000').all() as { at: string; kind: string }[]).map((r) => ({ at: r.at, kind: r.kind }))
   }
   openingsLearned(): number {
-    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND streak > 0").get() as { n: number }).n)
+    return Number((this.db.prepare("SELECT COUNT(*) n FROM cards WHERE id LIKE 'opening:%' AND id NOT LIKE 'opening:rep:%' AND streak > 0").get() as { n: number }).n)
   }
 
   /** Cards seen before. due is null once a card is learned for good. */
@@ -223,6 +223,10 @@ export class Store {
 
   repertoire(): RepMove[] {
     return (this.db.prepare('SELECT side, key, next AS "to", uci, san, note, hard, ord FROM repertoire ORDER BY rowid').all() as unknown as Array<Omit<RepMove, 'hard'> & { hard: number }>).map((r) => ({ ...r, hard: !!r.hard }))
+  }
+  /** How often each position of the repertoire was asked and missed, and how surprises went. */
+  repertoireResults(): { ref: string; asked: number; missed: number }[] {
+    return (this.db.prepare("SELECT ref, COUNT(*) asked, SUM(1 - ok) missed FROM attempts WHERE kind = 'opening' AND (ref LIKE 'opening:rep:%' OR ref LIKE 'opening:odd:%') GROUP BY ref").all() as { ref: string; asked: number; missed: number }[]).map((r) => ({ ...r }))
   }
   private putMoves(moves: RepMove[]): void {
     const s = this.db.prepare(`INSERT INTO repertoire (side, key, uci, san, next, note, hard, ord) VALUES (?, ?, ?, ?, ?, ?, ?, ?)

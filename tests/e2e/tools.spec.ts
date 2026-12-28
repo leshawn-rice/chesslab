@@ -13,7 +13,7 @@ const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive
 const move = async (from: string, to: string) => { await page.locator(`[data-square="${from}"]`).click(); await page.locator(`[data-square="${to}"]`).click() }
 const fen = () => page.getByTestId('board').getAttribute('data-fen')
 const nav = (name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
-const button = (name: string) => page.getByRole('button', { name, exact: true })
+const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
 
 test.beforeAll(async () => {
   profile = mkdtempSync(join(tmpdir(), 'chesslab-tools-'))
@@ -264,7 +264,7 @@ test('a repertoire can be built, branched, annotated, undone and imported', asyn
   await button('With White').click()
   await expect(page.getByText('Build the openings you want to play with White.', { exact: false })).toBeVisible()
   await shot('repertoire-empty')
-  await page.getByRole('button', { name: /Italian Game/ }).click()
+  await button(/Italian Game/).click()
   await expect(tree).toContainText('Bc4')
   await page.getByRole('status').filter({ hasText: 'from Italian Game' }).waitFor()
   // Another order of moves reaches the same position.
@@ -295,6 +295,59 @@ test('a repertoire can be built, branched, annotated, undone and imported', asyn
   await expect(page.getByRole('alert')).toContainText('not legal')
   await page.getByTestId('pgn-file').setInputFiles({ name: 'sicilian.pgn', mimeType: 'text/plain', buffer: Buffer.from('1. e4 c5 2. Nf3 d6 (2... Nc6 3. Bb5) 3. d4') })
   await expect(page.getByText('Added 6 moves from sicilian.pgn.')).toBeVisible()
+})
+
+test('the repertoire is practiced from memory against an opponent who leaves the line', async () => {
+  await page.evaluate(async () => {
+    const invoke = (window as any).chesslab.invoke
+    const all = await invoke('repertoire:get')
+    await invoke('repertoire:change', { put: [], drop: all.map(({ side, key, uci }: any) => ({ side, key, uci })) })
+  })
+  await nav('Practice')
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: 'Open it' }).click()
+  await page.getByLabel('Moves or PGN').fill('1. e4 e5 2. Nf3 Nc6 3. Bc4 {Aims at f7.} Bc5 4. c3')
+  await button('Add these moves').click()
+  await page.getByRole('link', { name: 'Practice it' }).click()
+  await expect(page.getByText('4 are new.', { exact: false })).toBeVisible()
+  await button('In every line').click()
+  await shot('rep-practice-start')
+  await button('Start').click()
+  // A bad move is explained, a good one that is not in the repertoire is accepted.
+  await move('g2', 'g4')
+  await expect(page.getByText('g4 is not the move here')).toBeVisible({ timeout: 20000 })
+  await move('d2', 'd4')
+  await expect(page.getByText('d4 is a good move too')).toBeVisible({ timeout: 20000 })
+  const lines = [['e2', 'e4'], ['g1', 'f3'], ['f1', 'c4'], ['c2', 'c3']]
+  const back = button('Back to my line')
+  let surprised = 0
+  for (const [i, [a, b]] of lines.entries()) {
+    const own = page.getByText('Your move.'), odd = page.getByText('is not in your repertoire', { exact: false }).first()
+    if (i) {
+      await expect.poll(async () => (await odd.isVisible()) || (await fen())!.split(' ')[1] === 'w', { timeout: 20000 }).toBe(true)
+      if (await odd.isVisible()) {
+        surprised++
+        await shot('rep-surprise')
+        const from = new Chess((await fen())!)
+        const m = from.moves({ verbose: true }).find((x) => !x.promotion)!
+        await move(m.from, m.to)
+        await expect(back).toBeVisible({ timeout: 20000 })
+        await expect(button(/^Add .* to my repertoire$/)).toBeVisible()
+        await shot('rep-surprise-answer')
+        await back.click()
+        await expect.poll(async () => (await fen())!.split(' ')[1], { timeout: 20000 }).toBe('w')
+      }
+    }
+    void own
+    await move(a, b)
+  }
+  expect(surprised).toBe(1)
+  await expect(page.getByText('Finished, with 1 miss in 4 moves')).toBeVisible()
+  await shot('rep-over')
+  await button('Stop practicing').click()
+  await expect(page.getByRole('heading', { name: 'What you miss most' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Your first move' })).toBeVisible()
+  await shot('rep-trouble')
 })
 
 test('a reviewed game says how strong each side played', async () => {

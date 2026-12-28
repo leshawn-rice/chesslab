@@ -94,6 +94,10 @@ export const lineCard = (o: OpeningCourse, i: number) => (o.lines[i].id ? cardId
 
 export const cardId = {
   own: (lineId: string) => `opening:own:${lineId}`,
+  /** A position of the repertoire, given as its key. */
+  repertoire: (side: string, key: string) => `opening:rep:${side}:${key}`,
+  /** A move outside the repertoire that the person was asked to answer. Counted, but never due. */
+  surprise: (side: string, key: string, uci: string) => `opening:odd:${side}:${key}:${uci}`,
   mistake: (gameId: string, ply: number) => `game:${gameId}:${ply}`,
   opening: (openingId: string, line: number) => `opening:${openingId}:${line}`
 }

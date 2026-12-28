@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Copy, CornerLeftUp, Download, FileUp, Flag, Plus, Trash2, Undo2 } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { readText } from '@shared/pgn'
+import type { Judged } from '@shared/api'
 import type { OpeningCourse } from '@shared/practice'
 import { asMain, dropped, isMine, joined, movesOfPgn, movesOfTree, refOf, treeOfMoves, unanswered, type RepChange, type RepMove, type Side } from '@shared/repertoire'
 import { formatEval } from '@shared/review'
@@ -25,15 +26,15 @@ export function RepertoirePage() {
   const [error, setError] = useState('')
   useEffect(() => { api('repertoire:get').then(setAll).catch((e) => setError(e.message)) }, [])
   if (!all) return <div className="page">{error ? <div className="note bad">{error}</div> : <p className="faint">Loading…</p>}</div>
-  return <Editor key={side} side={side} all={all} onAll={setAll} onSide={(s) => setParams({ side: s }, { replace: true })} />
+  return <Editor key={side + params.get('at')} at={params.get('at')?.split(',') ?? []} side={side} all={all} onAll={setAll} onSide={(s) => setParams({ side: s }, { replace: true })} />
 }
 
-function Editor({ side, all, onAll, onSide }: { side: Side; all: RepMove[]; onAll: (m: RepMove[]) => void; onSide: (s: Side) => void }) {
+function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: Side; all: RepMove[]; onAll: (m: RepMove[]) => void; onSide: (s: Side) => void }) {
   const rep = useMemo(() => treeOfMoves(all, side), [all, side])
   const { tree, moves, joins } = rep
   /** The moves on the board. Entries are numbered afresh after a change, so the place is kept as moves. */
-  const [path, setPath] = useState<string[]>([])
-  const [tip, setTip] = useState<string[]>([])
+  const [path, setPath] = useState(first)
+  const [tip, setTip] = useState(first)
   const [adding, setAdding] = useState(false)
   const [engine, setEngine] = useState(false)
   const [undo, setUndo] = useState<{ what: string; change: RepChange } | null>(null)
@@ -47,6 +48,15 @@ function Editor({ side, all, onAll, onSide }: { side: Side; all: RepMove[]; onAl
   const { analysis, done, error: stopped } = useEngine(engine && !new Chess(node.fen).isGameOver() ? node.fen : null)
   const best = analysis?.lines[0]
   const joinedAt = joins.get(at)
+  const [judged, setJudged] = useState<{ of: string; judged: Judged } | null>(null)
+  const place = movesTo(tree, at)
+  useEffect(() => {
+    if (!move || !isMine(move) || place.length > 80) return
+    let gone = false
+    const t = setTimeout(() => { api('openings:judge', { moves: place, color: side === 'white' ? 'w' : 'b' }).then((j) => { if (!gone) setJudged({ of: place.join(), judged: j }) }).catch(() => {}) }, 300)
+    return () => { gone = true; clearTimeout(t) }
+  }, [place.join()])
+  const doubt = judged?.of === place.join() && judged.judged.verdict !== 'best' && judged.judged.verdict !== 'good' ? judged.judged : null
 
   const select = (id: number) => { const p = movesTo(tree, id); setPath(p); if (!line.includes(id)) setTip(p) }
   const change = async (c: RepChange, what: string) => {
@@ -113,6 +123,7 @@ function Editor({ side, all, onAll, onSide }: { side: Side; all: RepMove[]; onAl
               {!inMainLine(tree, at) && tree.nodes[node.parent].children[0] !== at && <button className="btn sm" onClick={() => void change({ put: asMain(all, move), drop: [] }, `Made ${move.san} the main move`)}><CornerLeftUp size={14} /> Make this the main move</button>}
               <button className="btn sm quiet" onClick={() => void remove()}><Trash2 size={14} /> Delete from here</button>
             </div>}
+            {doubt && <div className="note bad" data-testid="doubt"><b>Stockfish does not like {node.san}</b>{doubt.says}</div>}
             {myTurn && at !== 0 && !node.children.length && joinedAt === undefined && <div className="note info"><b>What do you play here?</b>Make your move on the board to add it.</div>}
             <div className="row">
               <button className={`btn sm ${engine ? 'on' : ''}`} aria-pressed={engine} onClick={() => setEngine(!engine)}>Engine</button>
@@ -124,6 +135,7 @@ function Editor({ side, all, onAll, onSide }: { side: Side; all: RepMove[]; onAl
         </div>
         {total > 0 && !adding && <div className="panel-foot">
           <BoardNav ply={Math.max(0, line.indexOf(at))} total={line.length - 1} onPly={(p) => select(line[p])} />
+          <Link className="btn primary" to={`/practice/repertoire/practice?side=${side}`}>Practice it</Link>
           <button className="btn block" onClick={() => { setAdding(true); setMessage(null) }}><Plus size={16} /> Add an opening or a PGN</button>
           <div className="row">
             <button className="btn sm quiet grow" onClick={() => void copy()}>{copied ? <Check size={14} /> : <Copy size={14} />} Copy PGN</button>

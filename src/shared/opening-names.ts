@@ -13,11 +13,12 @@ export interface OpeningName {
   ply: number
 }
 
-const START = 'RNBQKBNRPPPPPPPP' + ' '.repeat(32) + 'pppppppprnbqkbnr'
+/** The board as text, from a1 to h8. */
+export const START = 'RNBQKBNRPPPPPPPP' + ' '.repeat(32) + 'pppppppprnbqkbnr'
 const at = (square: string) => square.charCodeAt(0) - 97 + (square.charCodeAt(1) - 49) * 8
 
 /** Plays one move such as e2e4 on the board. False if there is no piece to move. */
-function play(board: string[], uci: string): boolean {
+export function play(board: string[], uci: string): boolean {
   const from = at(uci), to = at(uci.slice(2)), piece = board[from]
   if (!piece || piece === ' ') return false
   const pawn = piece === 'P' || piece === 'p'

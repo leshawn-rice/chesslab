@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
+import { pickUsual, usualMoves } from './book'
 
-/** Short opening lines. Bots follow one while the game matches it, so no two games start alike. */
+/** Short opening lines. Bots with favorite openings and the coach follow these. */
 export const OPENINGS: Array<{ name: string; line: string }> = [
   { name: 'Italian Game', line: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6' },
   { name: 'Italian Game, Two Knights', line: 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O' },
@@ -41,10 +42,12 @@ const lines = OPENINGS.map((o) => {
   return { name: o.name, uci: o.line.split(' ').map((san) => game.move(san).lan) }
 })
 
-/** A book reply for this move history, or null once the game has left every line. */
-export function bookMove(history: string[], names?: string[], random: () => number = Math.random): string | null {
+/** A book reply for this move history, or null once the game has left the book. Without a favorite opening, it is what people of that rating play. */
+export function bookMove(history: string[], names?: string[], random: () => number = Math.random, rating = 1500): string | null {
   const fits = lines.filter((l) => l.uci.length > history.length && history.every((m, i) => l.uci[i] === m))
   const favorite = names ? fits.filter((l) => names.some((n) => l.name.toLowerCase().startsWith(n.toLowerCase()))) : []
+  const usual = favorite.length ? null : pickUsual(usualMoves(history, rating), random)
+  if (usual) return usual
   const pool = favorite.length ? favorite : fits
   return pool.length ? pool[Math.floor(random() * pool.length)].uci[history.length] : null
 }

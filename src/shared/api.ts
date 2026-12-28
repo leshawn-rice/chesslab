@@ -73,6 +73,10 @@ export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinate
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
 
+/** `share` is how many players in a hundred choose the move, when that is known. */
+export interface Surprise { uci: string; san: string; share: number | null }
+export interface Judged { verdict: Verdict; /** About the move, in plain sentences. */ says: string; best: { uci: string; san: string; ideas: string } | null }
+
 /** Every call the window can make, as [arguments, result]. */
 export interface ApiMap {
   'content:get': [[], { courses: Course[]; errors: string[] }]
@@ -134,6 +138,11 @@ export interface ApiMap {
   'repertoire:get': [[], RepMove[]]
   /** Saves and deletes moves of the repertoire. Returns all of it. */
   'repertoire:change': [[RepChange], RepMove[]]
+  'repertoire:results': [[], { ref: string; asked: number; missed: number }[]]
+  /** A move people really play here that is not among the known ones, or null. */
+  'openings:surprise': [[{ fen: string; known: string[]; rating: number }], Surprise | null]
+  /** Stockfish's view of the last of these moves, played from the usual start, told to the person who has this color. */
+  'openings:judge': [[{ moves: string[]; color: 'w' | 'b' }], Judged]
   /** Saves one side as a PGN file the person picks. Returns its name. */
   'repertoire:export': [[Side], string | null]
   'practice:report': [[], PracticeReport]
@@ -162,7 +171,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:surprise', 'openings:judge', 'practice:report', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>
