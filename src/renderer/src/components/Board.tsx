@@ -4,7 +4,7 @@ import { Chessboard } from 'react-chessboard'
 import { useApp } from '../state'
 import { usePieces } from './pieces'
 import { lessMotion } from '../motion'
-import { useBoardKeys } from './useBoardKeys'
+import { useBoardKeys, useNoPieceStops } from './useBoardKeys'
 import { useMoveSound } from './useMoveSound'
 import { VerdictIcon, type Mark } from './VerdictIcon'
 
@@ -78,13 +78,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
 
   // The board itself is the one stop for the Tab key, not each of its pieces.
   const wrap = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const strip = () => wrap.current?.querySelectorAll('.pieces [tabindex]').forEach((e) => e.removeAttribute('tabindex'))
-    strip()
-    const watch = new MutationObserver(strip)
-    watch.observe(wrap.current!, { childList: true, subtree: true })
-    return () => watch.disconnect()
-  }, [])
+  useNoPieceStops(wrap)
   const keys = useBoardKeys({
     fen, orientation, active, empty, lastMove, selected, targets: targets.map((m) => m.to), click: onSquare ?? click, clear: () => setSelected(null),
     play: (from, to, piece) => { if (piece) onMove?.(from + to + piece); else attempt(from, to) }

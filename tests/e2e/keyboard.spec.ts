@@ -73,6 +73,25 @@ test('after a click, the arrow keys step through the moves again', async () => {
   await expect(page.getByRole('button', { name: 'Next move' })).toBeDisabled()
 })
 
+test('a position can be set up from the keyboard', async () => {
+  await page.evaluate(() => { location.hash = '/analysis/setup' })
+  await page.getByRole('button', { name: 'Clear' }).click()
+  await page.getByRole('button', { name: 'White king' }).focus()
+  await press('Enter')
+  await tabTo(board())
+  await press('Enter')
+  await expect(says()).toHaveText(/^[a-h][1-8], white king$/)
+  await shot('keyboard-setup')
+  // Pick the king up and put it one square higher.
+  await page.getByRole('button', { name: 'Move', exact: true }).focus()
+  await press('Enter')
+  await tabTo(board())
+  await press('Enter', 'ArrowUp', 'Enter')
+  await expect(says()).toHaveText(/^[a-h][1-8], white king$/)
+  expect((await page.getByTestId('board').getAttribute('data-fen'))!.split(' ')[0].replace(/[\d/]/g, '')).toBe('K')
+  expect(await page.locator('.pieces [tabindex]').count()).toBe(0)
+})
+
 test('typing in a field does not reach the board, and less motion can be chosen', async () => {
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('group', { name: 'Motion' }).getByRole('button', { name: 'Less' }).click()

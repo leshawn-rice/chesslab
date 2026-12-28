@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { NAMES } from '@shared/bots'
 import { speakable } from '@shared/speech'
@@ -18,12 +18,25 @@ function moveSaid(from: string, to: string, uci?: string | null): string {
   } catch { return '' }
 }
 
+/** Keeps draggable pieces out of the Tab order, so that a board or a tray is not dozens of stops. */
+export function useNoPieceStops(box: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const strip = () => box.current?.querySelectorAll('.pieces [tabindex]').forEach((e) => { e.removeAttribute('tabindex'); e.removeAttribute('role') })
+    strip()
+    const watch = new MutationObserver(strip)
+    watch.observe(box.current!, { childList: true, subtree: true })
+    return () => watch.disconnect()
+  }, [box])
+}
+
 interface Args {
   fen: string
   orientation: 'white' | 'black'
   /** The person may move now. */
   active: boolean
   empty?: boolean
+  /** The board is being edited, so squares can be picked but there are no moves. */
+  editing?: boolean
   lastMove?: string | null
   selected: string | null
   targets: string[]
@@ -39,21 +52,24 @@ interface Args {
  * and words for screen readers. The arrow keys only belong to the board when it was reached with the keyboard,
  * so that they still step through the moves after a click.
  */
-export function useBoardKeys({ fen, orientation, active, empty, lastMove, selected, targets, click, clear, play }: Args): { wrap: HTMLAttributes<HTMLDivElement>; extras: ReactNode } {
+export function useBoardKeys({ fen, orientation, active, empty, editing, lastMove, selected, targets, click, clear, play }: Args): { wrap: HTMLAttributes<HTMLDivElement>; extras: ReactNode } {
   const [at, setAt] = useState<string | null>(null)
   const [typed, setTyped] = useState<string | null>(null)
+  const [ring, setRing] = useState(false)
   const [wrong, setWrong] = useState(false)
   const [said, setSaid] = useState('')
   const keyboard = useRef(false)
   const last = useRef('e2')
   const box = useRef<HTMLElement | null>(null)
   const before = useRef(fen)
-  const game = new Chess(fen)
+  // A board that is being set up may not be a legal position yet.
+  const game = new Chess(fen, { skipValidation: true })
 
   useEffect(() => {
     const words = moveSaid(before.current, fen, lastMove)
     before.current = fen
     if (words) setSaid(words)
+    else if (editing && at) setSaid(describe(at))
   }, [fen, lastMove])
 
   // A letter that can start a move opens the box, wherever the focus is.
@@ -112,16 +128,18 @@ export function useBoardKeys({ fen, orientation, active, empty, lastMove, select
       tabIndex: 0,
       role: 'application',
       'aria-roledescription': 'chess board',
-      'aria-label': empty ? 'Empty board' : `${sideName(game.turn())} to move${game.isCheck() ? ', in check' : ''}. ${active ? 'Use the arrow keys and Enter, or type a move.' : 'Use the arrow keys to look around.'}`,
+      'aria-label': editing ? 'Position being set up. Use the arrow keys, and Enter to change a square.' : empty ? 'Empty board' : `${sideName(game.turn())} to move${game.isCheck() ? ', in check' : ''}. ${active ? 'Use the arrow keys and Enter, or type a move.' : 'Use the arrow keys to look around.'}`,
       onKeyDown,
-      onPointerDown: () => { keyboard.current = false; setAt(null) },
+      onPointerDown: () => { keyboard.current = false; setRing(false); setAt(null) },
       onFocus: (e) => {
         box.current = e.currentTarget
         if (e.target !== e.currentTarget || !e.currentTarget.matches(':focus-visible')) return
         keyboard.current = true
+        setRing(true)
         setAt(last.current)
       },
-      onBlur: (e) => { if (e.target === e.currentTarget) setAt(null) }
+      onBlur: (e) => { if (e.target === e.currentTarget) { setAt(null); setRing(false) } },
+      ...{ 'data-ring': ring }
     },
     extras: <>
       {at && <i className="cursor" aria-hidden style={place(at)} />}
