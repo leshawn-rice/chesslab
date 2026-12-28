@@ -4,7 +4,7 @@ import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { factsOf, knownOf, NO_JUDGING, VOICE, type CoachQuestionAsked, type Message, type Moment } from './coach'
 import { boardFacts, capital, dangerFacts, knownMove, nameFor, other, owned, sansIn, squaresIn, standing, staysTrue, type Capture, type Known } from './facts'
-import { aboutChess } from './general'
+import { aboutChess, asksName } from './general'
 import type { Evaluation } from './review'
 
 type Topic = 'move' | 'danger' | 'next' | 'standing'
@@ -90,7 +90,7 @@ export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment |
   const g = new Chess(q.startFen)
   const played: Move[] = q.moves.map((m) => g.move(m))
   // "How long should I study?" and "why is it called a rook?" have nothing to do with the next move.
-  const topics = aboutChess(q.question) && /^\W*(how (long|often)\b|why (is|are)\b.*\bcalled\b)/i.test(q.question) ? [] : topicsOf(q.question)
+  const topics = asksName(q.question) || (aboutChess(q.question) && /^\W*how (long|often)\b/i.test(q.question)) ? [] : topicsOf(q.question)
   const spots = squaresIn(q.question)
   if (!topics.length && !wordFor(q.question) && (spots.length || sansIn(q.question).length)) topics.push('move')
   if (!topics.length) return { start: wordFor(q.question) ?? '', danger: '', facts: [], general: true, about: null }

@@ -4,7 +4,7 @@ import { findKnowledge, type Knowledge } from './knowledge'
 
 const PIECE = '(?:king|queen|rook|bishop|knight|pawn|piece|horse|castle)'
 /** Points at the game: "here", "this move", "am I", or anything that already happened. */
-const TIED = /\b(here|now|this|that|these|those|currently|today|just|next|last|again|still|instead|was|were|did|had|has|been|played|moved|won|lost|took|am i|are we|i am|i'm|we are|my opponent|the opponent|he|she|they|him|them|his|her|their|white|black|your?|yours|coach|current|(?<!openings? )for me|move \d+)\b/
+const TIED = /\b(here|now|this|that|these|those|currently|today|just|next|last|again|still|instead|was|were|did|had|has|been|played|moved|won|lost|took|am i|are we|i am|i'm|we are|my opponent|the opponent|he|she|they|him|them|his|her|their|white|black|your?|yours|coach|current|(good|bad|better|worse|winning|losing|safe|smart|wise|ok|okay|right|wrong) for me|move \d+)\b/
 /** Words with which "you" means anyone. */
 const ANYONE = /\b(do|can|should|does|could|would|must|if|when|do for|get|gets|give|gives) you\b/
 /** Openings, which many people type without the apostrophe: "the kings indian". */
@@ -27,7 +27,7 @@ export const tied = (question: string) => /\b(is|are) there\b|^\W*(is|are) the (
 export function aboutChess(question: string): boolean {
   const q = read(question).replace(ANYONE, (m) => m.replace('you', 'one')).replace(/\b(when|if) (i am|i'm|we are|we're|im)\b/g, '$1 one is').replace(/\b(as|with|for) (white|black)\b/g, '').trim()
   if (RULES.test(q) && !/\b(now|here)\b/.test(q)) return true
-  if (INVENTED.test(q)) return true
+  if (asksName(question)) return true
   if (TIED.test(q) || squaresIn(question).length || sansIn(question).length) return false
   // "Is trading queens good?" is about doing it now.
   if (/^\W*who\b.*\b(better|worse|ahead|behind)\b|^\W*(is|would|does) \w+ing (off )?(the )?\w+ (\w+ )?(good|bad|better|ok|okay|wise|help|hurt|work|lose|win)\b/.test(q) && !ALWAYS.test(q)) return false
@@ -42,18 +42,24 @@ export function aboutChess(question: string): boolean {
 }
 
 /** History, which no lesson tells. */
-const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|why (is|are) .*\bcalled|came up with|thought of|named after|the history of|come from)\b/
+const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|came up with|thought of|named after|the history of|come from)\b/
+/** Whether a question is about who invented something or where its name comes from. "Why is that called a mistake?" is about the move. */
+export function asksName(question: string): boolean {
+  const q = read(question)
+  if (/\b(why|how come) .*\bcalled\b/.test(q)) return !/\b(this|that|these|those|my|your|his|her|their|mistakes?|blunders?|inaccura\w*|good|great|best|brilliant|bad|wrong)\b/.test(q) && !squaresIn(question).length && !sansIn(question).length
+  return INVENTED.test(q)
+}
 /** Words that point at the board even when a lesson fits well. */
-const POINTS = /\b(here|now|this|these|those|currently|still|again|instead|last|next|was|were|did|just|he|she|they|them|am i|are we|my opponent|the opponent|coach|current|(?<!openings? )for me)\b|\b(is|are) there\b|\bdo (i|we) have\b|\b(should|can) (i|we) have\b/
+const POINTS = /\b(here|now|this|these|those|currently|still|again|instead|last|next|was|were|did|just|he|she|they|them|am i|are we|my opponent|the opponent|coach|current)\b|\b(is|are) there\b|\bdo (i|we) have\b|\b(should|can) (i|we) have\b/
 /** Whether a lesson fits a question so well that it is about chess at large, however it is put. */
 export function fitsLesson(question: string, entries: Knowledge[]): boolean {
   const q = read(question).replace(ANYONE, '').replace(/\bwith (just|only)\b/g, 'with').replace(/\bwhen there (is|are)\b/g, 'when')
-  if (POINTS.test(q) || squaresIn(question).length || sansIn(question).length || INVENTED.test(q)) return false
+  if (POINTS.test(q) || squaresIn(question).length || sansIn(question).length || asksName(question)) return false
   const best = findKnowledge(question, entries)[0]
   if (!best) return false
   // An opening that is named is not a question about the next move, also with "White" or "Black" in it.
   if (best.entry.kind === 'opening' && best.score >= 5) return true
-  if (/\b(white|black)\b/.test(q) || MINE.test(q) || best.entry.id === 'check') return false
+  if (/\b(white|black)\b|\b(good|bad|better|worse|winning|losing|safe|smart|wise|ok|okay|right|wrong) for me\b/.test(q) || MINE.test(q) || best.entry.id === 'check') return false
   const any = /\b(when|once|if) (i|we|one|both|the|a|you)\b|\bcastled king\b/.test(q) || ALWAYS.test(q)
   // "Should I attack on the kingside?" and "is the knight pinned?" ask about the board.
   if (/^\W*(should|shall|can|could|may) (i|we)\b|^\W*(is|are) (the|it)\b|\bunder attack\b/.test(q) && !any) return false
@@ -62,7 +68,7 @@ export function fitsLesson(question: string, entries: Knowledge[]): boolean {
 
 /** What the checked entries say, and the lesson it comes from. Null when nothing fits. */
 export function fromLessons(question: string, entries: Knowledge[]): { text: string; lesson: string } | null {
-  if (INVENTED.test(read(question))) return null
+  if (asksName(question)) return null
   const found = findKnowledge(question, entries)
   if (!found.length) return null
   // "What is the difference between a pin and a skewer?" needs both.
