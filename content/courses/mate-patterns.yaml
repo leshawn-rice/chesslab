@@ -156,11 +156,11 @@ lessons:
       - type: text
         title: What the queen cannot cover
         md: |
-          A queen next to the king covers almost every square around it, except two. The mate works when the king's own pieces stand there.
+          A queen next to the king covers almost every square around it, except two. The first two of these mates work when the king's own pieces stand there.
 
           - **Dovetail:** the queen is diagonally next to the king.
           - **Swallow's tail:** the queen is in front of the king, and the two squares diagonally behind it are blocked.
-          - **Epaulettes:** the king's own pieces stand on both of its shoulders.
+          - **Epaulettes:** the queen usually stands two squares in front of the king, and the king's own pieces block both sides.
       - type: move
         prompt: Swallow's tail. Mate in one.
         fen: 8/1p4pk/p2Q4/5p2/1K3P2/P1P5/1P2q3/8 b - - 6 45
@@ -217,7 +217,7 @@ lessons:
       - type: text
         title: Two rooks are a team
         md: |
-          Two rooks can mate without help from any other piece. On the seventh row they are known as the **blind swine**, because they eat everything in their way. On an open file, one rook gives the check and the other takes its place.
+          Two rooks can mate without help from any other piece. On the seventh row they are known as the **blind swine**, because they eat everything in their way. There they need the king to be boxed in, for example by its own rook. On an open file, one rook gives the check and the other takes its place.
       - type: move
         prompt: Your rooks are doubled on the h-file. Use both.
         fen: 4r1k1/1p3r1R/6p1/p4pP1/Pbq5/1P6/8/KN5R w - - 0 34

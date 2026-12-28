@@ -19,7 +19,7 @@ lessons:
       - type: text
         title: The strongest defense in queen endgames
         md: |
-          A lone queen can check an open king again and again. If the king cannot escape, the game is a draw, however far behind you are. The same position three times is enough.
+          A lone queen can check an open king again and again. If the king cannot escape, the game is a draw, however far behind you are. It is enough if the same position comes up three times with the same side to move.
 
           - **Behind in material?** Look for checks first, and keep the enemy king in the open.
           - **Ahead?** Give your king shelter before you do anything else.

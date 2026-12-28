@@ -173,6 +173,8 @@ lessons:
         hint: Which pawn can attack f5?
         wrong:
           Qxg6: The h-pawn takes your queen.
+          Bxf5: You break up the pawns, but you give a piece for them.
+          Nxf5: You break up the pawns, but you give a piece for them.
         explain: One push opened the lines for both bishops. The one on b2 looks through the center toward the king, and the one on h3 has come to life on f5. Black's bishop on b7 still stares at your pawn on d5.
       - type: move
         prompt: Yudasin against Kasparov, 1981. You are Black. Your two bishops are still asleep. Wake them up.
@@ -362,11 +364,11 @@ lessons:
       - type: text
         title: Pawns do not go back
         md: |
-          When your opponent pushes the g- and h-pawns, two things happen. Your king is in danger, and so is **theirs**, because the pawns have left home.
+          When your opponent pushes the g- and h-pawns, two things happen. Your king is in danger. If **theirs** is behind those pawns or still in the center, it is in danger too, because the pawns have left home.
 
-          A break in the center makes the second fact count. Lines open, and the pieces that wanted to attack have to run back.
+          A break in the center makes that count. Lines open, and the pieces that wanted to attack have to run back.
 
-          It works only if the center can be opened or shut with **gain of time**. If it is locked for good, the attacker has a free hand.
+          It works only if the center can be opened, or closed with a move that also attacks something. If it is locked for good, the attacker has a free hand.
       - type: move
         prompt: Lahno against Carlsen, 2006. White has pushed the g-pawn and put a knight on f5. You are Black. Where is your chance?
         fen: 1rbqr1k1/5pp1/pb3nnp/2pppN2/2P1P1P1/1B3N1P/PP2QP2/R1BR2K1 b - - 0 18
@@ -415,7 +417,7 @@ lessons:
         shows: [locked-center, chain d4 e5]
         arrows: [d4e5, e5f6, h2h4]
         md: |
-          When the center is locked, nothing can come through it. Attacks on the wings are safe, and there is time to prepare them.
+          When the center is locked, nothing can come through it. Attacks on the wings are safer, and there is time to prepare them.
 
           Your **pawn chain** points to the side where you have more room. White's pawns on d4 and e5 point to the kingside.
 

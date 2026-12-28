@@ -13,6 +13,7 @@ import { playSound } from '../audio'
 import { useApp } from '../state'
 import { inTables, slip } from '@shared/tablebase'
 import { useDrill } from '../drill'
+import { sparOf } from '@shared/spar'
 import { Board, type Arrow } from '../components/Board'
 import { OpeningLine } from '../components/OpeningLine'
 import { MoveList } from '../components/MoveList'
@@ -295,9 +296,10 @@ function Table({ saved }: { saved: GameRecord }) {
               </>
           ) : (
             <div className="row wrap">
-              {game.moves.length > 0 && <Link className="btn primary" to={`/review/${game.id}`}>Review this game</Link>}
+              {sparOf(game) && game.moves.length > from && <Link className="btn primary" to={`/practice/spar?game=${game.id}`}>See how you did</Link>}
+              {game.moves.length > 0 && <Link className={`btn ${sparOf(game) ? '' : 'primary'}`} to={`/review/${game.id}`}>Review this game</Link>}
               {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : `/play?bot=${game.botId}`}>Play again</Link>}
-              {drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
+              {sparOf(game) ? <Link className="btn quiet" to="/practice/spar">More sparring</Link> : drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}
         </div>

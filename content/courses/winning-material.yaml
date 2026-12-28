@@ -23,6 +23,8 @@ lessons:
           - Queen: **9**
 
           The king has no price, because losing it loses the game. These numbers are a guide. A well-placed knight can be better than a sleeping rook.
+
+          Knights and bishops are called **minor pieces**. Rooks and queens are **major pieces**.
       - type: choice
         prompt: You can trade your bishop for a rook. Is that a good trade?
         options: ["Yes, you gain about two points", "No, bishops are better", It is an even trade]
@@ -60,9 +62,9 @@ lessons:
         view: white
         arrows: [c7e8, c7a8]
         md: |
-          A **fork** is one piece attacking two at the same time. Your opponent can save only one.
+          A **fork** is one piece attacking two at the same time. Your opponent can often save only one.
 
-          Knights are the best at it, because they attack pieces that cannot attack them back.
+          Knights are the best at it, because only another knight can attack them back.
       - type: move
         prompt: Fork the king and the rook, then collect.
         fen: r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1
