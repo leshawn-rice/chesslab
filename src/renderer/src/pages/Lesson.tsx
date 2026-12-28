@@ -95,7 +95,7 @@ export function LessonPage() {
   const head = (
     <>
       <div><Back to={`/course/${course.id}`} label={course.title} /><h1>{lesson.title}</h1>{step === 0 && lesson.objective && <p className="small muted">You will learn to {lesson.objective}.</p>}</div>
-      {lesson.steps.length > 1 && <div className="ticks" role="progressbar" aria-label="Lesson progress" aria-valuenow={step + 1} aria-valuemax={lesson.steps.length} title={`Step ${step + 1} of ${lesson.steps.length}`}>
+      {lesson.steps.length > 1 && <div className="ticks" role="progressbar" aria-label="Lesson progress" aria-valuenow={step + 1} aria-valuemax={lesson.steps.length} aria-valuetext={`Step ${step + 1} of ${lesson.steps.length}`} title={`Step ${step + 1} of ${lesson.steps.length}`}>
         {lesson.steps.map((_, i) => <i key={i} className={i < step ? 'past' : i === step ? 'now' : ''} />)}
       </div>}
     </>
