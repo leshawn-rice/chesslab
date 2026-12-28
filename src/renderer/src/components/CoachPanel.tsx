@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { GraduationCap, Send, Square, Volume2, VolumeX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
-import { isLocal, LLAMA_CPP } from '@shared/bots'
+import { isLocal, LLAMA_CPP, canUseModel } from '@shared/bots'
 import type { CoachView } from '@shared/coach'
 import type { Lesson } from '@shared/lesson-of'
 import type { WholeGame } from '@shared/game-answers'
@@ -48,7 +48,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const ids = useRef(0)
   const gone = useRef(false)
   const box = useRef<HTMLDivElement>(null)
-  const on = !!settings.coachModel && !!settings.coachUrl
+  const on = canUseModel(settings)
   // The opponent's move comes first, so the coach then keeps to Stockfish's comments and answers only between moves.
   const shared = sharedModel && settings.coachUrl === LLAMA_CPP
   const talks = on && !shared

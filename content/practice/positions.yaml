@@ -303,7 +303,7 @@
   level: 1500
   goal: win
   brief: "You have an extra pawn in a rook endgame. Find the trade that wins."
-  plan: ["Offer the rook trade that brings your king closer to the center.", "After the trade, get your king in front of the pawn."]
+  plan: ["Offer a rook trade on the fourth row. Check first that the pawn endgame is won.", "After the trade, get your king in front of the pawn."]
   fen: 8/k7/5R2/3PK3/r7/8/8/8 w - - 0 1
 - id: two-weaknesses
   title: Two weaknesses

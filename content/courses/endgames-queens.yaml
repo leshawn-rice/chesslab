@@ -138,10 +138,11 @@ lessons:
           If it is your move, use the queen to lose a move, with a triangle of checks.
       - type: move
         prompt: You have the right position, but it is your move. Pass the turn to Black.
-        fen: 1k6/1r6/2K5/8/8/8/8/Q7 w - - 0 1
-        line: [Qa5]
-        hint: Your queen belongs on a5, with Black to move.
-        explain: Now Black has to give up the protection of the rook or walk into mate.
+        fen: 1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1
+        line: [Qe5+, Ka8, Qa1+, Kb8, Qa5]
+        notes: ["Now to the corner, with check.", "Back to a5, and it is Black's move."]
+        hint: "Go around with checks: e5, a1, and back to a5."
+        explain: The same position as before, but now Black has to move. He has to give up the protection of the rook or walk into mate.
       - type: move
         prompt: Black moved the rook to h7. Find the fork.
         fen: 1k6/7r/2K5/Q7/8/8/8/8 w - - 0 1

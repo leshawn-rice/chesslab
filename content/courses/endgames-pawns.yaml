@@ -84,11 +84,11 @@ lessons:
         fen: 8/8/5k2/8/2P5/4K3/8/8 w - - 0 1
         highlight: [b6, c6, d6]
         md: |
-          Every pawn has **key squares**. If your king gets to one of them, the pawn promotes, whoever is to move.
+          Every pawn has **key squares**. If your king gets to one of them, the pawn promotes, whoever is to move, as long as Black cannot take the pawn right away.
 
-          For a pawn on the second, third or fourth row, they are the three squares **two rows ahead** of it. A pawn on c4 has b6, c6 and d6.
+          For a pawn on the second, third or fourth row, they are the three squares **two rows ahead** of it. A pawn on c4 has b6, c6 and d6. Once the pawn is on the fifth row, the three squares right in front of it count too.
 
-          Rook pawns are different. They have key squares only right next to the corner.
+          Rook pawns (pawns on the a- or h-file) are different. They have key squares only right next to the corner.
       - type: move
         prompt: The pawn on c4 is safe for now. Walk to a key square.
         fen: 8/8/5k2/8/2P5/4K3/8/8 w - - 0 1
@@ -169,14 +169,14 @@ lessons:
       - type: move
         prompt: Take the distant opposition, and keep it.
         fen: 3k4/8/8/8/8/2K2P2/8/8 w - - 0 1
-        line: [Kd4, Kd7, Kd5, Ke7, Ke5]
+        line: [Kd4, Ke7, Ke5]
         only: true
-        notes: ["Three squares between the kings, and Black must move. Now meet him again.", "Black steps aside. Face him once more."]
+        notes: ["Black comes closer. Now take the normal opposition."]
         hint: Which square leaves exactly three squares between the kings?
         wrong:
           f4: The pawn is not in a hurry. Without the king in front of it, this is only a draw.
           Kd3: Now there are four squares between the kings, and Black can take the opposition.
-        explain: You stand on e5, a key square of the f-pawn. Every step was forced.
+        explain: You stand on e5, a key square of the f-pawn. Each time, only one move won.
       - type: move
         prompt: The kings are on different sides. Find the only winning move.
         fen: 8/1k6/8/8/8/8/K3P3/8 w - - 0 1
@@ -184,7 +184,7 @@ lessons:
         only: true
         hint: Look for a square on the same line as the black king, with an odd number of squares between.
         wrong:
-          e4: Black's king gets to the pawn in time.
+          e4: Black's king gets in front of the pawn in time.
         explain: Three squares between the kings on the b-file, and Black has to move. Whichever way he goes, you get to a key square.
   - id: ep-outside
     title: The outside passed pawn
@@ -262,14 +262,15 @@ lessons:
 
           A pawn that is still on its second row can go one step or two. That choice often decides who runs out of moves, so do not use it up early.
       - type: move
-        prompt: The kings face each other. Use your spare moves to make Black give way.
-        fen: 8/8/3k1pp1/1p5p/1P1K3P/5PP1/8/8 w - - 0 1
-        line: [g4]
-        accept: [Ke4]
-        hint: Which pawn move does not lock the pawns?
+        prompt: The kings face each other, and it is your move. Pass the turn to Black with the pawn. One step or two?
+        fen: 8/8/4k3/8/4K3/8/3P4/8 w - - 0 1
+        line: [d3, Kd6, Kd4]
+        accept: [Kd4]
+        notes: ["Black has to give way. Step in front of your pawn."]
+        hint: Your king has to get in front of the pawn. Leave it room.
         wrong:
-          f4: After f5 all the pawns are locked. You have no spare moves left, and Black holds.
-        explain: The pawns stay flexible, and Black is the one who runs out of good moves. His king has to leave d6 or his kingside falls apart.
+          d4: Black has to move here too, but the pawn is so far up that Kd6 holds the draw. The two-step is gone, and so is your spare move.
+        explain: One small step passed the turn, and your king leads the pawn. Going to d4 with the king at once wins as well.
   - id: ep-triangulation
     title: Lose a move on purpose
     summary: Triangulation and zugzwang.

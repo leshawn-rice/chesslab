@@ -50,6 +50,11 @@ describe('language-model bots', () => {
   it('gives up after three tries', async () => {
     replies = ['x', 'y', 'z', 'e4']
     expect(await llmMove({ baseUrl: url, model: 'a', temperature: 0 }, new Chess())).toBeNull()
+    // With the internet off, only models on this computer are asked.
+    llmAccess.offline = () => true
+    expect(await llmMove({ baseUrl: url, model: 'a', temperature: 0 }, new Chess())).toBe('e2e4')
+    for (const far of ['https://models.example/v1', 'http://192.168.1.5:11434/v1', 'http://localhost.example/v1']) await expect(listModels(far)).rejects.toThrow('Internet is off')
+    llmAccess.offline = () => false
   })
   it('explains when no server is running', async () => {
     await expect(listModels('http://127.0.0.1:9/v1')).rejects.toThrow(/running/)

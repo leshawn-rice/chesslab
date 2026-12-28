@@ -44,8 +44,8 @@ test('exact endgame results', async () => {
     await go('/lesson/eq-queen-rook')
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect(page.getByText('it is your move', { exact: false })).toBeVisible()
-    await click('a1'); await click('h1')
-    await expect(page.getByText('Qh1 also wins. Look for the move this lesson is about.')).toBeVisible()
+    await click('a5'); await click('a1')
+    await expect(page.getByText('Qa1 also wins. Look for the move this lesson is about.')).toBeVisible()
     await snap('lesson-also-wins')
 
     await analyze('8/8/8/8/N7/p7/2K5/k7 w - - 0 1')
