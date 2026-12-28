@@ -4,6 +4,7 @@ import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { factsOf, knownOf, NO_JUDGING, VOICE, type CoachQuestionAsked, type Message, type Moment } from './coach'
 import { boardFacts, capital, dangerFacts, knownMove, nameFor, other, owned, sansIn, squaresIn, standing, staysTrue, type Capture, type Known } from './facts'
+import { aboutChess } from './general'
 import type { Evaluation } from './review'
 
 type Topic = 'move' | 'danger' | 'next' | 'standing'
@@ -38,7 +39,7 @@ const WORDS: Array<[RegExp, string]> = [
   [/promot/, 'A pawn that reaches the far end of the board becomes a queen, rook, bishop or knight. A queen is nearly always the best choice.'],
   [/zugzwang/, 'Zugzwang is when any move makes things worse, but you still have to move. It mostly comes up in endgames.'],
   [/tempo/, 'A tempo is one turn. You gain a tempo when your move forces a reply, so that you get something useful done for free.'],
-  [/gambit/, 'A gambit is an opening that offers material, usually a pawn, for faster development or space.'],
+  [/\b(an?|the|does|is|word|explain|define) gambit\b|\bgambits\b|^\W*gambit\W*$/, 'A gambit is an opening that offers material, usually a pawn, for faster development or space.'],
   [/outpost/, 'An outpost is a square that enemy pawns can no longer attack, guarded by a pawn of your own. Knights are very strong there.'],
   [/passed pawn/, 'A passed pawn has no enemy pawns in front of it on its own file or the files beside it, so only pieces can stop it from promoting.'],
   [/open file/, 'An open file is a column with no pawns on it. Rooks work best there.'],
@@ -88,7 +89,8 @@ export interface Answer {
 export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment | null): Answer {
   const g = new Chess(q.startFen)
   const played: Move[] = q.moves.map((m) => g.move(m))
-  const topics = topicsOf(q.question)
+  // "How long should I study?" has nothing to do with the next move.
+  const topics = aboutChess(q.question) && /^\W*how (long|often)\b/i.test(q.question) ? [] : topicsOf(q.question)
   const spots = squaresIn(q.question)
   if (!topics.length && !wordFor(q.question) && (spots.length || sansIn(q.question).length)) topics.push('move')
   if (!topics.length) return { start: wordFor(q.question) ?? '', danger: '', facts: [], general: true, about: null }

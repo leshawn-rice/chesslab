@@ -373,6 +373,7 @@
   kind: opening
   title: "The Nimzo-Indian"
   asks: [nimzo, nimzo indian]
+  not: [nimzo larsen]
   lesson: ob-nimzo
   moves: d4 Nf6 c4 e6 Nc3 Bb4
   says: "In the Nimzo-Indian, Black stops White from playing e4: the knight on f6 guards the square, and the bishop pins the knight that would support it. Black is often happy to trade on c3, which gives White doubled c-pawns but also the pair of bishops."
@@ -825,7 +826,7 @@
 - id: castle-rook
   kind: rule
   title: "When castling is not allowed"
-  asks: [castle out of check, castle through check, castle while in check, castle rook attack, castle after king move, too late castle, castle rook moved, castle king moved]
+  asks: [castle out of check, castle through check, castle while in check, castle rook attack, castle after king move, too late castle, castle rook moved, castle king moved, castle in check, castle when check]
   lesson: fm-special
   says: "You may not castle out of check, through check or into check. It is also too late once the king or that rook has moved. Only the king's squares matter, so you may castle while your rook is attacked."
 - id: underpromotion

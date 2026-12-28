@@ -24,7 +24,7 @@ const PRACTICE = /\bmy rating\b|\btake back (a|my) move\b|\bpuzzles? .*\b(every|
 /** "Is the pin on my knight dangerous?" is about that knight, and "when does my knight belong on the edge?" about any. */
 const MINE = new RegExp(`^\\W*(is|are|was|were|can|should)\\b(?!.*\\b(when|if|once|after|castled)\\b).*\\bmy (\\w+ )?${PIECE}s?\\b`)
 /** Whether a question points at the game, so that a general answer would miss it. */
-export const tied = (question: string) => /\b(is|are) there\b|\bdo (i|we) have\b|\b(is|are|what are|what is|what's) my\b/i.test(question) || MINE.test(read(question)) || (squaresIn(question).length > 0 && /^\W*(is|are|was|were|can|should)\b/i.test(question)) || TIED.test(read(question).replace(ANYONE, '').replace(/\b(as|with|for) (white|black)\b|\b(when|if) (i am|i'm|we are|we're|im)\b/g, ''))
+export const tied = (question: string) => /\b(is|are) there\b|^\W*(is|are) the (center|centre|position|game)\b|\bdo (i|we) have\b|\b(is|are|what are|what is|what's) my\b/i.test(question) || MINE.test(read(question)) || (squaresIn(question).length > 0 && /^\W*(is|are|was|were|can|should)\b/i.test(question)) || TIED.test(read(question).replace(ANYONE, '').replace(/\b(as|with|for) (white|black)\b|\b(when|if) (i am|i'm|we are|we're|im)\b/g, ''))
 
 /** Whether a question reads as one about chess at large. "Should I castle?" is about the game, and "When should I castle?" is not. */
 export function aboutChess(question: string): boolean {
@@ -45,7 +45,7 @@ export function aboutChess(question: string): boolean {
 }
 
 /** History, which no lesson tells. */
-const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|named after|the history of|come from)\b/
+const INVENTED = /\b(invent\w*|who (created|named|discovered|first played)|came up with|thought of|named after|the history of|come from)\b/
 /** Words that point at the board even when a lesson fits well. */
 const POINTS = /\b(here|now|this|these|those|currently|still|again|instead|last|next|was|were|did|just|he|she|they|them|am i|are we|my opponent|the opponent|coach|current)\b|\b(is|are) there\b|\bdo (i|we) have\b|\b(should|can) (i|we) have\b/
 /** Whether a lesson fits a question so well that it is about chess at large, however it is put. */
@@ -69,7 +69,7 @@ export function fromLessons(question: string, entries: Knowledge[]): { text: str
   const found = findKnowledge(question, entries)
   if (!found.length) return null
   // "What is the difference between a pin and a skewer?" needs both.
-  const both = /\b(difference|versus|vs|or|compare)\b/i.test(question) && found[1] && found[1].score >= found[0].score * 0.8 ? found.slice(0, 2) : found.slice(0, 1)
+  const both = /\b(difference|versus|vs|or|compare)\b/i.test(question) && found[1] && found[1].score >= found[0].score * 0.8 || (/\bbetter than\b/i.test(question) && found[1]?.entry.kind === 'opening' && found[0].entry.kind === 'opening') ? found.slice(0, 2) : found.slice(0, 1)
   return { text: both.map((f) => f.entry.says).join(' '), lesson: found[0].entry.lesson }
 }
 

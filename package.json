@@ -53,7 +53,7 @@
       "buildResources": "build"
     },
     "files": [
-      "out/**",
+      "out/{main,preload,renderer}/**",
       "package.json",
       "!node_modules/stockfish/bin/*",
       "node_modules/stockfish/bin/stockfish-19-lite-single.*",

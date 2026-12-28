@@ -34,7 +34,8 @@ describe('house bot search', () => {
     for (const noise of [0, 250]) {
       const g = new Chess()
       for (let i = 0; i < 60 && !g.isGameOver(); i++) g.move(chooseMove(g.fen(), { depth: 2, quiesce: true, noise, blunder: noise ? 0.3 : 0, timeMs: 200 })!)
-      expect(g.history().length).toBeGreaterThan(10)
+      // Random moves can end in the shortest checkmate there is, after four half moves.
+      expect(g.history().length).toBeGreaterThanOrEqual(g.isCheckmate() ? 4 : 11)
     }
   })
 })
