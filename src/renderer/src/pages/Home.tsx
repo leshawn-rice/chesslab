@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Puzzle, Search, Swords } from 'lucide-react'
+import { ArrowRight, ChevronRight, GraduationCap, Puzzle, Swords } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { Link, Navigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
@@ -75,9 +75,9 @@ export function Home() {
           <Link className="btn start push" to={progress.puzzlesDue > 0 ? '/puzzles?review=1' : '/puzzles'}>{progress.puzzlesDue > 0 ? 'Review' : 'Solve puzzles'}</Link>
         </section>
         <section className="card stack">
-          <div className="row"><span className="badge sm blue" aria-hidden><Search size={19} /></span><h3>Review</h3></div>
-          <p className="muted">{unreviewed ? `Your last game was against ${unreviewed.botName}. See which moves decided it.` : finished.length ? 'Your latest games are all reviewed.' : 'After a game, Stockfish shows you the moves that decided it.'}</p>
-          <Link className="btn start push" to={unreviewed ? `/review/${unreviewed.id}` : '/games'}>{unreviewed ? 'Review your last game' : 'See your games'}</Link>
+          <div className="row"><span className="badge sm gold" aria-hidden><GraduationCap size={19} /></span><h3>Coach</h3></div>
+          <p className="muted">{unreviewed ? `Go through your game against ${unreviewed.botId === 'coach' ? 'the coach' : unreviewed.botName} together, or play one with comments as you go.` : 'Play a game with comments on every move. The coach also goes through your finished games with you.'}</p>
+          <div className="row wrap push">{unreviewed && <Link className="btn" to={`/review/${unreviewed.id}`}>Review it</Link>}<Link className={`btn ${unreviewed ? 'quiet' : ''}`} to="/coach">Play the coach</Link></div>
         </section>
       </div>
       {!fresh && (

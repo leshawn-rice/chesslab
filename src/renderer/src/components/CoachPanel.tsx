@@ -8,6 +8,7 @@ import type { Evaluation, Verdict } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
 import { useApp } from '../state'
+import { VerdictIcon } from './VerdictIcon'
 
 interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
@@ -143,7 +144,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
         {shown.map((l) => (
           <div key={l.id} className={`coach-line ${l.verdict ?? ''}`}>
             {l.question && <p className="asked">{l.question}</p>}
-            {l.label && <span className="small faint">{l.label}</span>}
+            {live && l.label && <span className="coach-move">{l.verdict && <VerdictIcon kind={l.verdict} size={17} />}{l.label}</span>}
             <p>{l.parts.join(' ')}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
           </div>
         ))}
@@ -161,7 +162,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
           <input className="grow" aria-label="Ask the coach" placeholder="Ask about this position" maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button className="btn icon" aria-label="Send question" title={waiting ? 'You can ask when it is your turn' : undefined} disabled={asking || waiting || !question.trim()}><Send size={16} /></button>
         </form>
-      ) : <p className="small faint"><Link to="/coach">Set up a model</Link> to ask questions and get fuller comments.</p>}
+      ) : <p className="small faint"><Link to="/coach?setup=1">Set up a model</Link> to ask questions and get fuller comments.</p>}
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { Chessboard } from 'react-chessboard'
 import { useApp } from '../state'
 import { PIECES } from './pieces'
 import { useMoveSound } from './useMoveSound'
+import { VerdictIcon, type Mark } from './VerdictIcon'
 
 export const BOARD_COLORS: Record<string, { name: string; light: string; dark: string }> = {
   green: { name: 'Green', light: '#ecedd4', dark: '#74965a' },
@@ -30,7 +31,7 @@ interface Props {
   arrows?: Arrow[]
   highlight?: string[]
   /** A verdict pinned to a square's corner. */
-  badge?: { square: string; kind: string; text: string }
+  badge?: { square: string; kind: Mark }
   /** Shows no pieces. */
   empty?: boolean
   /** Whether the edge shows letters and numbers. */
@@ -104,7 +105,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           onSquareClick: ({ square }) => (onSquare ? onSquare(square) : click(square))
         }}
       />
-      {badge && <span className={`board-badge ${badge.kind}`} aria-hidden style={corner(badge.square, orientation)}>{badge.text}</span>}
+      {badge && <span className={`board-badge ${badge.kind}`} aria-hidden style={corner(badge.square, orientation)}><VerdictIcon kind={badge.kind} size="100%" /></span>}
       {promotion && (
         <div className="promo" onClick={() => setPromotion(null)}>
           <div role="dialog" aria-label="Promote to">

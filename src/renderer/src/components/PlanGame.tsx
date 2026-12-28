@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
+import { GraduationCap } from 'lucide-react'
 import { describePlan, ideasFor, levelFor, openingChoices, settleSide, sideFor, STYLE_LIMIT, STYLES, type Broad, type Idea, type PlanDraft } from '@shared/plan'
 import { setUp, type PracticeContent } from '@shared/practice'
 import { api } from '../api'
@@ -80,7 +81,7 @@ export function PlanGame() {
   const positions = (kind: 'endgame' | 'middlegame') => practice.positions.filter((p) => p.kind === kind).map((p) => <option key={p.id} value={`p:${p.id}`}>{p.title}</option>)
   return (
     <section className="card stack" style={{ gap: 14 }} aria-label="Play the coach">
-      <h2>Play the coach</h2>
+      <div className="row" style={{ gap: 14 }}><span className="badge gold" aria-hidden><GraduationCap size={26} /></span><div><h2>Play the coach</h2><p className="muted">Every move gets a comment, and you can take moves back. These games are never rated.</p></div></div>
       {on && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); void ask() }}>
           <input className="grow" aria-label="What do you want to practice?" placeholder="I want to practice openings" maxLength={500} value={request} onChange={(e) => setRequest(e.target.value)} />
@@ -113,7 +114,7 @@ export function PlanGame() {
         {offers.length > 0 && <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>{offers.map((o) => <button key={o.title} className="btn sm" onClick={() => change({ opening: o.opening, position: o.position })}>{o.title}</button>)}</div>}
         {more.length > 0 && <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => { const [next, ...rest] = more; setDraft({ ...draft, opening: next.opening, position: next.position }); setMore(rest); setRemark('How about this instead?') }}>Something else</button></div>}
       </div>
-      <button className="btn primary" style={{ alignSelf: 'start' }} disabled={busy} onClick={() => void go()}>Start game</button>
+      <button className="btn primary lg" style={{ alignSelf: 'start' }} disabled={busy} onClick={() => void go()}>Start game</button>
     </section>
   )
 }

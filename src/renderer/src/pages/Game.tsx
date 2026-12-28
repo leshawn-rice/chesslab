@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { LLAMA_CPP } from '@shared/bots'
 import { reachedGoal } from '@shared/insights'
-import { openingName } from '@shared/openings'
 import { readPlacement } from '@shared/placement'
 import { ratingHistory } from '@shared/rating'
 import { api } from '../api'
@@ -13,11 +12,12 @@ import { playSound } from '../audio'
 import { useApp } from '../state'
 import { useDrill } from '../drill'
 import { Board, type Arrow } from '../components/Board'
+import { OpeningLine } from '../components/OpeningLine'
 import { MoveList } from '../components/MoveList'
 import { BoardNav } from '../components/BoardNav'
 import { CoachPanel } from '../components/CoachPanel'
 import { Captured } from '../components/Captured'
-import { Badge, Empty } from '../components/ui'
+import { Badge, Empty, gameTitle } from '../components/ui'
 
 const wins = (c: 'w' | 'b') => (c === 'w' ? '1-0' : '0-1') as GameRecord['result']
 const other = (c: 'w' | 'b') => (c === 'w' ? 'b' : 'w')
@@ -224,7 +224,7 @@ function Table({ saved }: { saved: GameRecord }) {
       </div>
       <aside className="side panel">
         <div className="panel-head">
-          <div><h2>{drill?.title ?? `Game with ${game.botName}`}</h2><p className="muted small">{drill?.brief ?? openingName(game.moves) ?? (game.moves.length ? 'Opening moves' : 'Starting position')}</p></div>
+          <div><h2>{gameTitle(game)}</h2><p className="muted small">{drill?.brief ?? `You play ${me === 'w' ? 'White' : 'Black'}, ${game.clock ? `${game.clock.minutes} min${game.clock.increment ? ` + ${game.clock.increment} sec a move` : ''}` : 'no clock'}`}</p></div>
         </div>
         <div className="panel-body">
           {!live && (
@@ -238,6 +238,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {note && <div className="note info">{note}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
           {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} live />}
+          <OpeningLine startFen={game.startFen} moves={game.moves.slice(0, ply)} />
           <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
           {live && !atEnd && <button className="btn sm" onClick={() => setPly(game.moves.length)}>Back to the current position</button>}
         </div>

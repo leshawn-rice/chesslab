@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import type { GameRecord } from '@shared/api'
 import type { Bot } from '@shared/bots'
 import { PIECES } from './pieces'
 
@@ -34,8 +35,8 @@ export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: stri
   )
 }
 
-export const Bar = ({ value, max, label }: { value: number; max: number; label: string }) => (
-  <div className={`bar ${max > 0 && value >= max ? 'done' : ''}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}><i style={{ width: `${max ? (100 * value) / max : 0}%` }} /></div>
+export const Bar = ({ value, max, label, loss }: { value: number; max: number; label: string; /** More is worse. */ loss?: boolean }) => (
+  <div className={`bar ${loss ? 'loss' : max > 0 && value >= max ? 'done' : ''}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={max}><i style={{ width: `${max ? (100 * value) / max : 0}%` }} /></div>
 )
 
 export function PageHeader({ title, sub, back, children }: { title: string; sub?: ReactNode; back?: { to: string; label: string }; children?: ReactNode }) {
@@ -51,6 +52,9 @@ export function PageHeader({ title, sub, back, children }: { title: string; sub?
   )
 }
 export const Back = ({ to, label }: { to: string; label: string }) => <Link className="back" to={to}><ChevronLeft size={16} aria-hidden />{label}</Link>
+
+/** What a game is called at the top of its screen. */
+export const gameTitle = (g: Pick<GameRecord, 'botId' | 'botName' | 'drill'>) => g.drill?.title ?? `Game with ${g.botId === 'coach' ? 'the coach' : g.botName}`
 
 /** One choice out of a few, always visible. */
 export function Segmented<T extends string | number>({ label, value, options, onChange, fill }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; fill?: boolean }) {
