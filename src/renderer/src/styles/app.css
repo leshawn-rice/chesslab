@@ -218,7 +218,11 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .lives i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border-strong); }
 .side-foot { margin-top: auto; padding-top: 14px; }
 .counts { display: grid; grid-template-columns: 1fr 56px 56px; gap: 6px 8px; font-size: var(--fs-sm); align-items: center; }
-.counts > :not(:nth-child(3n + 1)) { text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.counts [role='cell'], .counts [role='columnheader'] { text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: var(--fs-sm); line-height: 1.45; }
+.facts dt { color: var(--text-3); }
+.facts dd { margin: 0; }
+.link { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; color: var(--blue); text-decoration: underline; cursor: pointer; }
 .accuracy { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .accuracy > div { background: var(--surface-2); border-radius: var(--radius); padding: 10px 14px; }
 .accuracy .value { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
