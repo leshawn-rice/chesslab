@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Chess } from 'chess.js'
@@ -14,6 +14,7 @@ import { PlacementSchema } from '@shared/placement'
 import { fromPgn, splitPgn, toPgn } from '@shared/pgn'
 import { problemWith } from '@shared/position'
 import type { Evaluation } from '@shared/review'
+import { readBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { loadCourses, loadPractice, loadPuzzles } from './content'
 import { LlamaServer } from './llama'
@@ -107,6 +108,24 @@ function findBot(id: string): Bot {
   const bot = listBots().find((b) => b.id === id)
   if (!bot) throw new Error('That bot no longer exists.')
   return bot
+}
+
+/** The backup waiting for the person's yes, and the data it replaced. */
+let opened: BackupData | null = null
+let replaced: BackupData | null = null
+const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
+/** Swaps all data for other data. Returns the engine bots left out, because a file must not name programs to run. */
+function swapData(d: BackupData): string[] {
+  for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') picked.add(b.command) }
+  const allowed = d.bots.filter((b) => b.kind !== 'uci' || picked.has(b.command))
+  // The same goes for model files: those known here stay, others only if they are there.
+  let models: Record<string, unknown> = {}
+  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
+  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && /^[a-z]:\\.*\.gguf$/i.test(e[1]) && existsSync(e[1]))
+  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }) } })
+  trainer = new Trainer(store, allPuzzles)
+  win?.setTitleBarOverlay(titleBar())
+  return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
 }
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
@@ -265,6 +284,40 @@ const handlers: Handlers = {
   'practice:rush': () => trainer.rush(),
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
   'practice:record': (a) => trainer.record(a),
+  'backup:save': async () => {
+    const now = new Date()
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+    const r = await dialog.showSaveDialog(win!, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `chesslab-backup-${day}.json`), filters: JSON_FILE })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, writeBackup(store.dump(), now))
+    return basename(r.filePath)
+  },
+  'backup:open': async () => {
+    opened = null
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a backup', filters: JSON_FILE, properties: ['openFile'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    const { data, summary } = readBackup(readFileSync(r.filePaths[0], 'utf8'), (b) => CustomBotSchema.safeParse(b).success)
+    opened = data
+    return summary
+  },
+  'backup:restore': () => {
+    if (!opened) throw new Error('Choose a backup first.')
+    const now = new Date()
+    const old = store.dump()
+    const dir = join(app.getPath('userData'), 'backups')
+    mkdirSync(dir, { recursive: true })
+    const copy = join(dir, `before-restore-${now.toISOString().replace(/[:.]/g, '-')}.json`)
+    writeFileSync(copy, writeBackup(old, now))
+    const skipped = swapData(opened)
+    opened = null
+    replaced = old
+    return { copy, skipped }
+  },
+  'backup:undo': () => {
+    if (!replaced) throw new Error('There is nothing to undo.')
+    swapData(replaced)
+    replaced = null
+  },
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {

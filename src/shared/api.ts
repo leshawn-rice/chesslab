@@ -52,6 +52,8 @@ export interface PracticeReport {
   name: string | null
   names: string[]
 }
+/** What is in a backup file that is about to be restored. */
+export interface BackupSummary { createdAt: string; games: number; lessons: number; puzzles: number }
 export interface Progress {
   lessons: Record<string, { step: number; done: boolean }>
   puzzleRating: number
@@ -109,6 +111,13 @@ export interface ApiMap {
   'practice:rush': [[], Puzzle[]]
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
   'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number }], { due: string | null }]
+  /** Saves everything but API keys to a file the person picks. Returns its name. */
+  'backup:save': [[], string | null]
+  /** Lets the person pick a backup and checks it. Nothing changes until backup:restore. */
+  'backup:open': [[], BackupSummary | null]
+  /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again. */
+  'backup:restore': [[], { copy: string; skipped: string[] }]
+  'backup:undo': [[], void]
   'progress:get': [[], Progress]
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]
@@ -117,7 +126,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:warm', 'voice:say', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import',
-  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:record', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'practice:report', 'practice:session', 'practice:rush', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

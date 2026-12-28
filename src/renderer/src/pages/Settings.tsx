@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
+import { BackupSettings } from '../components/BackupSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { PIECES } from '../components/pieces'
 import { PageHeader, Segmented } from '../components/ui'
@@ -42,6 +43,7 @@ export function SettingsPage() {
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
+      <BackupSettings />
       <p className="small faint">ChessLab is free software under the GNU GPL, version 3 or later. It includes Stockfish, llama.cpp, the Maia-2 network and puzzles from the Lichess open database. Your games and progress are stored on this computer. If you pick an online model, the positions, moves and questions it needs are sent to that service.</p>
     </div>
   )

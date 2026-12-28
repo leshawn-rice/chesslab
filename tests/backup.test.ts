@@ -1,0 +1,69 @@
+import { Chess } from 'chess.js'
+import { describe, expect, it } from 'vitest'
+import type { GameRecord } from '@shared/api'
+import type { CustomBot } from '@shared/bots'
+import { readBackup, writeBackup } from '../src/main/backup'
+import { Store } from '../src/main/store'
+
+const game: GameRecord = {
+  id: 'g', createdAt: '2026-12-27T10:00:00Z', updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen: new Chess().fen(), moves: ['e2e4'], result: '*', ending: '',
+  clock: { minutes: 3, increment: 2 }, timeLeft: [180000, 180000], assisted: false, evals: [{ cp: 20, best: 'e2e4' }, { cp: 0, mate: 3, best: null }],
+  drill: { id: 'custom', title: 'T', goal: 'play', area: 'opening', brief: '', plan: [], from: 0 }, plan: { style: 'attack', says: 'Hi' }
+}
+const bot = { id: 'custom-1', kind: 'uci', name: 'E', badge: 'E', blurb: '', command: 'C:\\e.exe', args: [], moveTimeMs: 100, options: {} } as CustomBot
+function filled(): Store {
+  const s = new Store(':memory:')
+  s.setSetting('theme', 'light')
+  s.setKey('https://a.example', new Uint8Array([115, 101, 99]))
+  s.saveBot(bot)
+  s.saveGame(game)
+  s.saveLesson({ id: 'l', step: 2, done: true })
+  s.recordPuzzle({ id: 'p', fen: '', moves: [], rating: 600, themes: ['fork'] }, false)
+  s.recordCard('c', true)
+  s.saveScore('puzzles-180', 7)
+  return s
+}
+const at = new Date('2026-12-28T00:00:00Z')
+
+describe('backup', () => {
+  it('brings everything back, and never holds API keys', () => {
+    const from = filled()
+    const file = writeBackup(from.dump(), at)
+    expect(file).not.toContain('a.example')
+    const { data, summary } = readBackup(file, () => true)
+    expect(summary).toEqual({ createdAt: at.toISOString(), games: 1, lessons: 1, puzzles: 0 })
+    const to = new Store(':memory:')
+    to.setKey('https://mine.example', new Uint8Array([1]))
+    to.saveGame({ ...game, id: 'other' })
+    to.load(data)
+    expect(to.dump()).toEqual(from.dump())
+    expect(to.keyOrigins()).toEqual(['https://mine.example'])
+  })
+  it('refuses files that are not backups, are damaged, or are too new', () => {
+    const good = JSON.parse(writeBackup(filled().dump(), at))
+    const read = (x: unknown) => () => readBackup(typeof x === 'string' ? x : JSON.stringify(x), () => true)
+    expect(read('hello')).toThrow('not a ChessLab backup')
+    expect(read('null')).toThrow('not a ChessLab backup')
+    expect(read({ games: [] })).toThrow('not a ChessLab backup')
+    expect(read({ ...good, format: 2 })).toThrow('newer version')
+    expect(read({ ...good, data: { ...good.data, games: [{ ...game, moves: ['zz'] }] } })).toThrow('damaged')
+    expect(read({ ...good, data: { ...good.data, games: [game, game] } })).toThrow('damaged')
+    expect(read({ ...good, data: { ...good.data, cards: undefined } })).toThrow('damaged')
+    expect(() => readBackup(JSON.stringify(good), () => false)).toThrow('damaged')
+  })
+  it('knows every table, so that new ones are not forgotten', () => {
+    const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
+    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'scores', 'settings'])
+  })
+  it('drops settings it does not know', () => {
+    const file = JSON.parse(writeBackup(filled().dump(), at))
+    file.data.settings.evil = 'x'
+    expect(readBackup(JSON.stringify(file), () => true).data.settings).not.toHaveProperty('evil')
+  })
+  it('changes nothing when loading fails halfway', () => {
+    const s = filled()
+    const before = s.dump()
+    expect(() => s.load({ ...before, scores: [{ mode: 'a', best: 1 }, { mode: 'a', best: 2 }] })).toThrow()
+    expect(s.dump()).toEqual(before)
+  })
+})

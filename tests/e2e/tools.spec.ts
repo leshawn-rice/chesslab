@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
@@ -157,6 +157,38 @@ test('a pasted FEN or PGN is understood', async () => {
   await button('Analyze it').click()
   await expect(page.getByRole('heading', { name: 'Pasted game' })).toBeVisible()
   await expect(page.getByTestId('tree')).toContainText('1.d4d52.c4')
+})
+
+test('a backup can be saved, restored and undone', async () => {
+  const file = join(profile, 'my-backup.json')
+  await app.evaluate(({ dialog }, f) => {
+    dialog.showSaveDialog = async () => ({ canceled: false, filePath: f })
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] })
+  }, file)
+  const names = () => page.evaluate(async () => ((await (window as any).chesslab.invoke('games:list')) as any[]).map((g) => g.id).sort())
+  await nav('Settings')
+  await button('Save a backup').click()
+  await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
+  const before = await names()
+  await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'seed'))
+  await button('Light').click()
+  await button('Choose a file').click()
+  await expect(page.getByText(`and has ${before.length} games`, { exact: false })).toBeVisible()
+  await page.getByRole('alertdialog').scrollIntoViewIfNeeded()
+  await shot('backup')
+  expect(await names()).not.toContain('seed')
+  await button('Replace everything').click()
+  await expect(page.getByText('Your backup is restored.', { exact: false })).toBeVisible()
+  expect(await names()).toEqual(before)
+  await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
+  await button('Undo the restore').click()
+  await expect(page.getByText('Everything is back to how it was.')).toBeVisible()
+  expect(await names()).toEqual(before.filter((x: string) => x !== 'seed'))
+  await expect(button('Light')).toHaveAttribute('aria-pressed', 'true')
+  await button('Dark').click()
+  writeFileSync(file, '{"app":"ChessLab","format":1}')
+  await button('Choose a file').click()
+  await expect(page.getByText('That backup is damaged', { exact: false })).toBeVisible()
 })
 
 test('nothing went wrong in the window', () => { expect(problems).toEqual([]) })
