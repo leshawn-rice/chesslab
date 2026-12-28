@@ -13,6 +13,7 @@ import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
 import type { BackupData } from './backup'
 import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type Memory } from '@shared/scheduler'
+import { fits, STEP, type Collection, type CollectionChange, type PuzzleChoice } from '@shared/puzzles'
 import { START_RATING, updateRating } from '@shared/rating'
 
 /** Never edit a shipped migration; append a new one. */
@@ -50,7 +51,12 @@ export const MIGRATIONS = [
   // Moves of the person's repertoire. Each belongs to the position it is played from.
   `CREATE TABLE repertoire (side TEXT NOT NULL, key TEXT NOT NULL, uci TEXT NOT NULL, san TEXT NOT NULL, next TEXT NOT NULL, note TEXT NOT NULL, hard INTEGER NOT NULL, ord INTEGER NOT NULL, PRIMARY KEY (side, key, uci));`,
   // What was found in reviewed games. It can always be worked out again, so backups leave it out.
-  'CREATE TABLE findings (game_id TEXT PRIMARY KEY, stamp TEXT NOT NULL, found TEXT NOT NULL);'
+  'CREATE TABLE findings (game_id TEXT PRIMARY KEY, stamp TEXT NOT NULL, found TEXT NOT NULL);',
+  // Kept free for another branch. Put its migration here when the two meet.
+  'SELECT 1;',
+  // Collections of puzzles the person made.
+  `CREATE TABLE collections (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL);
+  CREATE TABLE collection_puzzles (collection_id TEXT NOT NULL, puzzle_id TEXT NOT NULL, added_at TEXT NOT NULL, PRIMARY KEY (collection_id, puzzle_id));`
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -176,20 +182,56 @@ export class Store {
   }
 
   /** Missed puzzles that are ready for another try, longest waiting first. */
+  collections(): Collection[] {
+    const inside = this.db.prepare('SELECT collection_id, puzzle_id FROM collection_puzzles ORDER BY added_at, puzzle_id').all() as { collection_id: string; puzzle_id: string }[]
+    return (this.db.prepare('SELECT id, name FROM collections ORDER BY created_at, id').all() as { id: string; name: string }[]).map((c) => ({ ...c, puzzles: inside.filter((x) => x.collection_id === c.id).map((x) => x.puzzle_id) }))
+  }
+  changeCollections(c: CollectionChange): Collection[] {
+    const now = this.now().toISOString()
+    const put = (id: string, puzzle: string) => this.db.prepare('INSERT OR IGNORE INTO collection_puzzles VALUES (?, ?, ?)').run(id, puzzle, now)
+    this.together(() => {
+      if (c.do === 'create') {
+        const name = c.name.trim()
+        if (this.collections().some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new Error('You already have a collection with that name.')
+        this.db.prepare('INSERT INTO collections VALUES (?, ?, ?)').run(c.id, name, now)
+        if (c.puzzle) put(c.id, c.puzzle)
+      } else if (!this.collections().some((x) => x.id === c.id)) throw new Error('That collection no longer exists.')
+      else if (c.do === 'delete') {
+        this.db.prepare('DELETE FROM collection_puzzles WHERE collection_id = ?').run(c.id)
+        this.db.prepare('DELETE FROM collections WHERE id = ?').run(c.id)
+      } else if (c.do === 'add') put(c.id, c.puzzle)
+      else this.db.prepare('DELETE FROM collection_puzzles WHERE collection_id = ? AND puzzle_id = ?').run(c.id, c.puzzle)
+    })
+    return this.collections()
+  }
+  /** The puzzles that have been tried. */
+  seenPuzzles(): Set<string> {
+    return new Set((this.db.prepare('SELECT puzzle_id FROM puzzle_state').all() as { puzzle_id: string }[]).map((r) => r.puzzle_id))
+  }
+
   duePuzzles(all: Puzzle[]): Puzzle[] {
     const due = this.db.prepare('SELECT puzzle_id FROM puzzle_state WHERE due_at <= ? ORDER BY due_at').all(this.now().toISOString()) as { puzzle_id: string }[]
     return due.flatMap((d) => all.find((x) => x.id === d.puzzle_id) ?? [])
   }
 
-  nextPuzzle(all: Puzzle[], want: { theme?: string; review?: boolean; skip?: string }, random: () => number = Math.random): Puzzle | null {
+  nextPuzzle(all: Puzzle[], want: PuzzleChoice & { review?: boolean; skip?: string }, random: () => number = Math.random): Puzzle | null {
     if (want.review) {
       return this.duePuzzles(all).find((p) => p.id !== want.skip) ?? null
     }
     const seen = new Set((this.db.prepare('SELECT puzzle_id FROM puzzle_state').all() as { puzzle_id: string }[]).map((r) => r.puzzle_id))
-    const mine = this.puzzleRating()
-    const pool = all.filter((p) => !seen.has(p.id) && p.id !== want.skip && (!want.theme || p.themes.includes(want.theme)))
-    pool.sort((a, b) => Math.abs(a.rating - mine) - Math.abs(b.rating - mine))
-    const near = pool.slice(0, 20)
+    if (want.collection) {
+      // The person chose these, often because they have seen them, so they go round: the one seen longest ago comes first.
+      const inside = new Set(this.collections().find((c) => c.id === want.collection)?.puzzles)
+      const last = new Map((this.db.prepare('SELECT puzzle_id, seen_at FROM puzzle_state').all() as { puzzle_id: string; seen_at: string }[]).map((r) => [r.puzzle_id, r.seen_at]))
+      const round = all.filter((p) => fits(p, want, inside)).sort((a, b) => (last.get(a.id) ?? '').localeCompare(last.get(b.id) ?? ''))
+      return round.find((p) => p.id !== want.skip) ?? round[0] ?? null
+    }
+    const aim = this.puzzleRating() + (want.level === 'harder' ? STEP : want.level === 'easier' ? -STEP : 0)
+    const off = (p: Puzzle) => Math.abs(p.rating - aim)
+    const pool = all.filter((p) => !seen.has(p.id) && p.id !== want.skip && fits(p, want))
+    // Sorting everything is slow in a big library, so look close by first.
+    const close = [60, 200, 600].map((w) => pool.filter((p) => off(p) <= w)).find((l) => l.length >= 20) ?? pool
+    const near = close.sort((a, b) => off(a) - off(b)).slice(0, 20)
     return near.length ? near[Math.floor(random() * near.length)] : null
   }
 
@@ -325,6 +367,7 @@ export class Store {
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
       repertoire: this.repertoire(),
+      collections: this.collections(),
       sites: this.accounts(),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
@@ -337,7 +380,7 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
@@ -345,6 +388,10 @@ export class Store {
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
       for (const a of d.sites) this.saveAccount(a)
+      // The times keep their order.
+      const nth = (i: number) => new Date(i).toISOString()
+      put('INSERT INTO collections VALUES (?, ?, ?)', d.collections.map((c, i) => [c.id, c.name, nth(i)]))
+      put('INSERT INTO collection_puzzles VALUES (?, ?, ?)', d.collections.flatMap((c) => c.puzzles.map((p, i) => [c.id, p, nth(i)])))
       put('INSERT INTO lesson_progress VALUES (?, ?, ?)', d.lessons.map((l) => [l.lesson_id, l.step, l.done]))
       const card = (c: CardRow) => [c.streak, c.due_at, c.seen_at, c.stability, c.difficulty, c.reps, c.lapses]
       put(`INSERT INTO puzzle_state (puzzle_id, solved, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.puzzles.map((p) => [p.puzzle_id, p.solved, ...card(p)]))

@@ -13,7 +13,8 @@ import { useApp } from '../state'
 import { Turn } from '../components/Turn'
 import { Board, type Arrow } from '../components/Board'
 import { Speak } from '../components/Speak'
-import { Back, Empty, THEMES } from '../components/ui'
+import { PuzzleNotes } from '../components/PuzzleNotes'
+import { Back, Empty } from '../components/ui'
 
 const TITLES: Record<SessionMode, string> = { daily: "Today's practice", mistakes: 'Fix your mistakes', weak: 'Weak spots', gifts: 'Punish their mistakes' }
 
@@ -89,7 +90,7 @@ function useItem(ref: string, save: (ok: boolean, how: How) => Promise<string | 
 
 function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: ItemProps<'puzzle'>) {
   const { setProgress } = useApp()
-  const { settle, later, outcome, error, due, effort, finish } = useItem(puzzle.id, async (solved, how) => {
+  const { settle, later, gone, outcome, error, due, effort, finish } = useItem(puzzle.id, async (solved, how) => {
     const r = await api('puzzles:record', { id: puzzle.id, solved, ...how })
     setProgress(r.progress)
     return r.due
@@ -103,13 +104,22 @@ function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: I
   puzzle.moves.slice(0, ply).forEach((m) => game.move(m))
   const real = game.fen()
   const mine = puzzle.fen.split(' ')[1] === 'w' ? 'b' : 'w'
+  /** A move other than the solution that is right too: checkmate, or one as good. */
   const mate = useRef<string | null>(null)
+  const [checking, setChecking] = useState(false)
   if (wrong) game.move(wrong)
 
-  const onMove = (uci: string) => {
+  const onMove = async (uci: string) => {
     const g = new Chess(real)
     g.move(uci)
     if (g.isCheckmate() && uci !== puzzle.moves[ply]) { mate.current = uci; setWrong(uci); setState('solved'); playSound('correct', 0.15); settle(true); return finish(false) }
+    if (uci !== puzzle.moves[ply]) {
+      setWrong(uci); setChecking(true)
+      const good = await api('puzzles:check', { id: puzzle.id, ply, uci }).catch(() => false)
+      if (gone.current) return
+      setChecking(false)
+      if (good) { mate.current = uci; setState('solved'); playSound('correct'); settle(true); return finish(false) }
+    }
     if (uci !== puzzle.moves[ply]) { effort.miss(); settle(false, { idea: ply > 1 }); setWrong(uci); playSound('wrong', 0.15); return later(() => setWrong(null), 700) }
     setPly(ply + 1); setHinted(false)
     if (ply + 1 >= puzzle.moves.length) { setState('solved'); playSound('correct', 0.15); settle(true); return finish(false) }
@@ -129,9 +139,10 @@ function PuzzleItem({ item: { puzzle, why, review }, head, onResult, onNext }: I
         <div className="panel-body">
         <p className="small muted">{review ? why : `Chosen for: ${why}`}</p>
         {!over && <Turn side={mine}>Find the best move for {mine === 'w' ? 'White' : 'Black'}.</Turn>}
-        <Feedback state={state} first={outcome.current === true} due={due} wrong={!!wrong && !mate.current} going={ply > 1} />
+        <Feedback state={state} first={outcome.current === true} due={due} wrong={!!wrong && !mate.current && !checking} going={ply > 1} />
         {error && <div className="note bad">{error}</div>}
-        {over && <div className="row wrap" style={{ gap: 6 }}><span className="tag num">Rated {puzzle.rating}</span>{puzzle.themes.map((t) => THEMES[t]).filter(Boolean).map((t) => <span key={t} className="tag">{t}</span>)}</div>}
+        {checking && <div className="note" role="status">Checking your move…</div>}
+        {over && <PuzzleNotes puzzle={puzzle} />}
         </div>
         <div className="panel-foot">{over ? <button className="btn primary lg block" onClick={onNext}>Next</button> : <><button className="btn" disabled={state !== 'solving' || hinted} onClick={() => { setHinted(true); settle(false, { hints: 1, idea: ply > 1 }) }}>Hint</button><button className="btn" disabled={state !== 'solving'} onClick={show}>Show solution</button></>}</div>
       </aside>

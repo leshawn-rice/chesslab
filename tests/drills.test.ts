@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs'
+import { loadPuzzles } from '../src/main/content'
 import { Chess, type Square } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { drillQuestion, freePiece, knightRoute, knightTask, loosePiece, nextLength, visualizeQuestion } from '@shared/drills'
 
-const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8'))
+const puzzles = loadPuzzles('content')
 let seed = 7
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 

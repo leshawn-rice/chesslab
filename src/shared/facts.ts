@@ -41,7 +41,7 @@ export function gainOf(fen: string, move: Move): number {
 }
 const winning = new Map<string, Move[]>()
 /** The best thing the side to move can win by taking, on one square or anywhere. Remembers a few positions, because one comment asks about the same ones many times. */
-const threatOn = (g: Chess, sq?: string): Move | null => {
+export const threatOn = (g: Chess, sq?: string): Move | null => {
   const fen = g.fen()
   let wins = winning.get(fen)
   if (!wins) {

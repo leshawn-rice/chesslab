@@ -1,9 +1,10 @@
 import { knightRoute } from '../../src/shared/drills'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp } from './launch'
+import { startingAt, type LibraryPuzzle } from './library'
 import { Chess } from 'chess.js'
 
 let app: ElectronApplication
@@ -11,7 +12,6 @@ let page: Page
 let profile: string
 const problems: string[] = []
 const shots = process.env.CHESSLAB_SHOTS
-const puzzles = JSON.parse(readFileSync('content/puzzles.json', 'utf8')) as Array<{ fen: string; moves: string[] }>
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
 const move = async (from: string, to: string) => { await page.locator(`[data-square="${from}"]`).click(); await page.locator(`[data-square="${to}"]`).click() }
 const fen = () => page.getByTestId('board').getAttribute('data-fen')
@@ -67,8 +67,8 @@ test('a daily session runs puzzles after the mistakes', async () => {
     await page.getByRole('button', { name: 'Next' }).click()
     await expect(page.getByText(/^Chosen for|^From your game/)).toBeVisible()
   }
-  let p: (typeof puzzles)[number] | undefined
-  await expect.poll(async () => { const now = await fen(); p = puzzles.find((x) => { const g = new Chess(x.fen); g.move(x.moves[0]); return g.fen() === now }); return !!p }).toBe(true)
+  let p: LibraryPuzzle | undefined
+  await expect.poll(async () => { const now = await fen(); p = startingAt(now); return !!p }).toBe(true)
   for (let i = 1; i < p!.moves.length; i += 2) {
     const g = new Chess(p!.fen)
     p!.moves.slice(0, i).forEach((m) => g.move(m))
@@ -157,10 +157,10 @@ test('timed puzzles count solves, end after three misses and keep the best score
   await expect(page.getByRole('timer')).toHaveText(/^(3:00|2:5\d)$/)
   /** Finds the puzzle on the board, which is shown after its first move. */
   const current = async () => {
-    let found: (typeof puzzles)[number] | undefined
+    let found: LibraryPuzzle | undefined
     await expect.poll(async () => {
       const now = await fen()
-      found = puzzles.find((p) => { if (p.fen.split(' ')[1] === now!.split(' ')[1]) return false; const g = new Chess(p.fen); g.move(p.moves[0]); return g.fen() === now })
+      found = startingAt(now)
       return !!found
     }).toBe(true)
     return found!

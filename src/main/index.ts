@@ -11,6 +11,7 @@ import { answerNow } from '@shared/ask'
 import { lessonOf, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
+import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
@@ -423,6 +424,29 @@ const handlers: Handlers = {
     return store.accounts()
   },
   'puzzles:next': (want) => store.nextPuzzle(allPuzzles(), want),
+  'puzzles:check': async (q) => {
+    const { id, ply, uci } = z.object({ id: z.string(), ply: z.number().int().min(1), uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/) }).parse(q)
+    const p = allPuzzles().find((x) => x.id === id)
+    if (!p || ply >= p.moves.length) return false
+    const g = new Chess(p.fen)
+    for (const m of p.moves.slice(0, ply)) g.move(m)
+    const fen = g.fen(), then = (m: string) => new Chess(fen).move(m).after
+    const [solution, other] = await Promise.all([then(p.moves[ply]), then(uci)].map((f) => bots.look(f)))
+    return asGood(p, ply, solution, other)
+  },
+  'puzzles:library': () => {
+    const all = allPuzzles(), seen = store.seenPuzzles()
+    const count = (c: PuzzleChoice) => { const l = all.filter((p) => fits(p, c)); return { all: l.length, seen: l.filter((p) => seen.has(p.id)).length } }
+    return { all: all.length, collections: Object.fromEntries(COLLECTIONS.map((c) => [c.id, count(c.choice)])), openings: Object.fromEntries(Object.keys(PUZZLE_OPENINGS).map((o) => [o, count({ opening: o })])) }
+  },
+  'collections:list': () => store.collections(),
+  'collections:change': (c) => {
+    const id = z.string().min(1).max(60), puzzle = z.string().refine((p) => allPuzzles().some((x) => x.id === p))
+    return store.changeCollections(z.discriminatedUnion('do', [
+      z.object({ do: z.literal('create'), id, name: z.string().trim().min(1).max(60), puzzle: puzzle.optional() }),
+      z.object({ do: z.literal('delete'), id }), z.object({ do: z.literal('add'), id, puzzle }), z.object({ do: z.literal('remove'), id, puzzle })
+    ]).parse(c))
+  },
   'puzzles:record': ({ id, solved, ...how }) => {
     const p = allPuzzles().find((x) => x.id === id)
     const due = p ? store.recordPuzzle(p, solved, how) : null

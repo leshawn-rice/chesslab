@@ -10,10 +10,11 @@ import { paceOf } from './sites'
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const FILES = 'abcdefgh'
 /**
- * Points of material a line wins for the side that starts it, counted where it is quiet, or 100 for checkmate. The line comes from
- * an engine, so its moves are taken as legal: finding every legal move again made studying a game several times slower.
+ * Points of material a line wins for the side that starts it, counted where it is quiet, or 100 for checkmate. With `whole`, a capture
+ * at the very end counts too. The line comes from an engine, so its moves are taken as legal: finding every legal move again made
+ * studying a game several times slower.
  */
-export function lineWins(fen: string, line: string[]): number {
+export function lineWins(fen: string, line: string[], whole = false): number {
   const [placement, me] = fen.split(' ')
   // Rank 8 first, as in the FEN.
   const board = placement.split('/').flatMap((row) => [...row].flatMap((x) => (x > '0' && x < '9' ? Array<string>(Number(x)).fill('') : [x])))
@@ -48,7 +49,7 @@ export function lineWins(fen: string, line: string[]): number {
     const rows = Array.from({ length: 8 }, (_, r) => board.slice(r * 8, r * 8 + 8).map((x) => x || '1').join('').replace(/1+/g, (n) => String(n.length)))
     try { if (new Chess(`${rows.join('/')} ${turn} - ${passed} 0 1`).isCheckmate()) return turn === me ? -100 : 100 } catch { /* Not a position a game can reach. */ }
   }
-  return settled
+  return whole ? sum : settled
 }
 
 /** Deflected and overloaded defenders were named wrongly more often than not when checked by hand, so they are not shown for now. */
@@ -161,7 +162,8 @@ export function describeDetail(key: DetailKey): { label: string; about: string; 
   const lower = label[0].toLowerCase() + label.slice(1)
   return kind === 'missed'
     ? { label: name === 'hanging' ? 'Pieces you could have taken' : `Missed ${lower}`, about: 'These were there for you to play.', theme }
-    : { label: name === 'hanging' ? 'Pieces you left hanging' : `Walked into ${lower}`, about: 'Your move gave these to your opponent.', theme }
+    // Puzzles about hanging pieces are about taking the opponent's. Here the person has to look after their own.
+    : { label: name === 'hanging' ? 'Pieces you left hanging' : `Walked into ${lower}`, about: 'Your move gave these to your opponent.', theme: name === 'hanging' ? 'keepSafe' : theme }
 }
 
 /** Detailed weaknesses with at least three examples in at least two games, most costly first. `studied` may be in any order. */

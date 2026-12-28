@@ -9,6 +9,7 @@ import type { DetailKey } from './weakness'
 import type { OpeningResult } from './results'
 import type { Answer, Memory } from './scheduler'
 import type { Problem, Thought, Weighed } from './calculate'
+import type { Collection, CollectionChange, Library, PuzzleChoice } from './puzzles'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
 import type { ImportResult } from './imports'
@@ -17,7 +18,7 @@ import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
 import type { Analysis, Evaluation, Verdict } from './review'
 
-export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[] }
+export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; /** A key of PUZZLE_OPENINGS, for puzzles from the first twenty moves. */ opening?: string }
 export interface GameRecord {
   id: string
   createdAt: string
@@ -140,7 +141,12 @@ export interface ApiMap {
   'sites:fetch': [[{ site: Site; username: string; days: number }], ImportResult]
   'sites:cancel': [[], void]
   'sites:forget': [[Site], SiteAccount[]]
-  'puzzles:next': [[{ theme?: string; review?: boolean; skip?: string }], Puzzle | null]
+  'puzzles:next': [[PuzzleChoice & { review?: boolean; skip?: string }], Puzzle | null]
+  /** Whether another move is as good as the solution's move number `ply`. */
+  'puzzles:check': [[{ id: string; ply: number; uci: string }], boolean]
+  'puzzles:library': [[], Library]
+  'collections:list': [[], Collection[]]
+  'collections:change': [[CollectionChange], Collection[]]
   'puzzles:record': [[{ id: string; solved: boolean } & How], { progress: Progress; due: string | null }]
   /** What is only known once a puzzle or mistake is over. */
   /** Adds the engine's lines to a game reviewed before they were kept. Its scores stay as they are. */
@@ -196,7 +202,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:check', 'puzzles:library', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'goals:get', 'practice:session', 'practice:rush', 'practice:drill', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>
