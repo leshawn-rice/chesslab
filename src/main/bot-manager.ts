@@ -11,6 +11,9 @@ import { maiaMove } from './maia'
 
 const START = new Chess().fen()
 const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, timeMs: 500 }
+/** Maia-2 never saw the first moves of games, so off the book it can walk its king out on move two. Our own engine plays those. */
+const UNTRAINED = 10
+const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
 
 export class BotManager {
   private stockfish: UciEngine
@@ -71,6 +74,7 @@ export class BotManager {
     let uci: string | null = null
     let note: string | undefined
     if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
+    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED) uci = await this.house(fen, OFF_BOOK, seen)
     else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maiaModel, fen, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
