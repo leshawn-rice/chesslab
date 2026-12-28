@@ -112,6 +112,8 @@ const drag = async (from: string, to: string) => {
   await page.mouse.down()
   await page.mouse.move(b!.x + b!.width / 2, b!.y + b!.height / 2, { steps: 8 })
   await page.mouse.up()
+  // The board ignores clicks for 50 ms after a drop. A person is never that fast, but a test is.
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 60)))
 }
 
 test('a position can be built by hand, analyzed, and played', async () => {
