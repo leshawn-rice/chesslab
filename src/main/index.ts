@@ -10,6 +10,7 @@ import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled,
 import { answerNow } from '@shared/ask'
 import { lessonOf, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
+import { weigh } from '@shared/calculate'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
@@ -480,6 +481,15 @@ const handlers: Handlers = {
   'practice:session': async ({ mode, area, detail }) => { await trainer.ready(); return trainer.session(mode, area, detail) },
   'practice:rush': () => trainer.rush(),
   'practice:drill': () => trainer.drill(),
+  'practice:problems': async () => { await trainer.ready(); return trainer.problems() },
+  'practice:weigh': async (q) => {
+    const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/), fen = z.string().max(120)
+    const { problem, thought } = z.object({
+      problem: z.object({ fen, before: z.object({ fen, uci: move }).nullable() }),
+      thought: z.object({ lines: z.array(z.array(move).min(1).max(3)).min(1).max(3), stands: z.array(z.enum(['better', 'equal', 'worse']).nullable()).max(3) })
+    }).parse(q)
+    return weigh(problem, thought, { look: (f) => bots.look(f), several: (f) => bots.several(f) })
+  },
   'practice:score': ({ mode, score }) => store.saveScore(mode, score),
   'practice:record': (a) => trainer.record(a),
   'backup:save': async () => {

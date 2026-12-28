@@ -22,6 +22,7 @@ import { RepertoirePage } from './pages/Repertoire'
 import { RepertoirePractice } from './pages/RepertoirePractice'
 import { PlacementPage } from './pages/Placement'
 import { ImportGames } from './pages/ImportGames'
+import { Calculate } from './pages/Calculate'
 import { Drill } from './pages/Drill'
 import { KnightRoutes } from './pages/KnightRoutes'
 import { Games } from './pages/Games'
@@ -98,6 +99,7 @@ export function App() {
           <Route path="/practice/knight" element={<KnightRoutes />} />
           <Route path="/practice/threats" element={<Drill key="t" kind="threats" />} />
           <Route path="/practice/visualize" element={<Drill key="v" kind="visualize" />} />
+          <Route path="/practice/think" element={<Calculate />} />
           <Route path="/practice/session" element={<PracticeSession />} />
           <Route path="/placement" element={<PlacementPage />} />
           <Route path="/games" element={<Games />} />
