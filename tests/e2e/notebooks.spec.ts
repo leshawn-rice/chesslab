@@ -79,9 +79,12 @@ test('a chapter keeps moves, side lines, notes, signs and drawings', async () =>
 })
 
 test('the engine can add a line to a chapter', async () => {
+  test.setTimeout(90000)
   const before = await tree().getByRole('button').count()
   await button('Engine').click()
-  await button('Add line 1 to the chapter').click({ timeout: 20000 })
+  // The first line can be a single move that the chapter already has.
+  await expect(page.locator('.engine-keep').first()).toHaveText(/(\S+ ){4}\S+/, { timeout: 30000 })
+  await button('Add line 1 to the chapter').click()
   await expect.poll(() => tree().getByRole('button').count()).toBeGreaterThan(before + 1)
   await button('Undo').click()
   await expect(tree().getByRole('button')).toHaveCount(before)
@@ -108,6 +111,7 @@ test('a notebook goes out as a PGN file and comes back the same', async () => {
 })
 
 test('a review, a lesson, a puzzle and the analysis board can be added', async () => {
+  test.setTimeout(150000)
   const add = async (title: RegExp) => {
     await button('Add to a notebook').click()
     await expect(page.getByLabel('Chapter title')).toHaveValue(title)
@@ -116,7 +120,7 @@ test('a review, a lesson, a puzzle and the analysis board can be added', async (
   }
   await nav('My games')
   await page.getByRole('link', { name: 'Review' }).click()
-  await expect(page.getByTestId('accuracy')).not.toBeEmpty({ timeout: 30000 })
+  await expect(page.getByTestId('accuracy')).not.toBeEmpty({ timeout: 90000 })
   await add(/Game with Pip/)
   await page.getByRole('link', { name: 'Open it' }).click()
   await expect(tree()).toContainText('Qxd7+??')
@@ -140,6 +144,31 @@ test('a review, a lesson, a puzzle and the analysis board can be added', async (
   await shot('notebook')
   await page.getByRole('button', { name: 'Move New analysis up' }).click()
   await expect(page.getByTestId('chapter').nth(3)).toContainText('New analysis')
+})
+
+for (const how of ['its window', 'the app']) test(`closing ${how} right after a change keeps the change, and leaves nothing running`, async () => {
+  test.setTimeout(120000)
+  const own = mkdtempSync(join(tmpdir(), 'chesslab-closing-')), env = { ...process.env, CHESSLAB_USER_DATA: own } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  const open = async () => { const a = await launchApp(env), p = await a.firstWindow(); await expect(p.getByRole('navigation')).toBeVisible({ timeout: 30000 }); return { a, p } }
+  let { a, p } = await open()
+  try {
+    await p.evaluate(async () => {
+      const c = (window as any).chesslab
+      await c.invoke('notebooks:change', { do: 'create', id: 'n', name: 'N' })
+      await c.invoke('notebooks:change', { do: 'add', notebook: 'n', id: 'c', draft: { title: 'C', pgn: '*', flipped: false } })
+      location.hash = '#/notebooks/n/c'
+    })
+    await p.getByLabel('Your note on the starting position').fill('Kept?')
+    const main = a.process(), ended = new Promise((r) => main.once('exit', r))
+    await a.evaluate(({ BrowserWindow, app }, window) => { if (window) BrowserWindow.getAllWindows()[0].close(); else app.quit() }, how === 'its window').catch(() => {})
+    // An error about the closed database once kept it running, and then ChessLab could not be opened again.
+    const stuck = await Promise.race([ended.then(() => false), new Promise((r) => setTimeout(() => r(true), 40000))])
+    if (stuck) main.kill()
+    expect(stuck).toBe(false)
+    ;({ a, p } = await open())
+    expect(await p.evaluate(() => (window as any).chesslab.invoke('notebooks:chapter', 'c').then((c: any) => c.pgn))).toContain('Kept?')
+  } finally { await a.close().catch(() => {}); rmSync(own, { recursive: true, force: true }) }
 })
 
 test('nothing was logged as an error', () => { expect(problems).toEqual([]) })

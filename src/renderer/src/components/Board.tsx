@@ -74,7 +74,8 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const draw = onMark && {
     onPointerDown: (e: React.PointerEvent) => { const at = under(e); if (e.button === 2 && at) setDrawing({ color: e.shiftKey ? 'R' : e.altKey ? 'B' : e.ctrlKey ? 'Y' : 'G', from: at, to: at }) },
     onPointerMove: (e: React.PointerEvent) => { const at = drawing && under(e); if (drawing && at && at !== drawing.to) setDrawing({ ...drawing, to: at }) },
-    onPointerUp: (e: React.PointerEvent) => { if (!drawing || e.button !== 2) return; onMark(drawing.color + drawing.from + (drawing.to === drawing.from ? '' : drawing.to)); setDrawing(null) },
+    // Where it ends comes from this event. On a slow computer the last moves of the mouse may not have been shown yet.
+    onPointerUp: (e: React.PointerEvent) => { if (!drawing || e.button !== 2) return; const to = under(e) ?? drawing.to; onMark(drawing.color + drawing.from + (to === drawing.from ? '' : to)); setDrawing(null) },
     onPointerLeave: () => setDrawing(null)
   }
   const shown = [...arrows, ...[...marks, ...(drawing && drawing.to !== drawing.from ? [drawing.color + drawing.from + drawing.to] : [])].filter((m) => m.length === 5).map((m) => ({ from: m.slice(1, 3), to: m.slice(3), color: MARKS[m[0]] }))]
