@@ -1,7 +1,8 @@
-import { Chess, type Color, type PieceSymbol } from 'chess.js'
-import { inWords, NAMES } from './bots'
+import { Chess, type Color } from 'chess.js'
+import { NAMES } from './bots'
+import { answerHolds, boardFacts, capital, ideasOf, list, nameFor, other, standing, staysTrue, whyBad } from './facts'
 import { openingName } from './openings'
-import { CHECKMATE, reviewGame, type Evaluation, type Verdict } from './review'
+import { reviewGame, type Evaluation, type Verdict } from './review'
 
 /** A position the coach looks at: the moves up to and including the one it talks about. */
 export interface CoachView {
@@ -18,30 +19,7 @@ export interface CoachView {
 }
 export interface CoachQuestionAsked extends CoachView { question: string; earlier: Array<{ question: string; answer: string }> }
 /** What the coach knows about the last move of a view. */
-export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; replyTakes: string | null; mateFor: Color | null; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
-
-const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
-const flip = (c: Color): Color => (c === 'w' ? 'b' : 'w')
-const sideName = (c: Color) => (c === 'w' ? 'White' : 'Black')
-
-/** What a move plainly does, worked out from the rules, so that nothing has to be guessed. */
-export function ideasOf(fen: string, san: string): string[] {
-  const g = new Chess(fen)
-  const m = g.move(san)
-  if (g.isCheckmate()) return ['is checkmate']
-  const out: string[] = []
-  if (m.isKingsideCastle() || m.isQueensideCastle()) out.push('gets the king to safety')
-  if (m.captured) out.push(`takes the ${NAMES[m.captured]} on ${m.to}`)
-  if (m.promotion) out.push(`makes a new ${NAMES[m.promotion]}`)
-  if (g.isCheck()) out.push('gives check')
-  const foe = flip(m.color)
-  const targets = g.board().flat().filter((p) => p && p.color === foe && p.type !== 'k' && g.attackers(p.square, m.color).includes(m.to)
-    && (WORTH[p.type] > WORTH[m.promotion ?? m.piece] || !g.attackers(p.square, foe).length))
-  if (targets.length) out.push(`attacks the ${targets.map((p) => `${NAMES[p!.type]} on ${p!.square}`).join(' and the ')}`)
-  if ((m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings a ${NAMES[m.piece]} into the game`)
-  if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('takes space in the center')
-  return out
-}
+export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 
 export function momentOf(view: CoachView, before: Evaluation, after: Evaluation): Moment {
   const g = new Chess(view.startFen)
@@ -57,20 +35,19 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
     fenBefore, fenAfter: g.fen(), san: r.san, color, verdict: r.verdict, bestSan: r.bestSan, reply: reply?.san ?? null, over: g.isGameOver(),
     // Only worth saying when this move is the one that made it that opening.
     opening: name && name !== openingName(view.moves.slice(0, -1)) ? name : null,
-    ideas: ideasOf(fenBefore, r.san), replyTakes: reply?.captured ? `${NAMES[reply.captured]} on ${reply.to}` : null,
-    mateFor: after.mate ? (after.mate > 0 ? 'w' : 'b') : null
+    ideas: ideasOf(fenBefore, r.san, view), was: before, now: after
   }
 }
 
-const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`)
 /** How a comment opens. The verdict is known before the model writes a word, and the voice keeps these lines ready, so the coach can speak at once. */
 const LEADS: Record<Verdict | 'mate', string[]> = {
   mate: ["That's checkmate."],
   best: ["That's the best move.", "That's exactly right.", "That's the move I would pick too."],
   good: ["That's a good move.", "That's a solid move.", 'That works well.'],
-  inaccuracy: ["That's playable, but not the best.", 'That lets a little slip.', 'There was something better here.'],
-  mistake: ["That's a mistake.", 'That gives something away.', "That one doesn't work."],
-  blunder: ["That's a serious mistake.", "That's a blunder.", 'That move costs a lot.']
+  // The same word as the label beside it.
+  inaccuracy: ["That's an inaccuracy.", "That's a small inaccuracy.", 'This one is an inaccuracy.'],
+  mistake: ["That's a mistake.", 'This one is a mistake.', "Unfortunately, that's a mistake."],
+  blunder: ["That's a blunder.", 'This one is a blunder.', "Unfortunately, that's a blunder."]
 }
 export const STOCK_LINES = Object.values(LEADS).flat()
 const isMate = (m: Moment) => m.ideas[0] === 'is checkmate'
@@ -91,75 +68,82 @@ export function plainRest(m: Moment, view: CoachView): string {
   if (good && m.ideas.length) lines.push(`It ${list(m.ideas.slice(0, 2))}.`)
   if (good && m.book?.note) lines.push(m.book.note)
   if (m.opening) lines.push(`This is the ${m.opening.replace(/^The /, '')}.`)
-  if (!good) {
-    if (m.mateFor && m.mateFor !== m.color) lines.push(`It lets ${view.color === null || !mine ? sideName(m.mateFor) : 'your opponent'} force checkmate.`)
-    else if (m.reply && m.replyTakes) lines.push(`It allows ${m.reply}, taking the ${m.replyTakes}.`)
-    if (m.bestSan) {
-      const why = ideasOf(m.fenBefore, m.bestSan)
-      lines.push(`${m.bestSan} was better${why.length ? `, because it ${list(why.slice(0, 2))}` : ''}.`)
-    }
-  }
+  if (!good) lines.push(...whyBad(m, view))
+  if (!lines.length) lines.push(`${capital(standing(m.now, view))}.`)
   return leftOpening(m, view) + lines.join(' ')
 }
 
 /** Said early in the comment when the player leaves the opening they asked for. */
 export const leftOpening = (m: Moment, v: CoachView): string => (m.book?.left && v.opening && m.color === v.color ? `That leaves the ${v.opening}, where ${m.book.left.join(' or ')} is usual here. Let's play on. ` : '')
 
-/** An engine score in words. */
-export function standing(e: Evaluation): string {
-  if (Math.abs(e.cp) === CHECKMATE) return `${e.cp > 0 ? 'White' : 'Black'} has won by checkmate`
-  if (e.mate !== undefined) return `${e.mate > 0 ? 'White' : 'Black'} can force checkmate`
-  const lead = Math.abs(e.cp)
-  const who = e.cp > 0 ? 'White' : 'Black'
-  return lead < 60 ? 'the position is about equal' : lead < 180 ? `${who} is a little better` : lead < 450 ? `${who} is clearly better` : `${who} is winning`
-}
-
+const sideName = (c: Color) => (c === 'w' ? 'White' : 'Black')
 type Message = { role: 'system' | 'user'; content: string }
-const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no numbers for scores. A strong engine has analyzed the position. Trust the facts given, and never invent moves, captures, threats or lines.'
-const roles = (v: CoachView, mover: Color) => v.color === null ? `The move was made by ${sideName(mover)}.`
-  : `The player you coach has the ${sideName(v.color)} pieces. ${v.playing ? 'You are their opponent in this friendly game, and you teach as you play.' : ''} ${mover === v.color ? 'They made this move; call them "you".' : v.playing ? 'You made this move.' : 'Their opponent made this move.'}`
+const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no numbers for scores.'
 
-export function commentPrompt(m: Moment, v: CoachView, after: Evaluation): Message[] {
+/** Everything a comment may say about a move, in plain sentences. */
+export function factsOf(m: Moment, v: CoachView): string[] {
   const good = m.verdict === 'best' || m.verdict === 'good'
+  const mover = nameFor(m.color, v)
+  const g = new Chess(m.fenBefore), move = g.move(m.san)
   return [
-    { role: 'system', content: `${VOICE} Comment on one move. Your comment already begins with "${leadOf(m, v)}" Continue from there with one or two short sentences, without repeating it or judging the move again. ${good ? 'Say what the move does, using only what is listed under "What it does" and "Why the opening plays it". If nothing is listed, say in a few words what the position is like now.' : 'Say what the move missed and why the better move helps.'} Do not say what to play next.` },
-    { role: 'user', content: [
-      roles(v, m.color),
-      `Move played: ${inWords(m.fenBefore, m.san)}. Verdict: ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : `${m.verdict === 'inaccuracy' ? 'an' : 'a'} ${m.verdict}`}.`,
-      m.ideas.length ? `What it does: it ${list(m.ideas)}.` : '',
-      m.book?.note ? `Why the opening plays it: ${m.book.note}` : '',
-      m.opening ? `The opening is now the ${m.opening}.` : '',
-      !good && m.bestSan ? `Better was: ${inWords(m.fenBefore, m.bestSan)}.` : '',
-      !good && m.reply ? `Strongest answer to the move played: ${inWords(m.fenAfter, m.reply)}.` : '',
-      `Now ${standing(after)}.`
-    ].filter(Boolean).join('\n') }
+    `${capital(mover.is)} played ${m.san}, moving ${mover.own} ${NAMES[move.piece]} from ${move.from} to ${move.to}.`,
+    ...(good && m.ideas.length ? [`The move ${list(m.ideas)}.`] : []),
+    ...(good && m.book?.note ? [m.book.note] : []),
+    ...(m.opening ? [`This is the ${m.opening.replace(/^The /, '')}.`] : []),
+    // Said this way, the model keeps straight whose better move it was.
+    ...(good ? [] : whyBad(m, v).map((f) => (m.bestSan && f.startsWith(`${m.bestSan} was better`) ? f.replace(`${m.bestSan} was better: it`, `${capital(mover.is)} should have played ${m.bestSan} instead, because it`).replace(`${m.bestSan} was better`, `${capital(mover.is)} should have played ${m.bestSan} instead`) : f))),
+    `Overall, ${standing(m.now, v)}.`
   ]
 }
 
-export function questionPrompt(q: CoachQuestionAsked, now: Evaluation): Message[] {
+export function commentPrompt(m: Moment, v: CoachView): Message[] {
+  const good = m.verdict === 'best' || m.verdict === 'good'
+  const mover = nameFor(m.color, v), you = nameFor(v.color ?? 'w', v), them = nameFor(other(v.color ?? 'w'), v)
+  return [
+    { role: 'system', content: `${VOICE} You are given true facts about one move. Tell the player the most useful ones in your own words, in ${good ? 'one or two short sentences' : 'two or three short sentences'}. Add no other chess information: no other moves, pieces, squares, plans or reasons, and nothing about who could take what beyond the facts. Keep straight who does what: ${v.color === null ? 'call the sides White and Black' : `"${you.is}" is the person you talk to, and "${them.is}" is the other side`}. ${capital(mover.is)} made this move, so ${v.color === m.color ? 'say "you played" and "you should have"' : `never say that ${v.color === null ? nameFor(other(m.color), v).is : 'you'} played it or should have played something else`}. Your comment already begins with "${leadOf(m, v)}" Continue from there without repeating it or judging the move again.${good ? '' : ` Say what the move allows, then what ${mover.is} should have played instead and why.`}` },
+    { role: 'user', content: `Facts:\n${factsOf(m, v).map((f) => `- ${f}`).join('\n')}` }
+  ]
+}
+
+/** What an answer can rely on: the position now, and the last move. */
+export const questionFacts = (q: CoachQuestionAsked, now: Evaluation, last: Moment | null): string[] => {
   const g = new Chess(q.startFen)
   for (const m of q.moves) g.move(m)
-  const pieces = g.board().flat().filter((p) => p !== null).map((p) => `${sideName(p.color)} ${NAMES[p.type]} ${p.square}`).join(', ')
-  const best = now.best && !g.isGameOver() ? new Chess(g.fen()).move(now.best).san : null
+  return [...(last ? [...factsOf(last, q).slice(0, -1), `That move was ${last.verdict === 'best' ? 'the best move' : last.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${last.verdict}${last.verdict === 'good' ? ' move' : ''}`}.`] : []), ...boardFacts(g.fen(), now, q)]
+}
+export function questionPrompt(q: CoachQuestionAsked, facts: string[]): Message[] {
+  const g = new Chess(q.startFen)
+  for (const m of q.moves) g.move(m)
+  const pieces = (c: Color) => g.board().flat().filter((p) => p && p.color === c).map((p) => `${NAMES[p!.type]} ${p!.square}`).join(', ')
+  const mine = q.color ?? 'w'
   return [
-    { role: 'system', content: `${VOICE} Answer the player's question in at most four short sentences. If they ask what to play, explain the idea first, and name a move only if they ask for one.` },
+    { role: 'system', content: `${VOICE} A strong engine worked out the facts you are given. Trust them, and never invent moves, captures, threats or lines. Answer the player's question in at most four short sentences. If they ask what to play, explain the idea first, and name a move only if they ask for one. If the facts do not answer the question, say what you can from the position, and no more.` },
     { role: 'user', content: [
-      q.color ? `The player has the ${sideName(q.color)} pieces.${q.playing ? ' You are their opponent in this friendly game, and you teach as you play.' : ''}` : 'The player is studying a game between two other people.',
+      q.color ? `The player has the ${sideName(q.color)} pieces; call them "you".${q.playing ? ' You are their opponent in this friendly game, and you teach as you play.' : ` Call ${sideName(other(q.color))} "your opponent".`}` : 'The player is studying a game between two other people. Call the sides White and Black.',
       `Moves so far: ${g.history().slice(-60).join(' ') || 'none'}`,
-      `Pieces: ${pieces}`,
-      g.isGameOver() ? 'The game is over.' : `${sideName(g.turn())} is to move, and ${standing(now)}.`,
-      best ? `The engine's best move now: ${inWords(g.fen(), best)}. It ${list(ideasOf(g.fen(), best)) || 'improves the position'}.` : '',
+      `${capital(nameFor(mine, q).has)} pieces: ${pieces(mine)}`,
+      `${capital(nameFor(other(mine), q).has)} pieces: ${pieces(other(mine))}`,
+      `Facts:\n${facts.map((f) => `- ${f}`).join('\n')}`,
       ...q.earlier.map((e) => `Earlier question: ${e.question}\nYour answer: ${e.answer}`),
       `Question: ${q.question}`
-    ].filter(Boolean).join('\n') }
+    ].join('\n') }
   ]
 }
+export function answerIsTrue(text: string, q: CoachQuestionAsked, facts: string[], now: Evaluation): boolean {
+  const g = new Chess(q.startFen)
+  for (const m of q.moves) g.move(m)
+  return answerHolds(text, facts, g.fen(), g.history(), now, q)
+}
 
-const MOVE = /\b(?:O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8])/g
-/** Whether a comment names only moves the coach was told about. */
-export function staysOnFacts(text: string, m: Moment): boolean {
-  const known = [m.san, m.bestSan, m.reply].map((s) => s?.replace(/[+#]|=.*/g, ''))
-  return (text.match(MOVE) ?? []).every((s) => known.includes(s))
+/** Whether a comment says only what is known about the move. */
+export function staysOnFacts(text: string, m: Moment, v: CoachView): boolean {
+  const move = new Chess(m.fenBefore).move(m.san)
+  const g = new Chess(m.fenAfter)
+  const reply = m.reply ? g.move(m.reply) : null
+  const best = m.bestSan ? new Chess(m.fenBefore).move(m.bestSan) : null
+  const moves = [{ move, when: 'played' as const }, { move: reply, when: 'next' as const }, ...(best && best.lan !== move.lan ? [{ move: best, when: 'better' as const }] : [])]
+    .flatMap(({ move: x, when }) => (x ? [{ san: x.san, by: x.color, piece: NAMES[x.piece], took: x.captured, when }] : []))
+  return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.verdict, now: m.now, mover: m.color, moves, captures: moves.flatMap((x) => (x.took ? [{ by: x.by, piece: NAMES[x.took], when: x.when }] : [])) })
 }
 export const tidy = (reply: string) => reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/[*_#`]+(?=\S)|(?<=\S)[*_`]+/g, '').trim()
 

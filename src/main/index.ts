@@ -7,7 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session } from 
 import { z } from 'zod'
 import { CHANNELS, type AiStatus, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
 import { BUILT_IN_BOTS, coachPrompt, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
-import { afterLead, commentPrompt, leadOf, leftOpening, momentOf, plainRest, questionPrompt, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
+import { afterLead, answerIsTrue, commentPrompt, leadOf, leftOpening, momentOf, plainRest, questionFacts, questionPrompt, STOCK_LINES, staysOnFacts, tidy, type CoachView } from '@shared/coach'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import { lineProblem, OwnLineSchema, type PracticeContent } from '@shared/practice'
 import { PlacementSchema } from '@shared/placement'
@@ -144,15 +144,19 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
   const stop = new AbortController()
   const work = async () => {
     try {
-      const { m, now } = await moment(view)
+      const { m } = await moment(view)
       if (stop.signal.aborted) return null
       let rest = plainRest(m, view)
       if (!m.over) {
         const start = leftOpening(m, view)
-        const early = speakEarly(ahead, (t) => staysOnFacts(t, m))
+        const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
         const lead = leadOf(m, view)
-        const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view, now), 0.4, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
-        if (text && staysOnFacts(text, m)) rest = start + text
+        // A second try often gets it right. After that, the facts speak for themselves.
+        for (const heat of [0.3, 0.6]) {
+          const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
+          if (stop.signal.aborted) return null
+          if (text && staysOnFacts(text, m, view)) { rest = start + text; break }
+        }
       }
       if (stop.signal.aborted) return null
       if (written.size >= 400) written.delete(written.keys().next().value!)
@@ -297,8 +301,14 @@ const handlers: Handlers = {
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
     const now = await bots.look(g.fen())
-    const early = speakEarly(false)
-    return withVoice(tidy(await chat(url, model, questionPrompt({ ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }, now), 0.4, 90000, undefined, (t) => early(tidy(t)))) || 'I have no answer to that. Try asking it another way.')
+    const last = q.moves.length ? (await moment(q)).m : null
+    const facts = questionFacts(q, now, last)
+    const asked = { ...q, question: q.question.slice(0, 500), earlier: q.earlier.slice(-3) }
+    for (const heat of [0.3, 0.6]) {
+      const text = tidy(await chat(url, model, questionPrompt(asked, facts), heat, 90000))
+      if (text && answerIsTrue(text, asked, facts, now)) return withVoice(text)
+    }
+    return withVoice(`I am not sure enough to answer that in my own words. Here is what I know. ${facts.slice(last ? 1 : 0).join(' ')}`)
   },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()

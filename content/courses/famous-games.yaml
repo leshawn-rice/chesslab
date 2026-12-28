@@ -1,0 +1,595 @@
+id: famous-games
+title: Famous Games, Move by Move
+kind: interactive
+order: 10.5
+level: 1300 to 2000
+area: middlegame
+rating: [1300, 2000]
+summary: Sit in the winner's chair. At each critical moment, find the move before you see it.
+lessons:
+  - id: fg-opera
+    title: Morphy at the opera
+    summary: Paris, 1858. Development beats everything.
+    minutes: 12
+    rating: [900, 1700]
+    practice: operaMate
+    themes: [development, kingAttack, sacrifice, openFile]
+    steps:
+      - type: text
+        title: The story
+        fen: rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7
+        view: white
+        md: |
+          Paul Morphy played this game in a box at the Paris opera, against the Duke of Brunswick and Count Isouard, who decided on their moves together.
+
+          Black has traded a bishop for a knight early and is behind in development. Notice how every white move brings a new piece or makes a threat.
+      - type: move
+        prompt: Black has just stopped the mate on f7 with the knight. Attack two things at once.
+        fen: rn1qkb1r/ppp2ppp/5n2/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R w KQkq - 2 7
+        line: [Qb3]
+        only: true
+        hint: The bishop left c8 long ago. Which pawn lost its guard?
+        wrong:
+          Bxf7+: The king takes, and you have no second attacker ready.
+          Qxf6: You give up the queen for a knight.
+        explain: White looks at f7 again and at b7 as well. Black cannot protect both.
+      - type: move
+        prompt: White is ahead in development. Morphy did not take the pawn on b7, because Black would trade queens. Bring out the last minor piece with a pin.
+        fen: rn2kb1r/pp2qppp/2p2n2/4p3/2B1P3/1QN5/PPP2PPP/R1B1K2R w KQkq - 0 9
+        line: [Bg5]
+        hint: The knight on f6 is protected by the queen.
+        wrong:
+          O-O: Safe, but this king has a better home on the other side, where castling brings a rook to the open file.
+        explain: Black's queen blocks the bishop on f8, the bishop blocks the rook, and now the knight is pinned as well.
+      - type: move
+        prompt: Black has pushed a pawn at your bishop. Do not retreat.
+        fen: rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10
+        line: [Nxb5, cxb5, Bxb5+]
+        only: true
+        notes: ["Black took the knight. Bring in the bishop with check."]
+        hint: The king is in the center and your pieces are ready. Open lines.
+        wrong:
+          Bxb5: The right idea with the wrong piece. You will need this bishop for a check.
+          Be2: You give Black the one thing needed, which is time.
+        explain: White has two pawns for the knight and an attack that plays itself.
+      - type: move
+        prompt: Black's knight blocks the check and is pinned. Add pressure and make your king safe in one move.
+        fen: r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/R3K2R w KQkq - 1 12
+        line: [O-O-O]
+        only: true
+        hint: Which move brings a rook to the d-file at once?
+        wrong:
+          Rd1: It attacks d7, but your king stays in the center and the other rook is out of the game.
+        explain: Castling as an attacking move. Black has no useful move left.
+      - type: move
+        prompt: Black defended with the rook. Remove it and bring the next one.
+        fen: 3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13
+        line: [Rxd7, Rxd7, Rd1]
+        notes: ["The rook took back and is pinned. You have another rook."]
+        hint: The piece on d7 is pinned to the king.
+        wrong:
+          Bxf6: It wins a little, but you can keep every black piece tied up.
+        explain: White has given up a rook for a knight, and all of Black's pieces are tied up. Count attackers, not points.
+      - type: move
+        prompt: Black offers to trade queens. The end is near.
+        fen: 4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 2 15
+        line: [Bxd7+, Nxd7, Qb8+, Nxb8, Rd8#]
+        notes: ["Black took back with the knight. What did it leave?", "The knight has to take. The d-file is open."]
+        hint: Take on d7 first.
+        wrong:
+          Qxe6+: Trading queens wins material, but there is a mate.
+        explain: White's last two pieces give mate. Every piece had a job, and Black's kingside never moved.
+      - type: choice
+        prompt: What was Black's real mistake in this game?
+        options: ["Falling behind in development while opening the position", "Playing too many pawn moves on the kingside", "Trading queens too early"]
+        answer: 0
+        explain: One slow move can be forgiven. Slow moves in an open position cannot.
+  - id: fg-steinitz
+    title: Steinitz and the rook that could not be taken
+    summary: Hastings, 1895. A square, a file and a hanging rook.
+    minutes: 13
+    rating: [1500, 2100]
+    practice: mateIn4
+    themes: [kingAttack, openFile, outpost, sacrifice]
+    steps:
+      - type: text
+        title: The story
+        fen: r3k2r/pppqn1pp/5p2/8/3P4/5N2/PP2QPPP/R3R1K1 w kq - 2 16
+        view: white
+        md: |
+          Wilhelm Steinitz, the first official world champion, was 59 years old when he met Curt von Bardeleben at Hastings.
+
+          White has traded most of the minor pieces. The queen and rook on the e-file stop Black from castling, but one quiet move by the king to f7 would solve everything.
+      - type: move
+        prompt: Black threatens to bring the king to safety. Open a square for your knight before that happens.
+        fen: r3k2r/pp1qn1pp/2p2p2/8/3P4/5N2/PP2QPPP/2R1R1K1 w kq - 0 17
+        line: [d5, cxd5, Nd4]
+        only: true
+        notes: ["The square d4 is free."]
+        hint: Your own pawn is in the way.
+        wrong:
+          Qc4: The queen makes a threat, but Black castles queenside and is safe.
+        explain: The knight aims at e6 and f5. The pawn was a cheap price.
+      - type: move
+        prompt: The king has reached f7. Do not let it rest.
+        fen: r6r/pp1qnkpp/5p2/3p4/3N4/8/PP2QPPP/2R1R1K1 w - - 2 19
+        line: [Ne6]
+        only: true
+        hint: There is a perfect outpost in front of the black king.
+        wrong:
+          Qh5+: Black plays g6, and you have to move again.
+        explain: The knight cuts Black's position in two. It cannot be taken, and it guards c7, d8 and f8.
+      - type: move
+        prompt: Bring the queen into the attack with a mate threat.
+        fen: r1r5/pp1qnkpp/4Np2/3p4/8/8/PP2QPPP/2R1R1K1 w - - 4 20
+        line: [Qg4, g6, Ng5+]
+        accept: [Nc5]
+        notes: ["Black stopped the mate on g7. Now uncover the e-file with check."]
+        hint: The pawn on g7 has only one guard, the king.
+        explain: The queens now face each other on g4 and d7, and Black's king has to go back to e8.
+      - type: move
+        prompt: The most famous moment. Your queen is attacked, and so is the rook on c1. Ignore all that.
+        fen: r1r1k3/pp1qn2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R1R1K1 w - - 2 22
+        line: [Rxe7+]
+        only: true
+        hint: The knight on e7 holds everything together.
+        wrong:
+          Qxd7+: A trade of queens lets Black off the hook.
+          Rxc8+: Black takes back, and the back row is covered.
+        explain: If the queen takes, White takes on c8 with check and comes out a piece ahead. If the king takes, a rook check on e1 starts a king hunt that Black does not survive. So Black walked to f8.
+      - type: move
+        prompt: The rook on e7 still cannot be taken. Use it to chase the king.
+        fen: r1r2k2/pp1qR2p/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1 w - - 1 23
+        line: [Rf7+, Kg8, Rg7+]
+        accept: [Nxh7+]
+        notes: ["If the king takes, your queen takes Black's for free. Go on with the same rook."]
+        hint: Give check with the rook on a square next to the king.
+        wrong:
+          Rxd7: Black takes your rook on c1 with check, and it is Black who mates.
+        explain: The rook offers itself again and again. If the king takes, Black's queen falls. If the queen takes, White takes on c8 with check.
+      - type: move
+        prompt: The king is in the corner. One more check with the rook starts a forced mate.
+        fen: r1r4k/pp1q2Rp/5pp1/3p2N1/6Q1/8/PP3PPP/2R3K1 w - - 5 25
+        line: [Rxh7+]
+        only: true
+        hint: Open the h-file for your queen.
+        wrong:
+          Qxd7: Black gives mate on the back row, starting with Rxc1+.
+        explain: Von Bardeleben saw what was coming and is said to have simply left the hall. Steinitz then showed the audience a mate in ten moves.
+      - type: choice
+        prompt: Why could Black never take the rook on e7 and f7?
+        options: ["The queen on d7 and the rook on c8 were both loose, so every capture lost something", "It was protected by a pawn", "White would have been stalemated"]
+        answer: 0
+        explain: One rook attacked the king while the other pieces looked at two unprotected targets. Loose pieces make tactics work.
+  - id: fg-fischer-byrne
+    title: The Game of the Century
+    summary: New York, 1956. Fischer is thirteen years old.
+    minutes: 14
+    rating: [1500, 2100]
+    practice: discoveredAttack
+    themes: [kingAttack, sacrifice, discoveredAttack, development]
+    steps:
+      - type: text
+        title: The story
+        fen: r2q1rk1/pp2ppbp/1np2np1/2Q3B1/3PP1b1/2N2N2/PP3PPP/3RKB1R b K - 6 11
+        md: |
+          Donald Byrne was one of the best players in the United States. Bobby Fischer, with the black pieces, was thirteen.
+
+          White has a big center but has not castled, and the queen has already moved three times. Watch the open e-file.
+      - type: move
+        prompt: White's queen on c5 looks strong. Attack the knight that protects e4.
+        fen: r2q1rk1/pp2ppbp/1np2np1/2Q3B1/3PP1b1/2N2N2/PP3PPP/3RKB1R b K - 6 11
+        line: [Na4]
+        only: true
+        hint: A knight on the edge can still be a strong move.
+        wrong:
+          Nfd7: You chase the queen, but White steps back and keeps the center.
+          Bxf3: White gets an open g-file, and nothing is solved.
+        explain: If White takes the knight, Black takes on e4 and forks the queen and the bishop on g5. White has to move the queen.
+      - type: move
+        prompt: The queen stepped back to a3. Remove the guard, and take in the center.
+        fen: r2q1rk1/pp2ppbp/2p2np1/6B1/n2PP1b1/Q1N2N2/PP3PPP/3RKB1R b K - 8 12
+        line: [Nxc3, bxc3, Nxe4]
+        only: true
+        notes: ["The guard of e4 is gone."]
+        hint: Trade first.
+        wrong:
+          Nxb2: White takes the knight with the queen, and you have only one pawn for it.
+        explain: White can win the exchange by taking on e7, but the e-file will be open to the king.
+      - type: move
+        prompt: White has taken on e7 and attacks your queen and rook. Keep the attack going.
+        fen: r2q1rk1/pp2Bpbp/2p3p1/8/3Pn1b1/Q1P2N2/P4PPP/3RKB1R b K - 0 14
+        line: [Qb6]
+        accept: [Qd5]
+        hint: Do not count material. Count the pieces near White's king.
+        wrong:
+          Qxe7: White's queen takes yours.
+        explain: Black offers a rook for a bishop. If White takes it, Black takes back with the bishop, attacks the queen and has a strong attack on the open e-file. The computer also likes Qd5.
+      - type: move
+        prompt: White hurried to develop. Take another pawn with a threat.
+        fen: r4rk1/pp2Bpbp/1qp3p1/8/2BPn1b1/Q1P2N2/P4PPP/3RK2R b K - 2 15
+        line: [Nxc3, Bc5, Rfe8+]
+        accept: [Rfe8]
+        notes: ["White attacks your queen instead of taking the knight. Check first."]
+        hint: The knight cannot be taken, because a rook would come to e8 and win the bishop on e7.
+        wrong:
+          Nxf2: The king takes the knight and is safer than before.
+        explain: White's king has to step to f1, and White can never castle.
+      - type: move
+        prompt: The move that made this game immortal. Your queen is attacked. What if you let her go?
+        fen: r3r1k1/pp3pbp/1qp3p1/2B5/2BP2b1/Q1n2N2/P4PPP/3R1K1R b - - 3 17
+        line: [Be6]
+        only: true
+        hint: Aim at the bishop on c4. Think of the knight's checks from e2.
+        wrong:
+          Qxc5: The pawn on d4 takes your queen, and you get nothing for her.
+          Bxf3: White takes the queen, and your attack is not strong enough.
+          Nb5: White takes on f7 with check and wins.
+        explain: If White takes the bishop on e6, Black has a smothered mate with the queen on b5 and the knight. So White took the queen.
+      - type: move
+        prompt: White took the queen. Start the windmill.
+        fen: r3r1k1/pp3pbp/1Bp1b1p1/8/2BP4/Q1n2N2/P4PPP/3R1K1R b - - 0 18
+        line: [Bxc4+, Kg1, Ne2+, Kf1, Nxd4+, Kg1, Ne2+, Kf1, Nc3+]
+        only: true
+        notes: ["The knight can check now.", "Every knight move uncovers the bishop. Take something on the way.", "Repeat the pattern.", "Now go where the rook on d1 is attacked."]
+        hint: Take the bishop with check. Then the knight and bishop take turns.
+        explain: The king can only step back and forth. Black collects a pawn, then the bishop on b6, and then the rook on d1.
+      - type: move
+        prompt: Finish the collection.
+        fen: r3r1k1/pp3pbp/1Bp3p1/8/2b5/Q1n2N2/P4PPP/3R2KR b - - 5 23
+        line: [axb6, Qb4, Ra4]
+        accept: [Ne2+]
+        notes: ["The queen attacks your bishop. Protect it with gain of time."]
+        hint: One white piece deep in your camp is still waiting to be taken.
+        wrong:
+          Nxd1: White saves the bishop. Take that first, because the rook cannot run away.
+        explain: The rook on d1 falls next. Black ends up with a rook, two bishops and a pawn for the queen, and every piece works. Fischer gave mate on move 41.
+      - type: choice
+        prompt: What made the queen sacrifice possible?
+        options: ["White's king was stuck in the center and all of Black's pieces were active", "White had forgotten a back-row weakness", "Black was far ahead in material"]
+        answer: 0
+        explain: The rook on h1 never took part in the game. Black was effectively attacking with an extra rook.
+  - id: fg-botvinnik
+    title: Botvinnik's bishop to a3
+    summary: The Netherlands, 1938. One passed pawn against a world champion.
+    minutes: 13
+    rating: [1600, 2100]
+    practice: deflection
+    themes: [passedPawn, deflection, calculation, promotion]
+    steps:
+      - type: text
+        title: The story
+        fen: 8/p3q1kp/1p2Pnp1/3pQ3/2pP4/1nP3N1/1B4PP/6K1 w - - 0 30
+        md: |
+          Mikhail Botvinnik, later world champion, faces José Raúl Capablanca, who had been champion from 1921 to 1927.
+
+          Black has won a pawn on the queenside. White has a pawn on e6, but Black's queen blocks it. Before you go on, look for a way to pull her away.
+      - type: move
+        prompt: Two sacrifices in a row. Calculate to the end before you start.
+        fen: 8/p3q1kp/1p2Pnp1/3pQ3/2pP4/1nP3N1/1B4PP/6K1 w - - 0 30
+        line: [Ba3, Qxa3, Nh5+, gxh5, Qg5+, Kf8, Qxf6+]
+        notes: ["The queen left her post. Next, the knight on f6.", "Black had to take, or lose the knight at once.", "Collect."]
+        hint: Attack the queen with the piece that is doing nothing.
+        explain: You are two pieces down, and the pawn cannot be stopped. What remains is to escape from the checks.
+      - type: move
+        prompt: Black's king stepped to g8. Make the pawn's last quiet step.
+        fen: 6k1/p6p/1p2PQ2/3p3p/2pP4/qnP5/6PP/6K1 w - - 1 34
+        line: [e7, Qc1+, Kf2]
+        accept: [Qf7+]
+        notes: ["Now the checks begin. Step forward, not back."]
+        hint: You do not need a check. The pawn is one step from home.
+        wrong:
+          h3: Black gets the queen back in time.
+        explain: Your king has to walk through the checks. Botvinnik had to see before the sacrifice that they run out.
+      - type: move
+        prompt: Black checks from d3. Choose the right square for the king.
+        fen: 6k1/p3P2p/1p3Q2/3p3p/2pP4/1nPq2K1/6PP/8 w - - 5 37
+        line: [Kh4]
+        hint: Run toward the corner where Black's own pawns stand.
+        wrong:
+          Kf4: Black gives perpetual check from the middle of the board.
+          Qf3: Black trades queens, and you are two pieces down.
+        explain: The king heads for h5, where Black's pawns give it shelter.
+      - type: move
+        prompt: And once more. Take the pawn, or stay away?
+        fen: 6k1/p3P2p/1p3Q2/3p3p/2pPq2K/1nP5/6PP/8 w - - 7 38
+        line: [Kxh5]
+        only: true
+        hint: The pawn on h5 blocks your way to safety.
+        wrong:
+          Kg5: Black takes on g2 with check, and the checks never end.
+          Kg3: Back into the open, and Black has a draw or more.
+        explain: From here the king is hard to reach, and only a few checks are left.
+      - type: move
+        prompt: Black is still checking. Block one with a pawn.
+        fen: 6k1/p3P2p/1p3Q2/3p4/2pPq2K/1nP5/6PP/8 w - - 3 40
+        line: [g4, Qe1+, Kh5]
+        notes: ["One last check. Go back to your shelter."]
+        hint: The queen checks along the fourth row.
+        wrong:
+          Kh3: Black pushes the h-pawn, and the checks go on.
+        explain: No checks are left, and the pawn will promote. Capablanca gave up here.
+      - type: choice
+        prompt: What did Botvinnik have to be sure about before he played the first sacrifice?
+        options: ["That his king could escape from perpetual check", "That he would win back both pieces", "That Black could not trade queens at once"]
+        answer: 0
+        explain: Attack and defense belong to the same calculation. In queen endings, always look for the perpetual check.
+  - id: fg-benko
+    title: Fischer's quiet rook
+    summary: New York, 1963. A blocked pawn is worth a rook.
+    minutes: 11
+    rating: [1500, 2100]
+    practice: interference
+    themes: [kingAttack, interference, sacrifice, blockade]
+    steps:
+      - type: text
+        title: The story
+        fen: r2q1r1k/pp3pbp/2pn4/4p3/3nP1Q1/2NBB2P/PPP3P1/R4RK1 w - - 0 17
+        md: |
+          Fischer won every one of his eleven games in this United States Championship. Here he plays White against Pal Benko.
+
+          White has an open f-file and a queen and bishop aimed at h7. Black has just moved a pawn to c6 and hopes to free the game with f5.
+      - type: move
+        prompt: Build the battery against h7.
+        fen: r2q1r1k/pp3pbp/2pn4/4p3/3nP1Q1/2NBB2P/PPP3P1/R4RK1 w - - 0 17
+        line: [Qh5]
+        accept: [Rf2, Rad1, Ne2]
+        hint: Your bishop on d3 would work, if the e-pawn moved.
+        wrong:
+          Qh4: Close, but from there the queen does not watch f7 and e5.
+        explain: White threatens to take on d4 and push e5, when the diagonal opens and h7 falls.
+      - type: move
+        prompt: Black placed the queen on e8 to answer with f5. Remove the knight first.
+        fen: r3qr1k/pp3pbp/2pn4/4p2Q/3nP3/2NBB2P/PPP3P1/R4RK1 w - - 2 18
+        line: [Bxd4]
+        only: true
+        hint: One black piece in the center covers f5.
+        explain: Black has to take back with the pawn, and the queen on e8 now looks down an open file. It seems that f5 comes next. The following move is the point.
+      - type: move
+        prompt: If you push e5 now, Black replies f5 and trades queens. Stop that pawn.
+        fen: r3qr1k/pp3pbp/2pn4/7Q/3pP3/2NB3P/PPP3P1/R4RK1 w - - 0 19
+        line: [Rf6]
+        only: true
+        hint: Put a piece on the square in front of it, even if it can be taken.
+        wrong:
+          e5: Black answers f5, the queens come off, and your attack is over.
+          Ne2: You save the knight, but Black gets time to play f5 or f6.
+        explain: The rook freezes the f-pawn. If the bishop takes the rook, e5 threatens mate on h7, and nobody can stop it.
+      - type: move
+        prompt: Black moved the king to g8 to run. Open the diagonal.
+        fen: r3qrk1/pp3pbp/2pn1R2/7Q/3pP3/2NB3P/PPP3P1/R5K1 w - - 2 20
+        line: [e5, h6, Ne2]
+        notes: ["Black blocked with the pawn. You can finish quietly, because nothing runs away."]
+        hint: The bishop on d3 has waited for this pawn.
+        wrong:
+          Rxd6: You win a knight, but Black's queen gets out.
+        explain: Black gave up. If the knight on d6 moves, Qf5 mates soon. The quiet knight move avoids every counter-chance.
+      - type: choice
+        prompt: Why is a piece on f6 so effective here?
+        options: ["It blocks the only pawn move that would close the diagonal or trade queens", "It attacks the king directly", "It protects the pawn on e5"]
+        answer: 0
+        explain: This is interference and blockade at once. When you attack, ask which single move would save your opponent, and prevent it.
+  - id: fg-spassky
+    title: Fischer against Spassky, game six
+    summary: Reykjavik, 1972. Even the opponent joined the applause.
+    minutes: 14
+    rating: [1500, 2100]
+    practice: sacrifice
+    themes: [passedPawn, kingAttack, planning, openFile]
+    steps:
+      - type: text
+        title: The story
+        fen: 2r2qk1/r2n2p1/p3p2p/2p5/3pP3/Q7/PP2BPPP/2R2RK1 w - - 0 21
+        md: |
+          Sixth game of the world championship match. Fischer, who almost always opened with e4, chose the Queen's Gambit.
+
+          White has struck at the center and Black has pushed past. The pawn on e6 is weak, and White's kingside pawns can move forward.
+      - type: move
+        prompt: Take space and get ready to push the e-pawn too.
+        fen: 2r2qk1/r2n2p1/p3p2p/2p5/3pP3/Q7/PP2BPPP/2R2RK1 w - - 0 21
+        line: [f4, Qe7, e5]
+        notes: ["Continue, and lock the knight out of f6."]
+        hint: Your pawns on the kingside are a majority in good shape.
+        wrong:
+          Bxa6: Black attacks the bishop with both rooks and gets activity.
+        explain: Black's knight has no good squares, and e6 is fixed as a target.
+      - type: move
+        prompt: The queen has done her job on a3. Bring her to the other side.
+        fen: 1r5k/r2nq1p1/p3p2p/2p1P3/2Bp1P2/Q7/PP4PP/2R2RK1 w - - 3 24
+        line: [Qh3]
+        accept: [Rf2]
+        hint: Attack e6 a second time and look at the king.
+        wrong:
+          Qa4: The queen stays on the side where little is happening.
+        explain: The queen looks at e6 and h6, and it can slide along the third row.
+      - type: move
+        prompt: Everything is ready. Open the f-file.
+        fen: 1r3n1k/r3q1p1/4p2p/p1p1P3/2Bp1P2/1P5Q/P5PP/2R2RK1 w - - 0 26
+        line: [f5, exf5, Rxf5]
+        accept: [a4, Rce1, Rf2, Rf3]
+        notes: ["Take back so that the rooks can double."]
+        hint: A pawn break, with a rook behind the pawn.
+        wrong:
+          Bxe6: Black takes back with the knight, and one pawn is not enough for the bishop.
+        explain: White has a passed pawn on e5 and an open file. Black can only wait.
+      - type: move
+        prompt: Double the rooks.
+        fen: 1r5k/r3q1pn/7p/p1p1PR2/2Bp4/1P5Q/P5PP/2R3K1 w - - 1 28
+        line: [Rcf1]
+        accept: [Qg3]
+        hint: The rook on c1 has nothing left to do there.
+        wrong:
+          Rf7: One rook alone can be attacked and traded. Bring the other first.
+        explain: The f-file belongs to White, and f7 is the entry square.
+      - type: move
+        prompt: Black protects by going back and forth. Take away the last squares of the knight.
+        fen: 1r1q3k/4r1pn/7p/p1p1PR2/2Bp4/1P4Q1/P5PP/5RK1 w - - 5 30
+        line: [h4]
+        accept: [e6, h3, R1f3]
+        hint: The knight would like to go to g5.
+        wrong:
+          Rf8+: The knight or queen takes, and your attack loses a rook.
+        explain: Strong players do not hurry when the opponent has no plan. Every useful move makes the breakthrough stronger.
+      - type: move
+        prompt: The bishop has moved to d3 and points at h7. Line up the queen.
+        fen: 4q2k/2r1r1pn/4P2p/p1p1QR2/P2p3P/1P1B1R2/6P1/6K1 w - - 7 37
+        line: [Qe4]
+        accept: [Rf7]
+        hint: Queen and bishop on the same diagonal, toward h7.
+        wrong:
+          Qxd4: The black pawn on c5 takes the queen.
+        explain: White threatens Rf8 with check. If the knight takes, it no longer guards h7, and the queen mates there.
+      - type: move
+        prompt: Black's knight has jumped to f6. Break the wall.
+        fen: 4q2k/2r1r1p1/4Pn1p/p1p2R2/P2pQ2P/1P1B1R2/6P1/6K1 w - - 9 38
+        line: [Rxf6, gxf6, Rxf6]
+        accept: [Qf4]
+        notes: ["Black took back. Bring the other rook in."]
+        hint: You have two rooks on the file. One is enough to finish.
+        explain: The king has no cover, and White's pieces enter on every side. Fischer won three moves later, and Spassky joined the applause.
+      - type: choice
+        prompt: Which positional factor decided the game?
+        options: ["Black's center pawns became weak, and White's passed pawn tied down the pieces", "White was a piece ahead", "Black castled too late"]
+        answer: 0
+        explain: The attack at the end worked because Black's pieces were busy elsewhere.
+  - id: fg-short
+    title: The king that went for a walk
+    summary: Tilburg, 1991. In a closed cage, the king is an attacker.
+    minutes: 13
+    rating: [1500, 2100]
+    practice: mateIn3
+    themes: [openFile, kingAttack, planning, weakSquares]
+    steps:
+      - type: text
+        title: The story
+        fen: r2Rr1k1/1bp2pbp/1pq1p1pB/p3P3/P1P4Q/5N1P/2P2PP1/3R2K1 w - - 8 26
+        md: |
+          Nigel Short plays White against Jan Timman, two of the strongest players of their time.
+
+          White controls the only open file. Black's king is short of dark squares, and Black's pieces are tied to the back row and to the diagonal of the bishop on b7.
+      - type: move
+        prompt: Black offers to trade on d8. Enter on the seventh row instead.
+        fen: r2Rr1k1/1bp2pbp/1pq1p1pB/p3P3/P1P4Q/5N1P/2P2PP1/3R2K1 w - - 8 26
+        line: [R8d7]
+        only: true
+        hint: Keep the rooks on. The pawn on f7 is a target.
+        wrong:
+          Rxa8: The other side gets the file back.
+          R8d4: You go backward when you can go forward.
+        explain: The rook attacks f7 and c7. If Black goes after e4 with the queen, White takes on f7.
+      - type: move
+        prompt: Remove the guard of the dark squares, and lift a rook.
+        fen: r4rk1/1bpR1pbp/1pq1p1pB/p3P3/P1P4Q/5N1P/2P2PP1/3R2K1 w - - 10 27
+        line: [Bxg7, Kxg7, R1d4]
+        notes: ["The king has to stay near. Bring the rook along the fourth row."]
+        hint: First the trade, then a quiet rook move.
+        wrong:
+          Qf6: The bishop on g7 simply takes your queen.
+        explain: The rook stops Black's queen from coming to e4 and can swing to f4 or h4.
+      - type: move
+        prompt: Put the queen on the best square on the board.
+        fen: 4rr2/1bpR1pkp/1pq1p1p1/p3P3/P1PR3Q/5N1P/2P2PP1/6K1 w - - 2 29
+        line: [Qf6+]
+        accept: [Kh2, c3, Qg5, Kh1]
+        hint: The dark squares around the king are empty.
+        wrong:
+          g4: You open your own king for no reason.
+        explain: The queen on f6 can never be chased away. Black can only move back and forth.
+      - type: move
+        prompt: Black's rooks shuffle on the back row. Your pieces cannot improve. Which piece has not joined yet?
+        fen: 4rrk1/1bpR1p2/1pq1pQp1/p3P2p/P1PR3P/5NK1/2P2PP1/8 w - - 4 33
+        line: [Kf4, Bc8, Kg5]
+        only: true
+        notes: ["Black attacks your rook, but too late. One more step."]
+        hint: It has already taken two steps, to h2 and g3.
+        wrong:
+          Ng5: The knight blocks the square that someone else needs.
+        explain: The king goes to h6, and the queen mates on g7. Black gave up. No black piece could give a single check.
+      - type: choice
+        prompt: Why was the king walk safe?
+        options: ["Black's pieces were all tied down and could not give a check", "Queens had been traded", "White had a pawn shelter all the way"]
+        answer: 0
+        explain: The queen on f6 and the rook on d7 kept everything at home. Before you copy this idea, count your opponent's checks.
+  - id: fg-karpov-korchnoi
+    title: Karpov against the Dragon
+    summary: Moscow, 1974. A model attack on the h-file.
+    minutes: 12
+    rating: [1500, 2100]
+    practice: interference
+    themes: [kingAttack, pawnStorm, sicilianDefense, interference]
+    steps:
+      - type: text
+        title: The story
+        fen: 3q1rk1/pp1bppbp/3p1np1/8/2rNP2P/2N1BP2/PPPQ2P1/2KR3R w - - 0 14
+        view: white
+        md: |
+          This game decided who would earn the right to play Bobby Fischer for the title. Anatoly Karpov has White against Viktor Korchnoi's Dragon.
+
+          Both sides have castled in opposite directions. White's plan is known to everyone. What counts is to carry it out faster.
+      - type: move
+        prompt: Start the attack with a pawn sacrifice.
+        fen: 3q1rk1/pp1bppbp/3p1np1/8/2rNP2P/2N1BP2/PPPQ2P1/2KR3R w - - 0 14
+        line: [h5, Nxh5, g4]
+        accept: [g4]
+        notes: ["Black took the pawn. Chase the knight away from the open file."]
+        hint: Which pawn can open a file for the rook on h1?
+        explain: The rook on h1 now looks all the way to h7. The price was one pawn.
+      - type: move
+        prompt: Trade the Dragon bishop.
+        fen: 5rk1/pp1bppbp/3p1np1/q7/2r1P1P1/2N1BP2/PPPQN3/2KR3R w - - 3 17
+        line: [Bh6, Bxh6, Qxh6]
+        accept: [Kb1]
+        notes: ["Take back with the queen."]
+        hint: Offer the trade next to the king.
+        explain: Only the knight on f6 now guards h7. Everything White does from here on is about that knight.
+      - type: move
+        prompt: Black has lined up on the c-file. Protect the knight on c3 and prepare the next step.
+        fen: 2r3k1/pp1bpp1p/3p1npQ/q7/2r1P1P1/2N2P2/PPP1N3/2KR3R w - - 1 19
+        line: [Rd3]
+        accept: [Rd5]
+        hint: One rook move can defend, and leave room for the knight to come to d5 later.
+        wrong:
+          g5: Not yet. Black gives up a rook on c3, and White's king is the one in danger.
+          Nd5: Black takes on c2 with check.
+        explain: With c3 protected, the knight on e2 is free to go to f4. A good attacking move often starts with defense.
+      - type: move
+        prompt: Pull the rook away from the c-file.
+        fen: 2r3k1/pp1bpp1p/3p1npQ/q1r5/4P1P1/2NR1P2/PPP1N3/2K4R w - - 3 20
+        line: [g5, Rxg5, Rd5]
+        accept: [Nf4]
+        notes: ["The rook is on the wrong side of d5. Shut the door."]
+        hint: Offer a pawn that must be taken.
+        explain: Black's rook on g5 and queen on a5 can no longer help each other.
+      - type: move
+        prompt: Black took your rook. Which piece takes back?
+        fen: 2r3k1/pp1bpp1p/3p1npQ/q2r4/4P3/2N2P2/PPP1N3/2K4R w - - 0 22
+        line: [Nxd5]
+        only: true
+        hint: You want to attack f6 again.
+        wrong:
+          exd5: The knight on c3 is still outside, and e4 is no longer yours.
+        explain: Now mate on h7 is threatened after taking on f6. Black protected e7 with the rook.
+      - type: move
+        prompt: The other knight. Which square, and why not take at once?
+        fen: 4r1k1/pp1bpp1p/3p1npQ/q2N4/4P3/5P2/PPP1N3/2K4R w - - 1 23
+        line: [Nef4]
+        only: true
+        hint: Taking on f6 lets the king escape to e7 by way of f8. Which square should be covered first?
+        wrong:
+          Nxf6+: The pawn takes back, and the king runs through e7.
+        explain: The knight will come to d5 again after a trade, and it covers e6 and g6.
+      - type: move
+        prompt: One small pawn move decides.
+        fen: 4r1k1/pp2pp1p/2bp1npQ/q2N4/4PN2/5P2/PPP5/2K4R w - - 3 24
+        line: [e5, Bxd5, exf6, exf6, Qxh7+, Kf8, Qh8+]
+        only: true
+        notes: ["Black took one knight. Take the other.", "Enter.", "Chase the king to e7."]
+        hint: Cut the queen off from the kingside.
+        wrong:
+          Nxf6+: Black's queen gets back in time along the fifth row.
+        explain: After the king goes to e7, White takes on d5 with check and wins the queen or mates. Korchnoi gave up.
+      - type: choice
+        prompt: What did White do at every step of this attack?
+        options: ["Removed or blocked one defender after another", "Won material and then attacked", "Kept the center completely closed"]
+        answer: 0
+        explain: The bishop on g7, the rook on c5, the queen on a5 and at last the knight on f6. An attack is a list of defenders to cross out.
