@@ -6,6 +6,7 @@ import { NAMES } from './bots'
 import { choicesIn, compareChoices, read, type Choices } from './choices'
 import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
 import { capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
+import { answerGame, gameTopic } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
 
@@ -32,6 +33,12 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
   const text = q.question.replace(/’/g, "'")
   const g = new Chess(q.startFen)
   for (const m of q.moves) g.move(m)
+  const topic = q.game && gameTopic(text, q.game.result !== '*')
+  if (q.game && topic) {
+    const h = new Chess(q.startFen), fens = [h.fen(), ...q.game.moves.map((m) => { h.move(m); return h.fen() })]
+    const said = answerGame({ ...q, question: text }, q.game, q.game.evals ?? await Promise.all(fens.map(tools.look)), topic)
+    if (said) return said
+  }
   const fen = g.fen(), over = g.isGameOver()
   const typed = read(text)
 

@@ -1,0 +1,39 @@
+import { Chess } from 'chess.js'
+import { expect, it } from 'vitest'
+import { momentOf, type CoachView } from '@shared/coach'
+import { lessonOf } from '@shared/lesson-of'
+
+/** A move with what Stockfish says before and after it: the better move, the best answer, and the scores for White. */
+const learn = (fen: string, move: string, best: string, reply: string, was: { cp: number; mate?: number }, now: { cp: number; mate?: number }, color: 'w' | 'b' | null = new Chess(fen).turn()) => {
+  const uci = new Chess(fen).move(move).lan, after = new Chess(fen)
+  after.move(uci)
+  const view: CoachView = { startFen: fen, moves: [uci], color, playing: false }
+  return lessonOf(momentOf(view, { ...was, best: new Chess(fen).move(best).lan }, { ...now, best: new Chess(after.fen()).move(reply).lan }), view)
+}
+it.each([
+  ['a guard that leaves', 'r1b1k2r/ppp1bpp1/1n3n2/3p3p/6P1/5P1B/PPPN1N1P/R1B1K2R w KQkq - 0 12', 'Bg2', 'g5', 'hxg4', -200, -600, /bishop on h3 was protecting your pawn on g4/, /ask what it is doing/],
+  ['a guard that is blocked', 'r1bqk1nr/ppp1p2p/7b/5ppQ/3n4/2N1B1N1/PPPK1PPP/R4B1R b kq - 1 9', 'Kd7', 'Kf8', 'Bxd4', 100, 600, /king now stands between your queen and your knight on d4/, /stepping in the way/],
+  ['a threat that is ignored', 'r6r/pppbbpp1/1n1k1n2/3p4/6P1/8/PPPN1NBP/1RB1R1K1 w - - 7 17', 'Rf1', 'Nc4+', 'Bxg4', 100, -300, /already a threat to your pawn on g4/, /what it attacks now/],
+  ['a piece put where it is taken', '2kr1bnr/p4ppp/1pp5/3pnq2/8/P1N2P1P/1PPBP2P/R2QKBR1 w - - 4 12', 'Rg4', 'f4', 'Nxg4', 0, -300, /knight was already watching g4, and it is worth less than your rook/, /who can take there/],
+  ['an opened line', 'r2qk2r/ppp1bp2/2n1b2p/1Q1N4/3Pp3/7P/PPP2PP1/R3KBNR w KQkq - 4 12', 'Nf4', 'Nxe7', 'Qxd4', 300, 0, /in the way of your opponent's queen/, /along the lines behind it/],
+  ['a missed capture', '4kb1r/2p1pppp/3p4/7R/8/2q5/2PPP3/2BQK1N1 w k - 0 13', 'Rb5', 'dxc3', 'Qg3+', 900, 300, /queen on c3 was not protected/, /every capture you have/],
+  ['a pawn taken in passing', 'r1bqk2r/ppp2ppp/1n3n2/3p4/1b1p2P1/5P1B/PPPNPN1P/R1BQK2R w KQkq - 2 8', 'e4', 'O-O', 'dxe3', -100, -500, /taken in passing/, /two squares/],
+  ['a delayed castling', 'r1b4r/pppkbpp1/1n3n2/3p4/6P1/8/PPPN1NBP/R1B1K2R w KQ - 1 14', 'Rb1', 'O-O', 'Rh4', 150, -200, /king was still in the center/, /castle/]
+] as const)('%s', (_n, fen, move, best, reply, was, now, idea, next) => {
+  const l = learn(fen, move, best, reply, { cp: was }, { cp: now })!
+  expect(l.idea).toMatch(idea)
+  expect(l.next).toMatch(next)
+})
+it('puts checkmate first, and names a back rank mate only when it is one', () => {
+  const back = learn('3r2k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'Ra1', 'Rxd8#', 'Rd1+', { cp: 0, mate: 1 }, { cp: 0, mate: -2 })!
+  expect(back.idea).toBe('You had a forced checkmate here.')
+  const lost = learn('3r2k1/5ppp/8/8/8/8/R4PPP/6K1 w - - 0 1', 'Ra7', 'h3', 'Rd1#', { cp: 0 }, { cp: 0, mate: -1 })!
+  expect(lost.idea).toMatch(/back rank checkmate/)
+  const plain = learn('rnbqkbnr/ppppp3/5p1p/6N1/3PP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4', 'fxg5', 'hxg5', 'Qh5#', { cp: -100 }, { cp: 0, mate: 1 })!
+  expect(plain.idea).toBe('')
+  expect(plain.next).toMatch(/each check/)
+})
+it('says nothing about good moves, and names the sides when nobody is "you"', () => {
+  expect(learn(new Chess().fen(), 'e4', 'e4', 'e5', { cp: 30 }, { cp: 30 })).toBeNull()
+  expect(learn('2kr1bnr/p4ppp/1pp5/3pnq2/8/P1N2P1P/1PPBP2P/R2QKBR1 w - - 4 12', 'Rg4', 'f4', 'Nxg4', { cp: 0 }, { cp: -300 }, null)!.idea).toMatch(/^Black's knight .* less than White's rook/)
+})
