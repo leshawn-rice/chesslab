@@ -58,7 +58,8 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .chapters li:first-child { border-top: 0; }
 .chapters a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text); text-decoration: none; padding: 5px 0; }
 .chapters a:hover { text-decoration: underline; }
-.chapter-title { width: 100%; font-size: var(--fs-xl); font-weight: 700; background: none; border-color: transparent; padding: 4px 6px; margin-left: -7px; }
+.chapter-title { width: 100%; font-size: var(--fs-xl); font-weight: 700; background: none; border-color: transparent; padding: 4px 6px; margin-left: -7px; text-overflow: ellipsis; }
 .chapter-title:hover, .chapter-title:focus { border-color: var(--border-mid); }
 .engine-keep .engine-line { flex: 1; min-width: 0; }
 .chapter .tree { flex: 1 0 auto; min-height: 150px; max-height: 260px; }
+@media (max-height: 740px) { .chapter .tree { max-height: 150px; } }

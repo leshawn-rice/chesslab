@@ -93,6 +93,8 @@ function comment({ note, marks = [] }: TreeNode): string {
 }
 
 /** The whole analysis as a PGN, with variations in brackets. */
+/** One header. chess.js cannot read escaped quotes. */
+export const headerLine = (key: string, value: string): string => `[${key} "${value.replace(/[\r\n]+/g, ' ').replace(/["\\]/g, "'")}"]`
 export function treeToPgn(tree: Tree, headers: Record<string, string> = {}): string {
   const line = (first: number): string => {
     const out: string[] = []
@@ -114,7 +116,7 @@ export function treeToPgn(tree: Tree, headers: Record<string, string> = {}): str
   const start = tree.nodes[0].fen
   const all = { Event: 'ChessLab analysis', Site: '?', Date: '????.??.??', Round: '-', White: '?', Black: '?', Result: '*', ...headers, ...(start === new Chess().fen() ? {} : { SetUp: '1', FEN: start }) }
   const first = tree.nodes[0].children[0], intro = comment(tree.nodes[0])
-  return `${Object.entries(all).map(([k, v]) => `[${k} "${v.replace(/[\r\n]+/g, ' ').replace(/["\\]/g, "'")}"]`).join('\n')}\n\n${intro && `${intro} `}${first === undefined ? '' : `${line(first)} `}${all.Result}\n`
+  return `${Object.entries(all).map(([k, v]) => headerLine(k, v)).join('\n')}\n\n${intro && `${intro} `}${first === undefined ? '' : `${line(first)} `}${all.Result}\n`
 }
 
 /** Reads one game with its variations and comments. A variation is cut short at a move that is not legal; a bad move in the game itself throws. */
