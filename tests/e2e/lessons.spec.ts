@@ -91,10 +91,15 @@ test('a move that is as good as the answer is not marked wrong', async () => {
     await page.evaluate(() => { location.hash = '/lesson/mg-minority' })
     await page.getByRole('button', { name: 'Continue', exact: true }).click()
     await expect.poll(fen).toBe(step.fen)
-    const good = new Chess(step.fen).move('Rac1')
-    await play(good.from + good.to)
-    await expect(page.locator('.note.info')).toContainText('Rac1 is a good move too')
-    await expect.poll(fen).toBe(step.fen)
+    // One that only Stockfish knows, and one that the lesson lists.
+    expect(step.good).toContain('h3')
+    for (const san of ['Rac1', 'h3']) {
+      const good = new Chess(step.fen).move(san)
+      await play(good.from + good.to)
+      await expect(page.locator('.note.info')).toContainText(`${san} is a good move too`)
+      await expect.poll(fen).toBe(step.fen)
+      await expect(page.getByText('Correct.')).toHaveCount(0)
+    }
     const bad = new Chess(step.fen).move('Bxh7+')
     await play(bad.from + bad.to)
     await expect(page.locator('.note.bad')).toBeVisible()

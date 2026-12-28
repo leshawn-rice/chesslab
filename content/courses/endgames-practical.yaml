@@ -105,7 +105,7 @@ lessons:
         prompt: Black is about to win your a-pawn. Let him, and use the time.
         fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
         line: [Kg5, Rxa7, Rxa7, Kxa7, Kf6]
-        accept: [Ke5, Ke4]
+        good: [Ke5, Ke4]
         notes: ["Trade the rooks. The black king ends up on the edge.", "Look how far away the black king is."]
         hint: Your king is much closer to the pawns on the right than Black's.
         explain: The black king went to the a-file for one pawn, and you take the rest. The far passed pawn was only bait.

@@ -59,10 +59,10 @@ lessons:
 
           In king and pawn endings, put your king **in front of** the pawn and fight for the opposition.
       - type: move
-        prompt: Black has the opposition. Step aside, then use a pawn move to take it back.
+        prompt: Black has the opposition. Step aside to the d-file, then use a pawn move to take it back.
         fen: 8/8/8/4k3/8/4K3/4P3/8 w - - 0 1
         line: [Kd3, Kd5, e3, Ke5, Kc4]
-        accept: [Kf3]
+        good: [Kf3]
         notes: ["Black faces you again. You have a spare move.", "Black had to give way. Go around."]
         hint: Your pawn can wait one move. Black has nothing to wait with.
         explain: The spare pawn move passed the turn to Black. Do not push the pawn early, because you may need that move.
@@ -204,7 +204,7 @@ lessons:
         prompt: Give up the a-pawn to win the kingside.
         fen: 8/8/4k1p1/5p1p/P4P1P/4K1P1/8/8 w - - 0 1
         line: [a5, Kd6, Kd4, Kc6, Ke5, Kb5, Kf6, Kxa5, Kxg6]
-        accept: [Kd4]
+        good: [Kd4]
         notes: ["Black has to go toward the pawn. Follow, but aim for the center.", "Black heads for the pawn. Go the other way.", "Now the pawns on the kingside.", "Take."]
         hint: Start running with the pawn.
         explain: Black needs far too long to come back. Your g- and f-pawns decide.
@@ -267,7 +267,7 @@ lessons:
         prompt: The kings face each other, and it is your move. Pass the turn to Black with the pawn. One step or two?
         fen: 8/8/4k3/8/4K3/8/3P4/8 w - - 0 1
         line: [d3, Kd6, Kd4]
-        accept: [Kd4]
+        good: [Kd4]
         notes: ["Black has to give way. Step in front of your pawn."]
         hint: Your king has to get in front of the pawn. Leave it room.
         wrong:
@@ -292,7 +292,7 @@ lessons:
         prompt: Pass the move to Black.
         fen: 2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1
         line: [Kc4, Kd8, Kd4, Kc8, Kd5, Kc7, Kc5]
-        accept: [Kd4]
+        good: [Kd4]
         notes: ["Black has fewer safe squares. Take a second step.", "Now go back to d5. It is Black's turn.", "The same position as before, but Black used the move. Go in."]
         hint: Use the squares c4 and d4. Black cannot copy both.
         explain: Black will have to let your king reach b6 or d6. You used three moves to do what Black must do in two.

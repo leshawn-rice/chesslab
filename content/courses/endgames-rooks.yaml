@@ -158,7 +158,7 @@ lessons:
         prompt: White has pushed the pawn. Switch to the second part of the plan.
         fen: 4k3/7R/r3P3/3K4/8/8/8/8 b - - 0 1
         line: [Ra1, Kd6, Rd1+, Ke5, Re1+]
-        accept: [Rb6]
+        good: [Rb6]
         notes: ["White threatens mate. Check from far away."]
         hint: The pawn took the hiding place on e6 from its own king.
         explain: The king has nowhere to hide from the checks, so the game is a draw.

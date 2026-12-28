@@ -65,8 +65,10 @@ export const StepSchema = z.preprocess(resolveAfter, z.discriminatedUnion('type'
     fen: z.string(),
     /** Learner's move, reply, learner's move... in SAN. */
     line: z.array(z.string()).min(1),
-    /** Other first moves that are just as good. */
+    /** Other first moves with the same idea, such as castling to the other side. They finish the step. */
     accept: z.array(z.string()).default([]),
+    /** First moves that are good, but not what the step teaches. The learner hears so, and looks again. */
+    good: z.array(z.string()).default([]),
     /** What to say after each of the learner's moves except the last. */
     notes: z.array(z.string()).default([]),
     /** No other move is nearly as good. Checked by scripts/check-lessons.mjs. */
@@ -265,7 +267,8 @@ export function checkCourse(course: Course): string[] {
         if (s.notes.length > (s.line.length - 1) / 2) errors.push(`${at}: more notes than moves`)
         if (s.line.length % 2 === 0) errors.push(`${at}: the line must end with the learner's move`)
         attempt('line', () => { const g = new Chess(s.fen); s.line.forEach((m) => g.move(m)) })
-        for (const m of [...s.accept, ...Object.keys(s.wrong)]) attempt(`move ${m}`, () => new Chess(s.fen).move(m))
+        for (const m of [...s.accept, ...s.good, ...Object.keys(s.wrong)]) attempt(`move ${m}`, () => new Chess(s.fen).move(m))
+        for (const m of s.good) if (m === s.line[0] || s.accept.includes(m) || m in s.wrong) errors.push(`${at}: ${m} is listed as good and as something else`)
         const last = s.line[s.line.length - 1]
         attempt('mate sign', () => {
           const g = new Chess(s.fen)
