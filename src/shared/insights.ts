@@ -2,8 +2,8 @@
 // lessons and practice, and each finding says what it is based on.
 import { Chess, type Move } from 'chess.js'
 import type { GameRecord } from './api'
-import { openingAt } from './opening-names'
 import { expectedScore } from './rating'
+import { openingResults, type OpeningResult } from './results'
 import type { Motif } from './motifs'
 import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
 import { accuracyOf, winChance, type Evaluation } from './review'
@@ -141,7 +141,7 @@ export interface Insights {
   areas: AreaReport[]
   accuracy: { label: string; value: number }[]
   phases: { phase: Phase; moves: number; lossPerMove: number }[]
-  openings: { name: string; color: 'w' | 'b'; games: number; points: number; chance: number | null }[]
+  openings: OpeningResult[]
   habits: string[]
   details: DetailReport[]
   gifts: GiftReport
@@ -203,17 +203,6 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     return { label: l, games: list.length, lossPerMove: total.moves ? total.loss / total.moves : 0 }
   }).sort((a, b) => b.lossPerMove - a.lossPerMove)
 
-  const byOpening = new Map<string, Insights['openings'][number] & { chances: number[] }>()
-  for (const { game, color, found } of real) {
-    const name = openingAt(game.moves)?.family
-    if (!name || game.result === '*') continue
-    const key = name + color
-    const o = byOpening.get(key) ?? byOpening.set(key, { name, color, games: 0, points: 0, chance: null, chances: [] }).get(key)!
-    o.games++; o.points += points(game, color)
-    if (found.afterOpening !== null) o.chances.push(found.afterOpening)
-  }
-  const openings = [...byOpening.values()].map(({ chances, ...o }) => ({ ...o, chance: chances.length ? chances.reduce((a, b) => a + b, 0) / chances.length : null })).sort((a, b) => b.games - a.games)
-
   const habits: string[] = []
   const finished = real.filter((s) => s.game.result !== '*')
   const winning = finished.filter((s) => s.found.wasWinning)
@@ -230,7 +219,7 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
     answers: attempts.length,
     areas,
     accuracy: [...real].sort((a, b) => a.game.createdAt.localeCompare(b.game.createdAt)).filter((s) => s.found.accuracy !== null).map((s) => ({ label: s.game.botName, value: s.found.accuracy! })),
-    phases, openings, habits, details: detailsOf(details.filter((s) => !s.game.drill)), gifts: giftsOf(real), splits: { color: split((s) => (s.color === 'w' ? 'White' : 'Black')), pace: split((s) => paceOfGame(s.game)) }
+    phases, openings: openingResults(real), habits, details: detailsOf(details.filter((s) => !s.game.drill)), gifts: giftsOf(real), splits: { color: split((s) => (s.color === 'w' ? 'White' : 'Black')), pace: split((s) => paceOfGame(s.game)) }
   }
 }
 
