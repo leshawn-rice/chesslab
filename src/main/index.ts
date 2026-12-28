@@ -111,7 +111,9 @@ async function checkBot(input: unknown): Promise<CustomBot> {
 }
 
 const OFFLINE = 'Internet is off under Privacy in Settings.'
-const offline = () => store.settings().offline === 'on'
+/** While ChessLab closes, the settings can no longer be read, and requests that still come in then must not fail on that. */
+let quitting = false
+const offline = () => quitting || store.settings().offline === 'on'
 /** The coach's model, or an error saying how to get one. */
 function coachModel(): { url: string; model: string } {
   const { coachUrl: url, coachModel: model } = store.settings()
@@ -622,7 +624,7 @@ function secureSession(): void {
   if (isDev) s.webRequest.onHeadersReceived((d, cb) => cb(isAppUrl(d.url) ? { responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } } : {}))
   // YouTube's player refuses to run without a referrer, and pages with an address like ours send none.
   // Models are asked in llm.ts. Everything else goes through here: videos, chess sites and downloads.
-  s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: offline() && /^(https?|wss?):/i.test(d.url) && !isLocal(d.url) }))
+  s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^(https?|wss?):/i.test(d.url) && !isLocal(d.url) && offline() }))
   s.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/*'] }, (d, cb) => {
     const h = { ...d.requestHeaders }
     if (!h.Referer && !h.referer) h.Referer = 'https://www.youtube-nocookie.com/'
@@ -693,5 +695,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { tableDownload().stop(); voice?.close(); bots?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); llama?.stop(); store?.close() })
 }
