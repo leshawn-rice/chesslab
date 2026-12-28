@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
 import type { Attempt } from '@shared/insights'
-import { cardId, type OwnLine } from '@shared/practice'
+import { cardId, lineProblem, type OwnLine } from '@shared/practice'
 import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
 import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
@@ -16,7 +16,7 @@ import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type M
 import { START_RATING, updateRating } from '@shared/rating'
 
 /** Never edit a shipped migration; append a new one. */
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE custom_bots (id TEXT PRIMARY KEY, config TEXT NOT NULL);
@@ -71,13 +71,20 @@ export class Store {
   constructor(path: string, private readonly now: () => Date = () => new Date()) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
     this.db = new DatabaseSync(path)
+    // A file that cannot be used is let go again, so that it can be moved or replaced.
+    try { this.upgrade() } catch (e) { this.db.close(); throw e }
+  }
+
+  private upgrade(): void {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;')
     let v = (this.db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
     if (v > MIGRATIONS.length) throw new Error('This data was saved by a newer version of ChessLab.')
-    const old = v
-    for (; v < MIGRATIONS.length; v++) this.db.exec(`BEGIN; ${MIGRATIONS[v]} PRAGMA user_version = ${v + 1}; COMMIT;`)
-    // Lines saved earlier become the start of the repertoire. They also stay in the opening trainer.
-    if (old < REPERTOIRE && this.ownLines().length) this.together(() => this.putMoves(movesOfLines(this.ownLines())))
+    for (; v < MIGRATIONS.length; v++) this.together(() => {
+      this.db.exec(MIGRATIONS[v])
+      // Lines saved earlier become the start of the repertoire. They also stay in the opening trainer.
+      if (v + 1 === REPERTOIRE) this.putMoves(movesOfLines(this.ownLines().filter((l) => !lineProblem(l))))
+      this.db.exec(`PRAGMA user_version = ${v + 1}`)
+    })
   }
 
   settings(): Settings {
