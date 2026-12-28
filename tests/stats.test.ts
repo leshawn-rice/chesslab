@@ -2,7 +2,8 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import { endKind, studyGame, type Attempt, type GameFindings } from '@shared/insights'
-import { atMost, buildStats, changeOf, pawnsLost } from '@shared/stats'
+import { cardId } from '@shared/practice'
+import { atMost, buildStats, changeOf, fewerBy, pawnsLost, returnsOf } from '@shared/stats'
 
 const now = new Date('2026-12-28T12:00:00Z')
 const ago = (days: number) => new Date(now.getTime() - days * 86400000).toISOString()
@@ -44,12 +45,51 @@ describe('advice', () => {
   })
 })
 
-it('compares mistakes before and after the tenth puzzle on an idea', () => {
-  const slip = { slips: [{ details: ['missed:fork'], area: 'tactics', loss: 20, phase: 'middlegame' }] } as unknown as Partial<GameFindings>
-  const puzzles = Array.from({ length: 12 }, (_, i) => ({ at: ago(20 - i * 0.01), kind: 'puzzle', ref: `p${i}`, themes: ['fork'], ok: i > 3 }) as Attempt)
-  const games = [...[21, 22, 23, 24, 25, 26, 27].map((d) => make(d, 70, slip)), ...[1, 2, 3, 4, 5, 6, 7].map((d) => make(d, 80))]
-  expect(stats(games, 7, puzzles).training).toMatchObject([{ motif: 'fork', tried: 12, right: 8, before: { examples: 7, games: 7 }, after: { examples: 0, games: 7 }, change: 'better' }])
-  expect(stats(games, 7, puzzles.slice(0, 9)).training).toEqual([])
+describe('practice', () => {
+  const slips = (...details: string[]) => ({ slips: [{ ply: 0, details, area: 'tactics', loss: 20, phase: 'middlegame' }] }) as unknown as Partial<GameFindings>
+  const puzzles = (theme: string, count: number) => Array.from({ length: count }, (_, i) => ({ at: ago(20 - i * 0.01), kind: 'puzzle', ref: `${theme}${i}`, themes: [theme], ok: i > 3 }) as Attempt)
+  const span = (from: number, count: number, more?: Partial<GameFindings>) => Array.from({ length: count }, (_, i) => make(from - i * 0.1, 80, more))
+  it('compares games before and after, next to what was not practiced', () => {
+    const games = [...span(30, 6, slips('missed:fork', 'allowed:pin')), ...span(28, 6), ...span(10, 6, slips('missed:pin')), ...span(8, 6)]
+    expect(stats(games, 7, puzzles('fork', 12)).training).toMatchObject([{ key: 'fork', tried: 12, right: 8, before: { withIt: 6, games: 12 }, after: { withIt: 0, games: 12 }, change: 'better',
+      others: { labels: ['Pins'], before: { withIt: 6, games: 12 }, after: { withIt: 6, games: 12 }, change: 'steady' } }])
+    // Some practice on pins makes them neither one nor the other.
+    expect(stats(games, 7, [...puzzles('fork', 12), ...puzzles('pin', 5)]).training[0].others).toBeNull()
+    expect(stats(games, 7, puzzles('fork', 9)).training).toEqual([])
+  })
+  it('says nothing with too few games, or when it hardly ever came up', () => {
+    expect(stats([...span(30, 9, slips('missed:fork')), ...span(10, 30)], 7, puzzles('fork', 12)).training[0].change).toBeNull()
+    expect(stats([...span(30, 20), make(29, 80, slips('missed:fork')), ...span(10, 30)], 7, puzzles('fork', 12)).training[0].change).toBeNull()
+    // Two mistakes in one game are one game.
+    expect(stats([make(30, 80, { slips: [...slips('missed:fork').slips!, ...slips('allowed:fork').slips!] })], 7, puzzles('fork', 12)).training[0].before).toEqual({ withIt: 1, games: 1 })
+  })
+  it('keeps taking pieces apart from looking after them, and counts own mistakes as practice', () => {
+    const games = span(30, 12, slips('allowed:hanging'))
+    const own = games.map((g, i) => ({ at: ago(20 - i * 0.01), kind: 'mistake', ref: cardId.mistake(g.game.id, 0), themes: [], ok: true }) as unknown as Attempt)
+    expect(stats(games, 7, own).training.map((t) => [t.key, t.tried])).toEqual([['allowed:hanging', 12]])
+    expect(stats(games, 7, puzzles('hangingPiece', 12)).training.map((t) => t.key)).toEqual(['missed:hanging'])
+  })
+  it('rarely sees a change where there is none', () => {
+    let seed = 7, wrong = 0
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 400; i++) {
+      const games = [30, 10].flatMap((d) => Array.from({ length: 30 }, (_, k) => make(d - k * 0.1, 80, random() < 0.3 ? slips('missed:fork') : {})))
+      if (stats(games, 7, puzzles('fork', 12)).training[0].change !== 'steady') wrong++
+    }
+    expect(wrong / 400).toBeLessThan(0.04)
+  })
+  it('knows the odds of an uneven split', () => {
+    expect(fewerBy(0, 2, 2, 4)).toBeCloseTo(1 / 6)
+    expect(fewerBy(1, 2, 2, 4)).toBeCloseTo(5 / 6)
+    expect(fewerBy(2, 2, 2, 4)).toBeCloseTo(1)
+  })
+  it('counts what was right and then missed on a later day', () => {
+    const answer = (kind: string, ref: string, day: number, ok: boolean) => ({ at: ago(day), kind, ref, themes: [], ok }) as unknown as Attempt
+    expect(returnsOf([
+      answer('mistake', 'a', 1, false), answer('mistake', 'a', 5, true), answer('mistake', 'a', 9, false), answer('mistake', 'b', 5, true), answer('mistake', 'b', 4.9, false),
+      answer('puzzle', 'p', 9, false), answer('review', 'p', 6, true), answer('review', 'p', 2, true), answer('rush', 'p', 1, false)
+    ])).toEqual([{ kind: 'mistake', asked: 1, missed: 1 }, { kind: 'puzzle', asked: 1, missed: 0 }])
+  })
 })
 
 it('adds up pawns given away by one side', () => {

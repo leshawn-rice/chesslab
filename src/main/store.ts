@@ -61,7 +61,9 @@ export const MIGRATIONS = [
   // Study notebooks. Each chapter is one PGN.
   `CREATE TABLE notebooks (id TEXT PRIMARY KEY, name TEXT NOT NULL, changed_at TEXT NOT NULL);
   CREATE TABLE chapters (id TEXT PRIMARY KEY, notebook_id TEXT NOT NULL, ord INTEGER NOT NULL, title TEXT NOT NULL, pgn TEXT NOT NULL, flipped INTEGER NOT NULL, link TEXT NOT NULL);
-  CREATE INDEX idx_chapters_notebook ON chapters(notebook_id, ord);`
+  CREATE INDEX idx_chapters_notebook ON chapters(notebook_id, ord);`,
+  // When the person first went through the review of a game, which is more than Stockfish having looked at it.
+  'CREATE TABLE reviews (game_id TEXT PRIMARY KEY, at TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -165,6 +167,14 @@ export class Store {
   deleteGame(id: string): void {
     this.db.prepare('DELETE FROM games WHERE id = ?').run(id)
     this.db.prepare('DELETE FROM findings WHERE game_id = ?').run(id)
+    this.db.prepare('DELETE FROM reviews WHERE game_id = ?').run(id)
+  }
+  /** The person went through the review of a game. Only the first time is kept. */
+  addReview(id: string): void {
+    this.db.prepare('INSERT INTO reviews SELECT id, ? FROM games WHERE id = ? ON CONFLICT(game_id) DO NOTHING').run(this.now().toISOString(), id)
+  }
+  reviews(): Set<string> {
+    return new Set((this.db.prepare('SELECT game_id FROM reviews').all() as { game_id: string }[]).map((r) => r.game_id))
   }
 
   /** Findings saved for a game, with the stamp that says what they were made from. */
@@ -419,6 +429,7 @@ export class Store {
       collections: this.collections(),
       notebooks: this.notebooks().map(({ id, name, changedAt }) => ({ id, name, changedAt, chapters: this.chapters(id).map(({ notebook: _n, ...c }) => c) })),
       sites: this.accounts(),
+      reviews: all('SELECT game_id, at FROM reviews'),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
   }
@@ -430,11 +441,12 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
+      put('INSERT INTO reviews VALUES (?, ?)', d.reviews.map((r) => [r.game_id, r.at]))
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
       for (const a of d.sites) this.saveAccount(a)

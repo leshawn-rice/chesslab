@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deeperThan, formatEval, QUALITIES, qualityOf, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
@@ -67,6 +67,15 @@ export function ReviewPage() {
     const numbers = game.moves.map((_, i) => { const at = i + offset; return `${Number(n) + Math.floor(at / 2)}${at % 2 ? '...' : '.'} ` })
     return { fens, sans: c.history(), numbers }
   }, [game])
+  // Going through a review means looking at the big mistakes, or at three of them when there are more.
+  const looked = useRef(new Set<string>())
+  useEffect(() => {
+    if (!game || !moves) return
+    const own = game.botId === 'imported' ? game.side : game.playerColor
+    const big = moves.filter((m) => (!own || m.fenBefore.split(' ')[1] === own) && (m.verdict === 'mistake' || m.verdict === 'blunder') && m.bestUci)
+    for (const at of [ply - 1, retry?.ply]) if (big.some((m) => m.ply === at)) looked.current.add(`${game.id}:${at}`)
+    if (big.filter((m) => looked.current.has(`${game.id}:${m.ply}`)).length >= Math.min(3, big.length)) api('games:reviewed', game.id).catch(console.error)
+  }, [game?.id, game?.side, moves, ply, retry])
   if (!game || !positions) return <div className="page"><Empty title="That game does not exist"><Link className="btn" to="/games">My games</Link></Empty></div>
 
   const imported = game.botId === 'imported'
