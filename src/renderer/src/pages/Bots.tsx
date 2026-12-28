@@ -70,14 +70,14 @@ function Editor({ initial, onClose }: { initial: CustomBot; onClose(): void }) {
             <div className="row"><input className="grow" readOnly aria-label="Program" value={bot.command} placeholder="No program chosen" />
               <button className="btn" onClick={() => run(async () => { const f = await api('bots:pickProgram'); if (f) set({ command: f, name: bot.name || f.split(/[\\/]/).pop()!.replace(/\.exe$/i, '') }) })}>Browse…</button></div>
           </div>
-          <p className="small faint">ChessLab will run this program on your computer. Only add engines you trust.</p>
+          <div className="note bad"><b>An engine is a program with full access.</b> It runs like any other program you start: it can read, change and send your files. ChessLab does not check or limit it, so only add engines from a source you trust. ChessLab asks once more before it starts one.</div>
           <label className="field">Thinking time per move, in milliseconds<input type="number" min={50} max={60000} value={bot.moveTimeMs} onChange={(e) => set({ moveTimeMs: Number(e.target.value) })} /></label>
           <label className="field">Engine options, one per line (for example, Skill Level=5)<textarea rows={3} value={options} onChange={(e) => setOptions(e.target.value)} /></label>
           <label className="field">Command-line arguments, one per line (for example, --weights=C:\maia\maia-1500.pb.gz)<textarea rows={2} value={args} onChange={(e) => setArgs(e.target.value)} /></label>
         </>
       ) : (
         <>
-          <ModelPicker url={bot.baseUrl} model={bot.model} onChange={(n) => set({ baseUrl: n.url, model: n.model, name: bot.name || n.model.replace(/^.*\//, '').replace(/\.gguf$/i, '').slice(0, 40) })} />
+          <ModelPicker use="bot" url={bot.baseUrl} model={bot.model} onChange={(n) => set({ baseUrl: n.url, model: n.model, name: bot.name || n.model.replace(/^.*\//, '').replace(/\.gguf$/i, '').slice(0, 40) })} />
           <label className="field">Randomness: {bot.temperature}<input type="range" min={0} max={1.5} step={0.1} value={bot.temperature} onChange={(e) => set({ temperature: Number(e.target.value) })} /></label>
         </>
       )}

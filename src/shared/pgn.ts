@@ -16,9 +16,13 @@ export function toPgn(g: GameRecord): string {
 /** One text per game. A new game starts at a header line that follows anything but another header. */
 export function splitPgn(text: string): string[] {
   const games: string[] = []
-  let inMoves = true
-  for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
-    const header = /^\[\w+\s+"/.test(line)
+  let inMoves = true, open = false
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/), isHeader = (l: string | undefined) => /^\[\w+\s+"/.test(l ?? '')
+  for (const [i, line] of lines.entries()) {
+    // A lone header inside a comment is part of it. Several are a new game after a comment that was never closed.
+    const header = isHeader(line) && (!open || isHeader(lines[i + 1]))
+    if (header) open = false
+    else for (const c of line.replace(/^%.*/, '')) { if (c === '{') open = true; else if (c === '}') open = false; else if (c === ';' && !open) break }
     if (inMoves && header) games.push('')
     if (header) inMoves = false
     else if (line.trim()) inMoves = true
@@ -29,6 +33,10 @@ export function splitPgn(text: string): string[] {
 }
 
 export class VariantError extends Error {}
+
+const FIGURES = '♔♕♖♗♘♙♚♛♜♝♞♟'
+/** Moves as some books and programs print them, written the usual way. */
+const plainMoves = (pgn: string) => pgn.replace(/[♔-♟]\uFE0E?/g, (c) => 'KQRBNP'[FIGURES.indexOf(c[0]) % 6].replace('P', '')).replace(/\be\.\s?p\./g, '').replace(/½\s*[-–]\s*½/g, '1/2-1/2').replace(/\b([O0])[–—]([O0])(?:[–—]([O0]))?/g, (_, a, b, c) => [a, b, c].filter(Boolean).join('-'))
 
 /** Text from a file, which older programs may not have saved as UTF-8. */
 export function readText(bytes: Uint8Array): string {
@@ -73,10 +81,11 @@ export function fromPgn(pgn: string, { id, stamp }: { id: string; stamp: string 
   let game = new Chess()
   const h: Headers = Object.fromEntries([...pgn.matchAll(/^[ \t]*\[(\w+)[ \t]+"((?:[^"\\\r\n]|\\.)*)"[ \t]*\]/gm)].map((m) => [m[1], m[2].replace(/\\(.)/g, '$1')]))
   if (h.Variant && !/^(standard|from position|chess)$/i.test(h.Variant)) throw new VariantError(`${h.Variant} games cannot be imported.`)
-  try { game.loadPgn(pgn) } catch {
+  const plain = plainMoves(pgn)
+  try { try { game.loadPgn(pgn) } catch (e) { if (plain === pgn) throw e; game.loadPgn(plain) } } catch {
     // A second, more forgiving reader, which copes with odd comments and broken variations.
     try {
-      const tree = readTree(pgn)
+      const tree = readTree(plain)
       game = new Chess(tree.nodes[0].fen)
       for (const m of movesTo(tree, lineThrough(tree, 0).at(-1)!)) game.move(m)
     } catch {
@@ -85,7 +94,7 @@ export function fromPgn(pgn: string, { id, stamp }: { id: string; stamp: string 
   }
   const history = game.history({ verbose: true })
   if (!history.length) throw new Error(h.White ? `The game ${h.White} vs. ${h.Black ?? '?'} has no moves in it.` : 'There is a game with no moves in it.')
-  const result = (['1-0', '0-1', '1/2-1/2'] as const).find((x) => x === h.Result) ?? (game.isCheckmate() ? (game.turn() === 'w' ? '0-1' : '1-0') : '*')
+  const result = (['1-0', '0-1', '1/2-1/2'] as const).find((x) => x === h.Result?.replace(/½\s*[-–]\s*½/, '1/2-1/2')) ?? (game.isCheckmate() ? (game.turn() === 'w' ? '0-1' : '1-0') : '*')
   const from = `${h.Site ?? ''} ${h.Link ?? ''}`.toLowerCase()
   const site = from.includes('chess.com') ? 'chesscom' : from.includes('lichess.org') ? 'lichess' : 'pgn'
   const url = [h.Link, h.Site].find((u) => /^https:\/\/(www\.chess\.com|lichess\.org)\/\S+$/.test(u ?? ''))

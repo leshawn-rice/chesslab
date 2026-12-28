@@ -1,11 +1,13 @@
 import { readPlacement } from '@shared/placement'
 import { Link } from 'react-router-dom'
+import { canUseModel } from '@shared/bots'
 import { QUALITIES, qualityOf, type Quality } from '@shared/review'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
 import { BackupSettings } from '../components/BackupSettings'
 import { TableSettings } from '../components/TableSettings'
+import { PrivacySettings } from '../components/Privacy'
 import { ResetSettings } from '../components/ResetSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
@@ -76,10 +78,11 @@ export function SettingsPage() {
         </div>
       </section>
       <section className="card stack" style={{ gap: 14 }}>
-        <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${settings.coachModel ? 'good' : ''}`}>{settings.coachModel ? 'On' : 'Off'}</span></div>
+        <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${canUseModel(settings) ? 'good' : ''}`}>{canUseModel(settings) ? 'On' : 'Off'}</span></div>
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
+      <PrivacySettings />
       <TableSettings />
       <BackupSettings />
       <ResetSettings />

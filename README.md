@@ -38,9 +38,11 @@ Open **My games** and choose **Import**. Type your username on Chess.com or Lich
 
 ## Your data
 
-Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account.
+Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account. The other data is not encrypted, so turn on device encryption in Windows if your computer could be lost.
 
-**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. To start over, choose **Clear progress** or **Clear everything** under **Reset ChessLab** in the same place. You can undo either one until you close ChessLab, but cleared API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
+Under **Privacy** in Settings you can read exactly what is sent to an online model, and turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
+
+**Settings** has **Backup**, which saves everything but API keys to one file that you can restore on any computer. You can protect the file with a password. To start over, choose **Clear progress** or **Clear everything** under **Reset ChessLab** in the same place. You can undo either one until you close ChessLab, but cleared API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of what you have now in `%APPDATA%\chesslab\backups`.
 
 ## Run it from the source
 

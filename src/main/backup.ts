@@ -1,4 +1,5 @@
 // A backup is one JSON file with everything the person has done in ChessLab. API keys are never part of it.
+import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import { goodUsername, PACES } from '@shared/sites'
@@ -13,7 +14,7 @@ const count = z.number().int().min(0)
 const flag = z.number().int().min(0).max(1)
 const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
 /** A new setting has to be listed here, or this does not compile. */
-const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true }
+const SETTINGS: Record<keyof Settings, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, coachUrl: true, coachModel: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true, offline: true }
 
 // Loose, so that fields added to games later are kept.
 const Game = z.looseObject({
@@ -53,6 +54,27 @@ export const DataSchema = z.object({
 export type BackupData = Omit<z.infer<typeof DataSchema>, 'bots' | 'games'> & { bots: CustomBot[]; games: GameRecord[] }
 
 export const writeBackup = (data: BackupData, at: Date): string => JSON.stringify({ app: 'ChessLab', format: FORMAT, createdAt: at.toISOString(), data })
+
+// A protected backup is the same file, encrypted with a key made from the person's password.
+const LOCKED = 2
+const bytes = (n?: number) => z.string().regex(/^[A-Za-z0-9+/]+=*$/).transform((s) => Buffer.from(s, 'base64')).refine((b) => !n || b.length === n)
+const Locked = z.object({ app: z.literal('ChessLab'), format: z.literal(LOCKED), salt: bytes(16), iv: bytes(12), tag: bytes(16), data: bytes() })
+// Slow on purpose, so that guessing a password takes long.
+const keyFrom = (password: string, salt: Buffer) => new Promise<Buffer>((done, fail) => scrypt(password.normalize('NFC'), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 2 ** 28 }, (e, key) => (e ? fail(e) : done(key))))
+export async function lockBackup(file: string, password: string): Promise<string> {
+  const salt = randomBytes(16), iv = randomBytes(12), c = createCipheriv('aes-256-gcm', await keyFrom(password, salt), iv)
+  const data = Buffer.concat([c.update(file, 'utf8'), c.final()])
+  return JSON.stringify({ app: 'ChessLab', format: LOCKED, salt: salt.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') })
+}
+export const isLocked = (file: string): boolean => { try { const x = JSON.parse(file.replace(/^\uFEFF/, '')); return x?.app === 'ChessLab' && x.format === LOCKED } catch { return false } }
+export async function unlockBackup(file: string, password: string): Promise<string> {
+  const read = Locked.safeParse(JSON.parse(file.replace(/^\uFEFF/, '')))
+  if (!read.success) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
+  const { salt, iv, tag, data } = read.data
+  const c = createDecipheriv('aes-256-gcm', await keyFrom(password, salt), iv, { authTagLength: 16 })
+  c.setAuthTag(tag)
+  try { return Buffer.concat([c.update(data), c.final()]).toString('utf8') } catch { throw new Error('That password does not open this backup. If you are sure of it, the file is damaged.') }
+}
 
 /** Everything that decides what happens when an engine starts. The same program can do anything with other arguments. */
 export const startOf = (b: Extract<CustomBot, { kind: 'uci' }>): string => JSON.stringify([b.command, b.args, Object.entries(b.options).sort(([x], [y]) => (x < y ? -1 : 1))])

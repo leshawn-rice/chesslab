@@ -12,6 +12,7 @@ export function ResetSettings() {
   const { reload } = useApp()
   const [asking, setAsking] = useState<What | null>(null)
   const [saved, setSaved] = useState('')
+  const [keys, setKeys] = useState<string[]>([])
   const [message, setMessage] = useState<{ kind: string; text: string; undo?: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const run = async (fn: () => Promise<void>) => {
@@ -19,7 +20,7 @@ export function ResetSettings() {
     setBusy(true)
     try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } finally { setBusy(false) }
   }
-  const ask = (what: What) => { setMessage(null); setSaved(''); setAsking(what) }
+  const ask = (what: What) => { setMessage(null); setSaved(''); setAsking(what); api('ai:status').then((s) => setKeys(s.keyOrigins.map((o) => o.replace(/^https?:\/\//, ''))), () => setKeys([])) }
   const clear = (what: What) => run(async () => {
     const { copy } = await api('data:reset', what)
     keepBoard(freshBoard())
@@ -42,7 +43,7 @@ export function ResetSettings() {
       {asking && (
         <div className="note bad" role="alertdialog" aria-label={asking === 'progress' ? 'Clear your progress?' : 'Clear everything?'}>
           <b>{asking === 'progress' ? 'Clear your progress?' : 'Clear everything?'}</b>
-          This removes {PROGRESS}.{asking === 'everything' && ' It also removes your settings, your own bots and your API keys. The keys cannot be brought back, so you would have to enter them again.'} ChessLab keeps a copy of {asking === 'progress' ? 'all this' : 'everything else'} on this computer.
+          This removes {PROGRESS}.{asking === 'everything' && <> It also removes your settings and your own bots.{keys.length > 0 && <b style={{ display: 'block', margin: '8px 0' }}>It deletes your API {keys.length === 1 ? 'key' : 'keys'} for {keys.join(', ')} for good. No backup or copy has {keys.length === 1 ? 'it' : 'them'}, and Undo does not bring {keys.length === 1 ? 'it' : 'them'} back.</b>}</>} ChessLab keeps a copy of {asking === 'progress' ? 'all this' : 'everything else'} on this computer.
           {saved && <p role="status">Saved {saved}.</p>}
           <div className="row wrap" style={{ marginTop: 10 }}>
             <button className="btn sm danger" disabled={busy} onClick={() => void clear(asking)}>{asking === 'progress' ? 'Yes, clear my progress' : 'Yes, clear everything'}</button>

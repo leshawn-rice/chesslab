@@ -142,10 +142,11 @@ function TextStep({ step, head, footer }: StepProps<'text'>) {
 }
 
 function VideoStep({ step, head, footer }: StepProps<'video'>) {
+  const offline = useApp().settings.offline === 'on'
   return (
     <div className="page" style={{ maxWidth: 940, gap: 18 }}>
       <div className="stack">{head}</div>
-      <div className="video">
+      {offline ? <div className="note info">Videos come from YouTube, and Internet is off under Privacy in Settings.</div> : <div className="video">
         <iframe
           title={step.title}
           src={`https://www.youtube-nocookie.com/embed/${youtubeId(step.url)}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&start=${step.start ?? 0}`}
@@ -153,7 +154,7 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
-      </div>
+      </div>}
       <div className="stack">
         <h3>{step.title}</h3>
         <p className="muted">{step.creator}. {step.description}</p>

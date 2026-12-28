@@ -1,3 +1,4 @@
+import { createServer } from 'node:http'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -201,7 +202,7 @@ test('a backup can be saved, restored and undone', async () => {
   await button('Dark').click()
 
   // An edited backup cannot change how an engine starts, and says which new server it would use.
-  await app.evaluate(({ dialog }, exe) => { (globalThis as any).open = dialog.showOpenDialog; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [exe] }) }, process.execPath)
+  await app.evaluate(({ dialog }, exe) => { (globalThis as any).open = dialog.showOpenDialog; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [exe] }); dialog.showMessageBox = (async () => ({ response: 0, checkboxChecked: false })) as any }, process.execPath)
   await page.evaluate(async () => { const { invoke } = (window as any).chesslab; await invoke('bots:save', { id: 'custom-e', kind: 'uci', name: 'My engine', badge: 'E', blurb: '', command: await invoke('bots:pickProgram'), args: [], moveTimeMs: 100, options: {} }) })
   await app.evaluate(({ dialog }) => { dialog.showOpenDialog = (globalThis as any).open })
   await button('Save a backup').click()
@@ -225,6 +226,54 @@ test('a backup can be saved, restored and undone', async () => {
   writeFileSync(file, '{"app":"ChessLab","format":1}')
   await button('Choose a file').click()
   await expect(page.getByText('That backup is damaged', { exact: false })).toBeVisible()
+})
+
+test('a backup can be protected with a password', async () => {
+  const file = join(profile, 'my-backup.json')
+  await nav('Settings')
+  await page.getByLabel('Protect it with a password').check()
+  await page.getByLabel('Password, at least 8 characters').fill('correct horse')
+  await expect(button('Save a backup')).toBeDisabled()
+  await page.getByLabel('The same password again').fill('correct horse')
+  await shot('backup-password')
+  await button('Save a backup').click()
+  await expect(page.getByText('It opens only with your password.', { exact: false })).toBeVisible()
+  expect(readFileSync(file, 'utf8')).not.toContain('settings')
+  await button('Choose a file').click()
+  const asks = page.getByLabel('This backup is protected. What is its password?')
+  await asks.fill('wrong horse')
+  await button('Open it').click()
+  await expect(page.getByText('That password does not open this backup.', { exact: false })).toBeVisible()
+  await asks.fill('correct horse')
+  await button('Open it').click()
+  await expect(page.getByRole('alertdialog')).toContainText('Replace everything with this backup?')
+  await button('Cancel').click()
+})
+
+test('with the internet off, nothing is asked of other computers', async () => {
+  await nav('Settings')
+  const off = page.getByRole('group', { name: 'Internet' })
+  await page.getByText('What ChessLab sends, and when').click()
+  await shot('privacy')
+  // What an online coach gets to see is said before a key or a model is chosen.
+  await button('Online, with an API key').click()
+  await expect(page.getByTestId('what-is-sent')).toContainText('What is sent to api.anthropic.com')
+  await page.getByTestId('what-is-sent').scrollIntoViewIfNeeded()
+  await shot('what-is-sent')
+  await off.getByRole('button', { name: 'Off' }).click()
+  await expect(off.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true')
+  const fails = (c: string, ...a: unknown[]) => page.evaluate(([c, a]) => (window as any).chesslab.invoke(c, ...(a as unknown[])).then(() => 'worked', (e: Error) => e.message), [c, a] as const)
+  expect(await fails('bots:localModels', 'https://models.example/v1')).toContain('Internet is off')
+  expect(await fails('sites:fetch', { site: 'lichess', username: 'someone', days: 30 })).toContain('Internet is off')
+  expect(await fails('table:download', 'start')).toContain('Internet is off')
+  // Whatever else would ask, such as the video player, is stopped on its way out.
+  expect(await app.evaluate(({ net }) => net.fetch('https://models.example/').then(() => 'worked', (e: Error) => e.message))).toContain('ERR_BLOCKED_BY_CLIENT')
+  // A model server on this computer still answers.
+  const local = createServer((_q, r) => { r.setHeader('Content-Type', 'application/json'); r.end('{"data":[{"id":"mine"}]}') })
+  await new Promise<void>((r) => local.listen(0, '127.0.0.1', r))
+  expect(await page.evaluate((u) => (window as any).chesslab.invoke('bots:localModels', u), `http://127.0.0.1:${(local.address() as { port: number }).port}/v1`)).toEqual(['mine'])
+  local.close()
+  await off.getByRole('button', { name: 'Allowed' }).click()
 })
 
 test('games can be searched, filtered and sorted', async () => {
