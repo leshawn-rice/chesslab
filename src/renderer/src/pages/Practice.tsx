@@ -194,7 +194,7 @@ function Focus({ report, due, rating }: { report: AreaReport; due: number; ratin
   const courseArea = COURSE_AREA[area]
   const lessons = courseArea
     ? recommendLessons(courses, { area: courseArea, rating }, done)
-    : [...weak.map((t) => t.theme), ...info.themes].flatMap((theme) => recommendLessons(courses, { theme, rating }, done))
+    : [...weak.map((t) => t.theme), ...info.themes, ...(info.lessons ?? [])].flatMap((theme) => recommendLessons(courses, { theme, rating }, done))
   const lesson = (lessons.find((l) => !done(l.lesson.id) && !knows(placement, l.course, l.lesson)) ?? lessons.find((l) => !done(l.lesson.id)))?.lesson ?? lessons[0]?.lesson
   return (
     <div className="card stack" data-testid="focus">
