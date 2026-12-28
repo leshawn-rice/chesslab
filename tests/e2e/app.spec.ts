@@ -398,6 +398,37 @@ test('puzzles: filters, ready-made collections and own ones', async () => {
   await expect(page.getByText('You have none yet')).toBeVisible()
 })
 
+test('puzzles: another right answer counts, and a wrong one does not', async () => {
+  const collect = (id: string, puzzle: string) => page.evaluate(([i, p]) => (window as any).chesslab.invoke('collections:change', { do: 'create', id: i, name: i, puzzle: p }), [id, puzzle])
+  const start = async (id: string) => {
+    await nav('Puzzles')
+    await page.getByRole('link', { name: 'Collections' }).click()
+    await page.getByRole('link', { name: `Start ${id}` }).click()
+  }
+  // Checkmate with the other rook. The puzzle lists c8c1.
+  await collect('Mates', 'GNYgO')
+  await start('Mates')
+  await expect(page.getByText(/Find the best move/)).toBeVisible()
+  await turn('b')
+  await move('a1', 'c1')
+  await expect(page.getByText(/^Solved/).first()).toBeVisible()
+  // At the end only Kf4 wins. Kf2 draws, and at a quick look Stockfish sees no difference between them.
+  await collect('Endings', '7HCA9')
+  await start('Endings')
+  await turn('w')
+  await move('f2', 'g2')
+  await expect(page.getByText('That is not it.')).toBeVisible({ timeout: 20000 })
+  await expect.poll(async () => (await fen())!.split(' ')[1]).toBe('w')
+  await move('f2', 'e2'); await turn('w')
+  await move('e2', 'e3'); await turn('w')
+  await move('e3', 'f2')
+  await expect(page.getByText('That is not it.')).toBeVisible({ timeout: 20000 })
+  await turn('w')
+  await move('e3', 'f4')
+  await expect(page.getByText(/^Solved/).first()).toBeVisible()
+  await shot('14e-another-answer')
+})
+
 test('the light theme and a small window hold together', async () => {
   await nav('Settings')
   await page.getByRole('button', { name: 'Light' }).click()

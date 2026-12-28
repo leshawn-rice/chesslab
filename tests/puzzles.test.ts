@@ -48,6 +48,8 @@ describe('other solutions', () => {
   it('takes a move that is nearly as good, and no worse one', () => {
     expect(asGood(quiet, 1, { cp: 300, best: null }, { cp: 270, best: null })).toBe(true)
     expect(asGood(quiet, 1, { cp: 300, best: null }, { cp: 200, best: null })).toBe(false)
+    // The solution wins, but only a much deeper look shows it. The other move draws.
+    expect(asGood(quiet, 1, { cp: 27, best: null }, { cp: 0, best: null })).toBe(false)
   })
   it('wants checkmate just as soon when the solution mates', () => {
     expect(asGood(mate, 1, { cp: 0, mate: 0, best: null }, { cp: 900, best: null })).toBe(false)

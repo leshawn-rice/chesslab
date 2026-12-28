@@ -67,7 +67,8 @@ export function savesPiece(fen: string, line: string[]): boolean {
 
 /**
  * Whether another move in a puzzle is as good as the solution. When the solution mates, the other move has to mate just as soon.
- * `solution` and `other` are the engine's views after those moves.
+ * `solution` and `other` are the engine's views after those moves. When a puzzle is about winning and the engine does not see that the
+ * solution wins, as in some pawn endgames, it cannot say that another move is as good either.
  */
 export function asGood(p: Puzzle, ply: number, solution: Evaluation, other: Evaluation): boolean {
   const end = new Chess(p.fen)
@@ -76,6 +77,7 @@ export function asGood(p: Puzzle, ply: number, solution: Evaluation, other: Eval
   const mates = other.mate !== undefined && other.mate * mine > 0
   if (end.isCheckmate()) return mates && Math.abs(other.mate!) <= (p.moves.length - ply - 1) / 2
   if (mates) return true
+  if (!p.themes.some((t) => ['equality', 'keepSafe', 'defensiveMove'].includes(t)) && score(solution) * mine < 150) return false
   return (score(solution) - score(other)) * mine < 50
 }
 const score = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * CHECKMATE : e.cp)
