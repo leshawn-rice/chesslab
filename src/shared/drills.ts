@@ -1,6 +1,8 @@
 // Questions for the short drills. Every answer is worked out from the rules of chess, never written by hand.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 
+import type { Pieces } from './position'
+
 export type DrillKind = 'threats' | 'visualize'
 export interface DrillQuestion {
   /** The position on show. */
@@ -185,23 +187,102 @@ export function knightHops(square: string): string[] {
   const x = square.charCodeAt(0) - 97, y = Number(square[1])
   return HOPS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && a < 8 && b >= 1 && b <= 8).map(([a, b]) => 'abcdefgh'[a] + b)
 }
-/** One of the shortest ways for a knight on an empty board, without the square it starts on. */
-export function knightRoute(from: string, to: string): string[] {
+/** One of the shortest ways, without the square it starts on. Empty when there is none. */
+export function shortest(from: string, to: string, reach: (at: string) => string[]): string[] {
   const came = new Map<string, string>([[from, '']])
   for (const at of came.keys()) {
     if (at === to) break
-    for (const next of knightHops(at)) if (!came.has(next)) came.set(next, at)
+    for (const next of reach(at)) if (!came.has(next)) came.set(next, at)
   }
+  if (!came.has(to)) return []
   const route: string[] = []
   for (let at = to; at !== from; at = came.get(at)!) route.unshift(at)
   return route
 }
+/** For a knight on an empty board. */
+export const knightRoute = (from: string, to: string): string[] => shortest(from, to, knightHops)
+const anySquare = (random: () => number) => 'abcdefgh'[Math.floor(random() * 8)] + (1 + Math.floor(random() * 8))
+
+export interface RouteTask { from: string; to: string; moves: number; /** Pawns in the way, which cannot be taken. */ pawns: string[] }
 /** Two squares that a knight needs two to four moves between. */
-export function knightTask(random: () => number = Math.random): { from: string; to: string; moves: number } {
-  const square = () => 'abcdefgh'[Math.floor(random() * 8)] + (1 + Math.floor(random() * 8))
+export function knightTask(random: () => number = Math.random): RouteTask {
+  const square = () => anySquare(random)
   for (;;) {
     const from = square(), to = square()
     const moves = from === to ? 0 : knightRoute(from, to).length
-    if (moves >= 2 && moves <= 4) return { from, to, moves }
+    if (moves >= 2 && moves <= 4) return { from, to, moves, pawns: [] }
   }
 }
+
+const DIAGONALS = [[1, 1], [1, -1], [-1, 1], [-1, -1]], STRAIGHT = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+/** Squares along these lines, up to and including the first piece. */
+function along(from: string, lines: number[][], taken: (square: string) => boolean, far = 7): string[] {
+  const x = from.charCodeAt(0) - 97, y = Number(from[1]), out: string[] = []
+  for (const [dx, dy] of lines) for (let i = 1; i <= far; i++) {
+    const [a, b] = [x + dx * i, y + dy * i]
+    if (a < 0 || a > 7 || b < 1 || b > 8) break
+    const s = 'abcdefgh'[a] + b
+    out.push(s)
+    if (taken(s)) break
+  }
+  return out
+}
+/** Every square a piece attacks, with those of pieces it could take or protects. */
+export function attackedBy(pieces: Pieces, from: string): string[] {
+  const [color, type] = pieces[from], taken = (s: string) => s in pieces
+  switch (type) {
+    case 'N': return knightHops(from)
+    case 'P': return along(from, [[1, color === 'w' ? 1 : -1], [-1, color === 'w' ? 1 : -1]], taken, 1)
+    case 'K': return along(from, [...DIAGONALS, ...STRAIGHT], taken, 1)
+    default: return along(from, [...(type !== 'R' ? DIAGONALS : []), ...(type !== 'B' ? STRAIGHT : [])], taken)
+  }
+}
+
+export const bishopHops = (pawns: string[]) => (at: string): string[] => along(at, DIAGONALS, (s) => pawns.includes(s)).filter((s) => !pawns.includes(s))
+/** A bishop that needs two to four moves, because its own pawns are in the way. */
+export function bishopTask(random: () => number = Math.random): RouteTask {
+  const want = 2 + Math.floor(random() * 3)
+  for (let i = 0; ; i++) {
+    const from = anySquare(random)
+    const pawns = [...new Set(Array.from({ length: 8 }, () => anySquare(random)))].filter((s) => s !== from && s[1] !== '1' && s[1] !== '8')
+    const to = anySquare(random), moves = from === to || pawns.includes(to) ? 0 : shortest(from, to, bishopHops(pawns)).length
+    // Four moves are rare, so after a while any proper way will do.
+    if (moves === want || (i > 400 && moves >= 2 && moves <= 4)) return { from, to, moves, pawns }
+  }
+}
+
+/** How the attacked squares get harder: more pieces, and then pieces that are only named. */
+export const ATTACK_LEVELS = [{ others: 1, hidden: false }, { others: 3, hidden: false }, { others: 5, hidden: false }, { others: 0, hidden: true }, { others: 1, hidden: true }, { others: 2, hidden: true }, { others: 3, hidden: true }]
+export interface AttackQuestion { pieces: Pieces; from: string; squares: string[]; hidden: boolean }
+/** Clicking more squares than this is work, not training. */
+const MOST_SQUARES = 14
+export function attackQuestion(level: number, random: () => number = Math.random): AttackQuestion {
+  const { others, hidden } = ATTACK_LEVELS[Math.min(level, ATTACK_LEVELS.length - 1)]
+  const put = (pieces: Pieces, square: string, type: string) => { if (!pieces[square] && !(type === 'P' && /[18]/.test(square))) pieces[square] = (random() < 0.5 ? 'w' : 'b') + type }
+  for (;;) {
+    const from = anySquare(random), pieces: Pieces = {}
+    put(pieces, from, choose([...'BBRRNNQPK'], random)!)
+    if (!pieces[from]) continue
+    // Most of the others stand on its lines, where they matter.
+    for (let i = 0; i < 30 && Object.keys(pieces).length <= others; i++) put(pieces, random() < 0.75 ? choose(attackedBy(pieces, from), random)! : anySquare(random), choose([...'PPPNBR'], random)!)
+    const squares = attackedBy(pieces, from)
+    if (Object.keys(pieces).length === others + 1 && squares.length && squares.length <= MOST_SQUARES) return { pieces, from, squares, hidden }
+  }
+}
+
+/** Fewest and most pieces to remember. */
+export const FEWEST_PIECES = 3
+export const MOST_PIECES = 20
+/** Seconds to look at a position before it is hidden. */
+export const lookFor = (pieces: number) => 4 + 2 * pieces
+export interface Rebuilt { right: number; /** Squares where the right piece is missing. */ missing: string[]; /** Squares that should be empty. */ extra: string[] }
+export function compareBoards(want: Pieces, got: Pieces): Rebuilt {
+  const missing = Object.keys(want).filter((s) => want[s] !== got[s])
+  return { right: Object.keys(want).length - missing.length, missing, extra: Object.keys(got).filter((s) => !want[s]) }
+}
+/** One more piece after a perfect board, one fewer when more than a third was wrong. */
+export function nextPieces(pieces: number, r: Rebuilt): number {
+  const wrong = r.missing.length + r.extra.length
+  return Math.min(MOST_PIECES, Math.max(FEWEST_PIECES, pieces + (wrong === 0 ? 1 : wrong > pieces / 3 ? -1 : 0)))
+}
+export const pieceName = (piece: string): string => `${SIDE[piece[0] as Color].toLowerCase()} ${NAMES[piece[1].toLowerCase() as PieceSymbol]}`

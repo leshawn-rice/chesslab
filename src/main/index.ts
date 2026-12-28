@@ -604,6 +604,7 @@ const handlers: Handlers = {
   'practice:session': async ({ mode, area, detail }) => { await trainer.ready(); return trainer.session(mode, area, detail) },
   'practice:rush': () => trainer.rush(),
   'practice:drill': () => trainer.drill(),
+  'practice:boards': () => trainer.boards(),
   'practice:problems': async () => { await trainer.ready(); return trainer.problems() },
   'practice:weigh': async (q) => {
     const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/), fen = z.string().max(120)

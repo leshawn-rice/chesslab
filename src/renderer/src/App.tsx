@@ -25,7 +25,9 @@ import { ImportGames } from './pages/ImportGames'
 import { Calculate } from './pages/Calculate'
 import { Collections } from './pages/Collections'
 import { Drill } from './pages/Drill'
-import { KnightRoutes } from './pages/KnightRoutes'
+import { Routes as PieceRoutes } from './pages/Routes'
+import { Attacks } from './pages/Attacks'
+import { Rebuild } from './pages/Rebuild'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
@@ -101,7 +103,10 @@ export function App() {
           <Route path="/practice/openings/:id/ideas" element={<OpeningIdeas />} />
           <Route path="/practice/timed" element={<TimedPuzzles />} />
           <Route path="/practice/squares" element={<Squares />} />
-          <Route path="/practice/knight" element={<KnightRoutes />} />
+          <Route path="/practice/knight" element={<PieceRoutes key="n" mode="knight" />} />
+          <Route path="/practice/bishop" element={<PieceRoutes key="b" mode="bishop" />} />
+          <Route path="/practice/attacks" element={<Attacks />} />
+          <Route path="/practice/rebuild" element={<Rebuild />} />
           <Route path="/practice/threats" element={<Drill key="t" kind="threats" />} />
           <Route path="/practice/visualize" element={<Drill key="v" kind="visualize" />} />
           <Route path="/practice/think" element={<Calculate />} />
