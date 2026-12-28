@@ -91,6 +91,27 @@ test('a pasted game is imported, and reviewed from the side of the person', asyn
   await expect(page.getByRole('region', { name: 'Game summary' })).toContainText('PawnStormer')
 })
 
+test('a review can be made again with a deeper look', async () => {
+  test.setTimeout(120_000)
+  const review = page.url()
+  const set = async (label: string) => { await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click(); await page.getByRole('group', { name: 'Analysis of game reviews' }).getByRole('button', { name: label }).click(); await page.waitForTimeout(200) }
+  // The review was normal, so a fast look offers nothing better.
+  await set('Fast')
+  await page.goto(review)
+  await expect(page.getByTestId('accuracy')).toContainText('%')
+  await expect(page.getByRole('button', { name: /^Check the game again/ })).toHaveCount(0)
+  await set('Deep')
+  await page.goto(review)
+  await expect(page.getByText('This review is normal.')).toBeVisible()
+  await shot('review-again')
+  await page.getByRole('button', { name: 'Check the game again with deep analysis' }).click()
+  await expect(page.getByText('Stockfish is checking every move again.')).toBeVisible()
+  // It goes on in the background when the person leaves the page.
+  await set('Normal')
+  await page.goto(review)
+  await expect.poll(() => page.evaluate(() => (window as any).chesslab.invoke('games:list').then((g: { quality?: string }[]) => g[0].quality)), { timeout: 100_000 }).toBe('deep')
+})
+
 test('files can be chosen or dropped, with copies and broken games left out', async () => {
   const file = join(profile, 'games.pgn')
   writeFileSync(file, [pgn(LONG, { result: '1-0' }), pgn('1. e4 Ke4 0-1', { white: 'Broken' }), pgn('1. b3 b6 1/2-1/2', { result: '1/2-1/2', day: '2026.12.05' })].join('\n'))

@@ -26,6 +26,7 @@ path = [
   "src/**.css",
   "src/**.html",
   "tests/**.ts",
+  "tests/fixtures/*.mjs",
 ]
 SPDX-FileCopyrightText = "2026 Leshawn Rice"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
