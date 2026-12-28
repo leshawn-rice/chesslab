@@ -196,7 +196,7 @@
   goal: draw
   brief: "White has a queen, and you have a pawn on c2. Hold the draw."
   plan: ["When White checks on the b-file, go to the corner, not in front of your pawn.", "If the queen takes the pawn, you are stalemated.", "White's king is too far away to help."]
-  fen: 8/8/8/5K2/8/1Q6/1kp5/8 b - - 0 1
+  fen: 8/8/8/5K2/8/1Q6/2p5/1k6 b - - 0 1
 - id: rook-cuts-king
   title: The rook cuts off the king
   kind: endgame

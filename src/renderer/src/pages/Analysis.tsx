@@ -7,6 +7,7 @@ import { addMove, inMainLine, lineThrough, movesTo, pathTo, promote, removeMove,
 import { freshBoard, keepBoard, keptBoard, useEngine, type Board as Kept } from '../analysis'
 import { Board, type Arrow } from '../components/Board'
 import { BoardNav } from '../components/BoardNav'
+import { ExactResult } from '../components/ExactResult'
 import { OpeningLine } from '../components/OpeningLine'
 import { Turn } from '../components/Turn'
 import { MoveTree } from '../components/MoveTree'
@@ -80,6 +81,7 @@ export function AnalysisPage() {
               </button>
             ))}
           </section>
+          <ExactResult fen={node.fen} onPlay={play} />
           <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
           <MoveTree tree={tree} at={at} onSelect={select} />
           {at !== 0 && <div className="row">
