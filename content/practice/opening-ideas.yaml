@@ -1,0 +1,379 @@
+# What to do after the opening: plans for the learner, what the other side wants, and positions to solve.
+# A spot starts after `play`. `find` holds the learner's move and, for longer ones, the replies. A danger names the tempting move in `wrong`.
+# scripts/check-opening-ideas.mjs checks every spot with Stockfish.
+- id: italian
+  plans:
+    - Play c3 and d4 when Re1 already protects e4. Recapture with the c-pawn to get two pawns side by side in the center.
+    - Bring the b1 knight to g3 by way of d2 and f1. From there it eyes f5, close to Black's king.
+    - Play a4 to gain space, and keep a home for the bishop on a2 or b3 if Black attacks it with Na5.
+  theirs: Black wants to push d5 in one go, or trade your bishop with Be6.
+  spots:
+    - name: Legal's checkmate
+      kind: trap
+      play: e4 e5 Nf3 Nc6 Bc4 d6 Nc3 Bg4 h3 Bh5
+      find: Nxe5 Bxd1 Bxf7+ Ke7 Nd5#
+      why: The pin on the knight was not real. If Black takes the queen, three small pieces give checkmate. If Black takes the knight instead, Qxh5 leaves you a pawn ahead.
+    - name: Two pieces on f7
+      kind: tactic
+      play: e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 h6
+      find: Nxf7
+      why: Black spent a move on h6 and did not guard f7. Your knight, protected by the bishop, attacks the queen and the rook at the same time.
+    - name: The knight that looks free
+      kind: danger
+      play: e4 e5 Nf3 Nc6 Bc4 Nd4
+      find: Nxd4
+      wrong: Nxe5
+      why: Taking on e5 runs into Qg5, which attacks the knight and the g2 pawn at once. Trading on d4 is simple and gives you the better game.
+- id: ruy-lopez
+  plans:
+    - Play c3 and d4 to build a big center, and keep it standing as long as you can.
+    - Walk the knight from b1 to d2, f1 and g3, where it helps an attack on the king.
+    - Keep the light-squared bishop. It drops back to c2 and later points at h7.
+  theirs: Black gains space on the queenside with b5 and c5, and wants the push d5 in the center.
+  spots:
+    - name: Uncover the rook
+      kind: trap
+      play: e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4 Re1 Nd6 Nxe5 Nxb5
+      find: Nxc6+
+      why: Moving the knight uncovers a check from the rook, so the knight can go where it likes. It lands on c6, next to the queen, and Black can only block the check.
+    - name: The Tarrasch trap
+      kind: idea
+      play: e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3 Nf6 O-O Be7 Re1 O-O
+      find: Bxc6 Bxc6 dxe5 dxe5 Qxd8 Raxd8 Nxe5
+      why: Black castled one move too early. After the trades, e5 has lost its defenders and e4 is safely protected.
+    - name: Noah's Ark
+      kind: danger
+      play: e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4
+      find: c3
+      wrong: Qxd4
+      why: If the queen takes on d4, Black plays c5 and then c4, and your bishop on b3 has no way out. Offer a pawn with c3 instead.
+- id: scotch
+  plans:
+    - Use your extra space. Push e5 when it chases a knight, and keep that pawn protected.
+    - When Black has doubled c-pawns, trade pieces and play against them in the endgame.
+    - With pieces on c3 and e3, castle queenside and push the kingside pawns.
+  theirs: Black attacks e4 and d4 with pieces, and wants to free the game with d5.
+  spots:
+    - name: The bishop behind the knight
+      kind: trap
+      play: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Nf6
+      find: Nxc6 bxc6 Bxc5
+      why: Your knight leaves with a threat to the queen and uncovers your bishop, which looks at c5. Black has no time to save both.
+    - name: Give the queen, get the king
+      kind: tactic
+      play: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nge7 Nc3 g6 Bg5 Bg7 Nd5 Bxd4
+      find: Qxd4 Nxd4 Nf6+ Kf8 Bh6#
+      why: Black's dark squares are bare once the bishop leaves g7. The knight on e7 is pinned to its place, so nothing stops the check on f6.
+    - name: Look at f2 first
+      kind: danger
+      play: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Nxc6 Qf6
+      find: Qf3
+      wrong: Na5
+      why: Black did not take back, because Qxf2 is a threat of checkmate. Protect f2 with the queen, and only then think about the knight.
+- id: london
+  plans:
+    - Put a knight on e5, support it with f4, and attack on the kingside.
+    - Push e4 once Bd3, Nbd2 and a castled king are in place.
+    - If Black trades on g3, take back with the h-pawn. The open h-file is for your rook.
+  theirs: Black attacks d4 and b2 with c5 and Qb6, and wants to trade your dark-squared bishop.
+  spots:
+    - name: The greedy queen
+      kind: trap
+      play: d4 d5 Bf4 c5 e3 Qb6 Nc3 Qxb2
+      find: Nxd5
+      why: The queen took a pawn far from home. Your knight now stands in the center and threatens a fork on c7, which the bishop on f4 protects.
+    - name: A pawn with a string attached
+      kind: danger
+      play: d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nf3 Qb6 Qb3 c4 Qc2 Bf5
+      find: Qc1
+      wrong: Qxf5
+      why: The bishop is bait. If you take it, Qxb2 wins the rook in the corner. Step back with the queen and keep b2 protected.
+    - name: Too early for e5
+      kind: tactic
+      play: d4 Nf6 Bf4 d6 e3 e5
+      find: dxe5 dxe5 Qxd8+ Kxd8 Bxe5
+      why: Black's push needs another protector. After the trade of queens the pawn on e5 falls, and the king can no longer castle.
+- id: queens-gambit
+  plans:
+    - Trade on d5 and push your b-pawn to b5. It leaves Black with a weak pawn on the queenside. This is called the minority attack.
+    - Prepare e4 with Bd3, Qc2 and rooks in the center.
+    - Use the c-file. A rook on c1 presses against c7 or c6.
+  theirs: Black wants to free the game with c5 or e5, and to find a good square for the bishop on c8.
+  spots:
+    - name: The rook in the corner
+      kind: trap
+      play: d4 d5 c4 dxc4 e3 b5 a4 c6 axb5 cxb5
+      find: Qf3
+      why: Holding the extra pawn opened the long diagonal. The queen attacks the rook on a8, and Black has to give up a piece to save it.
+    - name: The Elephant trap
+      kind: danger
+      play: d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5
+      find: e3
+      wrong: Nxd5
+      why: The pin is not real. Black takes on d5 and lets you have the queen, because Bb4+ wins yours back with a piece extra.
+- id: alapin
+  plans:
+    - Build the pair of pawns on d4 and e5, and use the space for a kingside attack.
+    - If you are left with a single pawn on d4, keep the pieces on, put a knight on e5 and attack.
+    - Develop with threats against a queen on d5. Nc3 comes with a gain of time once the c-pawn has moved on.
+  theirs: Black attacks d4 with pieces, blocks it, and wants to trade down to an endgame.
+  spots:
+    - name: The fork after the trade
+      kind: idea
+      play: e4 c5 c3 d5 exd5 Qxd5 d4 Nc6 Nf3 cxd4 cxd4 Bg4 Nc3 Bxf3 gxf3 Qxd4
+      find: Qxd4 Nxd4 Nb5
+      why: The knight on b5 attacks d4 and threatens a fork on c7. Black can hold on only with exact moves.
+    - name: Check, then the knight
+      kind: tactic
+      play: e4 c5 c3 d6 d4 Nf6 dxc5 Nxe4
+      find: Qa4+
+      why: The early c3 opened the way from d1 to a4. The check also attacks the knight on e4, so you win a piece.
+- id: french-advance
+  plans:
+    - Keep d4 protected. As long as it stands, Black is short of space.
+    - Attack on the kingside, where your e5 pawn takes f6 away from Black's knight.
+    - Gain space on the queenside with a3 and b4 when Black's queen sits on b6.
+  theirs: Black attacks d4 with c5, Nc6, Qb6 and a knight on f5, and later hits e5 with f6.
+  spots:
+    - name: The pawn that costs a queen
+      kind: trap
+      play: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Nxd4 Nxd4 Qxd4
+      find: Bb5+
+      why: The bishop moves away with check and uncovers your queen on d1. Black's queen on d4 is lost.
+    - name: Count the attackers of d4
+      kind: danger
+      play: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Bd7
+      find: O-O
+      wrong: Be3
+      why: Black's last move made the attack on d4 real, because Bb5+ no longer works. Moving the bishop from c1 also leaves b2 without a guard. Castle and offer the pawn for quick development.
+- id: caro-advance
+  plans:
+    - Gain space on the kingside with h4 or g4 and chase the bishop on f5.
+    - Keep the pawns on d4 and e5 standing, and play c4 when Black's pieces are not ready for it.
+    - If Black trades on d4, put a knight there. It attacks the bishop on f5.
+  theirs: Black attacks your chain with c5 and wants a safe life for the bishop on f5.
+  spots:
+    - name: No way home
+      kind: trap
+      play: e4 c6 d4 d5 e5 Bf5 h4 e6
+      find: g4 Be4 f3 Bg6 h5
+      why: Black's own pawn on e6 shut the bishop out. Your pawns chase it until it has no square left.
+    - name: The queen goes hunting
+      kind: idea
+      play: e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3 Qb6 Nc3 Qxb2
+      find: Qb1
+      why: Offer a trade of queens. Black's queen has eaten one pawn, but your rook will come to b1 and you are far ahead in development.
+- id: black-open-games
+  plans:
+    - Aim for d5 in one move. When it works, you have an equal center and free pieces.
+    - Put a rook on e8 and attack the pawn on e4 when White pushes d4.
+    - Trade White's bishop on the a2 to g8 diagonal with Be6 or Na5.
+  theirs: White wants c3 and d4 with a big center, and pressure against f7.
+  spots:
+    - name: Two threats with one knight
+      kind: trap
+      play: e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6 Qb3
+      find: Nd4
+      why: White lined up on f7 again, but the knight attacks the queen and threatens a fork on c2. All of White's early queen moves have only helped you.
+    - name: Noah's Ark
+      kind: tactic
+      play: e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4
+      find: c5 Qd5 Be6 Qc6+ Bd7
+      why: You gain time on the queen with every move. Next comes c4, and the bishop on b3 cannot get out.
+    - name: Stop the four-move checkmate
+      kind: danger
+      play: e4 e5 Qh5 Nc6 Bc4
+      find: g6
+      wrong: Nf6
+      why: The knight attacks the queen, but Qxf7 is checkmate. Block the queen's path first and chase it.
+- id: caro-kann
+  plans:
+    - Push c5 when your pieces are out. It frees your game and attacks d4.
+    - Aim for an endgame. Your pawns have few weak points.
+    - In the exchange line, press against b2 and d4 with Qc7 or Qb6 and a rook on the c-file.
+  theirs: White has more space and wants a kingside attack, or a knight on e5.
+  spots:
+    - name: The open door
+      kind: trap
+      play: e4 c6 d4 d5 f3 dxe4 fxe4 e5 dxe5
+      find: Qh4+
+      why: White's f-pawn has left, so the check is dangerous. If White blocks with g3, Qxe4+ wins the rook on h1. The best answer is Kd2, and then the king is stuck in the middle.
+    - name: A quiet move with a threat
+      kind: danger
+      play: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2
+      find: Ndf6
+      wrong: Ngf6
+      why: The queen on e2 pins your e-pawn. After Ngf6, Nd6 is checkmate, because your own pieces block the king.
+- id: french
+  plans:
+    - Attack the front and the base of White's chain with c5 and f6.
+    - Trade your bishop on c8 when you can. It is your worst piece, because the pawn on e6 blocks it.
+    - Use the c-file after the trade on d4. A knight on c4 or c2 can be a nuisance for White.
+  theirs: White has space and wants to attack your king, often with Bd3 and Qg4 or Qh5.
+  spots:
+    - name: The base falls
+      kind: trap
+      play: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 dxc5 Bxc5 b4
+      find: Bxf2+
+      why: White chased the bishop and forgot f2, which both of your pieces attack. The king has to move, and you are a pawn ahead with the safer king.
+    - name: Block the check first
+      kind: danger
+      play: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4
+      find: Bd7
+      wrong: Nxd4
+      why: The pawn looks free, but after the trades Bb5+ uncovers the queen and wins yours. Play Bd7, and the threat to d4 becomes real.
+- id: sicilian
+  plans:
+    - Put a rook on the half-open c-file, and look for a chance to give it up for a knight on c3.
+    - Gain space on the queenside with a6 and b5, and chase the knight that protects e4.
+    - Prepare the push d5. If it works, Black's problems are usually over.
+  theirs: White has a lead in development and attacks your king, often by castling queenside and pushing the g- and h-pawns.
+  spots:
+    - name: The Siberian trap
+      kind: trap
+      play: e4 c5 d4 cxd4 c3 dxc3 Nxc3 Nc6 Nf3 e6 Bc4 Qc7 O-O Nf6 Qe2 Ng4 h3
+      find: Nd4
+      why: The knight attacks the queen and removes the guard of h2. If White takes it, Qh2 is checkmate.
+    - name: One move too soon
+      kind: danger
+      play: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6 Be3
+      find: Bg7
+      wrong: Ng4
+      why: The knight wants the bishop on e3, but Bb5+ comes first and you lose material. Finish developing before you attack.
+- id: qgd
+  plans:
+    - Free your game with c5, or with dxc4 followed by c5 or e5.
+    - Find a diagonal for the bishop on c8, often with b6 and Bb7.
+    - Put a knight on e4 when you can. Trades help the side with less space.
+  theirs: White presses on d5, or trades there and pushes the b-pawn to leave you with a weak pawn on c6.
+  spots:
+    - name: The Elephant trap
+      kind: trap
+      play: d4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5
+      find: Nxd5 Bxd8 Bb4+
+      why: You let the queen go for a moment. The check on b4 forces White to give it back, and you end up a piece ahead.
+    - name: Do not hold the pawn
+      kind: danger
+      play: d4 d5 c4 dxc4 e3 b5 a4
+      find: b4
+      wrong: c6
+      why: If you protect the pawn chain with c6, two trades on b5 open the long diagonal, and Qf3 hits your rook in the corner. Push past with b4. Better still, do not play b5 at all and develop.
+- id: kings-indian
+  plans:
+    - When White closes the center with d5, move the knight from f6, push f5 and attack the king.
+    - Keep pieces on. The attack needs them, and trades help the side with more space.
+    - If the center opens instead, trade on d4 and use the bishop on g7 and a rook on e8 against e4.
+  theirs: White gains space on the queenside with c5 and wants to break through before your attack lands.
+  spots:
+    - name: The pawn comes back
+      kind: idea
+      play: d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 dxe5 dxe5 Qxd8 Rxd8 Nxe5
+      find: Nxe4
+      why: This is why e5 does not lose a pawn. Your knight uncovers the bishop on g7, and you win back the pawn at once.
+- id: nimzo-indian
+  plans:
+    - Trade on c3 when it gives White doubled pawns, then put your pawns on d6, c5 and e5 and attack c4.
+    - Control e4 with a bishop on b7 and a knight that can jump in.
+    - Open the center with d5 and c5 when White has spent time on the queen or on a3.
+  theirs: White wants the pair of bishops, a big center with f3 and e4, and time to use both.
+  spots:
+    - name: The pinned protector
+      kind: tactic
+      play: d4 Nf6 c4 e6 Nc3 Bb4 e4
+      find: Nxe4
+      why: The knight on c3 is pinned, so it does not protect e4. That is what the bishop on b4 is for.
+    - name: Your own bishop needs a guard
+      kind: danger
+      play: d4 Nf6 c4 e6 Nc3 Bb4 Qb3
+      find: c5
+      wrong: O-O
+      why: White's queen attacks the bishop on b4. Protect it with c5, which also hits the center. Castling would simply lose a piece.
+- id: anti-scandinavian
+  plans:
+    - Use your lead in development. Castle early and open the center.
+    - Put a knight on e5, supported by the d4 pawn.
+    - Uncover attacks on the queen on a5 with Bd2 and a jump of the knight from c3.
+  theirs: Black wants a solid setup with c6 and e6, and trades to make up for the lost time.
+  spots:
+    - name: The queen steps on the wrong square
+      kind: trap
+      play: e4 d5 exd5 Qxd5 Nc3 Qc6
+      find: Bb5
+      why: The bishop pins the queen to the king. The knight on c3 protects the bishop, so the queen is lost.
+    - name: Two attackers on c6
+      kind: tactic
+      play: e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 Bg4 h3 Bxf3 Qxf3 Nc6
+      find: Bb5
+      why: The knight on c6 is pinned to the king. Your bishop and queen both attack it, and the pawn on b7 cannot hold everything together.
+- id: anti-pirc
+  plans:
+    - Play Bh6 and trade the bishop on g7. Without it, the squares around Black's king are weak.
+    - Open the h-file with h4 and h5 when your king is on the queenside.
+    - Push e5 at the right moment to chase the knight that protects the king.
+  theirs: Black attacks the center with c5 or e5, or your king with b5 and b4.
+  spots:
+    - name: Pull the king out
+      kind: trap
+      play: e4 d6 d4 Nf6 Nc3 Nbd7 Nf3 g6 Bc4 Bg7 e5 dxe5 dxe5 Nh5
+      find: Bxf7+ Kxf7 Ng5+ Ke8 Ne6
+      why: Black's knight on d7 blocks the bishop that should guard e6. After two checks your knight lands there and traps the queen.
+    - name: Push while the bishop is loose
+      kind: tactic
+      play: e4 d6 d4 Nf6 Nc3 g6 Bc4 Bg7 Nf3 Bg4
+      find: e5
+      why: The pawn attacks the knight. If Black takes it, Bxf7+ comes with a strong attack. Taking on f7 at once is too early, because Black's knight still guards g4.
+- id: anti-modern
+  plans:
+    - Keep a broad center and develop behind it. Black gave you the space for free.
+    - Play Qd2 and Bh6 to trade the bishop on g7.
+    - If Black delays castling, gain space with h4. If Black plays b5, attack it with a4.
+  theirs: Black waits, then attacks your center with c5 or b5 and the bishop on g7.
+  spots:
+    - name: Into the hole on e6
+      kind: trap
+      play: e4 g6 d4 Bg7 Nf3 d6 Bc4 Nd7
+      find: Bxf7+ Kxf7 Ng5+ Kf6 Qf3#
+      why: Black's knight took the bishop's path to e6. After the sacrifice the knight goes to e6 and traps the queen, or the queen gives checkmate if the king comes out.
+- id: black-vs-london
+  plans:
+    - Attack d4 and b2 at the same time with c5, Nc6 and Qb6.
+    - Trade the bishop on f4, with Bd6 or with a knight on h5.
+    - Prepare e5. If you get it in safely, White's solid setup has achieved nothing.
+  theirs: White wants a knight on e5 and an attack with Bd3 and Qf3 or h4.
+  spots:
+    - name: The bait on f5
+      kind: idea
+      play: d4 d5 Bf4 Nf6 e3 c5 c3 Nc6 Nf3 Qb6 Qb3 c4 Qc2
+      find: Bf5
+      why: The bishop attacks the queen. If White takes it, Qxb2 wins the rook in the corner. If the queen steps back, you have developed with a gain of time. It only works once your knight is on c6. Without it, White has Qc8 checkmate.
+- id: black-vs-english
+  plans:
+    - Use your extra space. Put a pawn on e4 or a knight on d4 when White cannot chase it away.
+    - Play Be6, f6 and Qd7 for a firm center, then castle on either side.
+    - Attack on the kingside with f5 and f4 while White plays on the queenside.
+  theirs: White presses on the long diagonal with the bishop on g2, and on the queenside with b4 and a rook on c1.
+  spots:
+    - name: A pawn may be taken in passing
+      kind: danger
+      play: c4 e5 Nf3 e4 Nd4 Nc6 Nc2 Nf6 Nc3 Bc5 d4
+      find: exd3
+      wrong: Bb6
+      why: White attacks your bishop and would get a big center for free. Your pawn on e4 can take in passing, on this move only.
+    - name: Smothered in the opening
+      kind: trap
+      play: c4 e5 Nc3 Nc6 e3 Nf6 Nge2 Nb4 a3
+      find: Nd3#
+      why: White's own pieces block every square around the king, and the knight on e2 hides no escape. Always look for this when a knight reaches d3.
+- id: black-vs-reti
+  plans:
+    - Hold the full center with pawns on d5 and e5 if White lets you.
+    - Trade the bishop on g4 for the knight on f3 when it makes your center firmer.
+    - Put your rooks on d8 and e8. When the center opens, they are ready.
+  theirs: White attacks your center from the side with c4 and b3, and wants to open the long diagonal for the bishop on g2.
+  spots:
+    - name: A gambit with a sting
+      kind: danger
+      play: Nf3 d5 e4 dxe4 Ng5 Nf6 d3 exd3 Bxd3
+      find: Nc6
+      wrong: h6
+      why: Chasing the knight fails to Nxf7. After you take it, Bg6+ uncovers the queen on d1 and wins yours. Develop, and you stay a pawn ahead.

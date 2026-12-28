@@ -3,11 +3,23 @@ import { z } from 'zod'
 
 const id = z.string().regex(/^[a-z0-9-]+$/)
 const sideName = z.enum(['white', 'black'])
+export const SPOT_KINDS = { trap: 'Trap', tactic: 'Tactic', idea: 'Key move', danger: 'Careful' }
+/** What comes after an opening: plans, and positions to solve. Moves are in SAN. */
+export const IdeasSchema = z.object({
+  plans: z.array(z.string()).min(2), theirs: z.string(),
+  spots: z.array(z.object({
+    name: z.string(), kind: z.enum(['trap', 'tactic', 'idea', 'danger']), /** The moves up to the question. */ play: z.string(),
+    /** The learner's move, then replies and further moves in turn. */ find: z.string(), /** The tempting mistake of a danger. */ wrong: z.string().optional(), why: z.string()
+  })).min(1)
+})
+export type Spot = z.infer<typeof IdeasSchema>['spots'][number]
 export const OpeningSchema = z.object({
   id, name: z.string(), side: sideName,
   /** Playing rating the opening suits from. */
   level: z.number().int(),
   idea: z.string(),
+  /** Kept in opening-ideas.yaml. */
+  ideas: IdeasSchema.optional(),
   /** Moves in SAN, each optionally followed by a {note}. */
   lines: z.array(z.object({ name: z.string(), pgn: z.string(), /** Set on the person's own lines, which can be deleted. */ id: z.string().optional() })).min(1)
 })
@@ -89,6 +101,8 @@ export function ownCourses(lines: OwnLine[]): OpeningCourse[] {
   }
   return [...out.values()]
 }
+export const spotOf = (s: Spot) => { const all = readLine(`${s.play} ${s.find}`), at = s.play.split(' ').length; return { setup: all.slice(0, at), moves: all.slice(at) } }
+export const spotCard = (o: OpeningCourse, s: Spot) => `opening:spot:${o.id}:${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 /** The card that remembers how well a line is known. */
 export const lineCard = (o: OpeningCourse, i: number) => (o.lines[i].id ? cardId.own(o.lines[i].id!) : cardId.opening(o.id, i))
 
