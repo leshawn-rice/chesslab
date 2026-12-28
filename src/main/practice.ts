@@ -10,6 +10,9 @@ import { isMine } from '@shared/repertoire'
 import { openingResults, type OpeningResult } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
+import type { Course } from '@shared/content'
+import { readPlacement } from '@shared/placement'
+import { planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
 import type { Store } from './store'
 
 /** What a game shows. One damaged game, say from an edited backup, must not take all of practice and the statistics with it. */
@@ -105,15 +108,22 @@ export class Trainer {
     return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
   }
 
+  private openings() {
+    // Positions that have left the repertoire are no longer asked.
+    const kept = new Set(this.store.repertoire().filter(isMine).map((m) => cardId.repertoire(m.side, m.key)))
+    return [...this.store.cards()].filter(([id]) => id.startsWith('opening:') && (!id.startsWith('opening:rep:') || kept.has(id)))
+  }
+  private dueNow(cards: ReturnType<Trainer['openings']>): string[] {
+    const now = this.now().toISOString()
+    return cards.filter(([, c]) => c.due !== null && c.due <= now).map(([id]) => id)
+  }
+
   report(): PracticeReport {
     const { all, recent, studied, everything } = this.look()
     const due = this.mistakes(everything)
     const dueByArea: PracticeReport['dueByArea'] = {}
     for (const { slip } of due) dueByArea[slip.area] = (dueByArea[slip.area] ?? 0) + 1
-    // Positions that have left the repertoire are no longer asked.
-    const kept = new Set(this.store.repertoire().filter(isMine).map((m) => cardId.repertoire(m.side, m.key)))
-    const openings = [...this.store.cards()].filter(([id]) => id.startsWith('opening:') && (!id.startsWith('opening:rep:') || kept.has(id)))
-    const now = this.now().toISOString()
+    const openings = this.openings()
     const stamps = this.store.answers().map((a) => a.at)
     const start = this.now()
     start.setHours(0, 0, 0, 0)
@@ -124,7 +134,7 @@ export class Trainer {
       giftsDue: this.mistakes(everything, 10).filter((m) => m.slip.gift).length,
       mistakesDue: due.length,
       dueByArea,
-      openingsDue: openings.filter(([, c]) => c.due !== null && c.due <= now).map(([id]) => id),
+      openingsDue: this.dueNow(openings),
       openingsSeen: openings.map(([id]) => id),
       today: stamps.filter((s) => s >= start.toISOString()).length,
       streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now()),
@@ -139,6 +149,21 @@ export class Trainer {
     const { finished } = this.look()
     const found = new Map(this.study(finished.filter((x) => !x.game.drill)).map((x) => [x.game.id, x.found]))
     return buildStats({ games: finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) ?? null })), attempts: this.store.attempts(20000), days, now: this.now() })
+  }
+
+  /** The training plan for this week, brought up to date and saved. */
+  week(courses: Course[], change?: WeekChange): WeekView {
+    const { all, everything } = this.look()
+    const settings = this.store.settings(), saved = readWeek(settings.weekPlan)
+    const facts: WeekFacts = {
+      now: this.now(), recent: this.stats(30), all: () => this.stats(null), placement: readPlacement(settings.placement), courses, lessons: this.store.progress().lessons,
+      attempts: this.store.attempts(5000), games: playedGames(all).map((g) => ({ at: g.updatedAt, drill: g.drill?.area ?? null })),
+      mistakesDue: this.mistakes(everything).length, linesDue: this.dueNow(this.openings()).length
+    }
+    const plan = planWeek(saved, facts, change)
+    const text = JSON.stringify(plan)
+    if (text !== settings.weekPlan) this.store.setSetting('weekPlan', text)
+    return viewWeek(plan, facts)
   }
 
   goals(courses: { done: number; of: number }[]): Goals {

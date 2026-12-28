@@ -59,7 +59,7 @@ export interface Training {
   after: { examples: number; games: number }
   change: Change
 }
-export interface Advice { text: string; action: { label: string; to: string } | null }
+export interface Advice { text: string; action: { label: string; to: string } | null; /** What it says to work on: `lead`, `detail:…` or `area:…`. The plan for the week works on the same thing. */ focus: string | null }
 export interface Stats {
   days: Days
   results: Results
@@ -134,7 +134,7 @@ const spanText = (days: Days) => (days ? `over the last ${days} days` : 'overall
 const AREA_LINK: Partial<Record<Area, string>> = { opening: '/practice/openings', middlegame: '/practice/positions?kind=middlegame' }
 
 /** The one sentence that matters: what changed, what still goes wrong, and where to work on it. */
-function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number; examples: number }[]): Advice {
+function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number; examples: number }[]): Omit<Advice, 'focus'> & { focus?: string } {
   if (s.reviewed < FEWEST_GAMES) {
     return s.waiting.length + s.reviewed >= FEWEST_GAMES
       ? { text: 'Let Stockfish analyze these games, and you will see here what to work on.', action: null }
@@ -153,22 +153,25 @@ function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number
   // Pieces going to worse squares are only weakly tied to mistakes, so that is never the headline.
   const pattern = s.patterns.find((p) => p.examples >= 5 && p.key !== 'habit:retreat')
   const area = areas[0]?.examples >= 3 ? areas[0] : undefined
-  let still: string | null = null, action: Advice['action'] = null
+  let still: string | null = null, action: Advice['action'] = null, focus = ''
   if (lead) {
+    focus = 'lead'
     const ahead = lead.lead === 'pawn' ? 'a pawn or two' : 'a piece or more', most = `and most players win about ${Math.round(lead.typical * 10)} in 10`
     // A handful of games can also be bad luck.
     still = lead.games < SURE ? `won only ${lead.wins} of ${lead.games} endgames when you were ${ahead} ahead, ${most}. That is only a few games, but worth some practice` : `struggle to win endgames when you are ${ahead} ahead: you won ${lead.wins} of ${lead.games}, ${most}`
     action = { label: 'Practice winning endgames', to: '/practice/positions?kind=endgame' }
   } else if (pattern) {
+    focus = `detail:${pattern.key}`
     still = `${patternPhrase(pattern.key)}: ${pattern.examples} times in ${s.reviewed} games`
     action = { label: `Practice: ${describeDetail(pattern.key).label}`, to: `/practice/session?mode=weak&detail=${pattern.key}` }
   } else if (area) {
+    focus = `area:${area.area}`
     still = `have the most trouble ${TACTICAL.includes(area.area) ? '' : 'with '}${AREAS[area.area].label.toLowerCase()}: ${area.examples} mistakes in ${s.reviewed} games`
     action = { label: `Practice: ${AREAS[area.area].label}`, to: AREA_LINK[area.area] ?? `/practice/session?mode=weak&area=${area.area}` }
   }
-  if (start && still) return { text: `${start}, but you still ${still}.`, action }
-  if (worse && still) return { text: `Your ${worse} got worse ${spanText(s.days)}. You also ${still}.`, action }
-  if (still) return { text: `You ${still}.`, action }
+  if (start && still) return { text: `${start}, but you still ${still}.`, action, focus }
+  if (worse && still) return { text: `Your ${worse} got worse ${spanText(s.days)}. You also ${still}.`, action, focus }
+  if (still) return { text: `You ${still}.`, action, focus }
   if (start) return { text: `${start}. No clear weak spot stands out right now.`, action: { label: 'Do a daily session', to: '/practice/session?mode=daily' } }
   return { text: 'No clear weak spot stands out in these games. Keep playing, and look again after a few more.', action: { label: 'Do a daily session', to: '/practice/session?mode=daily' } }
 }
@@ -223,5 +226,5 @@ export function buildStats({ games, attempts, days, now }: { games: PlayedGame[]
     const slips = seen.flatMap((g) => g.found.slips.filter((s) => s.area === area))
     return { area, perGame: slips.reduce((n, s) => n + s.loss, 0) / (seen.length || 1), examples: slips.length }
   }).sort((a, b) => b.perGame - a.perGame)
-  return { ...stats, advice: adviceOf(stats, areas) }
+  return { ...stats, advice: { focus: null, ...adviceOf(stats, areas) } }
 }
