@@ -56,14 +56,14 @@ export class BotManager {
     })
   }
 
-  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }): Promise<{ uci: string; note?: string }> {
+  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }, /** What is left on the bot's clock, in milliseconds. */ left?: number): Promise<{ uci: string; note?: string }> {
     if (bot.kind === 'coach' || bot.kind === 'double') {
       const g = new Chess(startFen)
       for (const m of moves) g.move(m)
       const asked = plan?.opening && planMove(plan.opening, g.fen())
       if (asked) return { uci: asked }
       const as = coachOpponent(rating ?? 1000, plan?.style)
-      return this.move(as.bot, as.rating, startFen, moves)
+      return this.move(as.bot, as.rating, startFen, moves, undefined, left)
     }
     const game = new Chess(startFen)
     const seen: string[] = [], fens = [game.fen()]
@@ -78,15 +78,17 @@ export class BotManager {
       if (book) return { uci: book }
     }
 
+    // With a clock running, no move takes more than a small part of what is left.
+    const within = (ms: number) => (left === undefined ? ms : Math.round(Math.min(ms, Math.max(30, left / 40))))
     let uci: string | null = null
     let note: string | undefined
-    if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
+    if (bot.kind === 'house') uci = await this.house(fen, { ...bot.level, timeMs: within(bot.level.timeMs) }, seen)
     else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await this.house(fen, OFF_BOOK, seen)
     else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
-      uci = (await this.stockfish.search(startFen, moves, 'go movetime 700', limits)).best
-    } else if (bot.kind === 'uci') uci = (await this.custom(bot).search(startFen, moves, `go movetime ${bot.moveTimeMs}`, bot.options, bot.moveTimeMs + 60000)).best
+      uci = (await this.stockfish.search(startFen, moves, `go movetime ${within(700)}`, limits)).best
+    } else if (bot.kind === 'uci') uci = (await this.custom(bot).search(startFen, moves, `go movetime ${within(bot.moveTimeMs)}`, bot.options, bot.moveTimeMs + 60000)).best
     else {
       uci = await llmMove(bot, game)
       if (!uci) {

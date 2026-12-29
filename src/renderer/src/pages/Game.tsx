@@ -111,8 +111,9 @@ function Table({ saved }: { saved: GameRecord }) {
     if (!live || chess.turn() === me) return
     const t = ++token.current
     setError('')
-    // A short pause makes instant replies easier to follow.
-    Promise.all([api('bots:move', { botId: game.botId, rating: game.botRating ?? undefined, startFen: game.startFen, moves: game.moves, plan: game.plan }), new Promise((r) => setTimeout(r, 450))])
+    const left = game.timeLeft?.[me === 'w' ? 1 : 0]
+    // A short pause makes instant replies easier to follow. It gets shorter when the bot is short of time.
+    Promise.all([api('bots:move', { botId: game.botId, rating: game.botRating ?? undefined, startFen: game.startFen, moves: game.moves, plan: game.plan, left }), new Promise((r) => setTimeout(r, Math.min(450, (left ?? Infinity) / 40)))])
       .then(([r]) => { if (t === token.current) { setNote(r.note ?? ''); play(r.uci) } })
       .catch((e) => { if (t === token.current) setError(e.message) })
     return () => { token.current++ }

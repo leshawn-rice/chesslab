@@ -121,7 +121,7 @@ export interface ApiMap {
   'model:status': [[], CoachModelStatus]
   /** Downloads the named model, tries it and turns it on. It can be paused, go on later, and be deleted. */
   'model:setup': [[what: 'start' | 'pause' | 'remove', id?: string, /** Without the graphics card. */ alone?: boolean], CoachModelStatus]
-  'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
+  'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan; /** Milliseconds on the bot's clock, in a game with one. */ left?: number }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
   /** Stockfish's view of every position of a game. `background` work waits for everything else. `again` replaces the review there is. */
   'engine:review': [[id: string, how?: { background?: boolean; again?: boolean }], Evaluation[]]
