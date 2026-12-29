@@ -9,3 +9,5 @@ For a bigger change, open an issue first, so that you do not put time into somet
 - Contribute only what you wrote yourself. If something comes from elsewhere, say where and under which license.
 - Every file needs its author and license on record in `REUSE.toml`. `reuse lint` checks this, and the Tests workflow runs it.
 - Run `npm run typecheck` and `npm test` before you open a pull request.
+
+Until version 1, a release with new features raises the middle number (0.9.0, 0.10.0, 0.11.0), and a release that only fixes things raises the last one (0.10.1).

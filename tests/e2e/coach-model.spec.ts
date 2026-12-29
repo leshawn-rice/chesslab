@@ -10,6 +10,7 @@ import { expect, test } from '@playwright/test'
 import { launchApp } from './launch'
 
 test('the coach gets a model with one button', async () => {
+  test.skip(!!process.env.CHESSLAB_EXE, 'A finished ChessLab downloads the real model, which is several GB.')
   test.setTimeout(400000)
   const real = process.env.CHESSLAB_MODEL
   const small = Buffer.alloc(3_000_000, 'not a model ')
