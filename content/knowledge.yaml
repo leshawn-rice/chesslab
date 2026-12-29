@@ -1069,7 +1069,7 @@
   kind: habit
   title: "How to get better at chess"
   asks: [better at endgames, improve my endgame, improve at chess, improve my chess, improve my game, how do i improve, how can i improve, how should i practice, get better, better chess, better player, stronger player, how to practice, how to study, study chess, get good at chess]
-  not: [improve my position, improve the position, improve my piece, improve a piece, improve my worst piece, better at calculation, improve my calculation, improve calculation, better at tactics, improve my tactics, better at openings, better at attacking, better at defending, better at puzzles]
+  not: [improve my position, improve the position, improve my piece, improve a piece, improve my worst piece, better at calculation, better at calculating, improve my calculation, improve my calculating, improve calculation, position better, improve my bishop, improve my knight, improve my rook, improve my queen, improve my king, improve my pawn, better at tactics, improve my tactics, better at openings, better at attacking, better at defending, better at puzzles]
   lesson: fm-improve
   says: "Coaches often advise doing a few puzzles on most days, playing games with enough time to think, and going over them afterward. A 2005 study did not test that advice. It found that among tournament players, hours of serious study alone predicted ratings best, which does not prove they were the cause."
 - id: how-many-puzzles

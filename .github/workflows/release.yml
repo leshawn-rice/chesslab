@@ -64,6 +64,8 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           file="ChessLab-Setup-$version.exe"
           test -f "installer/$file"
+          # The tag must still be where it was when the build began.
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" -q .sha)" = "$GITHUB_SHA"
           (cd installer && sha256sum "$file" > "$file.sha256")
           node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
           printf '\nSHA-256 of `%s`: `%s`\n' "$file" "$(cut -d' ' -f1 "installer/$file.sha256")" >> notes.md
