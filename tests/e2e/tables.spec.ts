@@ -61,7 +61,7 @@ test('exact endgame results', async () => {
     // Practice: giving the win away is named at once.
     await go('/practice/positions?kind=endgame')
     await page.getByRole('button', { name: 'Walk to a key square' }).click()
-    await page.locator('.panel-foot .btn.primary').click()
+    await page.locator('.panel-now .btn.primary').click()
     await expect(page).toHaveURL(/game\//)
     await click('c4'); await click('c5')
     await expect(page.getByText('c5 gave away the win. With best play the game is now a draw.')).toBeVisible()
