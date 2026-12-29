@@ -2,6 +2,19 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.9.0
+
+In progress.
+
+- Each explanation from the coach says whether ChessLab wrote it, whether a model's wording was checked, or whether nothing could check it. You can open the facts and Stockfish's lines behind it.
+- The coach says so when it cannot judge something, such as a long-term plan or how safe a king is. Many more wrong explanations from a language model are caught before you see them.
+- You can report a wrong explanation. Reports stay on your computer, and you can copy or delete them in Settings.
+- The review has live engine lines. Click one to go on from there on the analysis board.
+- Statistics count a mistake out of the chances there were to make it, show how sure the number is, and look back month by month.
+- The weekly plan says why it recommends something, keeps your days off free, and shows earlier weeks.
+- If your data or a single game is damaged, ChessLab leaves the file as it is and opens what it can.
+- ChessLab is offered only under the AGPL. The separate paid license is gone.
+
 ## 0.8.0
 
 The first version you can download from GitHub. ChessLab is an app for learning and playing chess, from the first moves to a rating of about 2000. It needs no account, and your games stay on your computer.

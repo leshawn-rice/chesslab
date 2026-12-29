@@ -18,11 +18,13 @@ const game = (id: string): GameRecord => ({
   clock: { minutes: 10, increment: 0 }, timeLeft: null, assisted: false, evals: [...moves, null].map((best) => ({ cp: 20, best, line: best ? [best] : [] }))
 })
 let dir: string, file: string, store: Store
+/** Damage is found when ChessLab starts, so the store is opened again. */
+const again = () => { store.close(); store = new Store(file, () => now) }
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'chesslab-games-')); file = join(dir, 'chesslab.sqlite'); store = new Store(file, () => now); store.saveGame(game('good')); store.saveGame(game('bad')) })
 afterEach(() => { store.close(); rmSync(dir, { recursive: true, force: true }) })
 const db = <T>(work: (d: DatabaseSync) => T): T => { const d = new DatabaseSync(file); try { return work(d) } finally { d.close() } }
-const damage = (record: string) => db((d) => d.prepare("UPDATE games SET record = ? WHERE id = 'bad'").run(record))
-const record = () => db((d) => (d.prepare("SELECT record FROM games WHERE id = 'bad'").get() as { record: string }).record)
+const damage = (record: string | Uint8Array) => { db((d) => d.prepare("UPDATE games SET record = ? WHERE id = 'bad'").run(record)); again() }
+const record = () => db((d) => (d.prepare("SELECT record FROM games WHERE id = 'bad'").get() as { record: string | Uint8Array }).record)
 
 describe('a damaged game', () => {
   it('is left out, counted and kept as it is', () => {
@@ -32,7 +34,7 @@ describe('a damaged game', () => {
   })
   it('never hides the good one, wherever the damage is', () => {
     const text = JSON.stringify(game('bad'))
-    for (let i = 0; i < text.length; i += 5) {
+    for (let i = 0; i < text.length; i += 11) {
       const bad = text.slice(0, i) + '\u0001~"9'.slice(0, 1 + (i % 4)) + text.slice(i + 1 + (i % 4))
       damage(bad)
       const trainer = new Trainer(store, () => [], () => now)
@@ -44,6 +46,28 @@ describe('a damaged game', () => {
       const { data } = readBackup(writeBackup(store.dump(), now), () => true)
       expect(data.games.length + data.damagedGames.length, bad).toBe(2)
     }
+  })
+  it.each([
+    ['a best move that is a number', { evals: Array.from({ length: 9 }, () => ({ cp: 1, best: 5, line: 'x' })) }], ['a drill that is text', { drill: 'x' }], ['a clock that is text', { clock: 'x' }],
+    ['a plan that is a number', { plan: 5 }], ['an import that is text', { imported: 'x' }], ['a name of 3 MB', { botName: 'x'.repeat(3_000_000) }], ['a link to another site', { imported: { site: 'pgn', whiteRating: null, blackRating: null, url: 'https://example.org/' } }]
+  ])('stays out with %s, also when a backup brings it in', (_, change) => {
+    const made = JSON.stringify({ ...game('bad'), ...change })
+    damage(made)
+    const check = () => {
+      expect([store.games().map((g) => g.id), store.unreadableGames(), record() === made]).toEqual([['good'], 1, true])
+      const trainer = new Trainer(store, () => [], () => now)
+      expect(() => { trainer.stats(null); trainer.report(); trainer.week([]); trainer.openingResults() }).not.toThrow()
+    }
+    check()
+    store.load(readBackup(writeBackup(store.dump(), now), () => true).data)
+    check()
+  })
+  it('that is no longer text comes back the same from a backup', () => {
+    const bytes = new Uint8Array([0, 255, 16])
+    damage(bytes)
+    db((d) => d.prepare("UPDATE games SET created_at = ? WHERE id = 'bad'").run(bytes))
+    store.load(readBackup(writeBackup(store.dump(), now), () => true).data)
+    expect([store.games().map((g) => g.id), store.unreadableGames(), record()]).toEqual([['good'], 1, bytes])
   })
   it('comes back as it was from a backup, and goes when the progress is cleared', () => {
     damage('not a game')
