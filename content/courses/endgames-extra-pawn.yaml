@@ -10,6 +10,7 @@ lessons:
   - id: xp-candidate
     title: Make a passed pawn
     summary: Which pawn to push first when you have two against one.
+    objective: turn two pawns against one into a passed pawn
     minutes: 8
     rating: [1000, 1600]
     practice: pawnEndgame
@@ -32,6 +33,8 @@ lessons:
         line: [f5, Ke7, Ke5, Kf7, g5, Ke7, g6, Kd7, f6, gxf6+, Kxf6]
         good: [Ke4, Kc4, Kd3, Ke3, Kc3]
         notes: ["Your king takes the lead in front of the pawns.", "Now the other pawn catches up.", "Fix Black's pawn before you break through.", "Now break through.", "Take back. Only one pawn is left on the board."]
+        shows: [not passed f4]
+        leads: [passed g6]
         hint: Which of your pawns has a free file?
         wrong:
           g5: Black answers g6, and one pawn holds two. Your f-pawn can never get past.
@@ -41,6 +44,7 @@ lessons:
         fen: 8/p7/4k3/8/4K3/8/PP6/8 w - - 0 1
         line: [Kd4]
         good: [a3, a4, b3]
+        leads: [piece k d4 white]
         hint: Which king gets to the pawns first?
         wrong:
           b4: A pawn move that gives up the center. Black's king comes to d6 and gets in front of your pawns in time.
@@ -53,6 +57,7 @@ lessons:
   - id: xp-protected
     title: The protected passed pawn
     summary: One king is tied down, and the other is free.
+    objective: use the time that a protected passed pawn gives your king
     minutes: 8
     rating: [1100, 1700]
     practice: pawnEndgame
@@ -73,10 +78,24 @@ lessons:
         line: [Kh4, Kc5, Kxh5, Kb6, Kg5]
         good: [Kh3, Kf4, Kf3, Kg2, Kh2, Kf2]
         notes: ["Black's king has nothing to attack. Take what is there.", "Now go back and help your pawns."]
+        shows: [passed b5]
+        leads: [passed b5, ahead white 2]
         hint: Black's king cannot leave. Where is there something to win?
         wrong:
           a5+: The pawn on b5 loses its protection, and Black's king takes it.
         explain: You won a pawn on one side because your pawns on the other did the guarding by themselves. Now your king escorts them home.
+      - type: move
+        prompt: Black's king attacks the pawn that protects your passed pawn. Do you have to worry?
+        fen: 8/8/8/1P6/Pk6/8/8/6K1 w - - 0 1
+        line: [b6, Kxa4, b7]
+        good: [Kf2, Kh1, Kf1, Kg2, Kh2]
+        shows: [passed b5]
+        leads: [passed b7]
+        notes: ["Black took the pawn behind. The one in front keeps running."]
+        hint: Black's king can chase only one of the two pawns.
+        wrong:
+          a5: You break up the pair. Black's king takes on b5 and then on a5.
+        explain: If the king takes the back pawn, the front pawn is out of reach. You did not even need your king.
       - type: choice
         prompt: Your pawns stand on a4 and b5 and protect each other. When do you push them?
         options: ["When your king is there to help", "At once, one after the other", "Never"]

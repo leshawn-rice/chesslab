@@ -10,6 +10,7 @@ lessons:
   - id: cw-in-between
     title: In-between moves
     summary: Before you take back, look for something better.
+    objective: find the check or the bigger threat that comes before you take back
     minutes: 12
     practice: intermezzo
     themes: [calculation, intermezzo]
@@ -26,6 +27,7 @@ lessons:
         line: [Nxf3+, gxf3, axb6]
         only: true
         notes: ["You took a queen with check. Now the knight."]
+        leads: [ahead black 1]
         hint: White's queen is in reach of your knight.
         wrong:
           axb6: You get a piece for the queen, and White's queen steps out of danger.
@@ -36,6 +38,7 @@ lessons:
         line: [Nxf6+, Kd8, Rxd1+]
         only: true
         notes: ["The king had to move. The queen is still there."]
+        leads: [ahead white 3]
         hint: Your knight and rook are lined up against the king.
         wrong:
           Rxd1: Black takes your knight on e4, and you have only traded queens.
@@ -46,6 +49,7 @@ lessons:
         line: [cxd3, Nf4, Kxf8]
         only: true
         notes: ["White saved the knight. Now take the bishop."]
+        leads: [passed d3, ahead black 3]
         hint: Which of your pawns can take a piece?
         wrong:
           Kxf8: White moves the bishop from d3, and you have won nothing.
@@ -56,6 +60,7 @@ lessons:
         line: [Rxc1+, Qxc1, Rxb7]
         only: true
         notes: ["White took back. The rook on b7 has no protection."]
+        leads: [ahead black 2]
         hint: Take with check first.
         wrong:
           Rxb7: You take a rook, but White takes yours on c8 with check. You have won nothing.
@@ -66,6 +71,7 @@ lessons:
         line: [Rxf4, Qxd5, Rxf1+, Rxf1, Rxd5]
         only: true
         notes: ["White took your queen. Take a rook with check.", "And only now, take the queen back."]
+        leads: [ahead black 1]
         hint: You can leave your own queen hanging for a moment.
         wrong:
           Qxf3+: A simple trade of queens leaves the bishop on f4 protected.
@@ -78,6 +84,7 @@ lessons:
   - id: cw-clear-the-way
     title: Clear the way, or block it
     summary: Clearance and interference.
+    objective: open a line for your own pieces, or close one for your opponent
     minutes: 13
     practice: clearance
     themes: [clearance, interference, calculation]
@@ -94,6 +101,7 @@ lessons:
         line: [Ng6+, hxg6, Rh4#]
         only: true
         notes: ["The pawn had to take, and the file is open."]
+        leads: [checkmate]
         hint: Your knight stands in the way.
         explain: The knight cleared h4 and opened the h-file in a single move.
       - type: move
@@ -102,6 +110,7 @@ lessons:
         line: [Nxe7+, Rxe7, Qg6]
         only: true
         notes: ["The square g6 is empty now."]
+        leads: [piece q g6 white, piece b d3 white]
         hint: Your own knight occupies the square that your queen wants.
         wrong:
           Qg4: The queen threatens something on g7, but Black has time to defend.
@@ -112,6 +121,7 @@ lessons:
         line: [Rxh5+, gxh5, Qg5, Qe3+, Qxe3]
         only: true
         notes: ["The rook left g5 with check. Now the queen can use that square.", "Black gives up the queen to stop the mate. Take her."]
+        leads: [ahead white 5]
         hint: Sacrifice on h5.
         wrong:
           Qg2: Black has time to protect g7.
@@ -122,6 +132,7 @@ lessons:
         line: [e7+, Ke8, Qxb7, Nf3+, Qxf3]
         only: true
         notes: ["The king moved, and the pawn stands between queen and bishop.", "Black tries a last fork with check. Your queen can take it from b7."]
+        leads: [ahead white 5]
         hint: A pawn move with check does it.
         wrong:
           Qxb7: Black takes back. First cut the protection.
@@ -132,6 +143,7 @@ lessons:
         line: [Rd2+, Ka3, Qxe1]
         only: true
         notes: ["The king moved. The line is still closed."]
+        leads: [piece q e1 black]
         hint: Which square lies between c3 and e1?
         wrong:
           Qxe1: The queen takes back, and you have given a queen for a rook.
@@ -142,6 +154,7 @@ lessons:
         line: [Qh8+, Ke7, Rxg7#]
         only: true
         notes: ["Now the king stands between the rook on c7 and the pawn on g7."]
+        leads: [checkmate]
         hint: Give the check that leaves only one square.
         wrong:
           Rxg7: The rook on c7 takes back.
@@ -149,6 +162,7 @@ lessons:
   - id: cw-remove-guard
     title: Remove the guard
     summary: Take the piece that holds everything together.
+    objective: find the piece that holds a position together, and take it or lock it out
     minutes: 11
     practice: capturingDefender
     themes: [capturingDefender, xRayAttack, trappedPiece, calculation]
@@ -163,6 +177,7 @@ lessons:
         line: [Qxg5, Qxg5, Nxf7+, Kg8, Nxg5]
         only: true
         notes: ["The queen took. You have a fork.", "Collect the queen."]
+        leads: [ahead white 3]
         hint: Give your queen for the knight. What does your own knight do next?
         explain: You come out a piece ahead. The queen was pulled to a square where your knight could fork her.
       - type: move
@@ -171,6 +186,7 @@ lessons:
         line: [Rxf2, Kxf2, Qxh2+, Kf1, Qh1+, Ke2, Qxe4]
         only: true
         notes: ["The king took. Enter with check.", "Keep checking, and look at e4.", "A fork at the end of the row."]
+        leads: [ahead black 3]
         hint: Your rook can take the most important defender.
         wrong:
           Qxh2+: The queen takes back. Take the queen first.
@@ -181,6 +197,7 @@ lessons:
         line: [Nxh6+, gxh6, Bxd7, Nbxd7, Bxd4]
         only: true
         notes: ["The knight left with check. The line is open.", "The queen no longer guards d4."]
+        leads: [ahead white 3]
         hint: Move the knight with a check.
         wrong:
           Nxd4: You win a pawn, but without a check the queen simply walks away.
@@ -191,6 +208,7 @@ lessons:
         line: [Qxd8, Rxd8, Rxd8+, Qxd8, Bxd8]
         only: true
         notes: ["Black took back. Again.", "Again."]
+        leads: [ahead white 1]
         hint: Your bishop also looks at d8, through Black's queen.
         wrong:
           Bxf6: You take the queen, but Black's rook takes yours.
@@ -201,6 +219,7 @@ lessons:
         line: [Rfb1, Qxb1+, Rxb1]
         only: true
         notes: ["Black gives up the queen for a rook. Take her."]
+        leads: [ahead white 3]
         hint: The rook on a1 already guards a2. Attack her and keep that guard.
         wrong:
           Rab1: The wrong rook. The queen takes on a2 and gets away.
@@ -211,11 +230,13 @@ lessons:
         line: [Ne7, Qxf8+, Kxf8]
         only: true
         notes: ["White must give her up. Take."]
+        leads: [ahead black 3]
         hint: One knight move takes away her last squares.
         explain: A quiet move by the knight won the queen.
   - id: cw-long-mates
     title: Four moves deep
     summary: Forced mates that need a full look.
+    objective: see a forced mate three or four moves ahead
     minutes: 13
     rating: [1600, 2200]
     practice: mateIn4
@@ -233,6 +254,7 @@ lessons:
         line: [Ne7+, Kh8, hxg7+, Kxg7, Qg5+, Kh8, Qf6#]
         only: true
         notes: ["The king went to the corner.", "The king took the pawn. Your queen has a clear road.", "Back to the corner. Finish on the diagonal."]
+        leads: [checkmate]
         hint: The knight check comes first.
         wrong:
           Qg5: You threaten mate, but Black's queen has checks of her own.
@@ -244,6 +266,7 @@ lessons:
         line: [h3+, Kh2, Rh1+, Kxh1, Qf3+, Kg1, Qg2#]
         only: true
         notes: ["Now a rook sacrifice.", "The queen enters with check."]
+        leads: [checkmate]
         hint: Start with the pawn.
         explain: The rook on e1 gave itself up so that the queen could come to f3 with check.
       - type: move
@@ -252,6 +275,7 @@ lessons:
         line: [Qg7+, Rxg7, fxg7+, Kg8, Ra8+, Qd8, Rxd8#]
         only: true
         notes: ["The rook took. Take back with the pawn.", "The f6 pawn has opened a path for the bishop as well. Use the back row."]
+        leads: [checkmate]
         hint: Sacrifice next to the king.
         wrong:
           Ra8: Black's rook takes yours. First pull it away from the back row.
@@ -262,6 +286,7 @@ lessons:
         line: [Nf2+, Kg1, Nh3+, Kh1, Qg1+, Rxg1, Nf2#]
         only: true
         notes: ["Now the double check. Only the king can move.", "And the queen sacrifice.", "No squares are left."]
+        leads: [checkmate]
         hint: The knight goes to f2 first.
         explain: This is Philidor's mate, known for more than three hundred years. Learn the order by heart. It appears again and again.
       - type: choice
@@ -272,6 +297,7 @@ lessons:
   - id: cw-defense
     title: Only moves
     summary: Find the one defense that holds.
+    objective: find the one defense that holds by checking every reply
     minutes: 11
     practice: defensiveMove
     themes: [calculation, pawnEndgame, defense]
@@ -286,6 +312,8 @@ lessons:
         line: [Kd8, Qf3, Kxc7]
         only: true
         notes: ["White saved the queen. Your king can take the knight."]
+        shows: [check]
+        leads: [ahead black 2]
         hint: Your bishop on c8 attacks White's queen now. Which king move attacks the knight too?
         explain: A king on d8 looks uncomfortable, but White has no pieces ready to use it.
       - type: move
@@ -294,6 +322,7 @@ lessons:
         line: [Ke4, d3, cxd3, c3, Ke3]
         only: true
         notes: ["Black breaks through. Take with the right piece.", "The pawn runs. Can you catch it?"]
+        leads: [piece k e3 white]
         hint: Go to the center.
         wrong:
           Kg4: The king walks away, and the pawns run through.
@@ -304,6 +333,8 @@ lessons:
         line: [Bc7+, Bxc7, Kxc7, Ka6, Kb8]
         only: true
         notes: ["White's king comes closer. Go in front of the pawn."]
+        shows: [passed b5]
+        leads: [piece k b8 black]
         hint: Without bishops, who controls the square in front of the pawn?
         wrong:
           Bg3: White's king escorts the pawn while your bishop watches.
@@ -314,6 +345,7 @@ lessons:
         line: [Kxb5, Ke4, Kc6, Kf5, Kd7, Kf6, Ke8]
         only: true
         notes: ["Now run back.", "Closer.", "Step in front of the pawn."]
+        leads: [passed e5, piece k e8 black]
         hint: Take the pawn first, and count White's moves.
         wrong:
           b6: You save a pawn, but your king is too far away.
@@ -326,6 +358,7 @@ lessons:
   - id: cw-endings
     title: Calculate in pawn endings
     summary: Few pieces, long lines, no excuses.
+    objective: count a pawn ending to the end before you choose a move
     minutes: 12
     practice: zugzwang
     themes: [pawnEndgame, zugzwang, opposition, calculation]
@@ -344,6 +377,8 @@ lessons:
         line: [Ke5, Kf7, Kf5]
         only: true
         notes: ["Face the king again."]
+        shows: [no-queens]
+        leads: [piece k f5 white]
         hint: Go next to the pawns, not away from them.
         wrong:
           Kf5: Black steps to f7 first, and now you have to give way.
@@ -354,6 +389,8 @@ lessons:
         line: [Kd4, Kc7, Kc5, Kd7, Kb6]
         only: true
         notes: ["Take the opposition.", "Black has to step back again. Go in."]
+        shows: [no-queens]
+        leads: [piece k b6 white]
         hint: The way in is on the queenside.
         wrong:
           Ke3: You protect the pawns, but only an attack wins.
@@ -364,6 +401,8 @@ lessons:
         line: [Kg6, f5, h5, Kg4, h6]
         only: true
         notes: ["Black runs. So do you.", "One more step. Count who is first."]
+        shows: [passed h4, passed f6]
+        leads: [passed h6]
         hint: Your king must not stand in the way of the h-pawn.
         wrong:
           Kxf6: You win a pawn, but Black's king takes yours, and it is a draw.
@@ -374,6 +413,7 @@ lessons:
         line: [e5, Kd6, d4, Kxe5, d3, Kd4, d2]
         only: true
         notes: ["White comes closer. Push past.", "Leave the e-pawn. The d-pawn is faster.", "One more step and White cannot stop it."]
+        leads: [passed d2]
         hint: Use your pawns in the center, where the white king is not.
         wrong:
           h5: You wait, and White's king eats your pawns.
@@ -384,6 +424,8 @@ lessons:
         line: [axb6, axb6, b5, Kf6, Kd5]
         only: true
         notes: ["Black took back. Fix the pawns.", "Black's king had to give way."]
+        shows: [no-queens]
+        leads: [piece k d5 white]
         hint: You want Black to run out of pawn moves.
         wrong:
           a6: You keep the pawn, but it can never be supported.

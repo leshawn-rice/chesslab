@@ -10,6 +10,7 @@ lessons:
   - id: wm-value
     title: What pieces are worth
     summary: Count before you trade.
+    objective: compare what you win with what you give before you take
     minutes: 8
     practice: hangingPiece
     steps:
@@ -34,8 +35,18 @@ lessons:
         prompt: One black piece has no protection. Take it.
         fen: 4k3/ppp2ppp/8/3b4/8/2N5/PPP2PPP/4K3 w - - 0 1
         line: [Nxd5]
+        leads: [ahead white 3]
         hint: Ask of every enemy piece, "Who guards you?"
         explain: The bishop was hanging, which means attacked and unprotected.
+      - type: move
+        prompt: Your rook and your bishop can both take something that is protected. Which capture wins more than it costs?
+        fen: 2b1k3/1r1n1ppp/p7/8/8/5B2/PPP2PPP/3R2K1 w - - 0 1
+        line: [Bxb7]
+        leads: [ahead white 1]
+        hint: Compare your piece with the one it takes.
+        wrong:
+          Rxd7: Black's rook takes back. You gave a rook for a knight, and the other rook got away from your bishop.
+        explain: You gave a bishop (3) for a rook (5). A protected piece can still be worth taking, if it is worth more than yours.
       - type: choice
         prompt: Should White play rook takes knight on d5?
         fen: 4k3/pp3ppp/2p5/3n4/8/8/PPP2PPP/3RK3 w - - 0 1
@@ -53,6 +64,7 @@ lessons:
   - id: wm-fork
     title: Forks
     summary: Attack two things at once.
+    objective: attack two pieces with one move
     minutes: 8
     practice: fork
     steps:
@@ -69,12 +81,14 @@ lessons:
         prompt: Fork the king and the rook, then collect.
         fen: r3k3/ppp2ppp/8/3N4/8/8/PPP2PPP/4K3 w - - 0 1
         line: [Nxc7+, Kd7, Nxa8]
+        leads: [ahead white 4]
         hint: Find a square from which the knight attacks both e8 and a8.
         explain: The king had to answer the check, so the rook was lost.
       - type: move
         prompt: Pawns can fork too. Attack both knights.
         fen: 4k3/ppp2ppp/8/2n1n3/8/8/PPPP1PPP/4K3 w - - 0 1
         line: [d4]
+        leads: [piece p d4 white, piece n c5 black, piece n e5 black]
         hint: A pawn attacks the two squares diagonally in front of it.
         wrong:
           d3: One square short. From d3 the pawn does not attack the knights.
@@ -89,6 +103,7 @@ lessons:
   - id: wm-pin
     title: Pins
     summary: Freeze a piece, then attack it.
+    objective: pin a piece, and win it while it cannot move
     minutes: 8
     practice: pin
     steps:
@@ -104,6 +119,8 @@ lessons:
         prompt: The pinned knight cannot run. Attack it with something cheap.
         fen: 4k3/ppp2ppp/3p4/4n3/8/8/PPP2PPP/4R1K1 w - - 0 1
         line: [f4, Kd7, fxe5]
+        shows: [piece r e1 white, piece n e5 black]
+        leads: [ahead white 4]
         hint: A pawn is the cheapest attacker.
         wrong:
           Rxe5+: The pawn on d6 protects the knight, so you would lose a rook for it.
@@ -112,6 +129,7 @@ lessons:
         prompt: Pin the knight on f6 to the queen.
         fen: 3qk3/ppp2ppp/5n2/8/8/3P4/PPP2PPP/2BQK3 w - - 0 1
         line: [Bg5]
+        leads: [piece b g5 white, piece n f6 black, piece q d8 black]
         hint: Which diagonal runs through f6 to d8?
         explain: This knight may legally move, but doing so gives up the queen. That is a relative pin.
       - type: video
@@ -124,6 +142,7 @@ lessons:
   - id: wm-skewer
     title: Skewers and discovered attacks
     summary: Two more ways to win a piece along a line.
+    objective: win the piece behind the one that has to move
     minutes: 8
     practice: discoveredAttack
     steps:
@@ -138,6 +157,7 @@ lessons:
         prompt: Skewer the king and win the queen.
         fen: 4q3/8/8/4k3/8/8/8/R5K1 w - - 0 1
         line: [Re1+, Kd5, Rxe8]
+        leads: [ahead white 5]
         hint: The king and queen are on the same file.
         explain: The king had to step off the e-file, and the queen was left behind.
       - type: text
@@ -152,6 +172,7 @@ lessons:
         prompt: Move the bishop with check and win the queen.
         fen: 3qk3/pp3ppp/8/3B4/8/8/PPP2PPP/3RK3 w - - 0 1
         line: [Bxf7+, Kxf7, Rxd8]
+        leads: [ahead white 7]
         hint: The rook on d1 is looking at the queen through your bishop.
         wrong:
           Bc6+: This also wins the queen, but the pawn on b7 takes your bishop and the king takes your rook. There is a better check.
@@ -166,6 +187,7 @@ lessons:
   - id: wm-safety
     title: Look before you move
     summary: A short habit that saves pieces.
+    objective: look at what your opponent attacks before you make your own move
     minutes: 6
     practice: defensiveMove
     steps:
@@ -189,11 +211,25 @@ lessons:
         fen: r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3
         line: [g6]
         accept: [Qe7, Qf6]
+        leads: [piece p g6 black]
         hint: Block the queen's path to f7, or guard f7 a second time.
         wrong:
           Nf6: It attacks the queen, but White plays queen takes f7, checkmate.
           Nh6: This stops the mate, but the knight stands badly on the edge, and after d3 White threatens to take it. Look for something sturdier.
         explain: Pushing the g-pawn blocks the queen and attacks her at the same time. Guarding f7 with your queen stops the mate too.
+      - type: move
+        prompt: The pawn on d6 attacks your knight. Only one square is safe. Find it.
+        fen: 4k3/1p5p/3p4/1p2N3/4p3/8/PP3PPP/4K3 w - - 0 1
+        line: [Ng4]
+        only: true
+        shows: [piece n e5 white, piece p d6 black]
+        leads: [piece n g4 white]
+        hint: For each square, ask which pawn or king could take there.
+        wrong:
+          Nf3: The pawn on e4 takes the knight.
+          Nc6: The pawn on b7 takes the knight.
+          Nc4: The pawn on b5 takes the knight.
+        explain: Seven of the eight squares are covered. Looking at each one takes a few seconds and saves a piece.
       - type: video
         title: "Chess Fundamentals #1: Undefended Pieces"
         creator: John Bartholomew

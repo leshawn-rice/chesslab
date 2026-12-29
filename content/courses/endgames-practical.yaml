@@ -10,6 +10,7 @@ lessons:
   - id: pe-trades
     title: Ahead? Trade pieces, not pawns
     summary: Every piece that leaves the board makes your extra pawn bigger.
+    objective: trade pieces when you are ahead, and count the pawn endgame first
     minutes: 9
     rating: [1000, 1700]
     practice: endgame
@@ -27,6 +28,8 @@ lessons:
         prompt: You are two pawns ahead. What is the simplest way to win?
         fen: 3r4/4kpp1/7p/8/8/6P1/PP3P1P/3R2K1 w - - 0 1
         line: [Rxd8]
+        shows: [ahead white 2]
+        leads: [piece r d8 white]
         hint: Which trade leaves Black with nothing to fight with?
         explain: The pawn endgame is easy, because Black's king cannot stop two pawns on the other wing and protect his own.
       - type: move
@@ -35,6 +38,8 @@ lessons:
         line: [Rf4, Rxf4, Kxf4, Kb6, Ke5, Kc7, Ke6]
         only: true
         notes: ["Take back and count. Can Black's king get in front of the pawn?", "Get your king ahead of the pawn.", "A key square is in reach."]
+        shows: [passed d5]
+        leads: [passed d5, piece k e6 white]
         hint: Black's rook has to leave the fourth row or be traded.
         wrong:
           d6: The pawn runs ahead, and Black's king comes back in time to stop it.
@@ -47,6 +52,7 @@ lessons:
   - id: pe-patience
     title: Do not hurry
     summary: Most won endgames are spoiled by a quick pawn move.
+    objective: improve your king before you push a pawn
     minutes: 9
     rating: [1100, 1800]
     practice: endgame
@@ -66,6 +72,8 @@ lessons:
         fen: 8/3k4/8/8/3K4/5P2/8/8 w - - 0 1
         line: [Ke5]
         accept: [Kd5]
+        shows: [passed f3]
+        leads: [piece k e5 white]
         hint: Which piece should lead?
         wrong:
           f4: One hasty step, and the win is gone. Black answers Ke6, and your king never gets in front of the pawn.
@@ -75,6 +83,8 @@ lessons:
         fen: 2k5/R7/8/3KP3/8/8/8/7r w - - 0 1
         line: [Kd6]
         only: true
+        shows: [passed e5]
+        leads: [piece k d6 white]
         hint: Where will your king hide from checks?
         wrong:
           e6: It looks strong, but the pawn takes the square where your king could hide. Black draws.
@@ -117,6 +127,7 @@ lessons:
   - id: pe-king
     title: The king joins the fight
     summary: In the endgame, a king is worth more than a bishop or a knight.
+    objective: use your king as an attacking piece in the endgame
     minutes: 8
     rating: [1000, 1700]
     practice: pawnEndgame
@@ -132,13 +143,19 @@ lessons:
         prompt: The pawns are equal. Which king is better, and what should it do?
         fen: 8/1p3k2/1P3p2/2K3pp/8/5P1P/6P1/8 w - - 0 1
         line: [Kd6]
+        shows: [no-queens, level]
+        leads: [piece k d6 white]
         hint: There is one black pawn that nobody protects.
         explain: Your king goes around to c7 and takes on b7. Black's king is too far away to stop the b-pawn.
       - type: move
         prompt: Your king can go left or stay in the middle. Find the best square.
         fen: 8/8/4kpp1/1p5p/1P1K3P/6P1/5P2/8 w - - 0 1
         line: [Kc5]
+        shows: [no-queens, level]
+        leads: [piece k c5 white]
         hint: Look at the pawn on b5.
+        wrong:
+          Ke4: Your king attacks nothing here. Black plays f5 with check and pushes it back.
         explain: You win the pawn on b5, and your b-pawn becomes a runner far away from the black king.
       - type: choice
         prompt: The queens have just been traded. Your king is castled on g1, and there are rooks and a few pawns left. What should you think about?
@@ -148,6 +165,7 @@ lessons:
   - id: pe-last-pawn
     title: "Behind? Get rid of the last pawn"
     summary: A bishop or a knight alone cannot give mate.
+    objective: give up a piece for your opponent's last pawn, and draw
     minutes: 9
     rating: [1100, 1800]
     practice: endgame
@@ -169,6 +187,8 @@ lessons:
         fen: 2n5/8/3P4/2B5/1K6/8/8/5k2 b - - 0 1
         line: [Nxd6]
         only: true
+        shows: [passed d6]
+        leads: [level]
         hint: White has only one pawn.
         explain: White wins the knight, but a bishop alone cannot give mate. Every other move loses.
       - type: move
@@ -176,6 +196,8 @@ lessons:
         fen: 8/2k5/K7/6p1/3B4/8/P7/8 b - - 0 1
         line: [Kb8]
         only: true
+        shows: [passed a2]
+        leads: [piece k b8 black]
         hint: Forget your own pawn. Where can your king never be driven out?
         wrong:
           g4: Your pawn does not matter. White's king goes to a7, and yours never gets back to the corner.
@@ -186,6 +208,7 @@ lessons:
         fen: k7/8/8/K2b4/8/8/2R5/8 b - - 0 1
         line: [Kb7]
         only: true
+        leads: [piece k b7 black]
         hint: Which corner has the same color as your bishop? That is the one to leave.
         wrong:
           Kb8: White's king comes to b6, and the threats of mate win the bishop.
@@ -193,6 +216,7 @@ lessons:
   - id: pe-stalemate
     title: Stalemate, the last trick
     summary: No moves left can be the best thing that happens to you.
+    objective: save a lost game with a stalemate
     minutes: 8
     rating: [1000, 1800]
     practice: endgame
@@ -209,13 +233,18 @@ lessons:
         fen: 8/8/8/2Q5/k7/2K5/7r/8 b - - 0 1
         line: [Rc2+]
         only: true
+        shows: [ahead white 4]
+        leads: [check]
         hint: Your king has no moves. What is left to lose?
+        wrong:
+          Rh3+: An ordinary check. The king steps away, and the queen wins.
         explain: Black has no moves and is not in check. If White does not take the rook, he loses his queen.
       - type: move
         prompt: You are Black, a pawn down in a queen endgame. Look at your king.
         fen: k7/8/K4P2/4Q3/8/8/8/6q1 b - - 0 1
         line: [Qb6+]
         only: true
+        leads: [check]
         hint: Your king cannot move. Make White take your queen.
         explain: White has to take, because the queen gave check from next to his king and no other move is legal. Stalemate.
       - type: move
@@ -223,6 +252,7 @@ lessons:
         fen: 6k1/6P1/6K1/5r2/7R/8/8/8 b - - 0 1
         line: [Rf6+]
         only: true
+        leads: [check]
         hint: Check him, and do not worry about the rook.
         explain: If the king takes, it is stalemate. If it goes away, you win the g-pawn or keep checking.
       - type: choice
