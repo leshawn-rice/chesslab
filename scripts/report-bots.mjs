@@ -14,7 +14,7 @@ const read = (f) => JSON.parse(readFileSync(f, 'utf8')), PACE = arg('pace', 'rap
 await build({ entryPoints: ['scripts/measure-player.ts'], outfile: 'out/measure-player.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
 await build({ entryPoints: ['src/shared/bots.ts'], outfile: 'out/bots.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
 const { PLAYERS } = await import('../out/measure-player.mjs'), { BUILT_IN_BOTS } = await import('../out/bots.mjs')
-const players = PLAYERS.filter((p) => p.kind !== 'maia' || p.id.startsWith('maia3-app'))
+const players = PLAYERS.filter((p) => p.kind !== 'helper' && (p.kind !== 'maia' || p.id.startsWith('maia3-app')))
 const nameOf = (p) => (p.kind === 'house' ? BUILT_IN_BOTS.find((b) => b.id === p.id).name : p.kind === 'maia' ? `Maia at ${p.id.split('-').at(-1)}` : `Stockfish at ${p.start}`)
 const shown = (p) => (p.kind === 'maia' ? Number(p.id.split('-').at(-1)) : p.start)
 
@@ -136,7 +136,7 @@ After a bot changes, run these from the project folder. They only measure what i
 
 \`\`\`
 node scripts/measure-positions.mjs out/lichess-2026-11.jsonl --positions 4400
-node scripts/measure-bots.mjs --maia --games 1600 --within 20 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
+node scripts/measure-bots.mjs --maia --within 20 --workers 10 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
 node scripts/report-bots.mjs
 \`\`\`
 

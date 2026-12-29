@@ -120,7 +120,7 @@ After a bot changes, run these from the project folder. They only measure what i
 
 ```
 node scripts/measure-positions.mjs out/lichess-2026-11.jsonl --positions 4400
-node scripts/measure-bots.mjs --maia --games 1600 --within 20 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
+node scripts/measure-bots.mjs --maia --within 20 --workers 10 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
 node scripts/report-bots.mjs
 ```
 
