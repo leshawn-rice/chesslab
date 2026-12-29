@@ -10,7 +10,9 @@ import { MAIA3_SEEN } from '@shared/maia3'
 import { maiaPolicy } from '../src/main/maia'
 import { UciEngine } from '../src/main/uci'
 
-export interface Player { key: string; id: string; kind: 'house' | 'stockfish' | 'maia'; start: number; anchor?: boolean; level?: HouseLevel; openings?: string[] }
+export interface Player { key: string; id: string; kind: 'house' | 'helper' | 'stockfish' | 'maia'; start: number; anchor?: boolean; level?: HouseLevel; openings?: string[] }
+/** A player that only exists to fill the wide gap between Pip and Greta, so that games there are not all one-sided. */
+const HELPER: HouseLevel = { depth: 1, quiesce: false, noise: 130, blunder: 0.45, timeMs: 300 }
 export const PLAYERS: Player[] = [
   ...BUILT_IN_BOTS.flatMap((b): Player[] => (b.kind === 'house' ? [{ key: `${b.id} ${JSON.stringify([b.level, b.openings])}`, id: b.id, kind: 'house', start: b.rating!, level: b.level, openings: b.openings }] : [])),
   ...[1320, 1450, 1600, 1750, 1900, 2050, 2200].map((elo): Player => ({ key: `stockfish-${elo}`, id: `stockfish-${elo}`, kind: 'stockfish', start: elo, anchor: true })),
@@ -18,6 +20,7 @@ export const PLAYERS: Player[] = [
   ...['maia', 'maia3'].flatMap((id) => [1000, 1500, 2000].map((r): Player => ({ key: `${id}-${r}`, id: `${id}-${r}`, kind: 'maia', start: r }))),
   // Maia at the ratings the app offers, asked the way the app asks.
   ...[1200, 1300, 1400, 1500, 1600].map((r): Player => ({ key: `maia3-app-${r}`, id: `maia3-app-${r}`, kind: 'maia', start: askFor(r, MAIA3_SEEN) })),
+  { key: `helper ${JSON.stringify([HELPER])}`, id: 'helper', kind: 'helper', start: 0, level: HELPER },
   // Levels to try out before a bot gets them: BOTS='[{"key":"try-1","id":"try-1","kind":"house","start":1500,"level":{…}}]'
   ...(JSON.parse(process.env.BOTS ?? '[]') as Player[])
 ]
@@ -41,19 +44,20 @@ if (process.argv.includes('--play')) {
     chooseMove('r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P1B2/2PBPN2/PP1N1PPP/R2QK2R w KQ - 0 8', { depth: 4, quiesce: true, noise: 0, blunder: 0, timeMs: 1e9 }, () => 0.5)
     return performance.now() - t
   }
-  const keepPace = () => { if (quiet) slower = 0.7 * slower + 0.3 * Math.max(1, fixedWork() / quiet) }
+  let timed = 0
+  const keepPace = (now = false) => { if (quiet && (now || performance.now() - timed > 5000)) { timed = performance.now(); slower = 0.7 * slower + 0.3 * Math.max(1, fixedWork() / quiet) } }
   process.on('message', (m: { time?: true; quiet?: number }) => {
     if (m.quiet || m.time) for (let i = 0; i < 10; i++) fixedWork()
-    if (m.quiet) { quiet = m.quiet; for (let i = 0; i < 10; i++) keepPace() }
+    if (m.quiet) { quiet = m.quiet; for (let i = 0; i < 10; i++) keepPace(true) }
     if (m.time) process.send!({ took: Math.min(...Array.from({ length: 10 }, fixedWork)) })
   })
 
   const pick = async (p: Player, game: Chess, moves: string[], seen: string[]): Promise<string> => {
-    if (p.kind !== 'house' || p.level!.blunder < 0.5) {
+    if (!p.level || p.level.blunder < 0.5) {
       const book = bookMove(moves, p.openings, random, p.start)
       if (book) return book
     }
-    if (p.kind === 'house') return chooseMove(game.fen(), { ...p.level!, timeMs: p.level!.timeMs * slower }, random, seen)!
+    if (p.level) return chooseMove(game.fen(), { ...p.level, timeMs: p.level.timeMs * slower }, random, seen)!
     if (p.kind === 'maia') {
       const three = p.id.startsWith('maia3')
       if (!three && moves.length < 10) return chooseMove(game.fen(), OFF_BOOK, random, seen)!
@@ -88,6 +92,7 @@ if (process.argv.includes('--play')) {
     if (positions || !white) return
     state = seed
     keepPace()
+    const began = performance.now()
     try {
       const sides = [white, black].map((k) => PLAYERS.find((p) => p.key === k)!)
       const game = new Chess()
@@ -108,7 +113,7 @@ if (process.argv.includes('--play')) {
           if (i < moves.length) again.move(moves[i])
         }
       }
-      process.send!({ white, black, slower, ...(opening.length ? { opening, seed } : {}), ...(review ? { moves, evals } : {}), score: game.isCheckmate() ? (game.turn() === 'b' ? 1 : 0) : 0.5 })
+      process.send!({ white, black, slower, took: (performance.now() - began) / 1000, ...(opening.length ? { opening, seed } : {}), ...(review ? { moves, evals } : {}), score: game.isCheckmate() ? (game.turn() === 'b' ? 1 : 0) : 0.5 })
     } catch (e) { process.send!({ error: String((e as Error).stack) }) }
   })
 }
