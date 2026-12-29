@@ -273,7 +273,7 @@ function Table({ saved }: { saved: GameRecord }) {
           )}
           {error && <div className="note bad" role="alert"><b>{game.botName} could not move</b>{error}<div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => setRetry(retry + 1)}><RefreshCw size={14} /> Try again</button></div></div>}
           {problem && <div className="note bad" role="alert">{problem}</div>}
-          {note && <div className="note info">{note}</div>}
+          {note && <div className="note info" role="status">{note}</div>}
           {slipNote && <div className="note bad" role="status"><b>That was the moment</b>{slipNote.text} {canTakeBack && slipNote.at >= game.moves.length - 1 ? 'Take it back and try another move.' : 'You can start over to try again.'}</div>}
           {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
           {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from, names: game.botId === 'coach' ? undefined : sides(game) }} live />}

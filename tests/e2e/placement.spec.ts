@@ -28,6 +28,8 @@ test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: tru
 
 test('a new person is placed by questions and puzzles', async () => {
   test.setTimeout(90000)
+  // Made before the clock of the first check runs, because this takes seconds on a busy computer.
+  startingAt(null)
   await page.getByRole('button', { name: /I play now and then/ }).click()
   await shot('placement-start')
   await page.getByRole('button', { name: 'Continue' }).click()

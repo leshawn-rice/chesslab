@@ -35,11 +35,13 @@ export function useScreenFocus(main: RefObject<HTMLElement | null>, path: string
       around = []
       for (let up = at?.parentElement; up && up !== box && !up.matches('.page, .table'); up = up.parentElement) around.push(up)
     }
-    const watch = new MutationObserver(() => {
+    const first = (all: (Element | undefined)[], what: string) => all.map((x) => (x?.matches(what) ? x : x?.querySelector(what))).find(Boolean) as HTMLElement | undefined
+    const watch = new MutationObserver((changes) => {
       if (!at || at.isConnected || document.activeElement !== document.body) return
       const near = around.find((x) => x.isConnected)
       at = null
-      const next = near?.querySelector<HTMLElement>('.btn.primary:enabled')
+      const fresh = changes.flatMap((c) => [...c.addedNodes]).filter((n): n is Element => n instanceof Element && n.isConnected && !!near?.contains(n))
+      const next = first([...fresh, near], '.btn.primary:not(:disabled)') ?? first(fresh, '.btn:not(:disabled, .danger)')
         ?? (near?.matches('.side, .panel-foot') ? near.closest('.table')?.querySelector<HTMLElement>('.board-wrap') : near?.querySelector<HTMLElement>('.btn:enabled:not(.danger)'))
       next?.focus({ preventScroll: true })
     })

@@ -51,7 +51,7 @@ export function AnalysisPage() {
     <div className="table review">
       <div className="with-eval">
         <div className={`eval ${flipped ? 'flip' : ''}`} role="img" aria-label={verdict ? `White's chances ${Math.round(chance)}%` : 'Not evaluated yet'}><i style={{ height: `${chance}%` }} /></div>
-        <Board fen={node.fen} orientation={view} movable={here.turn()} onMove={play} lastMove={node.uci || null} arrows={arrows} />
+        <Board fen={node.fen} orientation={view} movable={here.turn()} onMove={play} lastMove={node.uci || null} arrows={arrows} busy />
       </div>
       <aside className="side panel">
         <div className="panel-head">
