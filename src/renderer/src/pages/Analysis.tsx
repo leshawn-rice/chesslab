@@ -39,7 +39,7 @@ export function AnalysisPage() {
   const play = (uci: string) => { const next = addMove(tree, at, uci); setPlaying(false); patch({ tree: next.tree, at: next.id, ...(line.includes(next.id) ? {} : { tip: next.id }) }) }
   const copy = async (what: string, text: string) => {
     setCopyError('')
-    try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(''), 1500) } catch { setCopyError('Windows did not let ChessLab copy that.') }
+    try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(''), 1500) } catch { setCopyError('Your system did not let ChessLab copy that.') }
   }
 
   const verdict = over ? (here.isCheckmate() ? { cp: here.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null } : { cp: 0, best: null }) : lines[0] ? { ...lines[0], best: null } : null

@@ -16,7 +16,7 @@ export const FILES = {
   'voices/am_fenrir.bin': 'c27989f741f7ee34d273a39d8a595cc0837d35f5ced9a29b7cc162614616df43',
   'voices/bf_emma.bin': '669fe0647f9dd04fcab92f1439a40eeb4c8b4ab1f82e4996fe3d918ce4a63b73'
 }
-const curl = promisify(execFile).bind(null, `${process.env.SystemRoot}\\System32\\curl.exe`)
+const curl = promisify(execFile).bind(null, process.platform === 'win32' ? `${process.env.SystemRoot}\\System32\\curl.exe` : 'curl')
 
 // check-package.mjs imports the list above without downloading anything.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

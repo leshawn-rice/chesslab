@@ -25,9 +25,12 @@ You can type moves such as `Nf3`, or move around the board with the arrow keys. 
 
 ## Install it
 
-You need Windows 10 or 11, 64-bit. Download `ChessLab-Setup-<version>.exe` from the [releases](https://github.com/leshawn-rice/chesslab/releases) and run it. The installer is not signed, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
+Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releases).
 
-To update, run a newer installer over the old version. Your games and settings stay.
+- **Windows 10 or 11, 64-bit:** download `ChessLab-Setup-<version>.exe` and run it. The installer is not signed, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
+- **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
+
+To update, install a newer version over the old one. Your games and settings stay.
 
 Stockfish, Maia, llama.cpp and the coach's voices are included. Language models are not, because they are large.
 
@@ -49,11 +52,11 @@ To copy another player, open **Play** and choose **Copy a player**. ChessLab sen
 
 ## Your data
 
-Games, progress and settings are in `%APPDATA%\chesslab\chesslab.sqlite`. API keys are encrypted for your Windows account. Nothing else is encrypted, so turn on device encryption in Windows if your computer could be lost.
+Games, progress and settings are in the file `chesslab.sqlite`. On Windows it is in `%APPDATA%\chesslab`, and on Linux in `~/.config/chesslab`. API keys are encrypted for your account. On Linux that takes a password store such as GNOME Keyring or KWallet, and without one ChessLab does not save keys. Nothing else is encrypted, so turn on disk encryption if your computer could be lost.
 
 ChessLab uses the internet for videos, online models, importing games and downloading endgame tables. **Privacy** in Settings lists what is sent to an online model, and has a switch to turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
 
-**Backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** under **Reset ChessLab**. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in `%APPDATA%\chesslab\backups`.
+**Backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** under **Reset ChessLab**. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
 
 ## Run it from the source
 
@@ -70,7 +73,7 @@ The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
-`npm run package` makes an installer in `release`.
+`npm run package` makes an installer in `release`: a setup program on Windows, a `.deb` on Linux.
 
 ## Add your own bots
 
@@ -79,7 +82,7 @@ Open **My bots**.
 - Chess engine: choose any program that speaks UCI. To use Leela Chess Zero with a Maia-1 network, choose `lc0.exe` and add `--weights=C:\path\to\maia-1500.pb.gz` as an argument.
 - Language model, inside ChessLab: choose any chat model in GGUF format. ChessLab starts llama.cpp when it is needed and stops it after ten quiet minutes.
 - Language model, on a local server: start Ollama, LM Studio, vLLM or another server with an OpenAI-style address, then choose **Find models**.
-- Language model, online: choose a service, paste your API key and choose a model. Windows encrypts the key for your user account, and ChessLab sends it only to that service.
+- Language model, online: choose a service, paste your API key and choose a model. Your system encrypts the key for your account, and ChessLab sends it only to that service.
 
 The **Coach** page offers the same three choices. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
 
@@ -109,8 +112,8 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 | --- | --- | --- |
 | Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
-| Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there, apart from videos |
-| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the installer with its checksum and the notes from `CHANGELOG.md` |
+| Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes both files with their checksums and the notes from `CHANGELOG.md` |
 
 ## Where things are
 

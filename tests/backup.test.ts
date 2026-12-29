@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup } from '../src/main/backup'
+import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, modelPath } from '../src/main/backup'
 import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
 
@@ -167,4 +167,10 @@ describe('backup', () => {
     expect(() => s.load({ ...before, scores: [{ mode: 'a', best: 1 }, { mode: 'a', best: 2 }] })).toThrow()
     expect(s.dump()).toEqual(before)
   })
+})
+
+it('lets a backup name only model files on this computer', () => {
+  const here = process.platform === 'win32' ? 'C:\\models\\' : '/home/me/models/'
+  expect(modelPath(`${here}small.gguf`)).toBe(true)
+  for (const f of [`${here}small.exe`, 'small.gguf', '..\\small.gguf', '\\\\server\\share\\small.gguf', '//server/share/small.gguf', '\\/server/share/small.gguf', '\\\\?\\UNC\\server\\share\\small.gguf']) expect(modelPath(f), f).toBe(false)
 })

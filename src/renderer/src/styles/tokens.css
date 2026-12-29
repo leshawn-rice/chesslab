@@ -132,7 +132,7 @@
 
 /* Scale tokens, the same in both themes. */
 :root {
-  /* Figtree is bundled (SIL OFL), so the app looks the same on Windows 10 and 11. */
+  /* Figtree is bundled (SIL OFL), so the app looks the same everywhere. */
   --font-ui: 'Figtree', 'Segoe UI', system-ui, sans-serif;
   --font-display: var(--font-ui);
   --font-read: var(--font-ui);

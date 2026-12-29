@@ -104,7 +104,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     write(annotate(tree, at, { nags: node.nags?.includes(n) ? others : [n, ...others] }))
   }
   const copy = async () => {
-    try { await navigator.clipboard.writeText(chapterToPgn(book.name, { title, pgn: treeToPgn(tree, headers), flipped })); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { setMessage({ kind: 'bad', text: 'Windows did not let ChessLab copy that.' }) }
+    try { await navigator.clipboard.writeText(chapterToPgn(book.name, { title, pgn: treeToPgn(tree, headers), flipped })); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { setMessage({ kind: 'bad', text: 'Your system did not let ChessLab copy that.' }) }
   }
   const save = async () => {
     await flush()

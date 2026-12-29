@@ -13,6 +13,7 @@ In progress.
 - Statistics count a mistake out of the chances there were to make it, show how sure the number is, and look back month by month.
 - The weekly plan says why it recommends something, keeps your days off free, and shows earlier weeks.
 - If your data or a single game is damaged, ChessLab leaves the file as it is and opens what it can.
+- ChessLab runs on Ubuntu 24.04, from a `.deb` package. Local models on a graphics card are untested there.
 - ChessLab is offered only under the AGPL. The separate paid license is gone.
 
 ## 0.8.0
