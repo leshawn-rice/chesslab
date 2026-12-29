@@ -41,8 +41,18 @@ const APPIMAGE = {
 }
 if (process.platform === 'linux') {
   for (const [name, [url, sum]] of Object.entries(APPIMAGE)) {
-    const answer = await fetch(url), text = Buffer.from(await answer.arrayBuffer())
-    if (!answer.ok || createHash('sha256').update(text).digest('hex') !== sum) throw new Error(`The license text at ${url} is not the expected one.`)
+    let text = null
+    for (let i = 0; !text; i++) {
+      try {
+        const answer = await fetch(url, { signal: AbortSignal.timeout(20000) })
+        if (!answer.ok) throw new Error(`${url} answered ${answer.status}.`)
+        text = Buffer.from(await answer.arrayBuffer())
+      } catch (e) {
+        if (i === 4) throw e
+        await new Promise((r) => setTimeout(r, 3000 * 2 ** i))
+      }
+    }
+    if (createHash('sha256').update(text).digest('hex') !== sum) throw new Error(`The license text at ${url} is not the expected one.`)
     parts.push(`${name}, only in the AppImage\n\n${text.toString('utf8').trim()}`)
   }
   // For libnotify, GConf, libappindicator, libindicator and libfuse. Debian and Ubuntu keep these texts on every computer.
