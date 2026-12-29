@@ -14,13 +14,19 @@ const PORT = 47311, MODELS = `http://127.0.0.1:${PORT}/v1`, KEY = 'made-up-key'
 const at = '2026-12-01T10:00:00.000Z'
 const notes = () => join(process.env.RUNNER_TEMP!, 'before-the-update.json')
 
+/** A cell to compare. Records are read, because the same one can be written with its fields in another order. */
+const cell = (v: unknown): unknown => {
+  if (v instanceof Uint8Array) return Buffer.from(v).toString('hex')
+  if (typeof v === 'string' && /^[{[]/.test(v)) try { return JSON.parse(v) } catch { /* plain text */ }
+  return v
+}
 type Rows = Record<string, Record<string, unknown>[]>
 /** Every row of every table, straight from the file. */
 function rowsOf(file: string): Rows {
   const db = new DatabaseSync(file)
   try {
     const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]).map((t) => t.name)
-    return Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all().map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v instanceof Uint8Array ? Buffer.from(v).toString('hex') : v])))]))
+    return Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all().map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, cell(v)])))]))
   } finally { db.close() }
 }
 
