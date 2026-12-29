@@ -107,7 +107,7 @@ for (const w of crew) {
   w.on('message', ({ white, black, score, opening, seed, slower, took, error }) => {
     if (ending) return
     // One lost game must not end hours of measuring, but something is wrong when it keeps happening.
-    if (error) { console.error(error); return ++lost > 20 ? finish() : give(w) }
+    if (error) { console.error(error); return ++lost > 20 + games.length / 500 ? finish() : give(w) }
     const s = spent.get(couple(white, black)) ?? [0, 0]
     spent.set(couple(white, black), [s[0] + took, s[1] + 1])
     games.push([white, black, score, ...(opening ? [opening.join(' '), seed] : [])])
