@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { END_KINDS, FEWEST_GAMES, FEWEST_TO_COMPARE, PHASE_NAMES, SPANS, type Change, type Days, type Figure, type Group, type Seen, type Stats } from '@shared/stats'
+import { END_KINDS, FEWEST_GAMES, FEWEST_TO_COMPARE, PHASE_NAMES, SPANS, type Change, type Days, type Figure, type Group, type Month, type Stats } from '@shared/stats'
 import type { WeekView } from '@shared/week'
 import { api } from '../api'
 import { LineChart } from '../components/LineChart'
 import { Pattern } from '../components/Patterns'
+import { Parts, Why } from '../components/Rates'
 import { Bar, Empty, PageHeader, Segmented } from '../components/ui'
 
 const games = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
@@ -22,9 +23,7 @@ function Trend({ f, days, show }: { f: Figure; days: Days; show: (n: number) => 
 function Tile({ label, f, days, show }: { label: string; f: Figure; days: Days; show: (n: number) => string }) {
   return <div data-testid="figure"><span className="small muted">{label}</span><div className="value num">{f.now === null ? '–' : show(f.now)}</div><Trend f={f} days={days} show={show} /></div>
 }
-const seen = (c: { before: Seen; after: Seen }) => `${c.before.withIt} of ${games(c.before.games)} before, ${c.after.withIt} of ${c.after.games} after`
 const RETURNED = { mistake: 'Mistakes from your games', puzzle: 'Puzzles', opening: 'Opening moves' }
-const tag = (c: Change) => c && <span className={`tag ${CHANGE[c][1]}`}>{{ better: 'Less often', worse: 'More often', steady: 'No clear change' }[c]}</span>
 
 /** What changed after practice, next to what was not practiced, and how well practiced things stay. */
 function Practiced({ s }: { s: Stats }) {
@@ -32,14 +31,16 @@ function Practiced({ s }: { s: Stats }) {
     <section className="card stack" aria-label="Is practice helping?" data-testid="training">
       <div><h2>Is practice helping?</h2><p className="small muted">These look at everything so far, not only the days chosen above.</p></div>
       {s.training.length > 0 && <>
-        <div><h3>In your games</h3><p className="small muted">How many games had a mistake of this kind, before and after your tenth answer on it, with up to 50 games on each side. A change can have other reasons, such as different opponents.</p></div>
+        <div><h3>In your games</h3><p className="small muted">How often each idea went wrong before and after your tenth answer on it, with up to 50 games on each side. A tactic only counts when it was there to find. The ranges show where the real number most likely lies. This cannot prove that practice was the reason.</p></div>
         {s.training.map((t) => (
           <div key={t.key} className="small" data-testid="practiced">
-            <b>{t.label}</b> {tag(t.change)}<br />
-            <span className="muted">Practiced {t.tried} times, {t.right} right. Came up in {seen(t)}.{!t.change && (t.before.games < FEWEST_TO_COMPARE || t.after.games < FEWEST_TO_COMPARE ? ` Too early to say: this needs ${FEWEST_TO_COMPARE} analyzed games on each side.` : ' Too rare in your games to say.')}</span>
-            {t.change && <><br /><span className="muted">{t.others
-              ? <>For comparison, ideas you hardly practiced ({t.others.labels.join(', ').toLowerCase()}): {seen(t.others)}. {t.others.change === null ? 'That is too little to compare with.' : t.others.change === t.change && t.change !== 'steady' ? 'They changed the same way, so something other than practice may be behind it.' : t.others.change === 'steady' ? 'No clear change there.' : `These came up ${t.others.change === 'better' ? 'less' : 'more'} often.`}</>
-              : 'None of your other kinds of mistakes went unpracticed, so there is nothing to compare this with.'}</span></>}
+            <b>{t.label}</b><br />
+            <span className="muted">Practiced {t.tried} times, {t.right} right.</span>
+            <Parts c={t} />
+            {t.differs.length > 0 && <span className="muted" style={{ display: 'block' }}>Something else changed too: {t.differs.join(' ')}</span>}
+            {t.parts.some((p) => p.change) && (t.others
+              ? <details style={{ marginTop: 6 }}><summary>Compare with ideas you hardly practiced</summary><span className="muted">{t.others.labels.join(', ')}. If these changed the same way, something other than practice may be behind it.</span><Parts c={t.others} /></details>
+              : <span className="muted" style={{ display: 'block' }}>None of your other kinds of mistakes went unpracticed, so there is nothing to compare this with.</span>)}
           </div>
         ))}
       </>}
@@ -50,6 +51,23 @@ function Practiced({ s }: { s: Stats }) {
             <span className="muted">Missed {r.missed} of {r.asked} asked again{r.asked >= FEWEST_TO_COMPARE ? `, or ${Math.round((100 * r.missed) / r.asked)}%.` : '. Too few to say much.'}</span></div>
         ))}
       </>}
+    </section>
+  )
+}
+const monthName = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+/** One line for each month, to look back over a longer time. */
+function Months({ months }: { months: Month[] }) {
+  return (
+    <section className="card stack" aria-label="Month by month" data-testid="months">
+      <div><h2>Month by month</h2><p className="small muted">The last 12 months in which you played or practiced, whatever days are chosen above. Months with few analyzed games say little.</p></div>
+      <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Table of months">
+        <table className="small months">
+          <thead><tr><th scope="col">Month</th><th scope="col">Games</th><th scope="col">Analyzed</th><th scope="col">Accuracy</th><th scope="col">Pawns lost per game</th><th scope="col">Tactical mistakes per game</th><th scope="col">Exercises</th></tr></thead>
+          <tbody>{months.map((m) => (
+            <tr key={m.month}><th scope="row">{monthName(m.month)}</th><td>{m.games}</td><td>{m.reviewed}</td><td>{m.accuracy === null ? '–' : `${Math.round(m.accuracy)}%`}</td><td>{m.lost === null ? '–' : m.lost.toFixed(1)}</td><td>{m.tactical === null ? '–' : m.tactical.toFixed(1)}</td><td>{m.answers}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
     </section>
   )
 }
@@ -107,7 +125,7 @@ export function Statistics() {
 
   const s = stats
   const head = (
-    <PageHeader title="Statistics" section="stats" sub="How you play, what is changing, and what to work on next.">
+    <PageHeader title="Statistics" section="stats" sub="Your results so far, and what to work on next.">
       <Segmented label="Time span" value={days === null ? 'all' : String(days)} options={SPANS.map(([d, label]) => [d === null ? 'all' : String(d), label] as const)} onChange={(v) => setParams({ days: v }, { replace: true })} />
     </PageHeader>
   )
@@ -125,6 +143,7 @@ export function Statistics() {
           <section className="card stack" aria-label="What to work on next" data-testid="advice">
             <h2>What to work on next</h2>
             <p>{s.advice.text}</p>
+            <Why facts={s.advice.why} />
             {s.advice.action && <Link className="btn primary start" to={s.advice.action.to}>{s.advice.action.label}</Link>}
             {week && <p className="small muted">Your plan for this week: {week.focus.title}. <Link to="/week">See the plan</Link></p>}
           </section>
@@ -191,6 +210,7 @@ export function Statistics() {
         </>
       )}
 
+      {s.months.length > 1 && <Months months={s.months} />}
       {(s.training.length > 0 || s.returned.length > 0) && <Practiced s={s} />}
     </div>
   )

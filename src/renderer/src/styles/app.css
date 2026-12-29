@@ -119,6 +119,12 @@ button.card.stack, a.card.stack, .card.row { display: flex; }
 .btn.quiet { background: none; border-color: transparent; color: var(--text-2); }
 .btn.quiet:hover:not(:disabled) { background: var(--surface-2); color: var(--text); border-color: transparent; }
 .btn.danger { color: var(--red); border-color: var(--red); background: var(--red-soft); }
+fieldset.plain { border: 0; margin: 0; padding: 0; }
+fieldset.plain legend { padding: 0; margin-bottom: 8px; }
+.months { width: 100%; border-collapse: collapse; }
+.months th, .months td { padding: 6px 12px 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.months tbody th { font-weight: 600; white-space: nowrap; }
+.months tbody td { color: var(--text-2, inherit); white-space: nowrap; }
 .btn.on, .btn.on:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 /* Segmented choice: a tray with one raised option. */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 11px; background: var(--bg-elev); border: 1px solid var(--border); align-self: flex-start; max-width: 100%; }

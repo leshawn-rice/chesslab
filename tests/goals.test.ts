@@ -57,5 +57,8 @@ describe('achievements', () => {
   it('find the longest run of days', () => {
     expect(longestStreak([])).toBe(0)
     expect(longestStreak([at(3), at(1), at(2), at(2, 5), at(10), at(11)])).toBe(3)
+    // Two weeks of training on every day but Saturday and Sunday.
+    const weekdays = Array.from({ length: 14 }, (_, i) => new Date(2026, 11, 7 + i, 12)).filter((d) => d.getDay() % 6 !== 0).map((d) => d.toISOString())
+    expect([longestStreak(weekdays), longestStreak(weekdays, [5, 6])]).toEqual([5, 10])
   })
 })

@@ -35,7 +35,7 @@ export function CopyPlayer() {
   }
   return (
     <div className="page narrow">
-      <PageHeader title="Copy a player" sub="Play against somebody’s openings before you meet them, or against a player you admire. Their games stay apart from yours and do not change your statistics." back={{ to: '/play', label: 'Play' }} />
+      <PageHeader title="Copy a player" sub="Make a bot that opens the way another player does, for example someone you are about to meet. Their games do not count in your statistics." back={{ to: '/play', label: 'Play' }} />
       {running ? (
         <section className="card stack" role="status" aria-label="Getting games">
           <div className="row"><h2 className="grow">{running.online ? 'Getting their games' : 'Reading games'}</h2>{running.online && <button className="btn sm" onClick={() => void api('sites:cancel')}>Stop</button>}</div>
