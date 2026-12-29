@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp } from './launch'
 import { Chess } from 'chess.js'
@@ -144,7 +145,7 @@ test('statistics compare practiced mistakes with others, and say when it is too 
   })
   await page.reload()
   await expect(row).toContainText('Less often')
-  await expect(row).toContainText(/0\.0 per 100 moves \(0 in 48 moves, most likely 0\.0 to [\d.]+\) after/)
+  await expect(row).toContainText(/ 0 per 100 moves \(0 in 48 moves, most likely 0 to [\d.]+\) after/)
   await page.getByTestId('training').scrollIntoViewIfNeeded()
   await row.scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBe(0)
@@ -153,17 +154,20 @@ test('statistics compare practiced mistakes with others, and say when it is too 
   await page.evaluate(async () => {
     const c = (window as any).chesslab, seed = (await c.invoke('games:list')).find((g: any) => g.id === 'seed0')
     await c.invoke('games:save', { ...seed, id: 'old', createdAt: new Date(Date.now() - 70 * 86400000).toISOString() })
-    const plan = JSON.parse((await c.invoke('settings:get')).weekPlan), day = 86400000, from = Date.parse(plan.from)
-    plan.history = [{ from: new Date(from - 14 * day).toISOString(), until: new Date(from - 7 * day).toISOString(), key: 'detail:allowed:hanging', title: 'Pieces you left hanging', done: 3, of: 5 }]
-    await c.invoke('settings:set', 'weekPlan', JSON.stringify(plan))
   })
+  // The app itself never lets a page write the plan, so this goes into the file.
+  const db = new DatabaseSync(join(profile, 'chesslab.sqlite')), day = 86400000
+  const plan = JSON.parse((db.prepare("SELECT value FROM settings WHERE key = 'weekPlan'").get() as { value: string }).value), from = Date.parse(plan.from)
+  plan.history = [{ from: new Date(from - 14 * day).toISOString(), until: new Date(from - 7 * day).toISOString(), key: 'area:endgame', title: 'Endgames', done: 3, of: 5 }]
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'weekPlan'").run(JSON.stringify(plan))
+  db.close()
   await page.reload()
   await expect(page.getByTestId('months').getByRole('row')).toHaveCount(await page.evaluate(() => (window as any).chesslab.invoke('stats:get', 30).then((s: any) => s.months.length + 1)))
   await page.getByTestId('months').scrollIntoViewIfNeeded()
   await shot('stats-months')
   await page.evaluate(() => { location.hash = '#/week' })
   await expect(page.getByTestId('cycle')).toHaveCount(2)
-  await expect(page.getByTestId('cycle').last()).toContainText('Pieces you left hanging')
+  await expect(page.getByTestId('cycle').last()).toContainText('Endgames')
   await expect(page.getByTestId('cycle').last()).toContainText('1 week. Finished 3 of 5.')
   await page.getByTestId('cycles').scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBe(0)

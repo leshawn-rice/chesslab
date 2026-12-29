@@ -5,7 +5,7 @@ import { FEWEST_CHANCES, FEWEST_TO_COMPARE } from '@shared/stats'
 const TAG: Record<Exclude<Change, null>, [string, string]> = { better: ['Less often', 'good'], worse: ['More often', 'bad'], steady: ['No clear change', ''] }
 export const ChangeTag = ({ c }: { c: Change }) => c && <span className={`tag ${TAG[c][1]}`}>{TAG[c][0]}</span>
 
-const per = (n: number) => { const x = 100 * n; return x >= 9.95 ? String(Math.round(x)) : x.toFixed(1) }
+const per = (n: number) => { const x = 100 * n; return x >= 9.95 || x < 0.05 ? String(Math.round(x)) : x.toFixed(1) }
 /** A rate with how sure it is, such as "40% (8 of 20, most likely 22 to 61%)". */
 export function rateText(kind: Part['kind'], r: Rate): string {
   if (!r.of) return kind === 'missed' ? 'no chances' : 'no moves'

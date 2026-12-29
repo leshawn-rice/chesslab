@@ -31,7 +31,7 @@ function Practiced({ s }: { s: Stats }) {
     <section className="card stack" aria-label="Is practice helping?" data-testid="training">
       <div><h2>Is practice helping?</h2><p className="small muted">These look at everything so far, not only the days chosen above.</p></div>
       {s.training.length > 0 && <>
-        <div><h3>In your games</h3><p className="small muted">How often each idea went wrong before and after your tenth answer on it, with up to 50 games on each side. A tactic counts as a chance only when it was really there. The ranges show how much could be chance. No comparison can prove that practice was the reason.</p></div>
+        <div><h3>In your games</h3><p className="small muted">How often each idea went wrong before and after your tenth answer on it, with up to 50 games on each side. A tactic counts as a chance only when it was really there. The ranges show where the real number most likely lies. No comparison can prove that practice was the reason.</p></div>
         {s.training.map((t) => (
           <div key={t.key} className="small" data-testid="practiced">
             <b>{t.label}</b><br />
