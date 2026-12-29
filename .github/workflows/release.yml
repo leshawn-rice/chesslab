@@ -1,5 +1,5 @@
 # Publishes a release when a version tag is pushed, for example v0.8.0. The tag has to be on main and match package.json,
-# and CHANGELOG.md has to say what is new. The installer is built, installed and tested first, exactly as in installer.yml.
+# and CHANGELOG.md has to say what is new. The Windows installer and the Linux package are built, installed and tested first, exactly as in installer.yml.
 name: Release
 on:
   push:
@@ -42,7 +42,7 @@ jobs:
     with:
       keep: true
 
-  # The only job that may write. It runs nothing from packages: it takes the finished installer and publishes it.
+  # The only job that may write. It runs nothing from packages: it takes the finished files and publishes them, both or none.
   publish:
     needs: build
     runs-on: ubuntu-24.04
@@ -57,16 +57,22 @@ jobs:
         with:
           name: installer
           path: installer
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-linux
+          path: installer
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          file="ChessLab-Setup-$version.exe"
-          test -f "installer/$file"
+          files="ChessLab-Setup-$version.exe ChessLab-$version-linux-x64.deb"
+          for file in $files; do test -f "installer/$file"; done
           # The tag must still be where it was when the build began.
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" -q .sha)" = "$GITHUB_SHA"
-          (cd installer && sha256sum "$file" > "$file.sha256")
           node scripts/release-notes.mjs "$GITHUB_REF_NAME" > notes.md
-          printf '\nSHA-256 of `%s`: `%s`\n' "$file" "$(cut -d' ' -f1 "installer/$file.sha256")" >> notes.md
-          gh release create "$GITHUB_REF_NAME" "installer/$file" "installer/$file.sha256" --verify-tag --title "ChessLab $version" --notes-file notes.md
+          for file in $files; do
+            (cd installer && sha256sum "$file" > "$file.sha256")
+            printf '\nSHA-256 of `%s`: `%s`\n' "$file" "$(cut -d' ' -f1 "installer/$file.sha256")" >> notes.md
+          done
+          gh release create "$GITHUB_REF_NAME" installer/* --verify-tag --title "ChessLab $version" --notes-file notes.md
