@@ -3,6 +3,7 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import { CHECKMATE, type Evaluation, type Verdict } from './review'
+import { newWords, sweeping } from './words'
 
 /** Who the coach is talking to: the player's side, or null for a game between two other people, and whether the coach is the opponent. */
 export interface Company { color: Color | null; playing: boolean }
@@ -92,7 +93,8 @@ export function ideasOf(fen: string, san: string, v: Company, after?: Move | nul
   // A check limits the replies, so a piece that cannot be taken right after it is not protected by that.
   const saved = free && !g.isCheck() && g.board().flat().find((p) => p && p.color === m.color && p.type !== 'k' && p.square !== m.to && threatOn(free, p.square) && !threatOn(g, p.square))
   if (saved) out.push(`protects ${mine} ${NAMES[saved.type]} on ${saved.square}`)
-  if ((m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings ${mine} ${NAMES[m.piece]} into the game`)
+  // On move 50 nobody brings a piece into the game anymore.
+  if (Number(fen.split(' ')[5] ?? 1) <= 20 && (m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings ${mine} ${NAMES[m.piece]} into the game`)
   if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('takes space in the center')
   return out
 }
@@ -247,6 +249,21 @@ export const judges = (text: string) => STANDING.test(text)
 /** Pieces said to stand on a square, as "bishop f5", whether written "bishop on f5" or "f5 bishop". */
 const placed = (text: string) => [...text.matchAll(new RegExp(`\\b(${PIECE}) (?:on|from|at|to) ([a-h][1-8])\\b|\\b([a-h][1-8])[- ](${PIECE})`, 'gi'))].map((m) => `${m[1] ?? m[4]} ${m[2] ?? m[3]}`.toLowerCase())
 
+/** Whether what is said about the better move is known about that move. "Bc4 wins a pawn" is wrong when another move does. */
+function ownReasons(text: string, facts: string[], about: { moves: Known[]; captures: Capture[] }): boolean {
+  const plain = (s: string) => s.replace(/[+#]/g, '')
+  const said = facts.flatMap((f) => f.split(/(?<=[.!?])\s+/))
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    const named = sansIn(sentence).map(plain)
+    const better = about.moves.find((m) => m.when === 'better' && named.includes(plain(m.san)))
+    if (!better || named.some((n) => n !== plain(better.san)) || !/\b(?:because|since|as|to|it|which|would)\b/i.test(sentence)) continue
+    const own = said.filter((f) => sansIn(f).map(plain).includes(plain(better.san))), low = sentence.toLowerCase(), known = own.join(' ').toLowerCase()
+    if (CONCEPTS.some((c) => c.test(low) && !c.test(known)) || newWords(sentence, own).length) return false
+    if (/\b(?:tak(?:e|es|ing|en)|win(?:s|ning)?|captur\w+|los(?:e|es|ing|t))\b/.test(low) && !/\b(?:tak(?:e|es|ing|en)|win(?:s|ning)?)\b/.test(known) && !about.captures.some((c) => c.when === 'better')) return false
+  }
+  return true
+}
+
 /** Whether a comment says only what the facts say: the moves, whose pieces, who takes what. Who stands better is not for the model to say. */
 export function staysTrue(text: string, facts: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
   const known = facts.join(' ')
@@ -264,6 +281,7 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
   const stood = (t: string) => [...t.matchAll(new RegExp(`\\b(${OWNER}) (${PIECE}) (?:is|was|had been|has been) (?:also )?(shield|block|protect|guard|defend|pin)`, 'gi'))].map((m) => `${ownerOf(m[1], v)} ${m[2]}`.toLowerCase())
   if (stood(text).some((x) => !x.startsWith('either') && !stood(known).includes(x))) return false
   if (CONCEPTS.some((c) => c.test(low) && !c.test(lowKnown))) return false
+  if (newWords(text, facts).length || sweeping(text, facts) || !ownReasons(text, facts, about)) return false
   if (deeds(text, v).some((d) => !(d.kind === 'misses' ? d.who === 'either' || d.who === about.mover
     : d.kind === 'takes' ? about.captures.some((c) => (d.who === 'either' || c.by === d.who) && (!d.when || c.when === d.when) && (!d.piece || c.piece === d.piece))
       // The better move was not played, so nothing was lost to it.
