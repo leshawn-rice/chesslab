@@ -56,17 +56,9 @@ export function pinnedBy(c: Chess, square: Square): Square | null {
   return null
 }
 
-/** Whether a move mates, promotes, or wins a piece for less than it is worth. */
-const gains = ({ move, before, after }: Step) => after.isCheckmate() || !!move.promotion ||
-  (!!move.captured && VALUE[move.captured] >= 3 && (VALUE[move.captured] > VALUE[move.piece] || !before.attackers(move.to, other(move.color)).length))
 interface Step { move: Move; before: Chess; after: Chess }
 
-/**
- * The ideas in a line that starts with the side that profits from it. `last` is the move before the line, when there was one:
- * without it, a plain recapture can look like a piece left hanging. In-between moves and removed defenders are not named, because
- * telling them from ordinary exchanges went wrong more often than not.
- */
-export function motifsOf(fen: string, line: string[], last?: { to: string; captured: boolean }): Motif[] {
+function stepsOf(fen: string, line: string[]): Step[] {
   const steps: Step[] = []
   let c = new Chess(fen)
   for (const uci of line) {
@@ -76,6 +68,79 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
     try { move = c.move(uci) } catch { break }
     steps.push({ move, before, after: c })
   }
+  return steps
+}
+
+/** What the side that starts has won by the end of these moves. */
+const material = (steps: Step[]) => steps.reduce((sum, { move }, i) => sum + (i % 2 ? -1 : 1) * ((move.captured ? VALUE[move.captured] : 0) + (move.promotion ? VALUE[move.promotion] - 1 : 0)), 0)
+
+/** What `color` wins by taking on a square, when both sides take there with their cheapest piece for as long as it pays. */
+function exchange(c: Chess, to: Square, color: Color): number {
+  const target = c.get(to)
+  // A piece pinned to its king can only take along the line of the pin.
+  const free = (s: Square) => { const by = pinnedBy(c, s); return !by || by === to || !!between(c.findPiece({ type: 'k', color })[0], by)?.includes(to) }
+  const from = c.attackers(to, color).filter(free).sort((a, b) => VALUE[c.get(a)!.type] - VALUE[c.get(b)!.type])[0]
+  if (!target || !from) return 0
+  const piece = c.get(from)!
+  c.remove(from); c.remove(to); c.put(piece, to)
+  const won = VALUE[target.type] - exchange(c, to, other(color))
+  c.remove(to); c.put(target, to); c.put(piece, from)
+  return Math.max(0, won)
+}
+/** What a move wins on its square after the exchanges there, or 100 for checkmate, if it were played in this position. */
+function worth(c: Chess, move: Move): number {
+  const them = other(move.color), taken = c.get(move.to)
+  if (c.get(move.from)?.type !== move.piece || taken?.color === move.color) return 0
+  const way = move.piece === 'n' ? [] : between(move.from, move.to)
+  if (!way || way.some((s) => c.get(s))) return 0
+  const board = new Chess(c.fen())
+  board.remove(move.from); board.remove(move.to)
+  board.put({ type: move.promotion ?? move.piece, color: move.color }, move.to)
+  const fen = board.fen().split(' ')
+  // A check that was there before the move would make it look like checkmate.
+  const checked = c.attackers(c.findPiece({ type: 'k', color: them })[0], move.color).length > 0
+  fen[1] = them; fen[2] = '-'; fen[3] = '-'
+  if (!checked) try { if (new Chess(fen.join(' ')).isCheckmate()) return 100 } catch { return 0 }
+  return (taken ? VALUE[taken.type] : 0) + (move.promotion ? VALUE[move.promotion] - 1 : 0) - exchange(board, move.to, them)
+}
+/**
+ * Whether the reply took a defender away from a square it was needed for: lured by a capture, needed against a check, or driven off. The
+ * move that profits must win at least two points more than it would with the defender still there, and more than luring it cost.
+ */
+function leftItsPost({ move, after }: Step, reply: Step, next: Step): boolean {
+  const them = other(move.color), was = reply.move.from, target = next.move.to
+  if (target === was || target === reply.move.to || !attacks(after, was, target, them) || next.before.attackers(target, them).includes(reply.move.to)) return false
+  const lured = reply.move.to === move.to
+  // One piece that attacks the defender and what it protects is a double attack.
+  const driven = !after.isCheck() && next.move.from !== move.to && attacks(after, move.to, was, move.color) && loose(after, was)
+  // A king that steps out of check is a double attack, not a defender with two jobs.
+  if (!lured && !driven && (!after.isCheck() || reply.move.piece === 'k')) return false
+  const cost = (lured ? VALUE[move.piece] : 0) - (move.captured ? VALUE[move.captured] : 0)
+  // The first move already won something by itself.
+  if (cost < 0) return false
+  const now = worth(next.before, next.move)
+  if (now < 2 || now <= cost) return false
+  // The same position with the defender back at home.
+  const home = new Chess(next.before.fen()), piece = home.remove(reply.move.to)!
+  home.put(piece, was)
+  return now - worth(home, next.move) >= 2
+}
+
+/** The first defender in a line that had to leave its post: where it stood, where it went, and how many moves of the line come before the one that profits. */
+function defenderOf(steps: Step[]): { was: Square; now: Square; at: number } | null {
+  // Once the line has won something, what follows is not the idea.
+  for (let i = 0; i + 2 < steps.length && material(steps.slice(0, i)) < 2; i += 2) if (leftItsPost(steps[i], steps[i + 1], steps[i + 2])) return { was: steps[i + 1].move.from, now: steps[i + 1].move.to, at: i + 2 }
+  return null
+}
+export const defenderIn = (fen: string, line: string[]) => defenderOf(stepsOf(fen, line))
+
+/**
+ * The ideas in a line that starts with the side that profits from it. `last` is the move before the line, when there was one:
+ * without it, a plain recapture can look like a piece left hanging. In-between moves and removed defenders are not named, because
+ * telling them from ordinary exchanges went wrong more often than not.
+ */
+export function motifsOf(fen: string, line: string[], last?: { to: string; captured: boolean }): Motif[] {
+  const steps = stepsOf(fen, line)
   if (!steps.length) return []
   const me = steps[0].move.color
   const them = other(me)
@@ -123,14 +188,6 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
       const front = reply.move.piece
       if (way?.includes(reply.move.from) && VALUE[front] >= VALUE[next.move.captured] && (VALUE[next.move.captured] > VALUE[next.move.piece] || !next.before.attackers(next.move.to, them).length) && attacks(after, move.to, reply.move.from, me)) found.add('skewer')
     }
-    // A protector had to leave.
-    if (reply.move.piece !== 'k' || reply.move.captured) {
-      const was = reply.move.from, target = next.move.to
-      const guarded = attacks(after, was, target, them)
-      const still = next.before.attackers(target, them).includes(reply.move.to)
-      const forced = after.isCheck() || reply.move.to === move.to
-      if (guarded && !still && forced && target !== reply.move.to && reply.move.from !== target && gains(next) && !(move.captured && VALUE[move.captured] >= VALUE[move.piece])) found.add('deflection')
-    }
     // A piece with nowhere to go.
     if (next.move.captured && VALUE[next.move.captured] >= 3 && !after.isCheck()) {
       const target = reply.move.to === next.move.to ? reply.move.from : next.move.to
@@ -141,6 +198,8 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
       }
     }
   })
+
+  if (defenderOf(steps)) found.add('deflection')
 
   // A pinned piece could not take back, or could not leave.
   mine.forEach(({ move, after }, i) => {

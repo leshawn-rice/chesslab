@@ -11,7 +11,9 @@ In progress.
 - A practice drill for pins and discovered attacks. You find them on the board without moving a piece.
 - The coach checks which piece does what to which, so it no longer shows an explanation such as "your bishop took a pawn" when it took a knight.
 - The coach never says that a move was better than itself, which could happen on a busy computer.
+- Weak spots and Statistics now count overloaded and deflected defenders: a piece that had to protect two things, or was lured or driven away from what it protected.
 - Stockfish runs in a process of ChessLab's own, so the option to run ChessLab as plain Node is off.
+- Ask the coach how safe a king is, who has more space, which squares are weak or which piece stands badly. It answers from the position on the board and gives its reasons.
 
 ## 0.9.0
 

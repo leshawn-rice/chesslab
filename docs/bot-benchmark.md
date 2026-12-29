@@ -3,26 +3,25 @@
 How strong ChessLab's bots are and how they play. Made on December 29, 2026 by `scripts/report-bots.mjs` for version 0.9.0.
 
 **What is missing:**
-- The aim is ± 20 points for each bot in games between them. No bot is there yet, after 6,825 games. The run was stopped early because new versions of the bots are about to replace these.
-- With the opponents they have now, they would need this many games each: Pip about 27,200, Greta about 11,200, Tilda about 9,300, Milo about 6,900, Hugo about 2,800, Nadia about 1,600, Iris about 1,600, Otto about 1,500, Vera about 2,200, Soren about 1,300.
-- The widest ranges come from bots without an opponent close to them. A game that one side almost always wins says little about how far apart the two are.
+- The aim is ± 20 points for each bot in games between them, and ± 40 for those below 900. Not there yet: Iris, Otto, Vera, Soren, after 34,000 games. These four play the slowest games, up to 80 seconds each for Otto, so another 2,400 games would take about two and a half hours.
+- With the opponents they have now, they would need this many games each: Iris about 1,900, Otto about 1,300, Vera about 1,300, Soren about 1,200.
 
 ## Results
 
 | Bot | Rating in the app | Rating from games | Games | Moves like people rated |
 | --- | ---: | ---: | ---: | ---: |
-| Pip | 100 | -202 ± 136 | 588 | 500 or less |
-| Greta | 400 | 350 ± 81 | 682 | 500 or less |
-| Tilda | 650 | 620 ± 70 | 758 | 500 or less |
-| Milo | 800 | 879 ± 60 | 764 | 640 (under 500 to 690) |
-| Hugo | 1200 | 1287 ± 33 | 1042 | 1010 (950 to 1070) |
-| Nadia | 1500 | 1508 ± 29 | 746 | 1460 (1390 to 1530) |
-| Iris | 1700 | 1711 ± 33 | 594 | 1600 (1530 to 1670) |
-| Otto | 1950 | 1942 ± 31 | 637 | 1990 (1900 to 2070) |
-| Vera | 2050 | 2007 ± 37 | 635 | 2140 (2060 to 2220) |
-| Soren | 2150 | 2236 ± 31 | 552 | 2220 (2130 to 2300) |
+| Pip | 100 | -158 ± 37 | 6854 | 500 or less |
+| Greta | 400 | 367 ± 34 | 12050 | 500 or less |
+| Tilda | 650 | 664 ± 30 | 5006 | 500 or less |
+| Milo | 800 | 897 ± 25 | 4331 | 640 (under 500 to 690) |
+| Hugo | 1200 | 1286 ± 19 | 2182 | 1010 (950 to 1080) |
+| Nadia | 1500 | 1514 ± 18 | 2258 | 1460 (1390 to 1520) |
+| Iris | 1700 | 1709 ± 25 | 1224 | 1600 (1540 to 1670) |
+| Otto | 1950 | 1955 ± 26 | 787 | 1990 (1910 to 2060) |
+| Vera | 2050 | 2022 ± 23 | 1001 | 2140 (2070 to 2230) |
+| Soren | 2150 | 2231 ± 25 | 794 | 2220 (2130 to 2290) |
 
-- **Rating from games** comes from 6,825 games of the bots against each other, Maia and Stockfish at limited strengths. The ± holds with 95%, but only between these players. The scale is that of Stockfish's own strength setting, and it is not a rating against people.
+- **Rating from games** comes from 34,000 games of the bots against each other, Maia and Stockfish at limited strengths. The ± holds with 95%, but only between these players. The scale is that of Stockfish's own strength setting, and it is not a rating against people.
 - **Moves like people rated** compares moves with those of people on Lichess (rapid), in the same 4,401 positions for every bot. The range in brackets is chance in these positions only, with 95%. See the next section for the error of the method.
 
 ## How far off the comparison with people is
@@ -34,10 +33,10 @@ People in the same positions as the bots, put into groups by their real rating:
 | People rated | Average rating | Estimate from their moves | Winning chances lost per move | Blunders |
 | --- | ---: | ---: | ---: | ---: |
 | 400 to 799 | 623 | 500 or less | 10.5% | 17.9% |
-| 800 to 1199 | 999 | 1050 (930 to 1200) | 6.6% | 9.3% |
-| 1200 to 1599 | 1404 | 1340 (1140 to 1550) | 4.7% | 6.2% |
-| 1600 to 1999 | 1796 | 1800 (1610 to 2000) | 3.8% | 4.2% |
-| 2000 to 2399 | 2198 | 2360 (2140 to over 2500) | 3% | 2.8% |
+| 800 to 1199 | 999 | 1050 (910 to 1230) | 6.6% | 9.3% |
+| 1200 to 1599 | 1404 | 1340 (1140 to 1560) | 4.7% | 6.2% |
+| 1600 to 1999 | 1796 | 1800 (1580 to 2020) | 3.8% | 4.2% |
+| 2000 to 2399 | 2198 | 2360 (2180 to over 2500) | 3% | 2.8% |
 
 **A good result with people does not prove that this works for bots.** Bots make other mistakes than people: a weak bot can play ten strong moves and then give its queen away. Only rated games against people can settle it.
 
@@ -51,7 +50,7 @@ People in the same positions as the bots, put into groups by their real rating:
 
 **Players.** Each player counts in the tables with at most five games, so that busy players do not decide what is usual. One player in eight is kept out of the tables for the check, and counts there once.
 
-**Games between bots.** The openings are 3,084 different positions after four moves each, drawn at random from games between people. The same two bots play each one twice with colors swapped, and the ± treats such a pair as one result. The bots leave out their own favorite openings this way. Each game's seed is saved, so it can be repeated, except for Stockfish at limited strength and searches that run out of time.
+**Games between bots.** The openings are 12,623 different positions after four moves each, drawn at random from games between people. The same two bots play each one twice with colors swapped, and the ± treats such a pair as one result. The bots leave out their own favorite openings this way. Each game's seed is saved, so it can be repeated, except for Stockfish at limited strength and searches that run out of time.
 
 **Thinking time.** Bots that think for a set time get more of it when many games run at once, so that they search as deeply as in the app.
 
@@ -80,18 +79,18 @@ A blunder gives up 20% of the winning chances or more. The columns for the phase
 
 | Bot | Rating in the app | Rating from games | Games | Moves like people rated |
 | --- | ---: | ---: | ---: | ---: |
-| Stockfish at 1320 | 1320 | fixed | 522 | 1480 (1390 to 1550) |
-| Stockfish at 1450 | 1450 | fixed | 426 | 2210 (2120 to 2290) |
-| Stockfish at 1600 | 1600 | fixed | 254 | 2310 (2240 to over 2500) |
-| Stockfish at 1750 | 1750 | fixed | 180 | 2500 or more (2360 to over 2500) |
-| Stockfish at 1900 | 1900 | fixed | 327 | 2500 or more (2340 to over 2500) |
-| Stockfish at 2050 | 2050 | fixed | 261 | 2500 or more |
-| Stockfish at 2200 | 2200 | fixed | 224 | 2500 or more |
-| Maia at 1200 | 1200 | 1295 ± 30 | 934 | 1310 (1230 to 1390) |
-| Maia at 1300 | 1300 | 1289 ± 37 | 994 | 1380 (1310 to 1470) |
-| Maia at 1400 | 1400 | 1391 ± 32 | 892 | 1630 (1550 to 1750) |
-| Maia at 1500 | 1500 | 1461 ± 28 | 918 | 1810 (1700 to 1920) |
-| Maia at 1600 | 1600 | 1580 ± 36 | 720 | 2150 (2070 to 2250) |
+| Stockfish at 1320 | 1320 | fixed | 1306 | 1480 (1390 to 1570) |
+| Stockfish at 1450 | 1450 | fixed | 682 | 2210 (2120 to 2290) |
+| Stockfish at 1600 | 1600 | fixed | 580 | 2310 (2220 to 2400) |
+| Stockfish at 1750 | 1750 | fixed | 266 | 2500 or more (2360 to over 2500) |
+| Stockfish at 1900 | 1900 | fixed | 367 | 2500 or more (2340 to over 2500) |
+| Stockfish at 2050 | 2050 | fixed | 523 | 2500 or more |
+| Stockfish at 2200 | 2200 | fixed | 440 | 2500 or more |
+| Maia at 1200 | 1200 | 1284 ± 21 | 3762 | 1310 (1240 to 1400) |
+| Maia at 1300 | 1300 | 1301 ± 18 | 3113 | 1380 (1300 to 1480) |
+| Maia at 1400 | 1400 | 1385 ± 21 | 2226 | 1630 (1540 to 1730) |
+| Maia at 1500 | 1500 | 1475 ± 20 | 2070 | 1810 (1730 to 1900) |
+| Maia at 1600 | 1600 | 1611 ± 20 | 1718 | 2150 (2070 to 2240) |
 
 | Bot | Winning chances lost per move | Stockfish's first choice | Blunders | Same move as the person | Opening | Middlegame | Endgame | Time per move while measuring |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -112,7 +111,7 @@ The Stockfish levels hold the scale of the games in place, so their rating is no
 
 ## Changes since the last report
 
-- Hugo went from 1187 to 1287 in games.
+Nothing changed by more than chance.
 
 ## Make it again
 
@@ -120,7 +119,7 @@ After a bot changes, run these from the project folder. They only measure what i
 
 ```
 node scripts/measure-positions.mjs out/lichess-2026-11.jsonl --positions 4400
-node scripts/measure-bots.mjs --maia --within 20 --workers 10 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
+node scripts/measure-bots.mjs --maia --within 20 --weak 40 --workers 10 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
 node scripts/report-bots.mjs
 ```
 

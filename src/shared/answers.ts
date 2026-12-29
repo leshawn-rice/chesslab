@@ -66,7 +66,7 @@ export function askedAbout(q: CoachQuestionAsked): number {
   if (/\blast move\b/i.test(q.question) && !/\b(my|your|their|opponent['’]s) last move\b/i.test(q.question)) return played.length
   if (q.color) {
     if (/\b(did|have) you\b/i.test(q.question)) return latest(other(q.color))
-    if (/\b(my|did i|do i|was i|i)\b.*\b(move|play(ed)?|wrong|mistake|blunder|miss(ed)?|have)\b|\b(move|mistake) (of mine|i made)\b/i.test(q.question)) return latest(q.color)
+    if (/\b(my(?! opponent)|did i|do i|was i|i)\b.*\b(move|play(ed)?|wrong|mistake|blunder|miss(ed)?|have)\b|\b(move|mistake) (of mine|i made)\b/i.test(q.question)) return latest(q.color)
     if (/\b(their|they|opponent|he|she|(?:did|do|have) you|you|your)\b.*\b(move|play(ed)?|wrong|mistake|blunder|miss(ed)?|do)\b/i.test(q.question)) return latest(other(q.color))
     if (q.playing) return latest(q.color)
   }
