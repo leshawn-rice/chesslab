@@ -13,7 +13,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }))
 const now = new Date('2026-12-29T10:00:00Z')
 function filled(): string {
   const s = new Store(file)
-  for (let i = 0; i < 3000; i++) s.setSetting(`k${i}`, 'x'.repeat(100))
+  s.together(() => { for (let i = 0; i < 3000; i++) s.setSetting(`k${i}`, 'x'.repeat(100)) })
   s.setSetting('playerName', 'Robin')
   const backup = writeBackup(s.dump(), now)
   s.close()
