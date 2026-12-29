@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { Chess, type Color } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { answerNow, type Tools } from '@shared/ask'
+import { answerNow, judgment, type Tools } from '@shared/ask'
 import { factsOf, momentOf, staysOnFacts } from '@shared/coach'
 import { openSubject, pawnFacts } from '@shared/open-subjects'
 import type { Evaluation } from '@shared/review'
@@ -18,10 +18,43 @@ describe("claims in the model's words", () => {
   })
 })
 
-describe('subjects ChessLab does not work out', () => {
+describe('what a position is like', () => {
   const start = new Chess().fen(), me = { color: 'w' as const, playing: false }
-  it.each(['does this move weaken my king and why', 'why is my king unsafe', 'what is my long-term plan', 'which is my worst piece', 'is my bishop better than their knight', 'who controls more space', 'do I have a weak square', 'who has the initiative', 'did that weaken my kingside', 'does this open the king side', 'is my king position ok', 'who has the better pieces', 'is my bishop bad', 'what should my strategy be', 'am i behind in development'])('says so: %s', (q) => expect(openSubject(q, start, me)).toMatch(/^I cannot/))
-  it.each(['is my king safe', 'why was that bad', 'what should I play', 'can they take my knight', 'is it weak to play on the kingside', 'what is the best plan', 'is my bishop on c4 safe', 'is the d file open'])('does not say so: %s', (q) => expect(openSubject(q, start, me)).toBeNull())
+  it.each(['what is my long-term plan', 'what should my strategy be', 'who has the initiative'])('says that it cannot tell: %s', (q) => expect(openSubject(q, start, me)).toMatch(/^I cannot/))
+  it.each(['does this move weaken my king and why', 'why is my king unsafe', 'which is my worst piece', 'is my bishop better than their knight', 'who controls more space', 'do I have a weak square', 'did that weaken my kingside', 'does this open the king side', 'is my king position ok', 'who has the better pieces', 'is my bishop bad', 'am i behind in development', 'is my king safe', 'is d5 weak', 'whose king is safer'])('has an answer: %s', (q) => expect(openSubject(q, start, me)).toMatch(/^(?!I cannot)./))
+  it.each(['why was that bad', 'what should I play', 'can they take my knight', 'is it weak to play on the kingside', 'what is the best plan', 'is my bishop on c4 safe', 'is the d file open'])('leaves it to others: %s', (q) => expect(openSubject(q, start, me)).toBeNull())
+  const opera = '3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13', attack = 'r1bq1rk1/pp3p1p/2n2p2/3p3Q/3P4/2PB4/P4PPP/R4RK1 w - - 0 1'
+  const indian = 'r1bq1rk1/pp2n1bp/3p1n2/3Pp1p1/4Pp2/2NN1P2/PP1BB1PP/R2Q1RK1 w - - 0 15', sveshnikov = 'r1bq1rk1/5ppp/p1np4/1p1Np1b1/4P3/2P5/PPN2PPP/R2QKB1R w KQ - 3 13'
+  it.each([
+    [opera, 'is my king safe', 'Your king on c1 looks fairly safe. The pawns on b2 and c2 cover it.'],
+    [opera, 'whose king is safer', /^Your king is safer\. .*Your opponent's king on e8 looks exposed\. It has no pawn close in front of it on the d- and e-files\. Your rook on d1 looks down the d-file\. Your bishops on b5 and g5, queen on b3 and rook on d1 attack squares near it\.$/],
+    [attack, 'is their king weak', /^Your opponent's king on g8 looks exposed\. .*Only the king guards h7, and you attack it more than once\.$/],
+    ['8/5pk1/6p1/3N4/8/6P1/5PK1/2b5 w - - 0 1', 'is my king exposed', 'Your king on g2 has little to fear from an attack, because your opponent has few pieces left.'],
+    [indian, 'what are my weak squares', "e3 and d4 are weak for you, because no pawn of yours can protect them anymore. Your opponent's pawns protect e3 and d4, so a piece would stand well there."],
+    [sveshnikov, 'is d5 weak', 'Yes. d5 is weak for your opponent, because no pawn of theirs can protect it anymore. Your knight already stands on d5.'],
+    [indian, 'which is my worst piece', 'Your bishop on e2 is badly placed: its own pawns stand in its way and every square it could go to is blocked or guarded by a pawn.'],
+    [sveshnikov, 'what is my best piece', 'Your knight on d5 is well placed: no enemy pawn can ever chase it away and it reaches 5 squares that no enemy pawn guards.'],
+    ['r2qkb1r/pp1b1ppp/2n1p3/2NpPn2/1P1P4/P4N2/5PPP/R1BQKB1R b KQkq - 6 11', 'who has more space', "You have more space. Leaving out the queens, your pieces and pawns attack 12 squares in the other half of the board, and your opponent's attack 7. Your pawn on e5 has crossed the middle."],
+    [sveshnikov, 'am I behind in development', 'You have 2 of your 3 knights and bishops off their starting squares. Your opponent has 2 of their 3 knights and bishops off their starting squares.'],
+    [indian, 'is the position open or closed', /closed/]
+  ])('%s | %s', (fen, q, want) => (typeof want === 'string' ? expect(openSubject(q, fen, me)).toBe(want) : expect(openSubject(q, fen, me)).toMatch(want)))
+  it('names each side as the coach does', () => {
+    expect(openSubject('is your king weak', opera, { color: 'w', playing: true })).toMatch(/^My king on e8 looks exposed\./)
+    expect(openSubject("is black's king weak", opera, { color: null, playing: false })).toMatch(/^Black's king on e8 looks exposed\. .*White's rook on d1/)
+  })
+  it('does not call a king safe that is about to be checkmated', () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 1'
+    expect(openSubject('is their king safe', fen, me, null, { cp: 0, mate: 1, best: 'h5f7' })).toBe("Your opponent's king on e8 is in serious danger, because you can force checkmate.")
+    expect(openSubject('is my king safe', fen, me, null, { cp: 0, mate: 1, best: 'h5f7' })).toMatch(/fairly safe/)
+  })
+  it('says what a move changed, also one that was not played', async () => {
+    const g = new Chess(), moves = 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 h6 h3 d6'.split(' ').map((m) => g.move(m).lan), look = async () => ({ cp: 0, best: null })
+    const say = (question: string, more: string[] = []) => judgment({ startFen: start, moves: [...moves, ...more], ...me, question, earlier: [] }, look)
+    expect(await say('did that weaken my king', ['g2g4'])).toBe('g4 makes your king less safe. It has no pawn close in front of it on the g-file.')
+    expect(await say('does g4 weaken my king')).toBe('g4 makes your king less safe. It has no pawn close in front of it on the g-file.')
+    expect(await say('would a3 weaken my king')).toMatch(/^a3 changes little about the safety of your king\./)
+    expect(await say('who has more space after Nc3')).toMatch(/^After Nc3: /)
+  })
   it('names doubled, isolated and passed pawns, and nothing else about the structure', () => {
     expect(pawnFacts(start, me)).toBe('Neither side has doubled, isolated or passed pawns. I cannot judge the pawn structure beyond that.')
     expect(pawnFacts('4k3/pp6/8/8/8/2P5/2P4P/4K3 w - - 0 1', me)).toBe("Your pawns on c2 and c3 are doubled. Your pawns on c2, c3 and h2 are isolated, with no pawn on the files beside them. Your pawn on h2 is passed. Your opponent's pawn on a7 is passed. I cannot judge how much that matters here.")
@@ -29,7 +62,7 @@ describe('subjects ChessLab does not work out', () => {
   it('puts it before what is known, instead of "I am not sure what you mean"', async () => {
     const tools: Tools = { look: async () => ({ cp: 20, best: 'e2e4' }), among: async (_, m) => m[0], known: () => false }
     const said = await answerNow({ startFen: start, moves: [], ...me, question: 'is my king weak', earlier: [] }, tools)
-    expect(said).toMatch(/^I cannot judge how weak a king is\. .*The best move for you is e4/)
+    expect(said).toMatch(/^Your king on e1 looks fairly safe\. .*The best move for you is e4/)
     expect(said).not.toContain('not sure what you mean')
   })
 })

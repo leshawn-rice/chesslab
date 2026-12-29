@@ -14,9 +14,8 @@ import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
 import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
-import { answerNow } from '@shared/ask'
+import { answerNow, judgment } from '@shared/ask'
 import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
-import { openSubject } from '@shared/open-subjects'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
@@ -480,7 +479,7 @@ const handlers: Handlers = {
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
     const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     // The model would only guess.
-    const open = a.general ? null : openSubject(asked.question, g.fen(), q)
+    const open = a.general ? null : await judgment(asked, look)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {

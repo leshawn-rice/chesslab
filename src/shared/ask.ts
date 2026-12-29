@@ -1,7 +1,7 @@
 // Answers questions about the game from the rules and Stockfish alone. Only questions about why a move was good or bad,
 // and general ones about chess, are left for the language model (see answers.ts).
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
-import { topicsOf, wordFor } from './answers'
+import { askedAbout, topicsOf, wordFor } from './answers'
 import { NAMES } from './bots'
 import { choicesIn, compareChoices, read, type Choices } from './choices'
 import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
@@ -10,7 +10,7 @@ import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standin
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
-import { openSubject } from './open-subjects'
+import { asksKing, openSubject, type Change } from './open-subjects'
 import { lineWins } from './weakness'
 
 export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
@@ -43,8 +43,20 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     if (said) return said
   }
   if (aboutChess(text)) return null
-  const said = await answerBoard(q, tools, text, g), open = said && openSubject(text, g.fen(), q)
+  const said = await answerBoard(q, tools, text, g)
+  const open = said && await judgment(q, tools.look)
   return open ? `${open} ${said.replace(`${UNSURE} `, '')}` : said
+}
+
+/** What ChessLab can say about the subject of a question, such as how safe a king is. */
+export async function judgment(q: CoachQuestionAsked, look: Tools['look']): Promise<string | null> {
+  const text = q.question.replace(/’/g, "'"), g = new Chess(q.startFen), played = q.moves.map((m) => g.move(m))
+  // "Does g4 weaken my king?" is about the position after g4, but "is g4 weak?" is about a square. The "ok" makes read() take a lone square for a move.
+  const named = read(`${text} ok`).filter((t) => !t.wide && (!t.bare || /\b(does|did|do|would|will|if|after|play(ing|ed)?|push(ing|ed)?)\s*$/i.test(text.slice(0, t.at))))
+  const tried = g.moves({ verbose: true }).filter((m) => named.some((t) => t.fits(m))), last = played[askedAbout(q) - 1]
+  const before = named.length ? played.findLast((m) => named.some((t) => t.fits(m))) : last
+  const change: Change | null = tried.length === 1 ? { move: tried[0], tried: true } : before && !tried.length ? { move: before, tried: false } : null
+  return openSubject(text, g.fen(), q, change, asksKing(text) ? await look(change?.tried ? change.move.after : g.fen()) : null)
 }
 
 const UNSURE = 'I am not sure what you mean, so here is where the game stands.'
