@@ -81,7 +81,7 @@ export class ModelDownload {
       if (!res.ok || !res.body) throw new Error(String(res.status))
       // Anything but the file, such as the sign-in page of a hotel, must not touch what is here already.
       const length = res.headers.get('content-length'), range = /^bytes (\d+)-\d+\/(\d+)$/.exec(res.headers.get('content-range') ?? '')
-      const right = res.status === 206 ? !!range && Number(range[1]) === this.done && Number(range[2]) === f.bytes : length ? Number(length) === f.bytes : !this.done
+      const right = res.status === 206 ? !!range && Number(range[1]) === this.done && Number(range[2]) === f.bytes : Number(length) === f.bytes
       if (!right) { await res.body.cancel().catch(() => undefined); throw new DownloadError(OTHER) }
       // A server that ignores the range sends everything again.
       if (res.status !== 206) this.done = 0

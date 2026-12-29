@@ -267,7 +267,9 @@ function swapData(d: BackupData): string[] {
   let models: Record<string, unknown> = {}
   try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
   const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && /^[a-z]:\\.*\.gguf$/i.test(e[1]) && existsSync(e[1]))
-  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }) } })
+  // Whether the graphics card works belongs to this computer, not to the backup.
+  const { coachAlone } = store.settings()
+  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }), ...(coachAlone && { coachAlone }) } })
   trainer = new Trainer(store, allPuzzles)
   win?.setTitleBarOverlay(titleBar())
   return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
@@ -292,8 +294,8 @@ const coachSetup = lazy(() => new CoachModelSetup({
   folder: modelFolder(),
   download: new ModelDownload(modelFolder(), (url, init) => net.fetch(url, init)),
   tryOut: tryCoach,
-  alone: () => store.settings().coachAlone === 'on',
-  setAlone: (on) => { store.setSetting('coachAlone', on ? 'on' : 'off') },
+  alone: () => ({ on: true, off: false })[store.settings().coachAlone ?? ''],
+  setAlone: (on) => { store.setSetting('coachAlone', on === undefined ? '' : on ? 'on' : 'off') },
   inUse: () => (store.settings().coachUrl === LLAMA_CPP ? store.settings().coachModel : undefined),
   forbidden: () => (offline() ? OFFLINE : null),
   turnOn: (file) => { if (quitting) return; store.setSetting('coachUrl', LLAMA_CPP); store.setSetting('coachModel', file) },

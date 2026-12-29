@@ -24,14 +24,14 @@ export const COACH_MODELS: CoachModel[] = [
 export const LICENSE_NAME = 'Apache 2.0'
 
 export interface GraphicsCard { name: string; /** In MiB. */ total: number; free: number }
-export interface Computer { cards: GraphicsCard[]; /** In bytes. */ memory: number; threads: number }
+export interface Computer { cards: GraphicsCard[]; /** Asking for the cards failed, so their driver is not to be trusted. */ unsure?: boolean; /** In bytes. */ memory: number; threads: number }
 
 /** Reads what `llama-server --list-devices` prints, which is the same on every system. */
 export const readDevices = (text: string): GraphicsCard[] =>
   [...text.matchAll(/^\s*\w+: (.+) \((\d+) MiB, (\d+) MiB free\)\s*$/gm)].map(([, name, total, free]) => ({ name: name.trim(), total: Number(total), free: Number(free) }))
 
 /** Graphics built into the processor report a share of the computer's own memory as theirs, and are not much faster than the processor. AMD's are the ones called "... Graphics". */
-const BUILT_IN = /\bIntel\b(?!.*\bArc\b.*\b[AB]\d{2,3}\b)|\b(AMD|Radeon)\b.*\bGraphics\b|\b(Qualcomm|Adreno|Mali|Apple|llvmpipe|SwiftShader|Microsoft Basic)\b/i
+const BUILT_IN = /\bIntel\b(?!.*\bArc\b.*\b[AB]\d{2,3}M?\b)|\b(AMD|Radeon)\b.*\bGraphics\b|\bRadeon(\(TM\))? \d{3}M\b|\b(Qualcomm|Adreno|Mali|Apple|llvmpipe|SwiftShader|Microsoft Basic)\b/i
 export const ownCard = (c: Computer): GraphicsCard | null => c.cards.filter((x) => !BUILT_IN.test(x.name)).sort((a, b) => b.total - a.total)[0] ?? null
 
 const GB = 1e9
@@ -52,7 +52,7 @@ export function whyWeak(c: Computer): string {
   if (card && card.total >= least.card) return `Its ${card.name} would do, but it also needs 8 GB of main memory, and there are ${Math.round(c.memory / 2 ** 30)} GB.`
   const has = card ? `the graphics card ${card.name} with ${Math.max(1, Math.round(card.total / 1024))} GB` : 'no separate graphics card that ChessLab recognizes'
   if (c.memory >= least.bytes + 6 * GB) return `It needs a graphics card with 4 GB of its own memory, or a processor that can do at least 4 things at once. This one can do ${c.threads}, and there is ${has}.`
-  return `It needs a graphics card with 4 GB of its own memory and 8 GB of main memory, or 12 GB of main memory without such a card. This computer has ${memory} and ${has}.`
+  return `It needs a graphics card with 4 GB of its own memory and 8 GB of main memory${c.threads >= 4 ? ', or 12 GB of main memory without such a card' : ''}. This computer has ${memory} and ${has}.`
 }
 
 /** The most careful model that runs quickly here, otherwise the smaller one. */

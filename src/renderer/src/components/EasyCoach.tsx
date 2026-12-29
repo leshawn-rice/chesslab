@@ -67,7 +67,7 @@ export function EasyCoach({ home = false }: { home?: boolean }) {
     )
     if (s.state === 'none') return <>
       <p className="muted">ChessLab can download a free language model. With it, the coach explains moves in its own words, answers your questions, and sets up games you ask for. It runs on this computer, so you need no account, it costs nothing, and it works without internet afterward.</p>
-      <p className="small muted">{fit === 'fast' ? `Your ${card!.name} is a good fit, so answers should be quick.` : 'It would run on the processor here, which is slower. A fast processor took about 6 seconds an answer in our test, and others can take much longer. The test at the end shows how quick yours is, and you can turn the model off again.'}</p>
+      <p className="small muted">{fit === 'fast' ? `Your ${card!.name} is a good fit, so answers should be quick.` : 'This computer has no separate graphics card that fits, so answers are slower. A fast processor took about 6 seconds an answer in our test, and others can take much longer. The test at the end shows how quick yours is, and you can turn the model off again.'}</p>
       {tooFull(s) && <div className="note bad" role="alert">Your disk has {gb(s.disk!)} free, and this needs about {gb(model.bytes + 1e9)}. Make some room first.</div>}
       <div className="row wrap">
         <button className={`btn ${home ? '' : 'primary'}`} disabled={tooFull(s)} onClick={() => start()}><Download size={17} /> Set up the coach</button>
@@ -109,6 +109,7 @@ export function EasyCoach({ home = false }: { home?: boolean }) {
       {!home && (sure ? <div className="row wrap"><p className="grow">Delete the model? You would have to download {gb(model.bytes)} again.</p><button className="btn quiet" onClick={() => setSure(false)}>Keep it</button><button className="btn danger" onClick={() => { setSure(false); tell('remove') }}>Delete</button></div>
         : <div className="row wrap">
           {s.on ? <button className="btn" onClick={() => void setSetting('coachModel', '')}>Stop using it</button> : <button className="btn primary" onClick={() => start()}>Turn it on</button>}
+          {s.alone && <button className="btn" onClick={() => tell('start', model.id, false)}>Use the graphics card again</button>}
           <button className="btn quiet" onClick={() => setSure(true)}><Trash2 size={17} /> Delete the model</button>
         </div>)}
     </>

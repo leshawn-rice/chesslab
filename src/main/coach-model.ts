@@ -15,8 +15,9 @@ interface Access {
   /** Lets the coach comment on moves with this model. Null when nothing it said was fit to show. */
   tryOut: (file: string) => Promise<{ text: string; seconds: number } | null>
   /** Whether it runs without the graphics card, which is remembered. */
-  alone: () => boolean
-  setAlone: (on: boolean) => void
+  /** Undefined while nobody chose. */
+  alone: () => boolean | undefined
+  setAlone: (on: boolean | undefined) => void
   /** Makes it the coach's model. */
   turnOn: (file: string) => void
   /** Which file the coach uses now. */
@@ -43,7 +44,7 @@ export class CoachModelSetup {
       const c = { memory: totalmem(), threads: availableParallelism() }
       if (!existsSync(this.my.program)) return done({ ...c, cards: [] })
       // Some drivers hang or crash here. Then the computer counts as one without a graphics card.
-      execFile(this.my.program, ['--list-devices'], { cwd: dirname(this.my.program), timeout: 15000, windowsHide: true }, (_e, out, err) => done({ ...c, cards: readDevices(`${out}\n${err}`) }))
+      execFile(this.my.program, ['--list-devices'], { cwd: dirname(this.my.program), timeout: 15000, windowsHide: true }, (e, out, err) => done(e ? { ...c, cards: [], unsure: true } : { ...c, cards: readDevices(`${out}\n${err}`) }))
     }))
   }
 
@@ -56,8 +57,8 @@ export class CoachModelSetup {
     while (!existsSync(room) && dirname(room) !== room) room = dirname(room)
     const disk = await statfs(room).then((s) => s.bavail * s.bsize, () => null)
     return {
-      computer, model, disk, on: has && this.my.inUse() === model.file, problem: this.problem, test: this.test, alone: this.my.alone(),
-      tryAlone: this.failed && has && !this.my.alone() && computer.cards.length > 0 && fitsProcessor(model, computer), speed: download.speed,
+      computer, model, disk, on: has && this.my.inUse() === model.file, problem: this.problem, test: this.test, alone: !!this.my.alone(),
+      tryAlone: this.failed && has && !this.my.alone() && fitsProcessor(model, computer), speed: download.speed,
       state: this.phase ?? (has ? 'ready' : download.begun(model) ? 'paused' : 'none'),
       done: has ? model.bytes : download.running ? download.done : download.begun(model)
     }
@@ -86,6 +87,8 @@ export class CoachModelSetup {
     const { disk, done, computer } = await this.status()
     if (fitOf(model, computer) === 'weak') { this.phase = null; this.problem = 'This computer does not have enough memory for this model.'; return }
     if (!this.my.download.has(model) && disk !== null && disk < model.bytes - done + DISK_SPARE) { this.phase = null; this.problem = 'There is not enough room on the disk.'; return }
+    // A driver that cannot even name its cards would fail again with the model.
+    if (computer.unsure && this.my.alone() === undefined) this.my.setAlone(true)
     void this.run(model)
   }
   private async run(model: CoachModel): Promise<void> {
@@ -100,8 +103,10 @@ export class CoachModelSetup {
         if (!(await this.my.download.intact(model))) {
           await this.my.turnOff(model.file)
           await this.my.download.remove(model)
+          this.my.setAlone(undefined)
           throw new DownloadError('The file on your disk is damaged, so it was deleted. Download it again.')
         }
+        if (/took too long to answer/.test((e as Error).message)) throw new DownloadError('One answer took more than 3 minutes, which is too slow to be useful, so the coach does not use the model.')
         this.failed = true
         throw new DownloadError(/not enough memory/.test((e as Error).message) ? 'There was not enough free memory to start the model. Close other programs, and then turn it on again.' : `The model did not start on this computer. The file itself is fine.${this.my.alone() ? '' : ' The graphics card or its driver may not be able to run it.'}`)
       }
@@ -119,7 +124,7 @@ export class CoachModelSetup {
     const { model } = await this.status()
     await this.my.turnOff(model.file)
     await this.my.download.remove(model)
-    this.my.setAlone(false)
+    this.my.setAlone(undefined)
     this.failed = false
     this.problem = null
     this.test = null

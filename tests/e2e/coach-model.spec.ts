@@ -75,6 +75,11 @@ test('the coach gets a model with one button', async () => {
       await page.evaluate(() => (window as any).chesslab.invoke('model:setup', 'start', 'e4b', true))
       await expect.poll(() => page.evaluate(async () => { const s = await (window as any).chesslab.invoke('model:status'); return s.on && s.alone && s.state === 'ready' && !!s.test }), { timeout: 200000 }).toBe(true)
       await page.reload()
+      await expect(box.getByRole('button', { name: 'Use the graphics card again' })).toBeVisible()
+      await snap('alone')
+      await box.getByRole('button', { name: 'Use the graphics card again' }).click()
+      await expect(box.getByRole('button', { name: 'Stop using it' })).toBeVisible({ timeout: 120000 })
+      await expect(box.getByRole('button', { name: 'Use the graphics card again' })).toHaveCount(0)
     }
     expect(asked).toEqual([undefined, 'bytes=1000000-'])
     await box.getByRole('button', { name: 'Delete the model' }).click()

@@ -21,9 +21,9 @@ describe('what suits a computer', () => {
     expect(readDevices('Available devices:\n')).toEqual([])
   })
   it('does not count graphics that are part of the processor', () => {
-    for (const n of ['Intel(R) UHD Graphics 770', 'Intel(R) Arc(TM) Graphics', 'AMD Radeon(TM) Graphics', 'AMD Radeon 780M Graphics (RADV PHOENIX)', 'AMD Radeon(TM) Vega 8 Graphics', 'AMD Radeon(TM) Vega 8 Mobile Graphics', 'AMD Radeon(TM) R7 Graphics', 'AMD Radeon R5 Graphics', 'Qualcomm(R) Adreno(TM) X1-85 GPU', 'llvmpipe (LLVM 19.1.1, 256 bits)'])
+    for (const n of ['Intel(R) UHD Graphics 770', 'Intel(R) Arc(TM) Graphics', 'AMD Radeon(TM) Graphics', 'AMD Radeon 780M Graphics (RADV PHOENIX)', 'AMD Radeon(TM) Vega 8 Graphics', 'AMD Radeon(TM) Vega 8 Mobile Graphics', 'AMD Radeon(TM) R7 Graphics', 'AMD Radeon R5 Graphics', 'AMD Radeon(TM) 890M', 'Qualcomm(R) Adreno(TM) X1-85 GPU', 'llvmpipe (LLVM 19.1.1, 256 bits)'])
       expect(ownCard(computer(`${n} (16000 MiB, 15000 MiB free)`, 32)), n).toBeNull()
-    for (const n of ['NVIDIA GeForce GTX 1650', 'AMD Radeon RX 7600M XT', 'AMD Radeon RX 6600 (RADV NAVI23)', 'Intel(R) Arc(TM) A770 Graphics', 'Intel(R) Arc(TM) B580 Graphics', 'Intel(R) Arc(TM) Pro A60 Graphics', 'NVIDIA GeForce GTX 960M', 'AMD Radeon R7 200 Series', 'AMD Radeon RX Vega'])
+    for (const n of ['NVIDIA GeForce GTX 1650', 'AMD Radeon RX 7600M XT', 'AMD Radeon RX 6600 (RADV NAVI23)', 'Intel(R) Arc(TM) A770 Graphics', 'Intel(R) Arc(TM) B580 Graphics', 'Intel(R) Arc(TM) Pro A60 Graphics', 'Intel(R) Arc(TM) A370M Graphics', 'NVIDIA GeForce GTX 960M', 'AMD Radeon R7 200 Series', 'AMD Radeon RX Vega'])
       expect(ownCard(computer(`${n} (4096 MiB, 4000 MiB free)`, 16))?.name, n).toBe(n)
   })
   it('says how well a model would run', () => {
@@ -40,6 +40,7 @@ describe('what suits a computer', () => {
   })
   it('names the reason that applies when a computer is too weak', () => {
     expect(whyWeak(computer('NVIDIA GeForce GTX 1650 (4096 MiB, 3500 MiB free)', 6))).toBe('Its NVIDIA GeForce GTX 1650 would do, but it also needs 8 GB of main memory, and there are 6 GB.')
+    expect(whyWeak(computer(null, 10, 2))).not.toContain('12 GB')
     expect(whyWeak(computer(null, 16, 2))).toContain('at least 4 things at once. This one can do 2, and there is no separate graphics card')
     expect(whyWeak(computer('NVIDIA GeForce GTX 1050 (2048 MiB, 1900 MiB free)', 8))).toContain('This computer has 8 GB of main memory and the graphics card NVIDIA GeForce GTX 1050 with 2 GB.')
   })
@@ -132,11 +133,11 @@ describe('the download', () => {
 
   it('sets the coach up from start to finish', async () => {
     const model = { ...file(), id: 'e4b', name: 'Test', card: 0 }
-    let on: string | undefined, no: string | null = 'Internet is off.', how: 'crash' | 'nonsense' | 'fine' = 'crash', alone = false
+    let on: string | undefined, no: string | null = 'Internet is off.', how: 'crash' | 'nonsense' | 'slow' | 'fine' = 'crash', alone: boolean | undefined
     const awake: boolean[] = []
     const setup = new CoachModelSetup({
       program: join(folder, 'missing'), folder, download: make(), busy: (b) => awake.push(b), forbidden: () => no, inUse: () => on,
-      tryOut: async () => { if (how === 'crash') throw new Error('It crashed.'); return how === 'fine' ? { text: 'Hello.', seconds: 2 } : null },
+      tryOut: async () => { if (how === 'crash') throw new Error('It crashed.'); if (how === 'slow') throw new Error('The model took too long to answer.'); return how === 'fine' ? { text: 'Hello.', seconds: 2 } : null },
       alone: () => alone, setAlone: (b) => { alone = b },
       turnOn: (f) => { on = f }, turnOff: async () => { on = undefined }
     }, [model])
@@ -151,6 +152,10 @@ describe('the download', () => {
     how = 'nonsense'
     await setup.start('e4b')
     expect(await settled()).toMatchObject({ state: 'ready', on: false, test: null, problem: expect.stringContaining('nothing it said made enough sense') })
+    expect(await setup.status()).toMatchObject({ tryAlone: true })
+    how = 'slow'
+    await setup.start('e4b')
+    expect(await settled()).toMatchObject({ on: false, tryAlone: false, problem: expect.stringContaining('too slow') })
     // Damaged after it arrived: right size, wrong content.
     how = 'crash'
     writeFileSync(join(folder, 'm.gguf'), Buffer.alloc(data.length))
@@ -159,15 +164,30 @@ describe('the download', () => {
     how = 'fine'
     await setup.start('e4b', true)
     expect(await settled()).toMatchObject({ state: 'ready', on: true, alone: true })
+    await setup.start('e4b', false)
+    expect(await settled()).toMatchObject({ on: true, alone: false })
     no = 'Internet is off.'
     asked.length = 0
     await setup.start('e4b')
     expect(await settled()).toMatchObject({ state: 'ready', on: true, problem: null, test: { text: 'Hello.' } })
     expect(asked).toEqual([])
-    expect(awake.length).toBe(10)
+    expect(awake.length).toBe(14)
     expect(awake.at(-1)).toBe(false)
     expect(Object.keys(setup.files())).toEqual(['m.gguf'])
     await setup.remove()
     expect(await setup.status()).toMatchObject({ state: 'none', on: false, alone: false })
+    expect(alone).toBeUndefined()
+  })
+  it('leaves the graphics card alone when its driver cannot even be asked', async () => {
+    let alone: boolean | undefined
+    // Node does not know --list-devices and ends with an error, like llama.cpp with a broken driver.
+    const setup = new CoachModelSetup({
+      program: process.execPath, folder, download: make(), busy: () => undefined, forbidden: () => null, inUse: () => undefined,
+      tryOut: async () => null, alone: () => alone, setAlone: (b) => { alone = b }, turnOn: () => undefined, turnOff: async () => undefined
+    }, [{ ...file(), id: 'e4b', name: 'Test', card: 0 }])
+    expect((await setup.status()).computer.unsure).toBe(true)
+    await setup.start('e4b')
+    expect(alone).toBe(true)
+    await until(() => make().has(file()))
   })
 })
