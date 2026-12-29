@@ -58,7 +58,9 @@
       "package.json",
       "!node_modules/stockfish/bin/*",
       "node_modules/stockfish/bin/stockfish-19-lite-single.*",
-      "!node_modules/onnxruntime-node/bin/napi-v*/{darwin,*/arm64}/**"
+      "!node_modules/onnxruntime-node/bin/napi-v*/!(${platform})/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/*/arm64/**",
+      "!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/{DirectML,dxcompiler}.dll"
     ],
     "asarUnpack": [
       "node_modules/stockfish/**",
@@ -107,10 +109,6 @@
         "nsis"
       ],
       "icon": "build/icon.png",
-      "files": [
-        "!node_modules/onnxruntime-node/bin/napi-v*/linux/**",
-        "!node_modules/onnxruntime-node/bin/napi-v*/win32/x64/{DirectML,dxcompiler}.dll"
-      ],
       "extraResources": [
         {
           "from": "vendor/llama",
@@ -132,9 +130,6 @@
       "category": "Game;BoardGame",
       "synopsis": "Learn and play chess",
       "maintainer": "Leshawn Rice <leshawn-rice@users.noreply.github.com>",
-      "files": [
-        "!node_modules/onnxruntime-node/bin/napi-v*/win32/**"
-      ],
       "extraResources": [
         {
           "from": "vendor/llama",

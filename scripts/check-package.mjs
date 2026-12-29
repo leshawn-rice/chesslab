@@ -42,7 +42,7 @@ if (process.argv.includes('--built')) {
     for (const [name, entry] of Object.entries(folder.files)) {
       const at = path ? join(path, name) : name
       if (entry.files) { walk(entry, at); continue }
-      if (/^out[\\/]((?!(main|preload|renderer)[\\/])|.*\.(log|map|sqlite.*|env|gguf|pgn|txt)$)/.test(at)) stray.push(at)
+      if (!/^(out[\\/]|node_modules[\\/]|package\.json$)/.test(at) || /^out[\\/]((?!(main|preload|renderer)[\\/])|.*\.(log|map|sqlite.*|env|gguf|pgn|txt)$)/.test(at)) stray.push(at)
       const data = entry.link ? null : entry.unpacked ? readFileSync(join(`${archive}.unpacked`, at)) : entry.size ? asar.extractFile(archive, at) : null
       if (data && entry.integrity && sha256(data) !== entry.integrity.hash) wrong.push(at)
       if (data) look(`app.asar/${at}`, data, !/^node_modules/.test(at))
