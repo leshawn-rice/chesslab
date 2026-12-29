@@ -82,6 +82,7 @@ export class CoachModelSetup {
     this.problem = null
     this.test = null
     this.failed = false
+    const before = this.my.alone(), on = this.my.inUse() === model.file
     if (alone !== undefined) this.my.setAlone(alone)
     this.phase = 'downloading'
     const { disk, done, computer } = await this.status()
@@ -89,9 +90,14 @@ export class CoachModelSetup {
     if (!this.my.download.has(model) && disk !== null && disk < model.bytes - done + DISK_SPARE) { this.phase = null; this.problem = 'There is not enough room on the disk.'; return }
     // A driver that cannot even name its cards would fail again with the model.
     if (computer.unsure && this.my.alone() === undefined) this.my.setAlone(true)
-    void this.run(model)
+    // A coach that was working goes on the way it did when the new way fails.
+    void this.run(model, () => {
+      if (!on) return ' The coach does not use it.'
+      this.my.setAlone(before)
+      return before ? ' The coach goes on without the graphics card.' : ' The coach goes on as before.'
+    })
   }
-  private async run(model: CoachModel): Promise<void> {
+  private async run(model: CoachModel, goBack: () => string): Promise<void> {
     this.my.busy(true)
     try {
       if (!(await this.my.download.run(model, () => { this.phase = 'checking' }))) return
@@ -106,11 +112,12 @@ export class CoachModelSetup {
           this.my.setAlone(undefined)
           throw new DownloadError('The file on your disk is damaged, so it was deleted. Download it again.')
         }
-        if (/took too long to answer/.test((e as Error).message)) throw new DownloadError('One answer took more than 3 minutes, which is too slow to be useful, so the coach does not use the model.')
+        if (/took too long to answer/.test((e as Error).message)) throw new DownloadError('One answer took more than 3 minutes, which is too slow to be useful.' + goBack())
         this.failed = true
-        throw new DownloadError(/not enough memory/.test((e as Error).message) ? 'There was not enough free memory to start the model. Close other programs, and then turn it on again.' : `The model did not start on this computer. The file itself is fine.${this.my.alone() ? '' : ' The graphics card or its driver may not be able to run it.'}`)
+        const why = /not enough memory/.test((e as Error).message) ? 'There was not enough free memory to start the model. Close other programs before you try again.' : `The model did not start on this computer. The file itself is fine.${this.my.alone() ? '' : ' The graphics card or its driver may not be able to run it.'}`
+        throw new DownloadError(why + goBack())
       }
-      if (!this.test) { this.failed = true; throw new DownloadError('The model started, but nothing it said made enough sense to show you, so the coach does not use it.') }
+      if (!this.test) { this.failed = true; throw new DownloadError('The model started, but nothing it said made enough sense to show you.' + goBack()) }
       this.my.turnOn(model.file)
     } catch (e) {
       if (!(e instanceof DownloadError)) console.error('Setting up the coach failed:', e)

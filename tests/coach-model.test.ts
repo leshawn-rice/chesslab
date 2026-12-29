@@ -148,7 +148,7 @@ describe('the download', () => {
     no = null
     await setup.start('e4b')
     // The file is fine, so only the test is left to do again.
-    expect(await settled()).toMatchObject({ state: 'ready', on: false, problem: expect.stringContaining('The file itself is fine.') })
+    expect(await settled()).toMatchObject({ state: 'ready', on: false, problem: expect.stringMatching(/The file itself is fine\..* The coach does not use it\.$/) })
     how = 'nonsense'
     await setup.start('e4b')
     expect(await settled()).toMatchObject({ state: 'ready', on: false, test: null, problem: expect.stringContaining('nothing it said made enough sense') })
@@ -164,14 +164,21 @@ describe('the download', () => {
     how = 'fine'
     await setup.start('e4b', true)
     expect(await settled()).toMatchObject({ state: 'ready', on: true, alone: true })
+    // The card fails, so the coach goes on without it.
+    for (const bad of ['crash', 'nonsense', 'slow'] as const) {
+      how = bad
+      await setup.start('e4b', false)
+      expect(await settled(), bad).toMatchObject({ on: true, alone: true, tryAlone: false, problem: expect.stringContaining('The coach goes on without the graphics card.') })
+    }
+    how = 'fine'
     await setup.start('e4b', false)
-    expect(await settled()).toMatchObject({ on: true, alone: false })
+    expect(await settled()).toMatchObject({ on: true, alone: false, problem: null })
     no = 'Internet is off.'
     asked.length = 0
     await setup.start('e4b')
     expect(await settled()).toMatchObject({ state: 'ready', on: true, problem: null, test: { text: 'Hello.' } })
     expect(asked).toEqual([])
-    expect(awake.length).toBe(14)
+    expect(awake.length).toBe(20)
     expect(awake.at(-1)).toBe(false)
     expect(Object.keys(setup.files())).toEqual(['m.gguf'])
     await setup.remove()
