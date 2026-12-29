@@ -8,7 +8,7 @@ import { cardId } from './practice'
 import { rateChange, rateOver, type Change, type Rate, type Tally } from './rates'
 import { hasLines } from './review'
 import { SITE_NAMES } from './sites'
-import { describeDetail, detailsOf, paceOfGame, talliesIn, UNSURE, type DetailKey, type DetailReport } from './weakness'
+import { describeDetail, detailsOf, paceOfGame, talliesIn, type DetailKey, type DetailReport } from './weakness'
 
 export type Days = 7 | 30 | 90 | null
 export const SPANS: [Days, string][] = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [null, 'All time']]
@@ -142,7 +142,7 @@ type Reviewed = PlayedGame & { found: GameFindings }
 const isReviewed = (g: PlayedGame): g is Reviewed => !!g.found
 
 /** What can be practiced on its own. Taking loose pieces and looking after one's own have different puzzles. */
-const SUBJECTS = (Object.keys(MOTIFS) as Motif[]).filter((m) => m !== UNSURE).flatMap((m): { key: string; label: string; theme: string; details: DetailKey[] }[] =>
+const SUBJECTS = (Object.keys(MOTIFS) as Motif[]).flatMap((m): { key: string; label: string; theme: string; details: DetailKey[] }[] =>
   m === 'hanging'
     ? (['missed:hanging', 'allowed:hanging'] as const).map((d) => ({ key: d, label: describeDetail(d).label, theme: describeDetail(d).theme!, details: [d] }))
     : [{ key: m, label: MOTIFS[m].label, theme: MOTIFS[m].theme, details: [`missed:${m}`, `allowed:${m}`] }])
