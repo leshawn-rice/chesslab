@@ -31,7 +31,7 @@ Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releas
 - **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
 - **Other Linux systems, 64-bit:** download `ChessLab-<version>-linux-x64.AppImage`, make it executable with `chmod +x` and start it. Nothing is installed. It is tested on GitHub's computers only, not on other Linux systems. It needs `fusermount3`, from the package `fuse3`. ChessLab shows web pages only in a sandbox, so it does not start where the system forbids that. On Ubuntu, use the `.deb`.
 
-To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
+To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself. Versions up to 0.9.0 do not have that button. GitHub can also send you an email about each new version: on the page of this repository choose **Watch**, **Custom** and **Releases**.
 
 Stockfish, Maia, llama.cpp and the coach's voices are included. Language models are not, because they are large.
 
