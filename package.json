@@ -118,7 +118,9 @@
       ],
       "icon": "build/icon.png"
     },
+    "publish": null,
     "nsis": {
+      "packElevateHelper": false,
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
