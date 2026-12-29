@@ -77,7 +77,9 @@ const material = (steps: Step[]) => steps.reduce((sum, { move }, i) => sum + (i 
 /** What `color` wins by taking on a square, when both sides take there with their cheapest piece for as long as it pays. */
 function exchange(c: Chess, to: Square, color: Color): number {
   const target = c.get(to)
-  const from = c.attackers(to, color).sort((a, b) => VALUE[c.get(a)!.type] - VALUE[c.get(b)!.type])[0]
+  // A piece pinned to its king can only take along the line of the pin.
+  const free = (s: Square) => { const by = pinnedBy(c, s); return !by || by === to || !!between(c.findPiece({ type: 'k', color })[0], by)?.includes(to) }
+  const from = c.attackers(to, color).filter(free).sort((a, b) => VALUE[c.get(a)!.type] - VALUE[c.get(b)!.type])[0]
   if (!target || !from) return 0
   const piece = c.get(from)!
   c.remove(from); c.remove(to); c.put(piece, to)

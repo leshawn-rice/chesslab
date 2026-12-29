@@ -32,6 +32,11 @@ describe('studying games', () => {
     // If this fails on purpose, raise STUDY in insights.ts, so that saved findings are made again, and put the new value here.
     expect([STUDY, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([4, '8f380ed3757f'])
   })
+  it('finds a defender that has too much to do', () => {
+    // White could trade queens and take the knight, because one pawn protects both.
+    const g = game('1', { playerColor: 'w', startFen: 'r1b1k2r/pppp2pp/2n2q1n/8/1b2P3/2P2Q2/PP3PPP/RNB1KBNR w KQkq - 0 7', moves: ['a2a3', 'f6f3'], evals: [{ cp: 700, best: 'f3f6', line: ['f3f6', 'g7f6', 'c1h6', 'b4e7'] }, { cp: -100, best: 'f6f3' }, { cp: -100, best: null }] })
+    expect(studyGame(g, 'w').slips.flatMap((s) => s.details)).toEqual(['missed:deflection'])
+  })
   it('notices another review, another side and added lines', () => {
     const g = game('1'), stamp = studyStamp(g, 'b')
     expect(studyStamp(game('2'), 'b')).toBe(stamp)
