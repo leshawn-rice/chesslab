@@ -10,7 +10,7 @@
 // Stockfish's own ratings are the fixed points; everything else is fitted to the results. The games
 // are kept in out/bot-games.json, so a later run adds to them. A bot whose settings changed starts over.
 // Runs at low priority and leaves at least four threads free. Ctrl+C, or a file named out/stop-measuring, ends it cleanly.
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -77,7 +77,8 @@ function nextPairs() {
 let queue = nextPairs()
 let ending = false, lost = 0, told = Date.now()
 const crew = await startCrew(workers)
-const save = () => writeFileSync(FILE, JSON.stringify(games))
+// Written beside the old file first, so that a run cut short while saving loses nothing.
+const save = () => { writeFileSync(`${FILE}.new`, JSON.stringify(games)); renameSync(`${FILE}.new`, FILE) }
 function finish() {
   if (ending) return
   ending = true
