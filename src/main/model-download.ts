@@ -1,6 +1,6 @@
 // Fetches one large file when the person asks, and can go on after a pause, a lost connection or a restart. It sends nothing about them.
 import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, mkdirSync, renameSync, rmSync, statSync, truncateSync } from 'node:fs'
+import { closeSync, createReadStream, existsSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, statSync, truncateSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -8,6 +8,7 @@ export interface BigFile { file: string; bytes: number; sha256: string; url: str
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 export class DownloadError extends Error {}
 const LOST = 'The download stopped. Check your internet connection, and then go on.'
+const OTHER = 'Something other than the model arrived. If this network has a sign-in page, sign in with your browser first, and then go on.'
 /** Waits before trying again by itself, in ms. They start over as soon as something arrives. */
 const WAITS = [1000, 3000, 10000, 30000]
 /** With nothing arriving for this long, the connection counts as lost. */
@@ -26,6 +27,8 @@ export class ModelDownload {
   /** Bytes of a download that was begun. */
   begun = (f: BigFile) => sizeOf(this.part(f))
   get running() { return !!this.stop }
+  /** Reads the finished file again, for when it will not load. */
+  intact = (f: BigFile) => matches(this.path(f), f.sha256)
   pause(): void { this.stop?.abort() }
 
   /** Fetches what is missing. Resolves to false when paused. Calls `checking` when everything arrived. */
@@ -57,9 +60,12 @@ export class ModelDownload {
       }
       this.speed = null
       checking()
-      const hash = createHash('sha256')
-      try { for await (const chunk of createReadStream(this.part(f), { signal, highWaterMark: 1 << 20 })) hash.update(chunk) } catch (e) { if (signal.aborted) return false; throw e }
-      if (hash.digest('hex') !== f.sha256) { rmSync(this.part(f), { force: true }); this.done = 0; throw new DownloadError('The file arrived damaged, so it was not kept. Try again.') }
+      // On the disk before it gets its real name, so that a power cut cannot leave a file that only looks whole.
+      const fd = openSync(this.part(f), 'r+')
+      try { fsyncSync(fd) } finally { closeSync(fd) }
+      let same: boolean
+      try { same = await matches(this.part(f), f.sha256, signal) } catch (e) { if (signal.aborted) return false; throw e }
+      if (!same) { rmSync(this.part(f), { force: true }); this.done = 0; throw new DownloadError('The file arrived damaged, so it was not kept. Try again.') }
       renameSync(this.part(f), this.path(f))
       return true
     } finally { this.stop = null; this.speed = null }
@@ -73,8 +79,12 @@ export class ModelDownload {
       const res = await this.net(f.url, { signal: either, credentials: 'omit', cache: 'no-store', headers: this.done ? { Range: `bytes=${this.done}-` } : {} })
       if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) throw new DownloadError(`The server no longer has this file (${res.status}). A newer version of ChessLab may know where it is.`)
       if (!res.ok || !res.body) throw new Error(String(res.status))
+      // Anything but the file, such as the sign-in page of a hotel, must not touch what is here already.
+      const length = res.headers.get('content-length'), range = /^bytes (\d+)-\d+\/(\d+)$/.exec(res.headers.get('content-range') ?? '')
+      const right = res.status === 206 ? !!range && Number(range[1]) === this.done && Number(range[2]) === f.bytes : length ? Number(length) === f.bytes : !this.done
+      if (!right) { await res.body.cancel().catch(() => undefined); throw new DownloadError(OTHER) }
       // A server that ignores the range sends everything again.
-      if (this.done && res.status !== 206) this.done = 0
+      if (res.status !== 206) this.done = 0
       const file = await open(this.part(f), this.done ? 'r+' : 'w')
       const reader = res.body.getReader()
       let since = Date.now(), before = this.done
@@ -84,7 +94,7 @@ export class ModelDownload {
           if (done) break
           clearTimeout(timer)
           timer = setTimeout(() => quiet.abort(), this.silence)
-          if (this.done + value.length > f.bytes) { await file.truncate(0); this.done = 0; throw new DownloadError('The server sent another file than expected. Try again later.') }
+          if (this.done + value.length > f.bytes) { await file.truncate(0); this.done = 0; throw new DownloadError(OTHER) }
           await file.write(value, 0, value.length, this.done)
           this.done += value.length
           const now = Date.now()
@@ -110,5 +120,10 @@ export class ModelDownload {
     }
     this.done = 0
   }
+}
+async function matches(path: string, sha256: string, signal?: AbortSignal): Promise<boolean> {
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(path, { signal, highWaterMark: 1 << 20 })) hash.update(chunk)
+  return hash.digest('hex') === sha256
 }
 const sizeOf = (path: string) => (existsSync(path) ? statSync(path).size : 0)

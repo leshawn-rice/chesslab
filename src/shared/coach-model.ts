@@ -30,20 +30,29 @@ export interface Computer { cards: GraphicsCard[]; /** In bytes. */ memory: numb
 export const readDevices = (text: string): GraphicsCard[] =>
   [...text.matchAll(/^\s*\w+: (.+) \((\d+) MiB, (\d+) MiB free\)\s*$/gm)].map(([, name, total, free]) => ({ name: name.trim(), total: Number(total), free: Number(free) }))
 
-/** Graphics built into the processor report a share of the computer's own memory as theirs, and are not much faster than the processor. */
-const BUILT_IN = /\b(Intel|llvmpipe|SwiftShader|Microsoft Basic)\b(?!.*\bArc\b.*\b[AB]\d{3})|Radeon(\s*\(TM\))?(\s+\d{3}M|\s+(RX )?Vega \d+)?\s*Graphics|\b\d{3}M\b/i
+/** Graphics built into the processor report a share of the computer's own memory as theirs, and are not much faster than the processor. AMD's are the ones called "... Graphics". */
+const BUILT_IN = /\bIntel\b(?!.*\bArc\b.*\b[AB]\d{2,3}\b)|\b(AMD|Radeon)\b.*\bGraphics\b|\b(Qualcomm|Adreno|Mali|Apple|llvmpipe|SwiftShader|Microsoft Basic)\b/i
 export const ownCard = (c: Computer): GraphicsCard | null => c.cards.filter((x) => !BUILT_IN.test(x.name)).sort((a, b) => b.total - a.total)[0] ?? null
 
 const GB = 1e9
 export type Fit = 'fast' | 'slow' | 'weak'
-/**
- * How well a model would run: on the graphics card, on the processor with some patience, or not at all.
- * Memory is a little less than what is on the label, so 8 GB counts from 7.
- */
+/** Main memory is a little less than what is on the label, so 8 GB counts from 7. */
+const enoughBeside = (c: Computer) => c.memory >= 7 * GB
+/** Whether a model can run on the processor. Slower than on a graphics card, and only with room for it in the main memory. */
+export const fitsProcessor = (m: CoachModel, c: Computer) => c.memory >= m.bytes + 6 * GB && c.threads >= 4
+/** How well a model would run: on the graphics card, on the processor with some patience, or not at all. */
 export function fitOf(m: CoachModel, c: Computer): Fit {
   const card = ownCard(c)
-  if (card && card.total >= m.card && c.memory >= 7 * GB) return 'fast'
-  return m.id === 'e4b' && c.memory >= 11 * GB && c.threads >= 4 ? 'slow' : 'weak'
+  if (card && card.total >= m.card && enoughBeside(c)) return 'fast'
+  return m.id === 'e4b' && fitsProcessor(m, c) ? 'slow' : 'weak'
+}
+/** Why no model on offer runs here, for a computer where that is so. */
+export function whyWeak(c: Computer): string {
+  const memory = `${Math.round(c.memory / 2 ** 30)} GB of main memory`, card = ownCard(c), least = COACH_MODELS[0]
+  if (card && card.total >= least.card) return `Its ${card.name} would do, but it also needs 8 GB of main memory, and there are ${Math.round(c.memory / 2 ** 30)} GB.`
+  const has = card ? `the graphics card ${card.name} with ${Math.max(1, Math.round(card.total / 1024))} GB` : 'no separate graphics card that ChessLab recognizes'
+  if (c.memory >= least.bytes + 6 * GB) return `It needs a graphics card with 4 GB of its own memory, or a processor that can do at least 4 things at once. This one can do ${c.threads}, and there is ${has}.`
+  return `It needs a graphics card with 4 GB of its own memory and 8 GB of main memory, or 12 GB of main memory without such a card. This computer has ${memory} and ${has}.`
 }
 
 /** The most careful model that runs quickly here, otherwise the smaller one. */
@@ -61,6 +70,10 @@ export interface CoachModelStatus {
   /** The coach uses it now. */
   on: boolean
   problem: string | null
+  /** It runs on the processor alone, because the person chose that. */
+  alone: boolean
+  /** It did not pass its test, and may do so without the graphics card. */
+  tryAlone: boolean
   /** Free room on the disk, or null when not known. */
   disk: number | null
   /** What the coach said in the test, and how many seconds that took. */

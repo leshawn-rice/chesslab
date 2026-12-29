@@ -292,6 +292,8 @@ const coachSetup = lazy(() => new CoachModelSetup({
   folder: modelFolder(),
   download: new ModelDownload(modelFolder(), (url, init) => net.fetch(url, init)),
   tryOut: tryCoach,
+  alone: () => store.settings().coachAlone === 'on',
+  setAlone: (on) => { store.setSetting('coachAlone', on ? 'on' : 'off') },
   inUse: () => (store.settings().coachUrl === LLAMA_CPP ? store.settings().coachModel : undefined),
   forbidden: () => (offline() ? OFFLINE : null),
   turnOn: (file) => { if (quitting) return; store.setSetting('coachUrl', LLAMA_CPP); store.setSetting('coachModel', file) },
@@ -304,19 +306,26 @@ const coachSetup = lazy(() => new CoachModelSetup({
     awake = on ? powerSaveBlocker.start('prevent-app-suspension') : null
   }
 }, testHost && process.env.CHESSLAB_MODELS ? JSON.parse(process.env.CHESSLAB_MODELS) : undefined))
-/** A comment on a well-known mistake, made and checked like any other. The time does not count loading the model. */
-async function tryCoach(file: string): Promise<{ text: string; seconds: number }> {
+/** Well-known mistakes: allowing the scholar's mate, and giving a knight away. */
+const TRIALS: CoachView[] = [
+  { startFen: START_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'], color: 'b', playing: false },
+  { startFen: START_FEN, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3e5'], color: 'w', playing: false }
+]
+/** A comment in the model's own words that passed the usual check, or null after six tries. The time is that of the first answer, without loading the model. */
+async function tryCoach(file: string): Promise<{ text: string; seconds: number } | null> {
   await llmAccess.llama(file)
-  const view: CoachView = { startFen: START_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'], color: 'b', playing: false }
-  const { m } = await moment(view)
-  const lead = leadOf(m, view), began = Date.now()
   let seconds = 0
-  for (const heat of [0.3, 0.6]) {
-    const text = afterLead(tidy(await chat(LLAMA_CPP, file, commentPrompt(m, view), heat, 180000)), lead)
-    seconds ||= (Date.now() - began) / 1000
-    if (text && staysOnFacts(text, m, view)) return { text: `${lead} ${text}`, seconds }
+  for (const view of TRIALS) {
+    const { m } = await moment(view)
+    const lead = leadOf(m, view)
+    for (const heat of [0.3, 0.6, 0.6]) {
+      const began = Date.now()
+      const text = afterLead(tidy(await chat(LLAMA_CPP, file, commentPrompt(m, view), heat, 180000)), lead)
+      seconds ||= (Date.now() - began) / 1000
+      if (text && staysOnFacts(text, m, view)) return { text: `${lead} ${text}`, seconds }
+    }
   }
-  return { text: `${lead} ${plainRest(m, view)}`, seconds }
+  return null
 }
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
@@ -423,8 +432,8 @@ const handlers: Handlers = {
     return bots.explore(want.fen, (a) => win?.webContents.send('analysis', want.id, a))
   },
   'model:status': () => coachSetup().status(),
-  'model:setup': async (what, id) => {
-    if (what === 'start') await coachSetup().start(z.string().parse(id))
+  'model:setup': async (what, id, alone) => {
+    if (what === 'start') await coachSetup().start(z.string().parse(id), z.boolean().optional().parse(alone))
     else if (what === 'pause') coachSetup().pause()
     else if (what === 'remove') await coachSetup().remove()
     return coachSetup().status()
@@ -912,7 +921,7 @@ else {
     })
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(llamaProgram())
-    llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
+    llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file, model in coachSetup().files() && store.settings().coachAlone === 'on') : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
     llmAccess.offline = offline
     llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
     secureSession()

@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Download, Pause, Play, Trash2 } from 'lucide-react'
-import { COACH_MODELS, fitOf, gb, LICENSE_NAME, ownCard, timeLeft, tooFull, TOO_SLOW, type CoachModelStatus } from '@shared/coach-model'
+import { COACH_MODELS, fitOf, gb, LICENSE_NAME, ownCard, timeLeft, tooFull, TOO_SLOW, whyWeak, type CoachModelStatus } from '@shared/coach-model'
 import { canUseModel } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
 
-interface Setup { status: CoachModelStatus | null; error: string; look(): void; tell(what: 'start' | 'pause' | 'remove', id?: string): void }
+interface Setup { status: CoachModelStatus | null; error: string; look(): void; tell(what: 'start' | 'pause' | 'remove', id?: string, alone?: boolean): void }
 const Ctx = createContext<Setup | null>(null)
 const BUSY = ['downloading', 'checking', 'testing']
 
@@ -18,8 +18,8 @@ export function CoachModelProvider({ children }: { children: ReactNode }) {
   const take = useCallback((s: CoachModelStatus) => { setStatus(s); setError('') }, [])
   const fail = useCallback((e: Error) => setError(e.message), [])
   const look = useCallback(() => { api('model:status').then(take, fail) }, [take, fail])
-  const tell = useCallback((what: 'start' | 'pause' | 'remove', id?: string) => {
-    api('model:setup', what, id).then((s) => { take(s); if (what === 'remove') void reload() }, fail)
+  const tell = useCallback((what: 'start' | 'pause' | 'remove', id?: string, alone?: boolean) => {
+    api('model:setup', what, id, alone).then((s) => { take(s); if (what === 'remove') void reload() }, fail)
   }, [take, fail, reload])
   const busy = !!status && BUSY.includes(status.state)
   useEffect(() => {
@@ -54,21 +54,20 @@ export function EasyCoach({ home = false }: { home?: boolean }) {
   const { model, computer } = s
   const fit = fitOf(model, computer), card = ownCard(computer), other = COACH_MODELS.find((m) => m.id !== model.id && fitOf(m, computer) === 'fast')
   const problem = error || s.problem
-  const memory = `${Math.round(computer.memory / 2 ** 30)} GB`
   if (home && s.state === 'none' && fit === 'weak' && !problem) return null
 
-  const title = s.state === 'ready' ? (s.on ? 'The coach can talk with you' : 'The coach’s model is ready') : 'Let the coach talk with you'
+  const title = s.state === 'ready' ? (s.on ? 'The coach can talk with you' : s.problem ? 'The coach’s model did not pass its test' : 'The coach’s model is ready') : 'Let the coach talk with you'
   const start = (id = model.id) => { setSure(false); tell('start', id) }
   const body = () => {
     if (s.state === 'none' && fit === 'weak') return (
       <div className="note info" data-testid="too-weak">
         <b>This computer is not strong enough for a language model.</b>
-        It needs a graphics card with 4 GB of its own memory, or 12 GB of main memory. This computer has {memory}{card ? ` and a ${card.name} with ${Math.round(card.total / 1024)} GB` : ' and no separate graphics card'}. {WITHOUT}
+        {whyWeak(computer)} {WITHOUT}
       </div>
     )
     if (s.state === 'none') return <>
       <p className="muted">ChessLab can download a free language model. With it, the coach explains moves in its own words, answers your questions, and sets up games you ask for. It runs on this computer, so you need no account, it costs nothing, and it works without internet afterward.</p>
-      <p className="small muted">{fit === 'fast' ? `Your ${card!.name} is a good fit, so answers take a second or two.` : 'This computer has no graphics card that fits, so the coach may take 5 to 15 seconds to answer. You can turn it off again at any time.'}</p>
+      <p className="small muted">{fit === 'fast' ? `Your ${card!.name} is a good fit, so answers should be quick.` : 'It would run on the processor here, which is slower. A fast processor took about 6 seconds an answer in our test, and others can take much longer. The test at the end shows how quick yours is, and you can turn the model off again.'}</p>
       {tooFull(s) && <div className="note bad" role="alert">Your disk has {gb(s.disk!)} free, and this needs about {gb(model.bytes + 1e9)}. Make some room first.</div>}
       <div className="row wrap">
         <button className={`btn ${home ? '' : 'primary'}`} disabled={tooFull(s)} onClick={() => start()}><Download size={17} /> Set up the coach</button>
@@ -104,7 +103,7 @@ export function EasyCoach({ home = false }: { home?: boolean }) {
       {s.test ? <div className="note good">
         <b>It works. Here is what the coach says about a well-known mistake:</b>
         “{s.test.text}”
-      </div> : s.on && <p className="muted">It runs on this computer with {model.name}. Stockfish does the analysis, and the model puts it into words. It can still explain something wrongly.</p>}
+      </div> : s.on && <p className="muted">It runs on this computer with {model.name}{s.alone ? ', without the graphics card' : ''}. Stockfish does the analysis, and the model puts it into words. It can still explain something wrongly.</p>}
       {s.test && s.test.seconds > TOO_SLOW && <p className="muted">That took {Math.round(s.test.seconds)} seconds, which is slow for a game. If it bothers you, stop using the model. {WITHOUT}</p>}
       {!s.on && <p className="muted">{model.name} is on this computer, and the coach does not use it right now.</p>}
       {!home && (sure ? <div className="row wrap"><p className="grow">Delete the model? You would have to download {gb(model.bytes)} again.</p><button className="btn quiet" onClick={() => setSure(false)}>Keep it</button><button className="btn danger" onClick={() => { setSure(false); tell('remove') }}>Delete</button></div>
@@ -117,6 +116,7 @@ export function EasyCoach({ home = false }: { home?: boolean }) {
   const inside = <>
     {body()}
     {problem && <div className="note bad" role="alert">{problem}</div>}
+    {s.tryAlone && !busy && <div className="stack" style={{ gap: 8 }}><p className="muted">It may still run on the processor alone. That is slower, and nothing has to be downloaded again.</p><button className="btn start" onClick={() => tell('start', model.id, true)}>Try it without the graphics card</button></div>}
     <p className="sr" role="status">{{ none: '', downloading: 'Downloading the model.', paused: 'The download is paused.', checking: 'Checking the file.', testing: 'Trying the model out.', ready: s.on ? 'The coach is ready.' : '' }[s.state]}</p>
   </>
   if (!home) return <div className="stack" data-testid="easy-coach">{inside}</div>

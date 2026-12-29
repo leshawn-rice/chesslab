@@ -142,8 +142,9 @@ export function staysOnFacts(text: string, m: Moment, v: CoachView): boolean {
   return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.verdict, mover: m.color, moves, captures })
 }
 const DIGITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
-/** Small models sometimes spell squares out: "on e four", "Qxfthree". "a" is also a word, so there it takes a piece in front, or the end of a phrase behind. */
-const SPELLED = new RegExp(`\\b((?:[KQRBN][a-h1-8]?x?|[a-h]x)[a-h]|[b-h]|(?<=\\b(?:on|to|from) )a(?= ?(?:${DIGITS.join('|')})(?:[.,;!?]|$))) ?(${DIGITS.join('|')})\\b`, 'g')
-export const squaresInDigits = (text: string) => text.replace(SPELLED, (_, at: string, n: string) => at + (DIGITS.indexOf(n) + 1))
+/** Small models sometimes spell squares out: "on e four", "Qxfthree". Glued together they count only after a piece or a capture, because "done" is a word. "a" is one too, so alone it takes a word like "on" in front and the end of a phrase behind. */
+const NUMBER = `(${DIGITS.join('|')})\\b`
+const SPELLED = [new RegExp(`\\b((?:[KQRBN][a-h1-8]?x?|[a-h]x)[a-h]) ?${NUMBER}`, 'g'), new RegExp(`(?<!['’])\\b([b-h]) ${NUMBER}`, 'g'), new RegExp(`(?<=\\b(?:on|to|from) )(a) ${NUMBER}(?=[.,;!?]|$)`, 'g')]
+export const squaresInDigits = (text: string) => SPELLED.reduce((t, r) => t.replace(r, (_, at: string, n: string) => at + (DIGITS.indexOf(n) + 1)), text)
 export const tidy = (reply: string) => squaresInDigits(reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/[*_#`]+(?=\S)|(?<=\S)[*_`]+/g, '').trim())
 

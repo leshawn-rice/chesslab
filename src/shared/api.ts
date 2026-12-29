@@ -95,7 +95,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -119,7 +119,7 @@ export interface ApiMap {
   /** The coach's own model: what suits this computer, and how far its setup is. */
   'model:status': [[], CoachModelStatus]
   /** Downloads the named model, tries it and turns it on. It can be paused, go on later, and be deleted. */
-  'model:setup': [[what: 'start' | 'pause' | 'remove', id?: string], CoachModelStatus]
+  'model:setup': [[what: 'start' | 'pause' | 'remove', id?: string, /** Without the graphics card. */ alone?: boolean], CoachModelStatus]
   'bots:move': [[{ botId: string; rating?: number; startFen: string; moves: string[]; plan?: CoachPlan }], { uci: string; note?: string }]
   'engine:hint': [[string], Evaluation]
   /** Stockfish's view of every position of a game. `background` work waits for everything else. `again` replaces the review there is. */

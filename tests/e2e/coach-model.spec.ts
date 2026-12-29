@@ -22,7 +22,7 @@ test('the coach gets a model with one button', async () => {
   const server = createServer((req, res) => {
     asked.push(req.headers.range)
     const from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0)
-    res.writeHead(from ? 206 : 200, { 'Content-Length': size - from })
+    res.writeHead(from ? 206 : 200, { 'Content-Length': size - from, ...(from ? { 'Content-Range': `bytes ${from}-${size - 1}/${size}` } : {}) })
     if (stall) return void res.write(real ? firstPart : small.subarray(0, 1_000_000))
     if (real) createReadStream(real, { start: from }).pipe(res)
     else res.end(small.subarray(from))
@@ -60,7 +60,7 @@ test('the coach gets a model with one button', async () => {
     await page.evaluate(() => { location.hash = '/settings' })
     await box.getByRole('button', { name: 'Go on' }).click()
     if (!real) {
-      await expect(box.getByRole('alert')).toContainText('could not load small.gguf', { timeout: 60000 })
+      await expect(box.getByRole('alert')).toContainText('The model did not start on this computer. The file itself is fine.', { timeout: 60000 })
       await snap('failed')
     } else {
       await expect(box.getByText('It works.')).toBeVisible({ timeout: 300000 })
@@ -70,6 +70,11 @@ test('the coach gets a model with one button', async () => {
       await expect(box.getByRole('button', { name: 'Turn it on' })).toBeVisible()
       await box.getByRole('button', { name: 'Turn it on' }).click()
       await expect(box.getByText('It works.')).toBeVisible({ timeout: 120000 })
+      // The way out for a graphics card that cannot do it, which is only offered after a failure.
+      await box.getByRole('button', { name: 'Stop using it' }).click()
+      await page.evaluate(() => (window as any).chesslab.invoke('model:setup', 'start', 'e4b', true))
+      await expect.poll(() => page.evaluate(async () => { const s = await (window as any).chesslab.invoke('model:status'); return s.on && s.alone && s.state === 'ready' && !!s.test }), { timeout: 200000 }).toBe(true)
+      await page.reload()
     }
     expect(asked).toEqual([undefined, 'bytes=1000000-'])
     await box.getByRole('button', { name: 'Delete the model' }).click()

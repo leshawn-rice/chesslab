@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { COACH_MODELS, fitOf, ownCard, recommended, readDevices, timeLeft, type Computer } from '../src/shared/coach-model'
+import { COACH_MODELS, fitOf, ownCard, recommended, readDevices, timeLeft, whyWeak, type Computer } from '../src/shared/coach-model'
 import { CoachModelSetup } from '../src/main/coach-model'
 import { ModelDownload } from '../src/main/model-download'
 
@@ -21,9 +21,9 @@ describe('what suits a computer', () => {
     expect(readDevices('Available devices:\n')).toEqual([])
   })
   it('does not count graphics that are part of the processor', () => {
-    for (const n of ['Intel(R) UHD Graphics 770', 'Intel(R) Arc(TM) Graphics', 'AMD Radeon(TM) Graphics', 'AMD Radeon 780M Graphics (RADV PHOENIX)', 'AMD Radeon(TM) Vega 8 Graphics', 'llvmpipe (LLVM 19.1.1, 256 bits)'])
+    for (const n of ['Intel(R) UHD Graphics 770', 'Intel(R) Arc(TM) Graphics', 'AMD Radeon(TM) Graphics', 'AMD Radeon 780M Graphics (RADV PHOENIX)', 'AMD Radeon(TM) Vega 8 Graphics', 'AMD Radeon(TM) Vega 8 Mobile Graphics', 'AMD Radeon(TM) R7 Graphics', 'AMD Radeon R5 Graphics', 'Qualcomm(R) Adreno(TM) X1-85 GPU', 'llvmpipe (LLVM 19.1.1, 256 bits)'])
       expect(ownCard(computer(`${n} (16000 MiB, 15000 MiB free)`, 32)), n).toBeNull()
-    for (const n of ['NVIDIA GeForce GTX 1650', 'AMD Radeon RX 7600M XT', 'AMD Radeon RX 6600 (RADV NAVI23)', 'Intel(R) Arc(TM) A770 Graphics', 'Intel(R) Arc(TM) B580 Graphics'])
+    for (const n of ['NVIDIA GeForce GTX 1650', 'AMD Radeon RX 7600M XT', 'AMD Radeon RX 6600 (RADV NAVI23)', 'Intel(R) Arc(TM) A770 Graphics', 'Intel(R) Arc(TM) B580 Graphics', 'Intel(R) Arc(TM) Pro A60 Graphics', 'NVIDIA GeForce GTX 960M', 'AMD Radeon R7 200 Series', 'AMD Radeon RX Vega'])
       expect(ownCard(computer(`${n} (4096 MiB, 4000 MiB free)`, 16))?.name, n).toBe(n)
   })
   it('says how well a model would run', () => {
@@ -38,6 +38,11 @@ describe('what suits a computer', () => {
     expect(fits(null, 8)).toEqual(['weak', 'weak'])
     expect(fits(null, 16, 2)).toEqual(['weak', 'weak'])
   })
+  it('names the reason that applies when a computer is too weak', () => {
+    expect(whyWeak(computer('NVIDIA GeForce GTX 1650 (4096 MiB, 3500 MiB free)', 6))).toBe('Its NVIDIA GeForce GTX 1650 would do, but it also needs 8 GB of main memory, and there are 6 GB.')
+    expect(whyWeak(computer(null, 16, 2))).toContain('at least 4 things at once. This one can do 2, and there is no separate graphics card')
+    expect(whyWeak(computer('NVIDIA GeForce GTX 1050 (2048 MiB, 1900 MiB free)', 8))).toContain('This computer has 8 GB of main memory and the graphics card NVIDIA GeForce GTX 1050 with 2 GB.')
+  })
   it('offers only checked files from a fixed version', () => {
     for (const m of COACH_MODELS) { expect(m.url).toMatch(/^https:\/\/huggingface\.co\/google\/[\w.-]+\/resolve\/[0-9a-f]{40}\/[\w.-]+\.gguf$/); expect(m.sha256).toMatch(/^[0-9a-f]{64}$/) }
     expect(timeLeft(5e9, 1e7)).toBe('about 9 minutes')
@@ -48,14 +53,15 @@ describe('the download', () => {
   const data = Buffer.alloc(300_000, 'chess is fun. ')
   const folder = mkdtempSync(join(tmpdir(), 'chesslab-model-'))
   const asked: (string | undefined)[] = []
-  let server: Server, url = '', how: 'ok' | 'cut' | 'stall' | 'gone' | 'whole' | 'wrong' | 'long' = 'ok'
+  let server: Server, url = '', how: 'ok' | 'cut' | 'stall' | 'gone' | 'whole' | 'wrong' | 'long' | 'page' | 'shifted' = 'ok'
   beforeAll(async () => {
     server = createServer((req, res) => {
       asked.push(req.headers.range)
       if (how === 'gone') return void res.writeHead(404).end()
       const from = how === 'whole' ? 0 : Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0)
+      if (how === 'page') return void res.writeHead(200, { 'Content-Length': 20 }).end('Please sign in here.')
       const rest = data.subarray(from)
-      res.writeHead(from ? 206 : 200, { 'Content-Length': how === 'long' ? rest.length + 10 : rest.length })
+      res.writeHead(from ? 206 : 200, { 'Content-Length': how === 'long' ? rest.length + 10 : rest.length, ...(from ? { 'Content-Range': `bytes ${how === 'shifted' ? 0 : from}-${data.length - 1}/${data.length}` } : {}) })
       if (how === 'cut' || how === 'stall') { const mode = how; res.write(rest.subarray(0, 100_000), () => mode === 'cut' && setTimeout(() => res.destroy(), 20)); return }
       res.end(how === 'wrong' ? Buffer.alloc(rest.length, 'x') : how === 'long' ? Buffer.concat([rest, Buffer.alloc(10)]) : rest)
     })
@@ -104,11 +110,21 @@ describe('the download', () => {
     how = 'whole'
     expect(await make().run(file(), () => undefined)).toBe(true)
   })
+  it('keeps what is here when a sign-in page or the wrong part arrives', async () => {
+    writeFileSync(join(folder, 'm.gguf.part'), data.subarray(0, 50_000))
+    for (const bad of ['page', 'shifted'] as const) {
+      how = bad
+      await expect(make().run(file(), () => undefined)).rejects.toThrow('Something other than the model arrived')
+      expect(make().begun(file())).toBe(50_000)
+    }
+    how = 'ok'
+    expect(await make().run(file(), () => undefined)).toBe(true)
+  })
   it('keeps no damaged or wrong file, and says when a file is gone', async () => {
     how = 'wrong'
     await expect(make().run(file(), () => undefined)).rejects.toThrow('arrived damaged')
     how = 'long'
-    await expect(make().run(file(), () => undefined)).rejects.toThrow('another file than expected')
+    await expect(make().run(file(), () => undefined)).rejects.toThrow('Something other than the model arrived')
     how = 'gone'
     await expect(make().run(file(), () => undefined)).rejects.toThrow('no longer has this file (404)')
     expect(existsSync(join(folder, 'm.gguf'))).toBe(false)
@@ -116,11 +132,12 @@ describe('the download', () => {
 
   it('sets the coach up from start to finish', async () => {
     const model = { ...file(), id: 'e4b', name: 'Test', card: 0 }
-    let on: string | undefined, no: string | null = 'Internet is off.', fail = true
+    let on: string | undefined, no: string | null = 'Internet is off.', how: 'crash' | 'nonsense' | 'fine' = 'crash', alone = false
     const awake: boolean[] = []
     const setup = new CoachModelSetup({
       program: join(folder, 'missing'), folder, download: make(), busy: (b) => awake.push(b), forbidden: () => no, inUse: () => on,
-      tryOut: async () => { if (fail) throw new Error('It did not start.'); return { text: 'Hello.', seconds: 2 } },
+      tryOut: async () => { if (how === 'crash') throw new Error('It crashed.'); return how === 'fine' ? { text: 'Hello.', seconds: 2 } : null },
+      alone: () => alone, setAlone: (b) => { alone = b },
       turnOn: (f) => { on = f }, turnOff: async () => { on = undefined }
     }, [model])
     const settled = async () => { for (;;) { const s = await setup.status(); if (!['downloading', 'checking', 'testing'].includes(s.state)) return s; await new Promise((r) => setTimeout(r, 5)) } }
@@ -130,16 +147,27 @@ describe('the download', () => {
     no = null
     await setup.start('e4b')
     // The file is fine, so only the test is left to do again.
-    expect(await settled()).toMatchObject({ state: 'ready', on: false, problem: 'It did not start.' })
-    fail = false
+    expect(await settled()).toMatchObject({ state: 'ready', on: false, problem: expect.stringContaining('The file itself is fine.') })
+    how = 'nonsense'
+    await setup.start('e4b')
+    expect(await settled()).toMatchObject({ state: 'ready', on: false, test: null, problem: expect.stringContaining('nothing it said made enough sense') })
+    // Damaged after it arrived: right size, wrong content.
+    how = 'crash'
+    writeFileSync(join(folder, 'm.gguf'), Buffer.alloc(data.length))
+    await setup.start('e4b')
+    expect(await settled()).toMatchObject({ state: 'none', problem: expect.stringContaining('damaged, so it was deleted') })
+    how = 'fine'
+    await setup.start('e4b', true)
+    expect(await settled()).toMatchObject({ state: 'ready', on: true, alone: true })
     no = 'Internet is off.'
     asked.length = 0
     await setup.start('e4b')
     expect(await settled()).toMatchObject({ state: 'ready', on: true, problem: null, test: { text: 'Hello.' } })
     expect(asked).toEqual([])
-    expect(awake).toEqual([true, false, true, false])
+    expect(awake.length).toBe(10)
+    expect(awake.at(-1)).toBe(false)
     expect(Object.keys(setup.files())).toEqual(['m.gguf'])
     await setup.remove()
-    expect(await setup.status()).toMatchObject({ state: 'none', on: false })
+    expect(await setup.status()).toMatchObject({ state: 'none', on: false, alone: false })
   })
 })

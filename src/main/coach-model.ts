@@ -4,7 +4,7 @@ import { statfs } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { availableParallelism, totalmem } from 'node:os'
 import { dirname } from 'node:path'
-import { COACH_MODELS, DISK_SPARE, fitOf, readDevices, recommended, type CoachModel, type CoachModelStatus, type Computer } from '../shared/coach-model.ts'
+import { COACH_MODELS, DISK_SPARE, fitOf, fitsProcessor, readDevices, recommended, type CoachModel, type CoachModelStatus, type Computer } from '../shared/coach-model.ts'
 import { DownloadError, type ModelDownload } from './model-download.ts'
 
 interface Access {
@@ -12,8 +12,11 @@ interface Access {
   program: string
   folder: string
   download: ModelDownload
-  /** Lets the coach comment on a move with this model. */
-  tryOut: (file: string) => Promise<{ text: string; seconds: number }>
+  /** Lets the coach comment on moves with this model. Null when nothing it said was fit to show. */
+  tryOut: (file: string) => Promise<{ text: string; seconds: number } | null>
+  /** Whether it runs without the graphics card, which is remembered. */
+  alone: () => boolean
+  setAlone: (on: boolean) => void
   /** Makes it the coach's model. */
   turnOn: (file: string) => void
   /** Which file the coach uses now. */
@@ -32,6 +35,7 @@ export class CoachModelSetup {
   private phase: 'downloading' | 'checking' | 'testing' | null = null
   private problem: string | null = null
   private test: CoachModelStatus['test'] = null
+  private failed = false
   constructor(private readonly my: Access, private readonly models: CoachModel[] = COACH_MODELS) {}
 
   private computer(): Promise<Computer> {
@@ -52,7 +56,8 @@ export class CoachModelSetup {
     while (!existsSync(room) && dirname(room) !== room) room = dirname(room)
     const disk = await statfs(room).then((s) => s.bavail * s.bsize, () => null)
     return {
-      computer, model, disk, on: has && this.my.inUse() === model.file, problem: this.problem, test: this.test, speed: download.speed,
+      computer, model, disk, on: has && this.my.inUse() === model.file, problem: this.problem, test: this.test, alone: this.my.alone(),
+      tryAlone: this.failed && has && !this.my.alone() && computer.cards.length > 0 && fitsProcessor(model, computer), speed: download.speed,
       state: this.phase ?? (has ? 'ready' : download.begun(model) ? 'paused' : 'none'),
       done: has ? model.bytes : download.running ? download.done : download.begun(model)
     }
@@ -64,7 +69,7 @@ export class CoachModelSetup {
   files = (): Record<string, string> => Object.fromEntries(this.models.filter(this.my.download.has).map((m) => [m.file, this.my.download.path(m)]))
 
   /** Does everything from download to turning it on. Returns at once, and status() tells how it is going. */
-  async start(id: string): Promise<void> {
+  async start(id: string, alone?: boolean): Promise<void> {
     const model = this.models.find((m) => m.id === id)
     if (!model) throw new Error('ChessLab does not know that model.')
     if (this.phase) return
@@ -75,6 +80,8 @@ export class CoachModelSetup {
     this.at = model
     this.problem = null
     this.test = null
+    this.failed = false
+    if (alone !== undefined) this.my.setAlone(alone)
     this.phase = 'downloading'
     const { disk, done, computer } = await this.status()
     if (fitOf(model, computer) === 'weak') { this.phase = null; this.problem = 'This computer does not have enough memory for this model.'; return }
@@ -86,7 +93,19 @@ export class CoachModelSetup {
     try {
       if (!(await this.my.download.run(model, () => { this.phase = 'checking' }))) return
       this.phase = 'testing'
-      this.test = await this.my.tryOut(model.file)
+      try { this.test = await this.my.tryOut(model.file) } catch (e) {
+        console.error('The coach could not be tried out:', e)
+        // The file was fine when it arrived, but may not be anymore.
+        this.phase = 'checking'
+        if (!(await this.my.download.intact(model))) {
+          await this.my.turnOff(model.file)
+          await this.my.download.remove(model)
+          throw new DownloadError('The file on your disk is damaged, so it was deleted. Download it again.')
+        }
+        this.failed = true
+        throw new DownloadError(/not enough memory/.test((e as Error).message) ? 'There was not enough free memory to start the model. Close other programs, and then turn it on again.' : `The model did not start on this computer. The file itself is fine.${this.my.alone() ? '' : ' The graphics card or its driver may not be able to run it.'}`)
+      }
+      if (!this.test) { this.failed = true; throw new DownloadError('The model started, but nothing it said made enough sense to show you, so the coach does not use it.') }
       this.my.turnOn(model.file)
     } catch (e) {
       if (!(e instanceof DownloadError)) console.error('Setting up the coach failed:', e)
@@ -100,6 +119,8 @@ export class CoachModelSetup {
     const { model } = await this.status()
     await this.my.turnOff(model.file)
     await this.my.download.remove(model)
+    this.my.setAlone(false)
+    this.failed = false
     this.problem = null
     this.test = null
   }
