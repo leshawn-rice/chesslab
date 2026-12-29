@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
-import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
+import { BOOK_FROM, coachOpponent, type Bot, type CustomBot } from '@shared/bots'
 import { positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
@@ -72,7 +72,7 @@ export class BotManager {
     const legal = game.moves({ verbose: true }).map((m) => m.lan)
     const fen = game.fen()
 
-    const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && bot.level.blunder < 0.5) || (bot.kind === 'stockfish' && !bot.full)
+    const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && (rating ?? bot.rating ?? 1500) >= BOOK_FROM) || (bot.kind === 'stockfish' && !bot.full)
     if (usesBook && startFen === START) {
       const book = bookMove(moves, bot.openings, Math.random, rating ?? bot.rating ?? 1500)
       if (book) return { uci: book }

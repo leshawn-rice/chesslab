@@ -6,6 +6,8 @@ What is new in each version. The Release workflow puts the part about a version 
 
 In progress.
 
+- The characters you play against have more personality. Each has favorite openings and a style of their own, and those up to Dana overlook certain kinds of moves, as people do. Rosa, Felix and Dana are new.
+- The characters stop after a set number of positions instead of a set time, so they play as well on a slow computer as on a fast one. They also think no longer than their clock allows, and they can checkmate a lone king.
 - The coach checks which piece does what to which, so it no longer shows an explanation such as "your bishop took a pawn" when it took a knight.
 - The coach never says that a move was better than itself, which could happen on a busy computer.
 

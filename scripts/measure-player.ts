@@ -1,7 +1,7 @@
 // Plays the games for measure-bots.mjs, moving just as the app does.
 import { setPriority, constants } from 'node:os'
 import { Chess } from 'chess.js'
-import { BUILT_IN_BOTS } from '@shared/bots'
+import { BOOK_FROM, BUILT_IN_BOTS } from '@shared/bots'
 import { chooseMove, positionKey, type HouseLevel } from '@shared/engine'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
@@ -53,7 +53,7 @@ if (process.argv.includes('--play')) {
   })
 
   const pick = async (p: Player, game: Chess, moves: string[], seen: string[]): Promise<string> => {
-    if (!p.level || p.level.blunder < 0.5) {
+    if (!p.level || p.start >= BOOK_FROM) {
       const book = bookMove(moves, p.openings, random, p.start)
       if (book) return book
     }

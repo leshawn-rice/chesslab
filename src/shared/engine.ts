@@ -496,7 +496,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   if (!root.length) return null
   const any = () => root[Math.floor(random() * root.length)]
   // Against a lone king there is one thing to do, and anybody who looks ahead at all goes about it with care.
-  const hunting = level.depth >= 2 && b.bare(-b.turn) && b.officers(b.turn)
+  const hunting = level.depth >= 2 && level.blunder < 0.1 && b.bare(-b.turn) && b.officers(b.turn)
   const { style, taste } = hunting ? { style: undefined, taste: 0 } : { taste: 0, ...level }, noise = hunting ? level.noise / 6 : level.noise
   if (!hunting && random() < level.blunder) {
     // A random move still leans toward the bot's style: the better liked of two.

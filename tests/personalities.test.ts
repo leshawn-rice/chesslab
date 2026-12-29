@@ -92,7 +92,7 @@ describe('openings of the characters', () => {
 
 it('gives the coach the blind spots of both neighbors', () => {
   const [milo, rosa] = ['milo', 'rosa'].map((id) => house.find((b) => b.id === id)!), { bot } = coachOpponent((milo.rating! + rosa.rating!) / 2)
-  expect(bot.kind === 'house' && bot.level.misses).toMatchObject({ back: milo.level.misses!.back! / 2, lines: rosa.level.misses!.lines! / 2 })
+  expect(bot.kind === 'house' && bot.level.misses).toMatchObject({ checks: milo.level.misses!.checks! / 2, lines: rosa.level.misses!.lines! / 2 })
 })
 
 it('reads moves that a language model writes in other ways', () => {
