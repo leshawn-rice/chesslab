@@ -253,8 +253,8 @@ export interface ApiMap {
   'backup:open': [[], BackupSummary | 'locked' | null]
   /** Opens the protected backup that was picked last. */
   'backup:unlock': [[password: string], BackupSummary]
-  /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again. */
-  'backup:restore': [[], { copy: string; skipped: string[] }]
+  /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again, `models` model files that have to be chosen again. */
+  'backup:restore': [[], { copy: string; skipped: string[]; models: string[] }]
   'backup:undo': [[], void]
   /** Clears progress, or everything. Keeps a copy of what was there, and backup:undo brings it back, apart from API keys. */
   'data:reset': [['progress' | 'everything'], { copy: string }]

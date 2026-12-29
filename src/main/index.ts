@@ -35,7 +35,7 @@ import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, qualityOf, type Evaluation } from '@shared/review'
-import { cleared, CustomBotSchema, isLocked, mayReturn, newServers, readBackup, saveBackup, startOf, unlockBackup, type BackupData, modelPath } from './backup'
+import { cleared, CustomBotSchema, isLocked, mayReturn, modelsToChoose, newServers, readBackup, saveBackup, settingsFrom, startOf, unlockBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
@@ -255,20 +255,15 @@ async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData;
   await saveBackup(copy, old, now)
   return { old, copy }
 }
-/** Swaps all data for other data. Returns the engine bots left out, because a file must not decide what runs, or how. */
-function swapData(d: BackupData): string[] {
+/** Swaps all data for other data. Returns the engine bots and model files left out, because a file must not decide what runs, or how. */
+function swapData(d: BackupData): { bots: string[]; models: string[] } {
   for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') { picked.add(b.command); trusted.add(startOf(b)) } }
   const allowed = mayReturn(d.bots, trusted)
-  // The same goes for model files: those known here stay, others only if they are there.
-  let models: Record<string, unknown> = {}
-  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth refusing the backup. */ }
-  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && modelPath(e[1]) && existsSync(e[1]))
-  // Whether the graphics card works belongs to this computer, not to the backup.
-  const { coachAlone } = store.settings()
-  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }), ...(coachAlone && { coachAlone }) } })
+  const models = modelsToChoose(d, Object.keys(modelFiles()))
+  store.load({ ...d, bots: allowed, settings: settingsFrom(d.settings, store.settings()) as BackupData['settings'] })
   trainer = new Trainer(store, allPuzzles)
   win?.setTitleBarOverlay(titleBar())
-  return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
+  return { bots: d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name), models }
 }
 
 /** Characters or bytes. */
@@ -772,7 +767,7 @@ const handlers: Handlers = {
     const skipped = swapData(offline() ? { ...chosen, settings: { ...chosen.settings, offline: 'on' } } : chosen)
     opened = null
     replaced = old
-    return { copy, skipped: [...skipped, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])] }
+    return { copy, skipped: [...skipped.bots, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])], models: skipped.models }
   }),
   'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')

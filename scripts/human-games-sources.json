@@ -1,0 +1,22 @@
+[
+ {
+  "file": "lichess_db_standard_rated_2026-02.pgn.zst",
+  "sha256": "feeffa53b5056b2776f8e2e6c638a83eaaa1d1ffbaa88f711299db6c2b156c01",
+  "gigabytes": 0.8
+ },
+ {
+  "file": "lichess_db_standard_rated_2026-05.pgn.zst",
+  "sha256": "249b4c13e92442ba6694d7f0bdb5b4639047bf74caba1611722a132a012ab294",
+  "gigabytes": 0.8
+ },
+ {
+  "file": "lichess_db_standard_rated_2026-08.pgn.zst",
+  "sha256": "6bf6fa8a5dee7bb81d1874ac312160060daf12f18a29dc2740a3bf6f5e5e6248",
+  "gigabytes": 0.8
+ },
+ {
+  "file": "lichess_db_standard_rated_2026-11.pgn.zst",
+  "sha256": "6e38c29d29932374257debcf3cf8aab1c19d4aa4f5cccb798a370b9771530774",
+  "gigabytes": 4
+ }
+]

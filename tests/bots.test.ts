@@ -62,6 +62,32 @@ describe('language-model bots', () => {
   })
 })
 
+describe('a model server that sends too much', () => {
+  // Sends 64 KB again and again until nobody is reading any more, or 60 MB.
+  const flood = async (status: number, type: string, line: string, ask: (url: string) => Promise<unknown>) => {
+    let sent = 0
+    const part = line.repeat(Math.ceil(65536 / line.length))
+    const s = createServer((req, res) => {
+      req.resume()
+      res.writeHead(status, { 'Content-Type': type })
+      const more = () => { while (!res.destroyed && sent < 60e6) { sent += part.length; if (!res.write(part)) { res.once('drain', more); return } } res.end() }
+      more()
+    })
+    await new Promise<void>((r) => s.listen(0, '127.0.0.1', r))
+    try { await expect(ask(`http://127.0.0.1:${(s.address() as AddressInfo).port}/v1`)).rejects.toThrow('far more than ChessLab expected') } finally { s.closeAllConnections(); s.close() }
+    expect(sent).toBeLessThan(50e6)
+  }
+  it('is cut off, whether it answers, lists models or reports an error', async () => {
+    await flood(200, 'application/json', ' ', (u) => chat(u, 'a', [], 0))
+    await flood(200, 'application/json', ' ', listModels)
+    await flood(500, 'text/plain', 'x', listModels)
+  })
+  it('is cut off while it streams', async () => {
+    await flood(200, 'text/event-stream', 'data: {"choices":[{"delta":{"content":"a"}}]}\n', (u) => chat(u, 'a', [], 0, 60000, undefined, () => {}))
+    await flood(200, 'text/event-stream', 'x', (u) => chat(u, 'a', [], 0, 60000, undefined, () => {}))
+  })
+})
+
 describe('API keys', () => {
   afterAll(() => { llmAccess.key = () => undefined; refuse = false })
   it('sends the key to its own service and nowhere else', async () => {

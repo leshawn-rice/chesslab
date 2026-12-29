@@ -1,6 +1,5 @@
 // A backup is one JSON file with everything the person has done in ChessLab. API keys are never part of it.
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
-import { isAbsolute } from 'node:path'
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
@@ -146,8 +145,18 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
   return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
 }
 
-/** Whether a backup may name this model file. Network paths are refused, because opening one already contacts the other computer. */
-export const modelPath = (file: string): boolean => isAbsolute(file) && !/^[\\/]{2}/.test(file) && /\.gguf$/i.test(file)
+/** The settings of a backup as they may come back. Where model files are, and whether the graphics card works, is decided on this computer. */
+export function settingsFrom(saved: Settings, now: Settings): Settings {
+  const { llamaModels: _m, coachAlone: _a, ...rest } = saved
+  return { ...rest, ...(now.llamaModels && { llamaModels: now.llamaModels }), ...(now.coachAlone && { coachAlone: now.coachAlone }) }
+}
+/** Names of model files in a backup that have to be chosen again, first those that the coach and the bots use. `here` are the names known on this computer. */
+export function modelsToChoose({ settings: saved, bots }: Pick<BackupData, 'settings' | 'bots'>, here: string[]): string[] {
+  const used = [...(saved.coachUrl === LLAMA_CPP && saved.coachModel ? [saved.coachModel] : []), ...bots.flatMap((b) => (b.kind === 'llm' && b.baseUrl === LLAMA_CPP ? [b.model] : []))]
+  let names: string[] = []
+  try { names = Object.keys(z.record(z.string(), z.unknown()).parse(JSON.parse(saved.llamaModels ?? '{}'))) } catch { /* Not worth refusing the backup. */ }
+  return [...new Set([...used, ...names])].filter((n) => !here.includes(n)).map((n) => n.slice(0, 100)).slice(0, 10)
+}
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {

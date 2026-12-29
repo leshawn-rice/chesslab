@@ -2,6 +2,7 @@
 //
 //   node scripts/review-human-games.mjs <games.pgn from https://database.lichess.org (CC0)> [--games 240] [--minutes 20] [--from 800] [--out out/human-games.json]
 //
+// Also takes a .jsonl from sample-human-games.mjs. --plain then takes only the games that had no scores yet.
 // Writes the games without names. Runs at low priority on at most half the cores.
 import { fork } from 'node:child_process'
 import { createReadStream, writeFileSync } from 'node:fs'
@@ -33,7 +34,14 @@ if (process.argv[2] === '--work') {
   // The same number from each stretch of 200 points.
   const bands = new Map(), picked = []
   let h = {}
-  for await (const l of createInterface({ input: createReadStream(process.argv[2]) })) {
+  if (process.argv[2].endsWith('.jsonl')) for await (const l of createInterface({ input: createReadStream(process.argv[2]) })) {
+    const g = JSON.parse(l), band = Math.floor((g.r[0] + g.r[1]) / 400)
+    if (!!g.plain !== process.argv.includes('--plain') || g.pace === 'classical' || g.test.includes(true) || band < low || band > 11 || (bands.get(band) ?? 0) >= want / (12 - low)) continue
+    const c = new Chess()
+    bands.set(band, (bands.get(band) ?? 0) + 1)
+    picked.push({ ratings: g.r, pace: g.pace, result: g.result, moves: g.sans.split(' ').map((s) => c.move(s).lan), ...(g.plain ? {} : { lichess: g.evals.split(' ') }) })
+  }
+  else for await (const l of createInterface({ input: createReadStream(process.argv[2]) })) {
     const m = /^\[(\w+) "(.*)"\]/.exec(l)
     if (m) { if (m[1] === 'Event') h = {}; h[m[1]] = m[2]; continue }
     if (!l.startsWith('1.')) continue

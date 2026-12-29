@@ -109,15 +109,18 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are wea
 | `npm run typecheck` | Types |
 | `npm test` | Rules engine, bots, courses, puzzles, ratings and storage |
 | `npm run test:e2e` | The real app, clicked through. One test plays a YouTube video, so it needs the internet |
+| `npx vite-node -c vitest.config.ts scripts/check-chess-sites.ts` | Imports from the real Chess.com and Lichess, with public accounts and about eight requests. Run it by hand, and not often. It lists what changed on a site |
 
-GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last step of a release may write, and only a version tag starts it, so a pull request never can.
+GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last two steps of a release may write, and only a version tag starts it, so a pull request never can.
 
 | Workflow | When | What it does |
 | --- | --- | --- |
 | Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
 | Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos |
-| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes both files with their checksums and the notes from `CHANGELOG.md` |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes both files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
+
+Dependabot opens pull requests with package updates into `development` every week. Stockfish, llama.cpp and the models are updated by hand.
 
 ## Where things are
 
@@ -139,7 +142,7 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 
 "Played like" in a review is a rough estimate from that game's moves, fitted to 540 Lichess games between people rated 400 to 2200. On other games it was typically off by about 350 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it stays within about 150 points of it.
 
-Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
+Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. [The bot benchmark](docs/bot-benchmark.md) has the latest measurements and their limits. The lowest ones are the least certain.
 
 ## License
 
