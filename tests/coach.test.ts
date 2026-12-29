@@ -248,3 +248,9 @@ describe('found by the second review', () => {
     expect(staysOnFacts('It attacks my pawn on e5 and keeps your knight on the board.', m, w)).toBe(false)
   })
 })
+
+it('writes squares a small model spelled out in digits', () => {
+  expect(tidy('You can take on e four. You should have played rook to b eight, Qxfthree or Qd eight.')).toBe('You can take on e4. You should have played rook to b8, Qxf3 or Qd8.')
+  expect(tidy('Your knight goes to a four.')).toBe('Your knight goes to a4.')
+  for (const same of ['That starts a two-move threat.', 'It leads to a four-pawn center.', 'You have a one pawn lead.', 'Your rook on a4 is safe.']) expect(tidy(same)).toBe(same)
+})

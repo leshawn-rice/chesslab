@@ -27,9 +27,13 @@ The installer includes Stockfish, Maia, llama.cpp and the coach voices. It leave
 
 ## Set up the coach
 
-The coach works without a language model, with plain comments. To let it understand requests in your own words, answer more freely and vary its comments, open **Coach** and choose one of these:
+The coach works without a language model, with plain comments. With one, it understands requests in your own words, answers more freely and varies its comments.
 
-- **A model file on your computer**, in GGUF format. Gemma 4 12B did best in our tests. It is 7 GB and needs a graphics card with about 10 GB of memory to be quick.
+The easy way is the **Set up the coach** button, on Home, on the Coach page and in Settings. ChessLab looks at your graphics card, memory and disk, and picks a model that suits them: Gemma 4 12B (7.0 GB) for graphics cards with 10 GB of memory or more, or Gemma 4 E4B (5.2 GB) for smaller cards and for computers with 12 GB of main memory but no such card. It downloads the file, checks it, tries it out and turns it on. You can pause the download and go on later, and nothing is downloaded before you press the button.
+
+Under **Use another model, a server or an API key** you can choose something else:
+
+- **A model file on your computer**, in GGUF format.
 - **A local server** such as Ollama or LM Studio.
 - **An online service**, with your own API key.
 
@@ -75,7 +79,7 @@ Open **My bots**.
 - **Language model, on a local server**: start Ollama, LM Studio, vLLM or another server with an OpenAI-style address, then choose **Find models**.
 - **Language model, online**: choose a service, paste your API key and choose a model. Windows encrypts the key for your user account, and ChessLab sends it only to that service.
 
-The **Coach** page offers the same three choices. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
+The coach can use the same three kinds of model. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
 
 ### Models tried on an RTX 3060 (12 GB)
 

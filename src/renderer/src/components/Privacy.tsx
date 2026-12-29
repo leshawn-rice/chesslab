@@ -42,6 +42,7 @@ export function PrivacySettings() {
           <p>Your API key goes with each request to its own service and nowhere else. {NEVER}</p>
           <p><b>Importing your games:</b> the username you typed goes to Chess.com or Lichess. The same goes for another player’s username when you copy them.</p>
           <p><b>Videos:</b> the player comes from YouTube when you open a video lesson, and YouTube can see that you watch.</p>
+          <p><b>The coach’s own model:</b> the file is fetched from huggingface.co when you choose Set up the coach. Once it is here, the coach works on this computer and sends nothing.</p>
           <p><b>Endgame tables:</b> the files are fetched from Lichess when you choose Download.</p>
         </div>
       </details>

@@ -192,6 +192,7 @@ test('a local language model can be added, played and used as the coach', async 
   await resign()
 
   await nav('Settings')
+  await page.getByText('Use another model, a server or an API key').click()
   await page.getByRole('button', { name: 'Online, with an API key' }).click()
   await expect(page.getByLabel('API key')).toHaveAttribute('type', 'password')
   await shot('11-settings-online')
@@ -277,6 +278,7 @@ test('a real model runs inside ChessLab as a bot and as the coach', async () => 
   test.setTimeout(180000)
   await app.evaluate(({ dialog }, file) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] }) }, model!)
   await nav('Settings')
+  await page.getByText('Use another model, a server or an API key').click()
   await page.getByRole('button', { name: 'Inside ChessLab' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()
   await expect(page.getByLabel('Model file')).toHaveValue(basename(model!))

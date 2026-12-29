@@ -2,6 +2,10 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## Unreleased
+
+- **A talking coach with one button:** ChessLab picks a free language model that suits your computer, downloads it, tries it and turns it on. No account or API key is needed.
+
 ## 0.8.0
 
 The first version to download from GitHub. ChessLab is a Windows app to learn and play chess, from the first moves to a rating of about 2000. It works without an account, and your games stay on your computer.

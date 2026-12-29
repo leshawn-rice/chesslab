@@ -18,15 +18,7 @@ export function CoachPage() {
   const { voiceOn } = audioSettings(settings)
   const setup = (
     <section ref={box} className="card stack" style={{ gap: 14 }}>
-      <div className="row"><h2 className="grow">{on ? 'The coach’s model' : 'Get fuller answers'}</h2><span className={`tag ${on ? 'good' : ''}`}>{on ? 'On' : 'Optional'}</span></div>
-      {on ? <p className="muted">Stockfish does the analysis, and this model puts it into words. Models sometimes explain things wrongly.</p> : <>
-        <p className="muted">The coach works without this. With a language model, it also explains more, answers your questions, and sets up games you ask for in your own words.</p>
-        <ol className="steps">
-          <li>Choose where the model runs. <b>Inside ChessLab</b> is private and free, and works offline.</li>
-          <li>Pick a model file ending in .gguf, with <b>Browse</b> if it is not listed. Gemma 4 12B needs about 8 GB of graphics memory.</li>
-          <li>Press <b>Turn on and test</b>. The first load can take a minute.</li>
-        </ol>
-      </>}
+      <div className="row"><h2 className="grow">{on ? 'The coach’s model' : 'Let the coach talk with you'}</h2><span className={`tag ${on ? 'good' : ''}`}>{on ? 'On' : 'Optional'}</span></div>
       <CoachSetup />
     </section>
   )

@@ -3,9 +3,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { readFile } from 'node:fs/promises'
 import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session } from 'electron'
 import { z } from 'zod'
 import { TableDownload } from './table-download'
+import { CoachModelSetup } from './coach-model'
+import { ModelDownload } from './model-download'
 import { Tablebase } from './tablebase'
 import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
 import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
@@ -34,7 +36,7 @@ import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, start
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
-import { LlamaServer } from './llama'
+import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
@@ -96,7 +98,7 @@ const savedModels = (): Record<string, string> => JSON.parse(store.settings().ll
 function modelFiles(): Record<string, string> {
   const dir = resource('local-ai')
   const found = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.gguf') && !f.startsWith('mmproj')) : []
-  return { ...Object.fromEntries(found.map((f) => [f, join(dir, f)])), ...savedModels() }
+  return { ...Object.fromEntries(found.map((f) => [f, join(dir, f)])), ...savedModels(), ...coachSetup().files() }
 }
 const aiStatus = (): AiStatus => ({ llamaModels: Object.keys(modelFiles()).sort((a, b) => Number(b.startsWith('gemma')) - Number(a.startsWith('gemma')) || a.localeCompare(b)), keyOrigins: store.keyOrigins() })
 
@@ -277,6 +279,42 @@ const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, ini
 const tableFolder = () => join(app.getPath('userData'), 'tablebases')
 const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
 const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
+/** llama.cpp, which runs models inside ChessLab. */
+const llamaProgram = () => (app.isPackaged ? resource('llama', LLAMA_PROGRAM) : resource('vendor', 'llama', LLAMA_PROGRAM))
+const modelFolder = () => join(app.getPath('userData'), 'models')
+let awake: number | null = null
+/** The coach's own model, which is downloaded only when asked for. */
+const coachSetup = lazy(() => new CoachModelSetup({
+  program: llamaProgram(),
+  folder: modelFolder(),
+  download: new ModelDownload(modelFolder(), (url, init) => net.fetch(url, init)),
+  tryOut: tryCoach,
+  inUse: () => (store.settings().coachUrl === LLAMA_CPP ? store.settings().coachModel : undefined),
+  forbidden: () => (offline() ? OFFLINE : null),
+  turnOn: (file) => { if (quitting) return; store.setSetting('coachUrl', LLAMA_CPP); store.setSetting('coachModel', file) },
+  turnOff: async (file) => {
+    llama.stop()
+    if (store.settings().coachUrl === LLAMA_CPP && store.settings().coachModel === file) store.setSetting('coachModel', '')
+  },
+  busy: (on) => {
+    if (awake !== null) powerSaveBlocker.stop(awake)
+    awake = on ? powerSaveBlocker.start('prevent-app-suspension') : null
+  }
+}, testHost && process.env.CHESSLAB_MODELS ? JSON.parse(process.env.CHESSLAB_MODELS) : undefined))
+/** A comment on a well-known mistake, made and checked like any other. The time does not count loading the model. */
+async function tryCoach(file: string): Promise<{ text: string; seconds: number }> {
+  await llmAccess.llama(file)
+  const view: CoachView = { startFen: START_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'], color: 'b', playing: false }
+  const { m } = await moment(view)
+  const lead = leadOf(m, view), began = Date.now()
+  let seconds = 0
+  for (const heat of [0.3, 0.6]) {
+    const text = afterLead(tidy(await chat(LLAMA_CPP, file, commentPrompt(m, view), heat, 180000)), lead)
+    seconds ||= (Date.now() - began) / 1000
+    if (text && staysOnFacts(text, m, view)) return { text: `${lead} ${text}`, seconds }
+  }
+  return { text: `${lead} ${plainRest(m, view)}`, seconds }
+}
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
@@ -380,6 +418,13 @@ const handlers: Handlers = {
     const problem = problemWith(want.fen)
     if (problem) throw new Error(problem)
     return bots.explore(want.fen, (a) => win?.webContents.send('analysis', want.id, a))
+  },
+  'model:status': () => coachSetup().status(),
+  'model:setup': async (what, id) => {
+    if (what === 'start') await coachSetup().start(z.string().parse(id))
+    else if (what === 'pause') coachSetup().pause()
+    else if (what === 'remove') await coachSetup().remove()
+    return coachSetup().status()
   },
   'coach:explain': async (q) => {
     const { url, model } = coachModel()
@@ -723,9 +768,9 @@ const handlers: Handlers = {
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
-    if (k === 'offline' && v === 'on') { tableDownload().stop(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
     if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved
@@ -823,7 +868,7 @@ else {
       maiaMove: maia.move
     })
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
-    llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
+    llama = new LlamaServer(llamaProgram())
     llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
     llmAccess.offline = offline
     llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
@@ -848,5 +893,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { quitting = true; tableDownload().stop(); coachSetup().pause(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
 }

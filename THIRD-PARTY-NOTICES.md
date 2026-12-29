@@ -35,6 +35,6 @@ It includes or builds on the work below, which keeps its own licenses. The Sourc
 
 The chess pieces and the app icon are original and are drawn by `scripts/draw-pieces.mjs`.
 
-Language models are not included in the installer. Gemma 4, which the download script can fetch, is by Google and licensed under Apache-2.0.
+Language models are not included in the installer. Gemma 4, which ChessLab can download for the coach when asked, and which the download script can fetch, is by Google and licensed under Apache-2.0 (https://ai.google.dev/gemma/docs/gemma_4_license).
 
 Video lessons are not included. They are links to videos on YouTube that belong to their creators, shown in YouTube's own player.

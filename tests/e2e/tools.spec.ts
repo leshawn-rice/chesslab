@@ -265,6 +265,7 @@ test('with the internet off, nothing is asked of other computers', async () => {
   await page.getByText('What ChessLab sends, and when').click()
   await shot('privacy')
   // What an online coach gets to see is said before a key or a model is chosen.
+  await page.getByText('Use another model, a server or an API key').click()
   await button('Online, with an API key').click()
   await expect(page.getByTestId('what-is-sent')).toContainText('What is sent to api.anthropic.com')
   await page.getByTestId('what-is-sent').scrollIntoViewIfNeeded()
