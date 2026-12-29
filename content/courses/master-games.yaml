@@ -378,7 +378,7 @@ lessons:
           b5 {Black gives a pawn, so that the king has time to reach d8.}
           28. Bxb5 Ke8 29. Ba4 Kd8 {The king protects the rook on c7. Now the knight could move if White plays b5.}
           30. h4
-          h5 31. Kh2 g6 32. g3 {Black has run out of pawn moves. Whatever moves next lets something fall.}
+          h5 31. Kh2 g6 32. g3 {Black has run out of safe pawn moves. Whatever moves next lets something fall.}
         stops:
           - at: 16. Nxb7
             ask: tension
@@ -840,7 +840,7 @@ lessons:
               - The rook on d1, which has no open file
               - The knight on b4, which is far from the king
             answer: 0
-            explain: The pawns on c4 and e4 stand in the bishop's way. With g3 White gives it a new road, to h3 and the diagonal that leads to c8.
+            explain: The pawn on c4 stands in the bishop's way. With g3 White gives it a new road, to h3 and the diagonal that leads to c8.
           - at: 31. Bxd7
             ask: tension
             prompt: White can trade the bishop on h3 for the knight on d7. Should he?

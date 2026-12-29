@@ -184,7 +184,7 @@ lessons:
         hint: A pawn can be worth less than an open line.
         wrong:
           b3: You open your own king's cover while Black's rook is on c4.
-        explain: One pawn bought an open h-file. In these positions a pawn matters less than a move.
+        explain: One pawn bought a half-open h-file. In these positions a pawn matters less than a move.
       - type: move
         prompt: The next step of the plan. Get rid of the piece that protects Black's king.
         fen: 5rk1/pp1bppbp/3p1np1/q7/2r1P1P1/2N1BP2/PPPQN3/2KR3R w - - 3 17
@@ -318,7 +318,7 @@ lessons:
         hint: The pawn on d4 supports two central squares. One is on Black's side of the board.
         explain: The knight on e5 is the reason to like this structure. Next the queen swings to h3 and the rooks come to d1 and e1.
       - type: move
-        prompt: All your pieces are aimed at the king, and the f-file is open. Break through.
+        prompt: All your pieces are aimed at the king, and your rook has the half-open f-file. Break through.
         fen: 2r2rk1/pp2bppp/3q1n2/3nNRB1/3P4/1B5Q/PP4PP/3R2K1 w - - 1 20
         line: [Nxf7, Rxf7, Bxf6]
         good: [Bxf6]

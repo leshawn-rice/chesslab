@@ -157,9 +157,9 @@ lessons:
         explain: Von Bardeleben saw what was coming and is said to have simply left the hall. Steinitz then showed the audience a mate in ten moves.
       - type: choice
         prompt: Why could Black never take the rook on e7 and f7?
-        options: ["The queen on d7 and the rook on c8 were both loose, so every capture lost something", "It was protected by a pawn", "White would have been stalemated"]
+        options: ["The queen on d7 was loose and had to keep guarding c8, so every capture lost something", "It was protected by a pawn", "White would have been stalemated"]
         answer: 0
-        explain: One rook attacked the king while the other pieces looked at two unprotected targets. Loose pieces make tactics work.
+        explain: One rook attacked the king while the other pieces looked at d7 and c8. Loose pieces make tactics work.
   - id: fg-fischer-byrne
     title: The Game of the Century
     summary: New York, 1956. Fischer is thirteen years old.
@@ -174,7 +174,7 @@ lessons:
         md: |
           Donald Byrne was one of the best players in the United States. Bobby Fischer, with the black pieces, was thirteen.
 
-          White has a big center but has not castled, and the queen has already moved three times. Watch the open e-file.
+          White has a big center but has not castled, and the queen has already moved three times. Watch the e-file, which will soon open.
       - type: move
         prompt: White's queen on c5 looks strong. Attack the knight that protects e4.
         fen: r2q1rk1/pp2ppbp/1np2np1/2Q3B1/3PP1b1/2N2N2/PP3PPP/3RKB1R b K - 6 11
@@ -221,7 +221,7 @@ lessons:
         only: true
         hint: Aim at the bishop on c4. Think of the knight's checks from e2.
         wrong:
-          Qxc5: The pawn on d4 takes your queen, and you get nothing for her.
+          Qxc5: White's queen takes yours, and a bishop and a rook are not enough for her.
           Bxf3: White takes back with the pawn, and your queen and your knight are both still attacked.
           Nb5: White takes on f7 with check and wins.
         explain: If White takes the bishop on e6, Black has a smothered mate with the queen on b5 and the knight. So White took the queen.
@@ -269,14 +269,14 @@ lessons:
         line: [Ba3, Qxa3, Nh5+, gxh5, Qg5+, Kf8, Qxf6+]
         notes: ["The queen left her post. Next, the knight on f6.", "Black had to take, or lose the knight at once.", "Collect."]
         hint: Attack the queen with the piece that is doing nothing.
-        explain: You are two pieces down, and the pawn cannot be stopped. What remains is to escape from the checks.
+        explain: You are a piece down, and the pawn cannot be stopped. What remains is to escape from the checks.
       - type: move
         prompt: Black's king stepped to g8. Make the pawn's last quiet step.
         fen: 6k1/p6p/1p2PQ2/3p3p/2pP4/qnP5/6PP/6K1 w - - 1 34
         line: [e7, Qc1+, Kf2]
         good: [Qf7+]
         notes: ["Now the checks begin. Step forward, not back."]
-        hint: You do not need a check. The pawn is one step from home.
+        hint: You do not need a check. After this step, the pawn is one move from home.
         wrong:
           h3: Black gets the queen back in time.
         explain: Your king has to walk through the checks. Botvinnik had to see before the sacrifice that they run out.
@@ -287,7 +287,7 @@ lessons:
         hint: Run toward the corner where Black's own pawns stand.
         wrong:
           Kf4: Black gives perpetual check from the middle of the board.
-          Qf3: Black trades queens, and you are two pieces down.
+          Qf3: Black trades queens, and you are a piece down.
         explain: The king heads for h5, where Black's pawns give it shelter.
       - type: move
         prompt: And once more. Take the pawn, or stay away?
@@ -327,7 +327,7 @@ lessons:
         md: |
           Fischer won every one of his eleven games in this United States Championship. Here he plays White against Pal Benko.
 
-          White has an open f-file and a queen and bishop aimed at h7. Black has just moved a pawn to c6 and hopes to free the game with f5.
+          White has a half-open f-file and a bishop that would like to look at h7. Black has just moved a pawn to c6 and hopes to free the game with f5.
       - type: move
         prompt: Build the battery against h7.
         fen: r2q1r1k/pp3pbp/2pn4/4p3/3nP1Q1/2NBB2P/PPP3P1/R4RK1 w - - 0 17
@@ -343,7 +343,7 @@ lessons:
         line: [Bxd4]
         only: true
         hint: One black piece in the center covers f5.
-        explain: Black has to take back with the pawn, and the queen on e8 now looks down an open file. It seems that f5 comes next. The following move is the point.
+        explain: Black has to take back with the pawn, and the queen on e8 now looks down a half-open file. It seems that f5 comes next. The following move is the point.
       - type: move
         prompt: If you push e5 now, Black replies f5 and trades queens. Stop that pawn.
         fen: r3qr1k/pp3pbp/2pn4/7Q/3pP3/2NB3P/PPP3P1/R4RK1 w - - 0 19
@@ -503,10 +503,10 @@ lessons:
         hint: It has already taken two steps, to h2 and g3.
         wrong:
           Ng5: The knight blocks the square that someone else needs.
-        explain: The king goes to h6, and the queen mates on g7. Black gave up. No black piece could give a single check.
+        explain: The king goes to h6, and the queen mates on g7. Black gave up. Once the king is on g5, Black does not have a single check.
       - type: choice
         prompt: Why was the king walk safe?
-        options: ["Black's pieces were all tied down and could not give a check", "Queens had been traded", "White had a pawn shelter all the way"]
+        options: ["Black's pieces were all tied down and could not give a useful check", "Queens had been traded", "White had a pawn shelter all the way"]
         answer: 0
         explain: The queen on f6 and the rook on d7 kept everything at home. Before you copy this idea, count your opponent's checks.
   - id: fg-karpov-korchnoi
@@ -522,7 +522,7 @@ lessons:
         fen: 3q1rk1/pp1bppbp/3p1np1/8/2rNP2P/2N1BP2/PPPQ2P1/2KR3R w - - 0 14
         view: white
         md: |
-          This game decided who would earn the right to play Bobby Fischer for the title. Anatoly Karpov has White against Viktor Korchnoi's Dragon.
+          This match decided who would earn the right to play Bobby Fischer for the title. Anatoly Karpov has White against Viktor Korchnoi's Dragon.
 
           Both sides have castled in opposite directions. White's plan is known to everyone. What counts is to carry it out faster.
       - type: move

@@ -1,6 +1,7 @@
 // Looks for lesson texts that say something the board does not show. What it reports is worth reading, and not always wrong.
 // - A reply named in the answer to a wrong move ("Black plays h6", "White takes the knight") that is far worse than the best one.
 // - "The bishop takes back", when no bishop can, and "only traded", when a queen went for a rook.
+// - "The open e-file", with a pawn on it, and "the loose queen on d7", when she is protected.
 // - "attacks your knight", when nothing does.
 // - "the bishop on b4", when no such piece stands there at any time.
 // Usage: node scripts/check-claims.mjs [course-id …] [--depth 14]
@@ -19,6 +20,8 @@ const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const PIECE = '(king|queen|rook|bishop|knight|pawn)', SAN = /^(?:[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|O-O(?:-O)?|[a-h][1-8])/
 /** The board of a step. `after` goes on from `fen` when there is one. */
 const start = (s) => { const g = new Chess(s.fen); for (const m of (s.after ?? '').replace(/\d+\.+/g, ' ').split(/\s+/).filter(Boolean)) g.move(m); return new Chess(g.fen()) }
+const pawnOn = (fen, file) => new Chess(fen).board().flat().some((p) => p?.type === 'p' && p.square[0] === file)
+const guarded = (fen, sq) => { const g = new Chess(fen), p = g.get(sq); return !p || g.attackers(sq, p.color).length > 0 }
 const next = (fen) => new Chess(fen).moves({ verbose: true }).map((m) => m.after)
 /** Whether a piece of `color`, of one type if given, could take a piece of type `target`. */
 const hits = (fen, color, target, type) => {
@@ -38,7 +41,23 @@ function engine() {
 }
 
 const out = [], jobs = []
+/** What a text says about files and loose pieces must be so in at least one of these positions. */
+const describes = (at, text, fens) => {
+  for (const m of text.matchAll(/\bopen ([a-h])-file\b|\b([a-h])-file is open\b/gi)) {
+    if (/half-$/.test(text.slice(0, m.index))) continue
+    const file = (m[1] ?? m[2]).toLowerCase()
+    if (fens.every((f) => pawnOn(f, file))) out.push(`${at}: the ${file}-file has a pawn on it | ${text}`)
+  }
+  for (const m of text.matchAll(new RegExp(`\\b(?:loose|unprotected) ${PIECE} on ([a-h][1-8])\\b|\\b${PIECE} on ([a-h][1-8]) (?:is|was) (?:loose|unprotected|not protected)`, 'gi'))) {
+    const sq = m[2] ?? m[4]
+    if (fens.every((f) => guarded(f, sq))) out.push(`${at}: ${sq} is protected or empty | ${text}`)
+  }
+}
 for (const c of courses) for (const l of c.lessons) l.steps.forEach((s, i) => {
+  if ((s.type === 'text' || s.type === 'choice') && (s.fen || s.after)) {
+    const fen = start(s).fen()
+    for (const t of [s.md, s.prompt, s.explain]) if (t) describes(`${c.id}/${l.id} step ${i + 1}`, t, [fen])
+  }
   if (s.type !== 'move') return
   const at = `${c.id}/${l.id} step ${i + 1}`, g = start(s), me = g.turn(), them = me === 'w' ? 'b' : 'w', seen = [g.fen()]
   for (const m of s.line) { g.move(m); seen.push(g.fen()) }
@@ -51,7 +70,7 @@ for (const c of courses) for (const l of c.lessons) l.steps.forEach((s, i) => {
     }
   }
   const later = seen.concat(seen.flatMap(next))
-  for (const t of [s.prompt, s.hint, s.explain]) if (t) stands(t, later)
+  for (const t of [s.prompt, s.hint, s.explain]) if (t) { stands(t, later); describes(at, t, later) }
   for (const m of s.prompt.matchAll(new RegExp(`\\battack(?:s|ed) your ${PIECE}(?: with (?:a|the) ${PIECE})?`, 'gi')))
     if (!hits(seen[0], them, TYPE[m[1].toLowerCase()], m[2] && TYPE[m[2].toLowerCase()])) out.push(`${at}: nothing ${m[0]} | ${s.prompt}`)
   for (const [san, text] of Object.entries(s.wrong ?? {})) {
