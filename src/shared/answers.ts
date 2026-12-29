@@ -143,7 +143,7 @@ export function answerHolds(text: string, q: CoachQuestionAsked, a: Answer): boo
 }
 
 
-const NO_ANSWER = 'I have no checked answer to that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
+export const NO_ANSWER = 'I have no checked answer to that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
 /** The answer without a model's help. Never empty: before the first move, for example, there is nothing to say about the last one. */
 export const plainAnswer = (a: Answer): string => (a.general ? a.start : [a.start, ...a.facts, a.danger].filter(Boolean).join(' ')) || NO_ANSWER
 

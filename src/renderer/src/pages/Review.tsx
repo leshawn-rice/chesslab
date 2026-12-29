@@ -6,7 +6,9 @@ import { importedNames } from '@shared/insights'
 import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
 import { CoachPanel } from '../components/CoachPanel'
-import { openGame } from '../analysis'
+import { keepBoard, keptBoard, openGame, useEngine } from '../analysis'
+import { addMove } from '@shared/tree'
+import { EngineLines } from '../components/EngineLines'
 import { draftOfReview } from '@shared/notebook'
 import { AddToNotebook } from '../components/AddToNotebook'
 import { SaveLine } from '../components/SaveLine'
@@ -45,6 +47,7 @@ export function ReviewPage() {
   /** The move being tried again, alone or as one of all the mistakes. */
   const [retry, setRetry] = useState<{ ply: number; all: boolean } | null>(null)
   const total = game?.moves.length ?? 0
+  const [engine, setEngine] = useState(false)
 
   const [again, setAgain] = useState(false)
   useEffect(() => {
@@ -82,6 +85,9 @@ export function ReviewPage() {
     const color = game.botId === 'imported' ? game.side ?? null : game.playerColor
     return stretchesOf(moves, evals, game.drill?.from ?? 0).slice(0, 2).map((s) => ({ ply: s.from, text: tellStretch(s, moves, evals, { color, playing: false }) }))
   }, [game, moves, evals])
+  // The better move is shown on the position before the mistake.
+  const shownFen = positions?.fens[ply && better === ply ? ply - 1 : ply] ?? null
+  const lines = useEngine(engine && shownFen && !retry && !new Chess(shownFen).isGameOver() ? shownFen : null)
   if (!game || !positions) return <div className="page"><Empty title="That game does not exist"><Link className="btn" to="/games">My games</Link></Empty></div>
 
   const imported = game.botId === 'imported'
@@ -121,6 +127,12 @@ export function ReviewPage() {
   const analyze = () => {
     openGame({ startFen: game.startFen, moves: game.moves, ply: fromPly, title: imported ? game.botName : gameTitle(game), back: { to: `/review/${game.id}`, label: 'Back to the review' }, flipped: view === 'black', headers })
     navigate('/analysis')
+  }
+  /** Goes on with one of the engine's moves on the analysis board, where it can be followed. */
+  const follow = (uci: string) => {
+    analyze()
+    const board = keptBoard()!, { tree, id } = addMove(board.tree, board.at, uci)
+    keepBoard({ ...board, tree, at: id, tip: id })
   }
   const view = (game.playerColor === 'w') !== flipped ? 'white' : 'black'
   const chance = evals ? winChance(evals[ply]) : 50
@@ -173,6 +185,7 @@ export function ReviewPage() {
                 ? <div className="stack"><p className="small muted">Stockfish is checking every move again.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>
                 : deeperThan(deeper, game.quality ?? 'normal') && <p className="small muted">This review is {QUALITIES[game.quality ?? 'normal'].label.toLowerCase()}. <button className="link" onClick={() => setAgain(true)}>Check the game again with {QUALITIES[deeper].label.toLowerCase()} analysis</button></p>)}
               <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0, names: sides(game) }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
+              <EngineLines fen={shownFen!} on={engine} onToggle={() => setEngine(!engine)} view={lines} onPlay={follow} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />

@@ -10,6 +10,7 @@ import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standin
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
+import { openSubject } from './open-subjects'
 import { lineWins } from './weakness'
 
 export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
@@ -42,6 +43,12 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     if (said) return said
   }
   if (aboutChess(text)) return null
+  const said = await answerBoard(q, tools, text, g), open = said && openSubject(text, g.fen(), q)
+  return open ? `${open} ${said.replace(`${UNSURE} `, '')}` : said
+}
+
+const UNSURE = 'I am not sure what you mean, so here is where the game stands.'
+async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g: Chess): Promise<string | null> {
   const fen = g.fen(), over = g.isGameOver()
   const typed = read(text)
 
@@ -382,13 +389,12 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     if (has(/\b(how|should|what)\b/i)) out.push(await bestLine())
     return [...new Set(out)].join(' ')
   }
-  const unsure = 'I am not sure what you mean, so here is where the game stands.'
   // A question that looks back is not one about the next move, whatever words it shares with one.
   const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
   if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
   if (tools.known?.(text) && !tied(text)) return null
   // Nothing fits, so this says so and gives what is most often wanted.
-  return over ? `I am not sure what you mean. ${await bestLine()}` : `${unsure} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
+  return over ? `I am not sure what you mean. ${await bestLine()}` : `${UNSURE} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
 }
 
