@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
@@ -62,7 +62,9 @@ test('the result points Home, lessons and the first game at the right place', as
   await expect(page.getByRole('heading', { name: 'Three special moves' })).toBeVisible()
   await page.getByRole('navigation').getByRole('link', { name: 'Lessons' }).click()
   await page.getByRole('link', { name: /First Moves/ }).click()
-  await expect(page.getByText('You know this')).toHaveCount(7)
+  // All of the course except the special moves.
+  const lessons = readFileSync('content/courses/first-moves.yaml', 'utf8').match(/^  - id: /gm)!.length
+  await expect(page.getByText('You know this')).toHaveCount(lessons - 1)
   await shot('placement-course')
   await page.getByRole('navigation').getByRole('link', { name: 'Puzzles' }).click()
   await expect(page.getByTestId('puzzle-rating')).toHaveText('1600')
