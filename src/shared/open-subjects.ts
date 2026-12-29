@@ -10,14 +10,14 @@ import type { Evaluation } from './review'
 /** A move that a question is about, played or only thought of. */
 export interface Change { move: Move; tried: boolean }
 
-const OWNER = "(?:my|your|his|her|their|our|the|white['’]s|black['’]s|(?:my|the) opponent['’]s)"
+const OWNER = "(?:my|your|his|her|their|our|(?:the )?(?:white|black)(?:['’]s)?|the|(?:my|the) opponent['’]s)"
 const KING = new RegExp([
-  `\\b(?:weak\\w*|expos\\w*|unsafe|safer?|safest|vulnerable|danger\\w*|open(?:s|ed)? up)\\b.{0,20}\\b${OWNER} king(?! ?side)\\b`, `\\b(?:${OWNER}|whose|which) king(?! ?side)(?:['’]s)?\\b.{0,20}\\b(?:weak\\w*|expos\\w*|unsafe|safer?|safest|vulnerable|safety|position|in danger)\\b`, '\\bking safety\\b',
+  `\\b(?:weak\\w*|expos\\w*|unsafe|safer?|safest|vulnerable|danger\\w*|open(?:s|ed)? up)\\b.{0,20}\\b${OWNER} king(?! ?side)\\b`, `\\b(?:${OWNER}|whose|which) king(?! ?side)(?:['’]s)?\\b.{0,20}\\b(?:weak\\w*|expos\\w*|unsafe|safer?|safest|vulnerable|safety|position|in danger)\\b`, '\\bking safety\\b', `\\bworr\\w+ about ${OWNER} king\\b`,
   `\\bweak(?:en\\w*)? ${OWNER} king ?side\\b`, `\\bopen(?:s|ed)? (?:up )?${OWNER} king ?side\\b`
 ].join('|'), 'i')
 const WING = new RegExp(`\\b(?:weak(?:en\\w*)?|open(?:s|ed)?(?: up)?) ${OWNER} queen ?side\\b`, 'i')
 const LONG = /\b(?:my|your|the) strategy\b|\blong[- ]term\b|\bstrategic\w*\b|\bwhich (?:side|wing) (?:of the board )?(?:should|do|to)\b/i
-const RANKED = /\b(worst|least active|weakest|most passive)(?: placed)? (?:piece|knight|bishop|rook)\b|\b(?:best|most active|strongest)(?: placed)? (?:piece|knight|bishop|rook)\b|\b(?:badly|well|poorly) placed\b|\bbetter pieces\b/i
+const RANKED = /\b(worst|least active|weakest|most passive)(?: placed)? (?:piece|knight|bishop|rook)\b|\b(?:best|most active|strongest)(?: placed)? (?:piece|knight|bishop|rook)\b|\b(?:badly|well|poorly) placed\b|\bbetter pieces\b|\bpieces?\b.{0,12}\b(?:the )?(worst|weakest|least active|not doing (?:anything|much)|doing nothing)\b|\bpiece should i (improve|activate)\b/i
 const VERSUS = new RegExp(`\\b(bishop|knight|rook)s? (?:is |are )?(?:better|stronger|worse|weaker) than ${OWNER.replace('|the|', '|the|a|')} (?:\\w+ )?(bishop|knight|rook)`, 'i')
 const BISHOP = /\b(?:good|bad) bishop\b|\bbishop (?:good|bad)\b/i
 const SQUARE = /\b([a-h][1-8])(?: square)? (?:a )?(?:weak|hole)\b|\bweak(?:ness)? on ([a-h][1-8])\b/i
@@ -27,11 +27,11 @@ const SPACE = /\b(?:more|less|enough|control\w*|much) space\b|\bspace advantage\
 const DEVELOPMENT = /\bdevelopment\b|\bdeveloped\b/i
 const ACTIVE = /\bactive\b|\bactivity\b/i
 const INITIATIVE = /\bthe initiative\b/i
-const OPENNESS = /\b(?:is|was) (?:the|this|it an?|this an?) (?:position |game )?(?:open|closed)(?: or (?:open|closed))?\b(?! file)/i
+const OPENNESS = /\b(?:is|was) (?:the|this|it an?|this an?) (?:position |game |center )?(?:open|closed)(?: or (?:open|closed))?\b(?! file)/i
 const PAWNS = /\bpawn (?:structure|formation|chain|skeleton|island)s?\b|\b(?:my|your|their|his|her) pawns (?:weak|bad|good|ok|okay|broken|healthy)\b|\bpawn on [a-h][1-8] weak\b|\b(?:are|why are) (?:my|your|their|his|her) pawns\b.*\b(?:weak|bad|good|broken|healthy)\b/i
 const EITHER = /\b(?:who|whose|which (?:side|king|player)|both|safer|safest)\b/i
 /** Questions about what a move did to the position. */
-const DID = /\b(?:weaken\w*|expos(?:e|es|ed|ing)|open(?:s|ed)? up|open(?:s|ed)? (?:my|your|his|her|their|the)|this move|that move|(?:did|does) (?:this|that|it))\b/i
+const DID = /\b(?:weaken\w*|expos(?:e|es|ing)|mak(?:es|ing)|made|(?:did|does|would|will)\b.{0,30}\bmake|open(?:s|ed)? up|open(?:s|ed)? (?:my|your|his|her|their|the)|this move|that move|(?:did|does) (?:this|that|it))\b/i
 
 const have = (who: string) => (who === 'you' || who === 'I' ? 'have' : 'has')
 /** "bishops on b5 and g5 and queen on b3". */
@@ -159,14 +159,14 @@ function judged(question: string, fen: string, v: Company, change?: Change | nul
     const w = word?.toLowerCase() ?? ''
     return /^(?:my|our|i|we)$/.test(w) ? me : /^white/.test(w) ? 'w' : /^black/.test(w) ? 'b' : /^(?:their|his|her|they|he|she)$|opponent/.test(w) || (/^(?:your|you)$/.test(w) && v.playing) ? foe : null
   }
-  const named = (what: string) => whose(new RegExp(`\\b(my opponent's|the opponent's|my|our|your|their|his|her|white's|black's) (?:\\w+ ){0,2}?${what}`, 'i').exec(text)?.[1])
+  const named = (what: string) => whose(new RegExp(`\\b(my opponent's|the opponent's|my|our|your|their|his|her|white's|black's|white|black) (?:\\w+ ){0,2}?${what}`, 'i').exec(text)?.[1])
   const owner = named('(?:king|pieces?|knights?|bishops?|rooks?|squares?|weakness\\w*|holes?|outposts?|position)') ?? whose(/\b(?:do|does|is|are|am) (i|we|you|they|he|she|white|black|(?:my|the) opponent)\b/i.exec(text)?.[1])
   const kind = (/\b(knight|bishop|rook)/i.exec(text)?.[1].toLowerCase() ?? '') as string, types = kind ? (kind === 'knight' ? 'n' : kind[0]) : 'nbr'
 
   if (has(KING)) {
     if (change && (change.tried || has(DID))) return kingChange(fen, owner ?? me, v, change.move, score)
     if (!owner && has(EITHER)) {
-      const [x, y] = [s.around(me), s.around(foe)], safer = x.few || y.few || Math.abs(x.danger - y.danger) < 1 ? null : x.danger < y.danger ? me : foe
+      const [x, y] = [s.around(me), s.around(foe)], safer = x.few || y.few || Math.abs(x.danger - y.danger) < 2 ? null : x.danger < y.danger ? me : foe
       return `${safer ? `${capital(nameFor(safer, v).has)} king is safer. ` : ''}${kingSafety(fen, me, v, score)} ${kingSafety(fen, foe, v, score)}`
     }
     return kingSafety(fen, owner ?? me, v, score)
@@ -190,7 +190,7 @@ function judged(question: string, fen: string, v: Company, change?: Change | nul
     return `${Math.abs(gap) < 1.5 ? 'They stand about equally well.' : `${capital(nameFor(up ? c : d, v).has)} ${NAMES[(up ? mine : theirs)[0].type]} stands better.`} ${told}`
   }
   if (has(BISHOP)) {
-    const all = s.pieces(owner ?? me, 'b'), at = /\b[a-h][1-8]\b/i.exec(text)?.[0].toLowerCase(), some = all.filter((p) => p.square === at)
+    const shade = /\b(light|dark)\b/i.exec(text)?.[1].toLowerCase(), all = s.pieces(owner ?? me, 'b').filter((p) => !shade || s.game.squareColor(p.square as Square) === shade), at = /\b[a-h][1-8]\b/i.exec(text)?.[0].toLowerCase(), some = all.filter((p) => p.square === at)
     return all.length ? (some.length ? some : all).map((p) => onePiece(p, owner ?? me, v)).join(' ') : `${capital(nameFor(owner ?? me, v).is)} ${have(nameFor(owner ?? me, v).is)} no bishop.`
   }
   const rank = RANKED.exec(text)
@@ -201,12 +201,12 @@ function judged(question: string, fen: string, v: Company, change?: Change | nul
       if (kind && all.length) return (some.length ? some : all).map((p) => onePiece(p, owner ?? me, v)).join(' ')
       return /^well/i.test(rank[0]) ? best(s, owner ?? me, v, types) : worst(s, owner ?? me, v, types)
     }
-    return (rank[1] ? worst : best)(s, owner ?? me, v, types)
+    return (rank[1] || rank[2] || rank[3] ? worst : best)(s, owner ?? me, v, types)
   }
   if (has(SPACE)) return space(fen, v)
   if (has(DEVELOPMENT)) return development(fen, v)
   if (has(INITIATIVE)) return 'I cannot judge who has the initiative.'
-  if (has(ACTIVE)) return activity(s, v)
+  if (has(ACTIVE)) return kind && s.pieces(owner ?? me, types).length ? s.pieces(owner ?? me, types).map((p) => onePiece(p, owner ?? me, v)).join(' ') : activity(s, v)
   if (has(OPENNESS)) return { open: 'The position is open, because few pawns stand in the way of the pieces.', closed: 'The position is closed, because the pawns in the middle block each other.', between: 'The position is neither open nor closed.' }[s.openness()]
   return null
 }

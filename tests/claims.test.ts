@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { Chess, type Color } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { answerNow, judgment, type Tools } from '@shared/ask'
+import { answerNow, asksHere, judgment, type Tools } from '@shared/ask'
 import { factsOf, momentOf, staysOnFacts } from '@shared/coach'
 import { openSubject, pawnFacts } from '@shared/open-subjects'
 import type { Evaluation } from '@shared/review'
@@ -59,6 +59,12 @@ describe('what a position is like', () => {
     expect(pawnFacts(start, me)).toBe('Neither side has doubled, isolated or passed pawns. I cannot judge the pawn structure beyond that.')
     expect(pawnFacts('4k3/pp6/8/8/8/2P5/2P4P/4K3 w - - 0 1', me)).toBe("Your pawns on c2 and c3 are doubled. Your pawns on c2, c3 and h2 are isolated, with no pawn on the files beside them. Your pawn on h2 is passed. Your opponent's pawn on a7 is passed. I cannot judge how much that matters here.")
   })
+  it('tells a question about the game from one for the lessons', async () => {
+    const here = (question: string) => asksHere({ startFen: start, moves: [], ...me, question, earlier: [] })
+    for (const q of ['how safe is my king', 'is their king safe', 'who has a space advantage', 'do you have any weak squares', 'is my dark squared bishop bad']) expect(await here(q), q).toBe(true)
+    for (const q of ['how do I keep my king safe', 'what is a weak square', 'what is an outpost', 'when should I worry about my king', 'why is a weak king bad', 'who has the initiative', 'what should I play']) expect(await here(q), q).toBe(false)
+  })
+  it('looks at the bishop that is asked about', () => expect(openSubject('is my dark squared bishop bad', start, me)).toMatch(/^Your bishop on c1 is not in the game yet: [^.]*\.$/))
   it('puts it before what is known, instead of "I am not sure what you mean"', async () => {
     const tools: Tools = { look: async () => ({ cp: 20, best: 'e2e4' }), among: async (_, m) => m[0], known: () => false }
     const said = await answerNow({ startFen: start, moves: [], ...me, question: 'is my king weak', earlier: [] }, tools)
