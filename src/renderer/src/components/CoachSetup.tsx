@@ -1,11 +1,28 @@
 import { useState } from 'react'
 import { LLAMA_CPP } from '@shared/bots'
+import { COACH_MODELS } from '@shared/coach-model'
 import { api } from '../api'
 import { useApp } from '../state'
+import { EasyCoach } from './EasyCoach'
 import { ModelPicker } from './ModelPicker'
 
-/** Chooses the coach's language model, and tries it before keeping it. */
+/** The coach's language model: the easy way first, and everything else for people who know what they want. */
 export function CoachSetup() {
+  const { settings } = useApp()
+  const [open] = useState(!!settings.coachModel && !COACH_MODELS.some((m) => m.file === settings.coachModel))
+  return (
+    <>
+      <EasyCoach />
+      <details className="more" open={open}>
+        <summary>Use another model, a server or an API key</summary>
+        <div className="stack" style={{ gap: 14, paddingTop: 12 }}><OwnModel /></div>
+      </details>
+    </>
+  )
+}
+
+/** Chooses the coach's language model, and tries it before keeping it. */
+function OwnModel() {
   const { settings, setSetting } = useApp()
   const [coach, setCoach] = useState({ url: settings.coachUrl || LLAMA_CPP, model: settings.coachModel ?? '' })
   const [status, setStatus] = useState<{ kind: string; text: string } | null>(null)

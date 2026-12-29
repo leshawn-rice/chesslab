@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { ArrowUpDown, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
 
-/** Steps through a game with buttons or the arrow keys. */
 export function BoardNav({ ply, total, onPly, onFlip }: { ply: number; total: number; onPly: (ply: number) => void; onFlip?: () => void }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

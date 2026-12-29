@@ -88,10 +88,35 @@ test('a review opens on the analysis board at the same move, and can be played f
   await coach.getByRole('button', { name: 'Send question' }).click()
   await expect(coach.locator('.coach-line').nth(3)).toContainText('I have no checked answer to that.')
   await shot('review-questions')
+  // Everything says who wrote it. Without a model, all of it is ChessLab's own.
+  await expect(coach.getByTestId('said-by')).toHaveText(['Checked', 'Checked', 'Checked', 'Checked'])
   // A bad move of the person's own comes with something to do next time.
   await page.getByTestId('moves').getByRole('button', { name: /^Qxd7/ }).click()
   await expect(coach.getByText('Next time', { exact: true })).toBeVisible()
   await shot('review-lesson')
+  // What a comment rests on, and a report when it is wrong.
+  await coach.getByText('What this is based on').click()
+  await expect(coach.getByTestId('proof').first()).toContainText(/^After Qxd7\+? \(.+\) 3\.\.\. /)
+  await expect(coach.getByTestId('proof').nth(1)).toContainText(/^Better was \(.+\) 3\. /)
+  await coach.getByRole('button', { name: 'Report a mistake' }).click()
+  await coach.getByLabel(/What is wrong with it/).fill('This is a test.')
+  await shot('review-proof')
+  await coach.getByRole('button', { name: 'Save report' }).click()
+  await expect(coach.getByRole('status')).toContainText('Your reports are in Settings.')
+  // The engine can look on from here, and its moves lead to the analysis board.
+  await button('Engine').click()
+  await expect(page.getByTestId('engine-line').first()).toBeVisible({ timeout: 15000 })
+  await shot('review-engine')
+  const before = await fen()
+  await page.getByTestId('engine-line').first().click()
+  await expect(page.getByRole('heading', { name: 'Game with Pip' })).toBeVisible()
+  await expect.poll(fen).not.toBe(before)
+  await nav('Settings')
+  await expect(page.getByTestId('reports')).toContainText('You wrote: This is a test.')
+  await page.getByTestId('reports').getByRole('button', { name: /^Delete the report/ }).click()
+  await expect(page.getByTestId('reports')).toHaveCount(0)
+  await nav('My games')
+  await page.getByRole('link', { name: 'Review' }).click()
   await page.getByTestId('moves').getByRole('button', { name: /^Qg4/ }).click()
   const at = await fen()
   await button('Analyze').click()
@@ -265,6 +290,7 @@ test('with the internet off, nothing is asked of other computers', async () => {
   await page.getByText('What ChessLab sends, and when').click()
   await shot('privacy')
   // What an online coach gets to see is said before a key or a model is chosen.
+  await page.getByText('Use another model, a server or an API key').click()
   await button('Online, with an API key').click()
   await expect(page.getByTestId('what-is-sent')).toContainText('What is sent to api.anthropic.com')
   await page.getByTestId('what-is-sent').scrollIntoViewIfNeeded()
@@ -389,6 +415,29 @@ test('a repertoire can be built, branched, annotated, undone and imported', asyn
   await expect(page.getByRole('alert')).toContainText('not legal')
   await page.getByTestId('pgn-file').setInputFiles({ name: 'sicilian.pgn', mimeType: 'text/plain', buffer: Buffer.from('1. e4 c5 2. Nf3 d6 (2... Nc6 3. Bb5) 3. d4') })
   await expect(page.getByText('Added 6 moves from sicilian.pgn.')).toBeVisible()
+})
+
+test('a repertoire is checked for missing answers and doubtful moves', async () => {
+  await page.evaluate(async () => {
+    const invoke = (window as any).chesslab.invoke
+    const all = await invoke('repertoire:get')
+    await invoke('repertoire:change', { put: [], drop: all.map(({ side, key, uci }: any) => ({ side, key, uci })) })
+  })
+  await nav('Practice')
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: 'Open it' }).click()
+  await page.getByLabel('Moves or PGN').fill('1. e4 e5 2. Nf3 Nc6 (2... f6 3. g4) 3. Bc4')
+  await button('Add these moves').click()
+  await page.getByRole('link', { name: 'Find weak spots' }).click()
+  const sicilian = page.getByTestId('gap').filter({ hasText: '1. e4 c5' })
+  await expect(sicilian).toContainText('near your rating choose c5 here')
+  await sicilian.getByRole('button', { name: /^Add / }).click({ timeout: 60000 })
+  await expect(sicilian.getByRole('status')).toContainText('as your answer')
+  await expect(page.getByText(/^Stockfish looked at 4 moves and doubts 1/)).toBeVisible({ timeout: 90000 })
+  await expect(page.getByTestId('doubted')).toContainText('g4')
+  await shot('repertoire-check')
+  await sicilian.getByRole('link').click()
+  await expect(page.getByTestId('tree')).toContainText('c5')
 })
 
 test('the repertoire is practiced from memory against an opponent who leaves the line', async () => {
@@ -541,11 +590,11 @@ test('progress or everything can be cleared, and brought back', async () => {
 
   await button('Clear everything').click()
   await button('Yes, clear everything').click()
-  await expect(page.getByText('ChessLab is like new.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Everything is cleared.', { exact: false })).toBeVisible()
   await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
   expect(await get('games:list')).toEqual([])
   await nav('Home')
   await expect(page).toHaveURL(/#\/placement$/)
 })
 
-test('nothing went wrong in the window', () => { expect(problems).toEqual([]) })
+test('no errors in the window', () => { expect(problems).toEqual([]) })

@@ -30,7 +30,7 @@ describe('an exercise in a chapter', () => {
     expect(setUp(ownPosition({ ...chapter, pgn: treeToPgn(newTree(new Chess().fen()), withExercise({}, { ...E, task: '' })) })!).fen).toBe(new Chess().fen())
     expect(ownPosition({ ...chapter, pgn: treeToPgn(newTree(FEN)) })).toBeNull()
   })
-  it('does not get in the way of other programs, and survives leaving and coming back', () => {
+  it('stays valid PGN, and is unchanged after export and import', () => {
     const out = chapterToPgn('Endgames', { title: 'Extra pawn', pgn: PGN, flipped: false })
     // Every header is a plain name and one quoted value, and stands before the moves.
     expect(out.split('\n\n')[0].split('\n').every((l) => /^\[[A-Za-z]+ "[^"\\]*"\]$/.test(l))).toBe(true)

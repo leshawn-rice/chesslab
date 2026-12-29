@@ -67,9 +67,9 @@ export function PlacementPage() {
     const near = botNear(bots, result.rating)
     return (
       <div className="page narrow">
-        <PageHeader title={`Your starting rating is ${result.rating}`} sub="This is a first estimate. Your first three rated games move it faster than usual, so it soon settles where it belongs." />
+        <PageHeader title={`Your starting rating is ${result.rating}`} sub="This is a first estimate. Your first three rated games change it more than later ones will." />
         <div className="card stack">
-          <p>{result.known.length || result.rating >= 800 ? 'Lessons you seem to know are marked, and you can still open them. Home starts you at the first one that should teach you something.' : 'Home starts you with the first lessons.'}{result.missed.length > 0 && ' It includes the rules you were unsure about.'}</p>
+          <p>{result.known.length || result.rating >= 800 ? 'Lessons you seem to know are marked, and you can still open them. Home starts you at the first one that looks new to you.' : 'Home starts you with the first lessons.'}{result.missed.length > 0 && ' It includes the rules you were unsure about.'}</p>
           <div className="row wrap">
             <Link className="btn primary" to="/">Go to Home <ArrowRight size={17} /></Link>
             {answers.length > 0 && <Link className="btn" to={`/play?bot=${near.bot.id}`}>Play a placement game against {near.bot.name}</Link>}
@@ -81,7 +81,7 @@ export function PlacementPage() {
   const quit = <button className="btn quiet" onClick={() => void skip()}>{settings.placement ? 'Cancel' : 'Skip for now'}</button>
   if (stage === 'start') return (
     <div className="page narrow">
-      <PageHeader title={readPlacement(settings.placement)?.rating ? 'Find your level again' : 'Welcome to ChessLab'} sub="A few questions and puzzles find the right place for you to start. It takes about five minutes, and nothing gets locked." />
+      <PageHeader title={readPlacement(settings.placement)?.rating ? 'Find your level again' : 'Welcome to ChessLab'} sub="A few questions and puzzles, about five minutes, to work out where you should start. Every lesson stays open to you." />
       <div className="stack">
         {EXPERIENCE.map((e) => (
           <button key={e.id} className={`card ${experience === e.id ? 'selected' : ''}`} aria-pressed={experience === e.id} onClick={() => setExperience(e.id)}><b>{e.label}</b><br /><span className="small muted">{e.about}</span></button>
@@ -122,7 +122,7 @@ export function PlacementPage() {
   return <OnePuzzle key={puzzle.id} puzzle={puzzle} head={head(QUESTIONS.length + solved, `Puzzle ${Math.min(solved + 1, STEPS.length)} of ${STEPS.length}`)} foot={<>{problem}<div className="side-foot">{quit}</div></>} onDone={puzzleDone} />
 }
 
-/** One try at a puzzle. The first wrong move ends it. */
+/** One puzzle, which the first wrong move ends. */
 function OnePuzzle({ puzzle, head, foot, onDone }: { puzzle: Puzzle; head: React.ReactNode; foot: React.ReactNode; onDone(ok: boolean): void }) {
   const [ply, setPly] = useState(0)
   const [other, setOther] = useState<string | null>(null)

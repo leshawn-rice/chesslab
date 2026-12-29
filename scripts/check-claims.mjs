@@ -1,4 +1,4 @@
-// Looks for lesson texts that say something the board does not show. What it reports is worth reading, and not always wrong.
+// Looks for lesson texts that say something the board does not show. Its reports need checking by hand; some are false alarms.
 // - A reply named in the answer to a wrong move ("Black plays h6", "White takes the knight") that is far worse than the best one.
 // - "The bishop takes back", when no bishop can, and "only traded", when a queen went for a rook.
 // - "The open e-file", with a pawn on it, and "the loose queen on d7", when she is protected.
@@ -104,4 +104,4 @@ for (const c of courses) for (const l of c.lessons) l.steps.forEach((s, i) => {
   }
 })
 await Promise.all(Array.from({ length: Math.max(1, Math.min(4, cpus().length - 2)) }, async () => { const e = engine(); while (jobs.length) await jobs.shift()(e.look); e.quit() }))
-console.log(out.sort().join('\n') || 'Nothing to look at')
+console.log(out.sort().join('\n') || '0 to look at')

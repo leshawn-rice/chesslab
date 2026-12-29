@@ -15,7 +15,7 @@ import { openingResults, type OpeningResult, type PlayedGame } from './results'
 export const FEWEST_FOR_DOUBLE = 10
 /** Habits reach this many half-moves into a game. */
 export const REACH = 30
-/** In a position that came up often, only the latest times count, so that the double keeps up with the player. */
+/** In a position that came up often, only the latest times count, so that changes in the player's openings show. */
 const LATEST = 20
 
 /** What a player did in each position, by the pieces on the board and whose turn it is. */

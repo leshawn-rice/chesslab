@@ -1,4 +1,4 @@
-// The rules and the draws, as an outside review of the engine asked for.
+// The rules of chess and the draws in the house engine.
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { Board, chooseMove, dead, evaluate, liking, moveToUci, perft, positionKey, type Move } from '@shared/engine'
@@ -57,7 +57,7 @@ describe('repetition', () => {
     // The pawn is there, but taking would open the rank to the black king.
     expect(key('8/8/8/8/k2pP2R/8/8/4K3 b - e3 0 1')).toBe(key('8/8/8/8/k2pP2R/8/8/4K3 b - - 0 1'))
   })
-  // White is far behind, but Qe8+ and Qh5+ go on forever.
+  // White is far behind, but Qe8+ and Qh5+ give perpetual check.
   it.each([false, true])('saves a lost game by perpetual check (strong: %s)', (strong) => {
     const b = new Board('6k1/6p1/8/7Q/8/8/qr4PP/7K w - - 0 1')
     if (strong) expect(Math.abs(deepSearch(b, { until: Infinity, past: new Set() })(7, -Infinity, Infinity, 0))).toBe(0)
@@ -99,7 +99,7 @@ describe('draws without enough pieces', () => {
   })
 })
 
-it('gives an answer in reasonable time even when the first look is cut short', () => {
+it('answers in time even when the first search is cut short', () => {
   const level = { depth: 6, quiesce: true, noise: 0, blunder: 0, timeMs: 0 }
   for (const strong of [false, true]) {
     const t = Date.now()

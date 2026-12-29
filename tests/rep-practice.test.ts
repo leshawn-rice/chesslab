@@ -26,7 +26,7 @@ describe('practicing a repertoire', () => {
       if (leaveAt !== null) { expect(isMine(line[leaveAt])).toBe(false); expect(leaveAt).toBeGreaterThan(1) }
     }
   })
-  it('has nothing to plan without moves, and survives a repertoire that goes in circles', () => {
+  it('plans nothing without moves, and handles a repertoire with repeated positions', () => {
     expect(planRun(rep, 'black', none, { deviate: true })).toBeNull()
     const circle = movesOfPgn('1. Nf3 Nf6 2. Ng1 Ng8 3. e4', 'white')
     expect(planRun(circle, 'white', none, { deviate: false })!.line.length).toBeLessThan(6)

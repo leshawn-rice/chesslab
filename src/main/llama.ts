@@ -5,6 +5,9 @@ import { createServer } from 'node:net'
 import { availableParallelism } from 'node:os'
 import { basename, dirname } from 'node:path'
 
+/** What llama.cpp's server is called on this system. */
+export const LLAMA_PROGRAM = process.platform === 'win32' ? 'llama-server.exe' : 'llama-server'
+
 const IDLE_MS = 10 * 60000
 
 const freePort = () =>
@@ -17,17 +20,18 @@ const freePort = () =>
 /** Runs llama.cpp with one model file. Starts when first needed and stops after ten idle minutes, to give the memory back. */
 export class LlamaServer {
   private proc: ChildProcess | null = null
-  private running: { model: string; ready: Promise<{ url: string; key: string }> } | null = null
+  private running: { model: string; alone: boolean; ready: Promise<{ url: string; key: string }> } | null = null
   private idle: NodeJS.Timeout | undefined
 
-  constructor(private readonly program: string) {}
+  constructor(private readonly program: string, /** More arguments, for measuring. */ private readonly extra: string[] = []) {}
 
-  async connect(model: string): Promise<{ url: string; key: string }> {
+  /** `alone` leaves the graphics card out of it, for drivers that cannot do this. */
+  async connect(model: string, alone = false): Promise<{ url: string; key: string }> {
     if (!existsSync(model)) throw new Error(`The model file ${basename(model)} is no longer there. Choose it again.`)
-    if (this.running?.model !== model) {
+    if (this.running?.model !== model || this.running.alone !== alone) {
       this.stop()
-      const ready = this.start(model)
-      const mine = (this.running = { model, ready })
+      const ready = this.start(model, alone)
+      const mine = (this.running = { model, alone, ready })
       ready.catch(() => { if (this.running === mine) this.stop() })
     }
     clearTimeout(this.idle)
@@ -36,14 +40,14 @@ export class LlamaServer {
     return this.running!.ready
   }
 
-  private async start(model: string): Promise<{ url: string; key: string }> {
+  private async start(model: string, alone: boolean): Promise<{ url: string; key: string }> {
     if (!existsSync(this.program)) throw new Error('llama.cpp is missing. Run node scripts/fetch-local-ai.mjs.')
     const port = await freePort()
-    // Only this app knows the key, so nothing else on the computer can use the server.
+    // A random key, so that other programs on the computer cannot use the server.
     const key = randomBytes(24).toString('hex')
-    // Two cores stay free for Stockfish and the voice. This matters for models that do not fit on the graphics card.
+    // Two cores stay free for Stockfish and the voice, which matters when a model does not fit on the graphics card.
     // The idle setting frees the memory even if ChessLab crashed and could not stop it.
-    const args = ['-m', model, '-t', String(Math.max(2, (availableParallelism() >> 1) - 2)), '--host', '127.0.0.1', '--port', String(port), '-c', '8192', '-np', '1', '--reasoning', 'off', '--no-ui', '--sleep-idle-seconds', '900']
+    const args = ['-m', model, '-t', String(Math.max(2, (availableParallelism() >> 1) - 2)), '--host', '127.0.0.1', '--port', String(port), '-c', '8192', '-np', '1', '--reasoning', 'off', '--no-ui', '--sleep-idle-seconds', '900', ...(alone ? ['--device', 'none'] : []), ...this.extra]
     const proc = spawn(this.program, args, { cwd: dirname(this.program), windowsHide: true, env: { ...process.env, LLAMA_API_KEY: key }, stdio: ['ignore', 'ignore', 'pipe'] })
     this.proc = proc
     let log = ''

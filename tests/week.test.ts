@@ -10,7 +10,7 @@ import { Store } from '../src/main/store'
 
 const { courses } = loadCourses('content')
 const WED = new Date(2026, 11, 23, 10), later = (hours: number) => new Date(WED.getTime() + hours * 3600000)
-const stats = (focus: string | null, reviewed = 12) => ({ reviewed, advice: { text: `You need work on ${focus}.`, action: null, focus } }) as Stats
+const stats = (focus: string | null, reviewed = 12) => ({ reviewed, advice: { text: `You need work on ${focus}.`, why: ['Because.'], action: null, focus } }) as Stats
 const placed = (rating: number, missed: string[] = []): Placement => ({ at: '2026-12-01T00:00:00Z', rating, puzzleRating: rating + 200, known: [], missed })
 const facts = (over: Partial<WeekFacts> = {}): WeekFacts => ({ now: WED, recent: stats('detail:missed:fork'), all: () => stats(null, 0), placement: placed(1000), courses, lessons: {}, attempts: [], games: [], mistakesDue: 0, linesDue: 0, ...over })
 const answers = (n: number, ok: (i: number) => boolean, over: Partial<Attempt> = {}): Attempt[] => Array.from({ length: n }, (_, i) => ({ at: new Date(later(1).getTime() + i * 1000).toISOString(), kind: 'puzzle', ref: `p${i}`, themes: ['fork'], ok: ok(i), rating: 1000, mine: 1000, ...over }))
@@ -63,7 +63,7 @@ describe('a plan for the week', () => {
     expect(item(p, facts({ games: [game(1, false), game(2, false)] }), 'game')).toMatchObject({ done: 0, to: '/review/g2', note: 'You played 2 games that you have not reviewed yet.' })
     expect(viewWeek(p, f).left).toBeLessThan(viewWeek(p, facts()).left)
   })
-  it('asks for more when the idea is still shaky, and only then', () => {
+  it('asks for more only when too few answers were right', () => {
     const p = planWeek(null, facts())
     expect(item(p, facts({ attempts: answers(20, (i) => i < 9) }), 'practice')).toMatchObject({ done: 20, target: 25, note: 'You got 9 of the first 20 right, so here are 5 more.' })
     expect(item(p, facts({ attempts: answers(20, (i) => i < 15) }), 'practice')).toMatchObject({ done: 20, target: 20 })
@@ -93,7 +93,7 @@ describe('a plan for the week', () => {
     // Starting on a Saturday would leave one day.
     const sat = new Date(2026, 11, 26, 12)
     expect(new Date(planWeek(null, facts({ now: sat })).until).getTime() - sat.getTime()).toBeGreaterThan(7 * 86400000)
-    // A clock that ran ahead.
+    // A clock that was ahead.
     expect(planWeek(p, facts({ now: new Date(2026, 10, 1) })).from).toBe(new Date(2026, 10, 1).toISOString())
   })
   it('works on what the Practice page names first', () => {
@@ -103,6 +103,35 @@ describe('a plan for the week', () => {
       expect(firstOf(stats(null, 2), () => stats(key))?.key).toBe(key ?? undefined)
     }
     expect(firstOf(stats('lead', 2), () => stats('lead', 4))).toBeNull()
+  })
+  it('shares the time over the training days, and rests when asked to', () => {
+    // From a Monday, 60 minutes over 7 days, then over 3.
+    const mon = new Date(2026, 11, 21, 8), f = facts({ now: mon }), p = planWeek(null, f), all = viewWeek(p, f).left
+    expect(viewWeek(p, f).today).toMatchObject({ rest: false, minutes: Math.max(5, Math.round(all / 7 / 5) * 5), next: 'Tuesday' })
+    const three = planWeek(p, f, { rest: [1, 3, 5, 6] })
+    expect(three.items).toEqual(p.items)
+    expect(viewWeek(three, f).today).toMatchObject({ rest: false, minutes: Math.round(all / 3 / 5) * 5, next: 'Wednesday' })
+    const tue = { ...f, now: new Date(2026, 11, 22, 8) }
+    expect(viewWeek(planWeek(three, tue), tue).today).toEqual({ rest: true, minutes: 0, left: 0, next: 'Wednesday' })
+    // What was done today counts toward today, and what was done before makes the rest shorter.
+    const busy = { ...f, attempts: answers(20, () => true, { at: new Date(2026, 11, 21, 9).toISOString() }), now: new Date(2026, 11, 21, 12) }
+    expect(viewWeek(three, busy).today).toMatchObject({ left: 0 })
+    // The days off stay for the next week.
+    expect(planWeek(three, facts({ now: new Date(2026, 11, 29, 8) })).rest).toEqual([1, 3, 5, 6])
+  })
+  it('keeps what earlier weeks worked on, and compares the games', () => {
+    const week = (n: number) => new Date(2026, 11, 21 + 7 * n, 8), on = (n: number, focus: string, over: Partial<WeekFacts> = {}) => facts({ now: week(n), recent: stats(focus), ...over })
+    let p = planWeek(null, on(0, 'detail:missed:fork'))
+    for (const [n, focus] of [[1, 'detail:missed:fork'], [2, 'lead'], [3, 'area:safety']] as const) p = planWeek(p, on(n, focus))
+    expect(p.history.map((h) => h.key)).toEqual(['detail:missed:fork', 'detail:missed:fork', 'lead'])
+    expect(readWeek(JSON.stringify(p))!.history).toHaveLength(3)
+    const played = (n: number, day: number, found: boolean, slip: boolean) => Array.from({ length: n }, (_, i) => ({ color: 'w', game: { createdAt: new Date(2026, 11, day, 1, i).toISOString() }, found: { slips: slip ? [{ area: 'safety', details: [] }] : [], chances: [{ motif: 'fork', ply: 0, found }], lossByPhase: { opening: { moves: 10, loss: 0 } } } })) as unknown as WeekFacts['studied']
+    const cycles = viewWeek(p, on(3, 'area:safety', { studied: [...played(12, 1, false, true)!, ...played(12, 23, true, false)!] })).cycles
+    expect(cycles).toMatchObject([
+      { title: 'Keeping pieces safe', weeks: 1, games: { games: { before: 24, after: 0 }, parts: [{ kind: 'allowed', before: { count: 12, of: 240 }, change: null }] } },
+      { title: 'Winning endgames when you are ahead', weeks: 1, games: null },
+      { title: 'Missed forks', weeks: 2, games: { parts: [{ kind: 'missed', before: { count: 12, of: 12 }, after: { count: 0, of: 12 }, change: 'better' }] } }
+    ])
   })
   it('is saved, kept in backups, and cleared with the progress', () => {
     const s = new Store(':memory:'), t = new Trainer(s, () => [], () => WED)

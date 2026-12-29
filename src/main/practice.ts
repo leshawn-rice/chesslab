@@ -6,11 +6,12 @@ import { after, worthThinking, type Problem } from '@shared/calculate'
 import { OWN } from '@shared/exercise'
 import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
 import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
-import { cardId, type PracticePosition } from '@shared/practice'
+import { type OpeningCourse, cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
-import { isMine } from '@shared/repertoire'
-import { openingResults, type OpeningResult } from '@shared/results'
+import { reportOn, type RepReport } from '@shared/rep-report'
+import { isMine, type Side } from '@shared/repertoire'
+import { openingResults, type OpeningResult, type PlayedGame } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Course } from '@shared/content'
@@ -20,7 +21,7 @@ import { ownStarts, pickStart, reportOf, setStarts, sparOf, stepOf, subjectOf, t
 import { ratingHistory } from '@shared/rating'
 import type { Store } from './store'
 
-/** What a game shows. One damaged game, say from an edited backup, must not take all of practice and the statistics with it. */
+/** What a game shows. Errors from a damaged game are caught here, so that practice and statistics still work. */
 function findingsOf(game: GameRecord, color: 'w' | 'b'): GameFindings {
   try { return studyGame(game, color) } catch {
     const none = () => ({ moves: 0, loss: 0 })
@@ -28,7 +29,7 @@ function findingsOf(game: GameRecord, color: 'w' | 'b'): GameFindings {
   }
 }
 
-/** Enough games to show a pattern, recent enough to reflect how the person plays now. */
+/** Enough games to show a pattern, and recent enough to match how the person plays now. */
 const RECENT = 30
 /** Detailed patterns and trends need more games, and older ones still count. */
 const PATTERNS = 100
@@ -96,7 +97,7 @@ export class Trainer {
     })
   }
 
-  /** Big mistakes ready to try, worst first. Pass every game, because old ones come back too. */
+  /** Big mistakes ready to try, worst first. Pass every game, because old mistakes come back too. */
   private mistakes(studied: Studied[], least = 20): Extract<SessionItem, { kind: 'mistake' }>[] {
     const cards = this.store.cards()
     const now = this.now().toISOString()
@@ -111,6 +112,12 @@ export class Trainer {
     const { finished, everything } = this.look()
     const found = new Map(everything.map((x) => [x.game.id, x.found]))
     return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
+  }
+
+  repertoireReport(side: Side, courses: OpeningCourse[]): RepReport {
+    const { all, finished } = this.look()
+    const rating = ratingHistory([...all].reverse(), readPlacement(this.store.settings().placement)).at(-1)!
+    return reportOn(this.store.repertoire(), side, finished.filter((x) => !x.game.drill), rating, courses)
   }
 
   private habits: Habits | null = null
@@ -174,18 +181,21 @@ export class Trainer {
       openingsDue: this.dueNow(openings),
       openingsSeen: openings.map(([id]) => id),
       today: stamps.filter((s) => s >= start.toISOString()).length,
-      streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now()),
+      streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now(), readWeek(this.store.settings().weekPlan)?.rest),
       best: this.store.bestScores(),
       memory: this.store.memory(),
       names: unclaimedNames(all)
     }
   }
 
+  private whole(): PlayedGame[] {
+    const { finished } = this.look(), games = finished.filter((x) => !x.game.drill)
+    const found = new Map(this.study(games).map((x) => [x.game.id, x.found]))
+    return games.map((x) => ({ ...x, found: found.get(x.game.id) ?? null }))
+  }
   /** Numbers for the Statistics page. Imported games count, and practice positions do not. */
   stats(days: Days): Stats {
-    const { finished } = this.look()
-    const found = new Map(this.study(finished.filter((x) => !x.game.drill)).map((x) => [x.game.id, x.found]))
-    return buildStats({ games: finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) ?? null })), attempts: this.store.attempts(20000), days, now: this.now() })
+    return buildStats({ games: this.whole(), attempts: this.store.attempts(20000), days, now: this.now() })
   }
 
   /** The training plan for this week, brought up to date and saved. */
@@ -195,6 +205,8 @@ export class Trainer {
     const facts: WeekFacts = {
       now: this.now(), recent: this.stats(30), all: () => this.stats(null), placement: readPlacement(settings.placement), courses, lessons: this.store.progress().lessons,
       attempts: this.store.attempts(5000), games: playedGames(all).map((g) => ({ id: g.id, at: g.updatedAt, drill: g.drill?.area ?? null, reviewed: reviewed.has(g.id) })),
+      // The findings name ideas only where the engine's lines are known, as on the Statistics page.
+      studied: this.whole().filter((g) => hasLines(g.game.evals ?? [])).sort((a, b) => a.game.createdAt.localeCompare(b.game.createdAt)),
       mistakesDue: this.mistakes(everything).length, linesDue: this.dueNow(this.openings()).length
     }
     const plan = planWeek(saved, facts, change)
@@ -204,7 +216,7 @@ export class Trainer {
   }
 
   goals(courses: { done: number; of: number }[]): Goals {
-    return buildGoals({ now: this.now(), games: this.store.games(), answers: this.store.answers(), puzzlesSolved: this.store.progress().puzzlesSolved, openingsLearned: this.store.openingsLearned(), best: this.store.bestScores(), courses })
+    return buildGoals({ now: this.now(), games: this.store.games(), answers: this.store.answers(), puzzlesSolved: this.store.progress().puzzlesSolved, openingsLearned: this.store.openingsLearned(), best: this.store.bestScores(), courses, rest: readWeek(this.store.settings().weekPlan)?.rest })
   }
 
   /** Themes to practice, weakest first, each with the reason it was chosen. */
@@ -283,7 +295,7 @@ export class Trainer {
     const since = new Date(this.now().getTime() - 30 * 86400000).toISOString()
     const seen = new Set(this.store.attempts(20000).filter((a) => a.kind === 'rush' && a.ref.startsWith(CALC) && a.at >= since).map((a) => a.ref))
     const mix = <T>(all: T[]) => all.map((x) => ({ x, at: this.random() })).sort((a, b) => a.at - b.at).map(({ x }) => x)
-    // Newer games say more about how the person plays now.
+    // Newer games match the person's current play better.
     const own = mix(this.look().everything.flatMap(({ game, color, found }) => found.slips
       .filter((s) => s.loss >= 10 && s.ply > 0 && !seen.has(`${CALC}${game.id}:${s.ply}`) && worthThinking(s.fen, s.before))
       .map((s): Problem => ({
@@ -291,7 +303,7 @@ export class Trainer {
         game: { id: game.id, opponent: game.botId === 'imported' ? importedNames(game)[color === 'w' ? 1 : 0] : game.botName, date: game.createdAt, played: s.san, ply: s.ply }
       }))).slice(0, 40)).slice(0, 12)
     const mine = this.store.puzzleRating()
-    // A checkmate in one leaves nothing to compare.
+    // After a checkmate in one there is nothing to compare.
     const all = this.puzzles().filter((p) => p.moves.length >= 2 && !p.themes.includes('mateIn1') && !seen.has(`${CALC}p:${p.id}`))
     const near = mix(all.sort((a, b) => Math.abs(a.rating - mine + 100) - Math.abs(b.rating - mine + 100)).slice(0, 80))
     const puzzles: Problem[] = []
@@ -310,7 +322,7 @@ export class Trainer {
     const first = firstOf(this.stats(30), () => this.stats(null))
     const keys = [...new Set([...(first ? [first.key] : []), ...details.slice(0, 5).map((d) => `detail:${d.key}`), ...areas.map((a) => `area:${a.area}`)])]
     const worst = areas.find((a) => a.slips > 0)
-    // With nothing to go by, a middlegame is a fair start.
+    // Without any data, start with a middlegame.
     const key = [chosen, first?.key, worst && `area:${worst.area}`].find((k) => k && subjectOf(k)) ?? 'area:middlegame'
     const games = all.filter(sparOf)
     const rating = ratingHistory([...all].reverse(), readPlacement(this.store.settings().placement)).at(-1)!
@@ -348,7 +360,7 @@ export class Trainer {
     if (a.kind === 'lesson' && this.store.hasAttempt('lesson', a.ref)) return { due: null }
     this.store.addAttempt({ kind: a.kind, ref: a.ref, themes: a.themes, ok: a.ok, rating: a.rating ?? null, mine: a.rating === undefined ? null : this.store.puzzleRating() }, a, this.store.card(a.ref)?.seen)
     if (a.kind !== 'mistake' && (a.kind !== 'opening' || a.ref.startsWith('opening:odd:'))) return { due: null }
-    // A repertoire is for using, so its moves never stop coming back.
+    // Repertoire moves never count as learned for good, because they are played in games.
     return { due: this.store.recordCard(a.ref, a, a.ref.startsWith('opening:rep:') ? Infinity : undefined) }
   }
 }

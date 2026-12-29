@@ -9,6 +9,7 @@ import { AudioSettings } from '../components/AudioSettings'
 import { BackupSettings } from '../components/BackupSettings'
 import { TableSettings } from '../components/TableSettings'
 import { PrivacySettings } from '../components/Privacy'
+import { ReportSettings } from '../components/ReportSettings'
 import { ResetSettings } from '../components/ResetSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
@@ -70,7 +71,7 @@ export function SettingsPage() {
         </div>
         <div className="setting">
           <div><b>Motion</b><p className="small muted">Less motion turns off sliding pieces and other animations.</p></div>
-          <Segmented label="Motion" value={settings.motion ?? 'system'} onChange={(v) => void setSetting('motion', v)} options={[['system', 'Same as Windows'], ['less', 'Less']]} />
+          <Segmented label="Motion" value={settings.motion ?? 'system'} onChange={(v) => void setSetting('motion', v)} options={[['system', 'Same as system'], ['less', 'Less']]} />
         </div>
       </section>
       <section className="card">
@@ -90,9 +91,9 @@ export function SettingsPage() {
       </section>
       <section className="card stack" style={{ gap: 14 }}>
         <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${canUseModel(settings) ? 'good' : ''}`}>{canUseModel(settings) ? 'On' : 'Off'}</span></div>
-        <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
+      <ReportSettings />
       <PrivacySettings />
       <TableSettings />
       <BackupSettings />

@@ -4,7 +4,7 @@ import { isLocal, LEGALITY_TRIES, LLAMA_CPP, movePrompt, parseMove } from '@shar
 type Message = { role: 'system' | 'user'; content: string }
 
 /** Where keys and the built-in llama.cpp come from. The main process fills this in. */
-export const llmAccess: { /** The person wants nothing sent to other computers. */ offline: () => boolean; key: (origin: string) => string | undefined; llama: (model: string) => Promise<{ url: string; key: string }> } = {
+export const llmAccess: { /** The person wants nothing sent to other computers. */ offline: () => boolean; key: (origin: string) => string | undefined | Promise<string | undefined>; llama: (model: string) => Promise<{ url: string; key: string }> } = {
   offline: () => false,
   key: () => undefined,
   llama: () => Promise.reject(new Error('llama.cpp is not set up.'))
@@ -17,7 +17,7 @@ async function endpoint(baseUrl: string, path: string, model = ''): Promise<{ ur
   try { u = new URL(base) } catch { throw new Error('That server address is not valid.') }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('The server address must start with http:// or https://.')
   if (llmAccess.offline() && !isLocal(base)) throw new Error('Internet is off under Privacy in Settings, so ChessLab does not use this model.')
-  const key = local?.key ?? llmAccess.key(u.origin)
+  const key = local?.key ?? await llmAccess.key(u.origin)
   const headers: Record<string, string> = {}
   if (key) {
     if (u.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(u.hostname)) throw new Error('ChessLab only sends an API key over https://.')

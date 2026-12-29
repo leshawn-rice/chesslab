@@ -1,5 +1,5 @@
 // Board encoding for the Maia-3 network, matching tokenize_board and its move list in CSSLab/maia3.
-// The network always sees the board from the side that is to move, with up to seven earlier positions.
+// The network sees the board from the side to move, with up to seven earlier positions.
 const PIECES = 'PNBRQK'
 const HISTORY = 8
 export const MAIA3_MOVES = 64 * 64 + 8 * 8 * 4

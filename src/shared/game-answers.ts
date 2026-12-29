@@ -1,5 +1,5 @@
 // Answers questions about a whole game, such as "Where did I start losing?", from Stockfish's view of every position in it.
-// Everything is said by ChessLab itself. The language model has no part in this.
+// No language model is involved.
 import { Chess, type Color, type PieceSymbol } from 'chess.js'
 import { NAMES } from './bots'
 import { momentOf, type CoachQuestionAsked } from './coach'
@@ -155,7 +155,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   if (topic === 'mistakes' && !who) return (['w', 'b'] as const).map((c) => { const ms = costly(theirs(c)); return ms.length ? `${capital(nameFor(c, q).is)} made ${counts(ms)}, and the most costly was ${short(ms[0])}.` : `${capital(nameFor(c, q).is)} made no real mistakes.` }).join(' ')
   if (topic === 'biggest' && !who) { const [m] = costly(all); return m ? `The biggest mistake of the game came on move ${number(m)}, when ${nameFor(sideOf(m), q).is} played ${m.san}. It was ${verdict(m)}. ${why(m)}` : 'Neither side made a real mistake.' }
 
-  /** Who was clearly better in each position. A lead that is gone after a move or two was only a chance, unless the game ended there. */
+  /** Who was clearly better in each position. A lead that is gone after a move or two does not count, unless the game ended there. */
   function leads(spots: Evaluation[]): number[] {
     const raw = spots.map((e) => { const c = winChance(e); return c > 65 ? 1 : c < 35 ? -1 : 0 }), out = [...raw]
     for (let i = 0; i < raw.length;) { let j = i; while (j < raw.length && raw[j] === raw[i]) j++; if (raw[i] && j - i < 3 && j < raw.length) out.fill(0, i, j); i = j }
@@ -268,7 +268,6 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       const balance = (i: number) => (played[i]?.before ?? h.fen()).split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase()] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
       // Won back on another square, or paid for a move or two earlier, it was not lost. A run of captures is followed to its end.
       const least = type === 'p' ? 1 : 2, kept = (i: number) => { const paid = played[i + 1]?.captured, ends = [i + 3, i + 5]; while (played[ends.at(-1)! - 1]?.captured) ends.push(ends.at(-1)! + 2); const later = Math.max(...ends.map((k) => balance(Math.min(k, played.length)))); return !(paid && WORTH[paid] >= WORTH[played[i].captured!]) && balance(i) - balance(i + 1) >= least && [i, i - 1, i - 3].every((k) => balance(Math.max(0, k)) - later >= least) }
-      // The most costly one, and the first of those.
       const gone = played.map((x, i) => ({ x, i })).filter(({ x, i }) => x.color !== who && x.captured && i >= game.from && (type ? x.captured === type : WORTH[x.captured] >= 3)
         && net(x, i) >= least && kept(i)).sort((a, b) => net(b.x, b.i) - net(a.x, a.i) || a.i - b.i)[0]
       const name = type ? NAMES[type] : 'piece', free = /\bfor (nothing|free)\b/.test(low), no = free ? 'No. ' : ''

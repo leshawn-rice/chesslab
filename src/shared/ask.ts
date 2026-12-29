@@ -10,6 +10,7 @@ import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standin
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
+import { openSubject } from './open-subjects'
 import { lineWins } from './weakness'
 
 export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
@@ -42,6 +43,12 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     if (said) return said
   }
   if (aboutChess(text)) return null
+  const said = await answerBoard(q, tools, text, g), open = said && openSubject(text, g.fen(), q)
+  return open ? `${open} ${said.replace(`${UNSURE} `, '')}` : said
+}
+
+const UNSURE = 'I am not sure what you mean, so here is where the game stands.'
+async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g: Chess): Promise<string | null> {
   const fen = g.fen(), over = g.isGameOver()
   const typed = read(text)
 
@@ -116,7 +123,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const mates = then.mate !== undefined && Math.sign(then.mate) === (by === 'w' ? 1 : -1)
     if (!then.best || (gain < 12 && !(mates && now.mate === undefined))) return `${capital(who.is)} ${be} not threatening anything serious right now.`
     const at = free.fen(), m = free.move(then.best)
-    // Moving out of danger is a wish, not a threat.
+    // Moving out of danger is not a threat.
     const calm = !mates && !m.captured && !ideasOf(at, m.san, q).some((i) => /^(attacks|puts|pins|makes)/.test(i))
     const does = free.isCheckmate() ? ', which is checkmate' : mates ? ', which starts a forced checkmate' : m.captured ? `, ${takes(at, m, q, 'taking')}` : (() => { const i = ideasOf(at, m.san, q).slice(0, 2); return i.length ? `, which ${list(i)}` : '' })()
     return calm ? `${capital(who.is)} ${be} not threatening anything serious, but would like to play ${m.san}${does}.` : `${capital(who.is)} ${be} threatening ${m.san}${does}.`
@@ -268,7 +275,7 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
       if (from && line[0]) l.move(line[0])
       if (line.length > from && lineWins(l.fen(), line.slice(from)) >= Math.min(down, WORTH[x.captured!])) { l.move(line[from]); say(false); out.push(`${capital(you.is)} can win it back, starting with ${l.history().at(-1)}.`) }
       else {
-        // Whoever stands well without it got something else for it, as in a gambit.
+        // A side that stands well anyway got something else for it, as in a gambit.
         const fine = chance(e, me) >= 45
         say(!fine)
         out.push(`I do not see a way to win it back by force${plain && fine ? `, but ${standing(e, q)}` : ''}.`)
@@ -382,13 +389,12 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     if (has(/\b(how|should|what)\b/i)) out.push(await bestLine())
     return [...new Set(out)].join(' ')
   }
-  const unsure = 'I am not sure what you mean, so here is where the game stands.'
   // A question that looks back is not one about the next move, whatever words it shares with one.
   const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
   if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
   if (tools.known?.(text) && !tied(text)) return null
   // Nothing fits, so this says so and gives what is most often wanted.
-  return over ? `I am not sure what you mean. ${await bestLine()}` : `${unsure} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
+  return over ? `I am not sure what you mean. ${await bestLine()}` : `${UNSURE} Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
 }
 

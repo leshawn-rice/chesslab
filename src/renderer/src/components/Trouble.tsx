@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import { Empty } from './ui'
 
-/** Keeps the menu usable when a screen fails to draw. */
+/** Shows an error in place of a screen that failed to draw, and keeps the menu usable. */
 export class Trouble extends Component<{ children: ReactNode }, { message: string | null }> {
   state = { message: null as string | null }
   static getDerivedStateFromError(e: unknown) { return { message: e instanceof Error ? e.message : String(e) } }

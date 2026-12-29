@@ -294,7 +294,7 @@ describe('chess sites', () => {
   const stream = ['aaaaaaa1', 'aaaaaaa2', 'aaaaaaa3', 'aaaaaaa4'].map((id, i) => lichess(id, ['01:00:00', '02:00:00', '02:00:00', '03:00:00'][i], ['1. e4 c5 0-1', '1. d4 d5 0-1', '1. c4 e5 0-1', '1. Nf3 d5 0-1'][i])).join('')
   const flow = (path: string) => (path.startsWith('/api/games') ? new Response(stream) : json(path.endsWith('rating-history') ? [] : { perfs: {} }))
   const openings = (s: Store) => s.ownGames().map((g) => g.moves[0]).sort()
-  it.each([['chesscom', 'quietknight', monthly], ['lichess', 'quiet_k', flow]] as const)('lose nothing and double nothing when a %s import is stopped after any game and tried again', async (site, name, answer) => {
+  it.each([['chesscom', 'quietknight', monthly], ['lichess', 'quiet_k', flow]] as const)('have no missing or duplicate games when a %s import is stopped after any game and tried again', async (site, name, answer) => {
     for (let stopAt = 1; stopAt <= 4; stopAt++) {
       const t = setup(answer)
       const first = await t.sites.once((s) => t.sites.fetch(site, name, 30, (n) => { if (n === stopAt) t.sites.cancel() }, s))

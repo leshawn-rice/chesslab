@@ -2,6 +2,29 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.9.0
+
+The coach is easier to set up and shows what its explanations rest on, there are more lessons and puzzles, and ChessLab now also runs on Linux.
+
+- Set up a language model for the coach with one button. ChessLab picks a free one that suits your computer, downloads it, tries it and turns it on. You need no account or API key.
+- Each explanation from the coach says whether ChessLab wrote it, whether a model's wording was checked, or whether nothing could check it. You can open the facts and Stockfish's lines behind it.
+- The coach says so when it cannot judge something, such as a long-term plan or how safe a king is. Many more wrong explanations from a language model are caught before you see them.
+- You can report a wrong explanation. Reports stay on your computer, and you can copy or delete them in Settings.
+- The review has live engine lines. Click one to go on from there on the analysis board.
+- Two new endgame courses with 14 lessons, 13 more endgame positions to play out, and six more master games.
+- About 6,600 more puzzles, with eight new themes.
+- **Find weak spots** checks your opening repertoire for likely moves you have no answer to and for moves that Stockfish doubts.
+- Statistics count a mistake out of the chances there were to make it, show how sure the number is, and look back month by month.
+- The weekly plan says why it recommends something, keeps your days off free, and shows earlier weeks.
+- If your data is damaged, ChessLab leaves the file as it is and opens what it can. One damaged game, bot, linked account or other entry no longer hides the rest or spoils a backup.
+- Every backup is read back right after it is written, and ChessLab tells you if it could not be restored.
+- ChessLab runs on Ubuntu 24.04, from a `.deb` package. Local models on a graphics card are untested there.
+- ChessLab is offered only under the AGPL. The separate paid license is gone.
+
+You need Windows 10 or 11, or Ubuntu 24.04, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.9.0-linux-x64.deb`.
+
+To update from 0.8.0, save a backup in Settings and install the new version over the old one. After that, 0.8.0 can no longer open your data.
+
 ## 0.8.0
 
 The first version you can download from GitHub. ChessLab is an app for learning and playing chess, from the first moves to a rating of about 2000. It needs no account, and your games stay on your computer.

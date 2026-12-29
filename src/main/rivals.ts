@@ -9,7 +9,7 @@ import type { Site } from '@shared/sites'
 import { importGames, type ChessSites } from './chess-sites'
 import { Store } from './store'
 
-/** Newest first. More than this says little about how someone opens now. */
+/** Newest first. Older games say little about how someone opens now. */
 const MOST = 2000
 /** One download takes the oldest games of its time first, so a busy player needs a few to get to the newest. */
 const ROUNDS = 5

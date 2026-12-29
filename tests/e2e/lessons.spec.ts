@@ -32,7 +32,7 @@ for (const course of courses)
             const at = `${lesson.id} step ${i + 1}`
             if (s.type === 'game') {
               const { moves, stops } = readGame(s)
-              // The first game runs by itself, as a person would let it. The others are stepped through, which is quicker.
+              // The first game runs by itself. The others are stepped through, which is quicker.
               const on = page.getByRole('button', { name: lesson === course.lessons[0] ? /^(Start the game|Play on)$/ : 'Next move' })
               const forward = async () => { if (await on.isEnabled({ timeout: 100 }).catch(() => false)) await on.click({ timeout: 1000 }).catch(() => {}); else await page.waitForTimeout(50) }
               const done = page.getByText(`You answered ${stops.length} of ${stops.length} questions at the first try.`)

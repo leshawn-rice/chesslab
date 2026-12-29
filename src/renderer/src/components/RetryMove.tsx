@@ -38,7 +38,7 @@ export function RetryMove({ move, before, label, previous, orientation, count, o
     setTried({ uci, san }); setError(''); setSaid('')
     let loss = uci === move.bestUci ? 0 : move.loss
     if (uci !== move.bestUci && uci !== move.uci) {
-      // Another move may be just as good, so Stockfish has the last word.
+      // Another move may be just as good, so Stockfish decides.
       setState('checking')
       try { loss = await lossOf(move.fenBefore, uci, before) } catch (e) {
         if (!gone.current) { setError((e as Error).message); setTried(null); setState('solving') }

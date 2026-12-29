@@ -10,7 +10,6 @@ import { Empty, PageHeader } from '../components/ui'
 
 const count = (n: number) => `${n} ${n === 1 ? 'chapter' : 'chapters'}`
 
-/** All notebooks. */
 export function Notebooks() {
   const navigate = useNavigate()
   const [all, setAll] = useState<NotebookHead[] | null>(null)
@@ -47,7 +46,6 @@ export function Notebooks() {
   )
 }
 
-/** One notebook and its chapters. */
 export function NotebookPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()

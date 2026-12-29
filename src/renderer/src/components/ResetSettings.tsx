@@ -7,7 +7,6 @@ import { useApp } from '../state'
 type What = 'progress' | 'everything'
 const PROGRESS = 'your games, including imported ones, your ratings, puzzle and practice results, finished lessons, goals and achievements, your own opening lines, your notebooks and puzzle collections, and your Chess.com and Lichess usernames'
 
-/** Clears progress, or everything, after asking. */
 export function ResetSettings() {
   const { reload } = useApp()
   const [asking, setAsking] = useState<What | null>(null)
@@ -26,7 +25,7 @@ export function ResetSettings() {
     keepBoard(freshBoard())
     setAsking(null)
     await reload()
-    setMessage({ kind: 'good', undo: true, text: `${what === 'progress' ? 'Your progress is cleared.' : 'ChessLab is like new.'} A copy of what you had is in ${copy}. Delete that file if you do not want to keep it.` })
+    setMessage({ kind: 'good', undo: true, text: `${what === 'progress' ? 'Your progress is cleared.' : 'Everything is cleared.'} A copy of what you had is in ${copy}. Delete that file if you do not want to keep it.` })
   })
   const undo = () => run(async () => { await api('backup:undo'); await reload(); setMessage({ kind: 'good', text: 'Everything is back, apart from any API keys that were cleared.' }) })
   return (

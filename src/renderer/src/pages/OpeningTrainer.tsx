@@ -29,7 +29,7 @@ export function Openings() {
   if (!data) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   return (
     <div className="page">
-      <PageHeader title="Opening trainer" sub="Learn a line move by move, then play it from memory. Each line comes back later, so that you keep it." back={{ to: '/practice', label: 'Practice' }} />
+      <PageHeader title="Opening trainer" sub="Learn a line move by move, then play it from memory. It comes back later so that you do not forget it." back={{ to: '/practice', label: 'Practice' }} />
       <section className="card row">
         <div className="grow"><h2>My repertoire</h2><p className="muted">The openings you play, for each color, with your own branches and notes.</p></div>
         {data.cards.openingsDue.some((x) => x.startsWith('opening:rep:')) && <Link className="tag gold" to="/practice/repertoire/practice">{data.cards.openingsDue.filter((x) => x.startsWith('opening:rep:')).length} due</Link>}

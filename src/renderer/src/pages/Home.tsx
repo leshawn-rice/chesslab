@@ -8,6 +8,7 @@ import { readPlacement } from '@shared/placement'
 import { endingWord } from '@shared/ending'
 import { ratingHistory } from '@shared/rating'
 import { useApp } from '../state'
+import { EasyCoach } from '../components/EasyCoach'
 import { CourseArt } from '../components/CourseArt'
 import { GoalCards } from '../components/Goals'
 import { LineChart } from '../components/LineChart'
@@ -39,7 +40,7 @@ export function Home() {
   if (fresh && !settings.placement && !progress.puzzlesSolved) return <Navigate to="/placement" replace />
   return (
     <div className="page">
-      <PageHeader title={fresh ? 'Welcome to ChessLab' : 'Welcome back'} sub={fresh ? 'Learn by moving the pieces, then try what you learned against an opponent at your level.' : undefined} />
+      <PageHeader title={fresh ? 'Welcome to ChessLab' : 'Welcome back'} sub={fresh ? 'Start with a lesson, or play a bot at your level.' : undefined} />
       <section className="card hero">
         {next ? (
           <>
@@ -59,9 +60,10 @@ export function Home() {
             <CourseArt course={next.course} lesson={next.lesson} />
           </>
         ) : (
-          <><div className="stack"><h2 style={{ fontSize: 'var(--fs-2xl)' }}>You have finished every lesson</h2><p className="muted">Keep going with the video courses, which reach up to about 2000.</p><Link className="btn primary lg start" to="/videos">Video courses</Link></div><MiniBoard fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" /></>
+          <><div className="stack"><h2 style={{ fontSize: 'var(--fs-2xl)' }}>You have finished every lesson</h2><p className="muted">The video courses go on from here, up to a rating of about 2000.</p><Link className="btn primary lg start" to="/videos">Video courses</Link></div><MiniBoard fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" /></>
         )}
       </section>
+      <EasyCoach home />
       {!fresh && <WeekCard />}
       <div className="grid">
         <section className="card stack">

@@ -27,7 +27,7 @@ export class UciEngine {
   private current = new Map<string, string>()
   name = ''
 
-  /** `quiet` engines leave the processor to the rest of the computer unless someone waits for them. */
+  /** `quiet` engines run at low priority unless someone waits for them. */
   constructor(private readonly cmd: UciCommand, private readonly quiet = false) {}
 
   private enqueue<T>(run: () => Promise<T>, rank: () => Rank = () => RANK.now, again = false): Promise<T> {
@@ -55,7 +55,7 @@ export class UciEngine {
   private yieldTo(low: boolean): void {
     if (!this.quiet || !this.proc?.pid || this.low === low) return
     this.low = low
-    try { setPriority(this.proc.pid, low ? constants.priority.PRIORITY_BELOW_NORMAL : constants.priority.PRIORITY_NORMAL) } catch { /* It only runs a little less politely. */ }
+    try { setPriority(this.proc.pid, low ? constants.priority.PRIORITY_BELOW_NORMAL : constants.priority.PRIORITY_NORMAL) } catch { /* Without the lower priority it still works. */ }
   }
 
   private send(line: string): void {
@@ -93,7 +93,7 @@ export class UciEngine {
     proc.stderr.resume()
     proc.on('close', () => { if (this.proc === proc) this.proc = null })
     createInterface({ input: proc.stdout }).on('line', (line) => {
-      // An engine that was stopped may still have words on the way, and they are not for the next one.
+      // Output of the search that was stopped can still arrive, and it must not count for the next one.
       if (this.proc !== proc) return
       if (line.startsWith('id name ')) this.name = line.slice(8).trim()
       for (const l of [...this.listeners]) l(line)
@@ -140,7 +140,7 @@ export class UciEngine {
         return l.startsWith('bestmove')
       }, timeoutMs)
       this.send(`position fen ${startFen}${moves.length ? ` moves ${moves.join(' ')}` : ''}`)
-      // Something more urgent may have come while the engine was getting ready.
+      // A more urgent request may have arrived while the engine was getting ready.
       this.send(this.doing?.cut ? 'go depth 1' : go)
       const best = (await done).split(/\s+/)[1]
       const late = chances.filter((c) => c !== undefined).slice(-4), shaky = Math.round(Math.max(...late) - Math.min(...late))

@@ -50,13 +50,12 @@ function voiceContext(): AudioContext {
   if (voiceCtx.state === 'suspended') void voiceCtx.resume()
   return voiceCtx
 }
-// Hearing is not linear, so the slider is squared.
+// Loudness is not perceived linearly, so the slider is squared.
 const level = (percent: number) => (Math.min(100, Math.max(0, percent)) / 100) ** 2
 function setVolumes() {
   if (ctx) soundGain.gain.value = level(now.soundVolume)
   if (voiceCtx) voiceGain.gain.value = level(now.voiceVolume)
 }
-/** Called whenever settings change. */
 export function applyAudioSettings(s: Settings): void {
   now = audioSettings(s)
   setVolumes()
@@ -78,13 +77,13 @@ export function playSound(name: SoundName, delay = 0): void {
   }
   const n = c.createBufferSource()
   n.buffer = b
-  // No two real knocks are quite the same.
+  // Varies each knock a little.
   if (KNOCKS.has(name)) n.playbackRate.value = 0.98 + Math.random() * 0.04
   n.connect(soundGain)
   n.start(c.currentTime + delay)
 }
 
-export interface Speaking { text: string; state: 'loading' | 'playing' | 'paused'; /** The written words being read now. */ caption?: string }
+export interface Speaking { text: string; state: 'loading' | 'playing' | 'paused'; caption?: string }
 let speaking: Speaking | null = null
 let error: { text: string; message: string } | null = null
 let run = 0
@@ -202,7 +201,7 @@ async function read(text: string, parts: Passage[], voice: string, mine: number)
       at += b.duration
       nodes.push(n)
       if (speaking?.state === 'loading') { speaking = { text, state: 'playing' }; tell() }
-      // Wait until shortly before the end, so a stop takes effect and little is prepared for nothing.
+      // Waits until shortly before the end, so that a stop takes effect and little is prepared in vain.
       await until(at - 0.6)
       if (mine !== run) return
     }

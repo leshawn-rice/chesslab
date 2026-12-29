@@ -41,7 +41,7 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
   }
 }
 
-/** How a comment opens. The verdict is known before the model writes a word, and the voice keeps these lines ready, so the coach can speak at once. */
+/** How a comment opens. It is known before the model writes anything, and the voice has these lines ready, so the coach can speak at once. */
 const LEADS: Record<Verdict | 'mate', string[]> = {
   mate: ["That's checkmate."],
   best: ["That's the best move.", "That's exactly right.", "That's the move I would pick too."],
@@ -94,7 +94,7 @@ export function plainRest(m: Moment, view: CoachView): string {
 export const leftOpening = (m: Moment, v: CoachView): string => (m.book?.left && v.opening && m.color === v.color ? `That leaves the ${v.opening}, where ${m.book.left.join(' or ')} is usual here. Let's play on. ` : '')
 
 export type Message = { role: 'system' | 'user'; content: string }
-export const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no numbers for scores.'
+export const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no scores. Write moves and squares the way they are given, such as Nf3 and e4.'
 
 /** Everything a comment may say about a move, in plain sentences. */
 export function factsOf(m: Moment, v: CoachView): string[] {
@@ -106,12 +106,12 @@ export function factsOf(m: Moment, v: CoachView): string[] {
     ...(good && m.ideas.length ? [`The move ${list(m.ideas)}.`] : []),
     ...(good && m.book?.note ? [m.book.note] : []),
     ...(m.opening ? [`This is the ${m.opening.replace(/^The /, '')}.`] : []),
-    // Said this way, the model keeps straight whose better move it was.
+    // Phrased this way, the model does not mix up whose better move it was.
     ...(good ? [] : whyBad(m, v).map((f) => (m.bestSan && f.startsWith(`${m.bestSan} was better`) ? f.replace(`${m.bestSan} was better: it`, `${capital(mover.is)} should have played ${m.bestSan} instead, because it`).replace(`${m.bestSan} was better`, `${capital(mover.is)} should have played ${m.bestSan} instead`) : f))),
   ]
 }
 
-/** Whether there is anything for the model to put into words. A quiet move leaves it nothing true to add. */
+/** Whether there is anything for the model to put into words. For a quiet move there is not. */
 export const worthWords = (m: Moment) => !m.over && !((m.verdict === 'best' || m.verdict === 'good') && !m.ideas.length && !m.book?.note && !m.opening)
 
 export const NO_JUDGING = 'Never say who is winning, who stands better or how good a position is, and do not use the word "position": that is added for you.'
@@ -141,5 +141,10 @@ export function staysOnFacts(text: string, m: Moment, v: CoachView): boolean {
   const { moves, captures } = knownOf(m)
   return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.verdict, mover: m.color, moves, captures })
 }
-export const tidy = (reply: string) => reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/[*_#`]+(?=\S)|(?<=\S)[*_`]+/g, '').trim()
+const DIGITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
+/** Small models sometimes spell squares out: "on e four", "Qxfthree". Glued together they count only after a piece or a capture, because "done" is a word. "a" is one too, so alone it takes a word like "on" in front and the end of a phrase behind. */
+const NUMBER = `(${DIGITS.join('|')})\\b`
+const SPELLED = [new RegExp(`\\b((?:[KQRBN][a-h1-8]?x?|[a-h]x)[a-h]) ?${NUMBER}`, 'g'), new RegExp(`(?<!['’])\\b([b-h]) ${NUMBER}`, 'g'), new RegExp(`(?<=\\b(?:on|to|from) )(a) ${NUMBER}(?=[.,;!?]|$)`, 'g')]
+export const squaresInDigits = (text: string) => SPELLED.reduce((t, r) => t.replace(r, (_, at: string, n: string) => at + (DIGITS.indexOf(n) + 1)), text)
+export const tidy = (reply: string) => squaresInDigits(reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/[*_#`]+(?=\S)|(?<=\S)[*_`]+/g, '').trim())
 

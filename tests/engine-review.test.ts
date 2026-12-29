@@ -1,4 +1,4 @@
-// Cases raised by outside reviews of the house engine and the Maia code.
+// Edge cases of the house engine and the Maia code.
 import { describe, expect, it } from 'vitest'
 import { Chess, type Square } from 'chess.js'
 import { Board, chooseMove, evaluate, moveToUci, positionKey } from '@shared/engine'

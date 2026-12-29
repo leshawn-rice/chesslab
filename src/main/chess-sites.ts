@@ -1,17 +1,17 @@
 // Imports games from PGN text, and fetches a person's public games and ratings from Chess.com and Lichess.
-// It goes online only inside fetch(), which runs when the person asks. It sends the username and nothing else about them.
+// It goes online only inside fetch(), which runs when the person asks, and sends only the username.
 import { randomUUID } from 'node:crypto'
 import { emptyResult, sameGame, type ImportResult } from '@shared/imports'
 import { fromPgn, splitPgn, VariantError } from '@shared/pgn'
 import { chesscomRatings, goodUsername, lichessHistory, lichessRatings, SITE_NAMES, type Site, type SiteAccount } from '@shared/sites'
 import type { Store } from './store'
 
-/** Enough for months of play, and few enough to finish in minutes. */
+/** Enough for months of play, and still done in minutes. */
 const MOST_GAMES = 1000
 /** Lichess sorts by when games began, so long games that began earlier need a second look. */
 const LICHESS_OVERLAP = 7 * 86_400_000
 const HOSTS: Record<Site, string> = { chesscom: 'https://api.chess.com', lichess: 'https://lichess.org' }
-/** More than any month or download should need. Anything longer is not read to the end. */
+/** Reading stops with an error after this many bytes. */
 const MOST_BYTES = 30_000_000
 type Progress = (done: number, total: number | null) => void
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
@@ -56,7 +56,7 @@ class Importer {
 export async function importGames(store: Store, pgns: string[], onProgress: Progress = () => {}, now = new Date()): Promise<ImportResult> {
   if (!pgns.length) throw new Error('There are no games in that.')
   const importer = new Importer(store, now.toISOString())
-  // Saved a few at a time, so that the window can breathe in between.
+  // Saved in small batches to keep the window responsive.
   for (let i = 0; i < pgns.length; i += 10) {
     store.together(() => { for (const pgn of pgns.slice(i, i + 10)) importer.add(pgn) })
     if (i + 10 <= pgns.length) { onProgress(i + 10, pgns.length); await pause() }
@@ -82,13 +82,11 @@ export function undoImport(store: Store, ids: string[]): void {
 
 export class ChessSites {
   private running: AbortController | null = null
-  /** When a site that asked for a rest may be asked again. */
   private readonly resting = new Map<Site, number>()
 
   /** `hosts` is only for tests. */
   constructor(private readonly store: () => Store, private readonly net: Fetch, private readonly hosts = HOSTS, private readonly now: () => number = Date.now, private readonly patience = 30_000, private readonly most = MOST_BYTES) {}
 
-  /** Runs one import at a time. */
   async once<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
     if (this.running) throw new Error('ChessLab is still importing. Wait for that to finish first.')
     const mine = (this.running = new AbortController())
@@ -99,8 +97,7 @@ export class ChessSites {
   private async get(site: Site, path: string, signal: AbortSignal, accept = 'application/json'): Promise<Response> {
     const name = SITE_NAMES[site]
     if ((this.resting.get(site) ?? 0) > this.now()) throw new SiteError(`${name} asked ChessLab to slow down. Wait a few minutes, then try again.`)
-    // Nothing is cached, or usernames and answers would stay on the disk after everything in ChessLab was cleared.
-    // Gives up when the site does not start to answer.
+    // Not cached, or usernames and answers would stay on the disk after everything in ChessLab was cleared.
     const late = new AbortController()
     const timer = setTimeout(() => late.abort(), this.patience)
     let r: Response
@@ -162,7 +159,6 @@ export class ChessSites {
     const onward = account.from !== null && account.through !== null && account.from <= since
     const start = onward ? account.through! : since
     const save = (change: Partial<SiteAccount>) => { account = { ...account, ...change }; store.saveAccount(account) }
-    /** Everything between the start and this time is here now. */
     const reached = (t: number) => { if (t > start) save({ from: onward ? account.from : since, through: t }) }
     try {
       signal.throwIfAborted()
@@ -172,7 +168,7 @@ export class ChessSites {
     } catch (e) {
       if (signal.aborted) result.problem = 'You stopped the download. The games that came through are saved.'
       else if (!(e instanceof SiteError)) throw e
-      // With nothing to show for it, the problem is the whole answer.
+      // Nothing arrived, so report the problem itself.
       else if (!account.checkedAt || (!result.ids.length && !result.duplicateIds.length)) throw e
       else result.problem = e.message
     }
@@ -236,7 +232,7 @@ export class ChessSites {
         throw new SiteError('Lichess sent far more than ChessLab expected, so it stopped reading.')
       }
       waiting += part.done ? text.decode() : text.decode(part.value, { stream: true })
-      // The last game may still be on its way. Each one starts with its event.
+      // The last game may be incomplete. Each game starts with its event.
       const cut = part.done ? waiting.length : waiting.lastIndexOf('\n[Event "') + 1
       const games = splitPgn(waiting.slice(0, cut))
       waiting = waiting.slice(cut)

@@ -30,7 +30,7 @@ describe('strong search', () => {
     }
     expect(seen.size).toBeGreaterThan(500)
   })
-  it('judges mirrored positions alike', () => {
+  it('scores mirrored positions the same', () => {
     for (const fen of ['r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1', '8/5k2/8/2P5/8/1p6/8/4K2R w - - 0 1']) {
       const flipped = fen.split(' ')[0].split('/').reverse().join('/').replace(/[a-z]/gi, (c) => (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()))
       expect(judge(new Board(`${flipped} b - - 0 1`))).toBe(judge(new Board(fen)))

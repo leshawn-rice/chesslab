@@ -10,6 +10,7 @@ import { api } from '../api'
 import { useApp } from '../state'
 import { GameFilter } from '../components/GameFilter'
 import { openingOf } from '../components/OpeningLine'
+import { Unreadable } from '../components/Unreadable'
 import { Badge, Empty, PageHeader } from '../components/ui'
 
 export function outcome(g: GameRecord): [string, string] {
@@ -32,10 +33,11 @@ export function Games() {
   const run = async (fn: () => Promise<void>) => { setMessage(null); try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } }
   return (
     <div className="page">
-      <PageHeader title="My games" section="games" sub="Every game you play is saved here. Review one to see where it turned.">
+      <PageHeader title="My games" section="games" sub="Your finished games are saved here, ready to review.">
         <Link className="btn" to="/games/import"><Upload size={17} /> Import games</Link>
       </PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}
+      <Unreadable kind="games" after={games} />
       {games.length === 0 && <Empty title="No games yet"><p>Play a bot at your level, or import a game from Lichess or Chess.com.</p><Link className="btn primary" to="/play">Play your first game</Link></Empty>}
       {games.length > 0 && <GameFilter query={query} onChange={(q) => { setQuery(q); setLimit(PAGE) }} />}
       {isFiltered(query) && found.length > 0 && <p className="small muted" role="status">{found.length} of {games.length} games</p>}

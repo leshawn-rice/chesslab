@@ -13,7 +13,6 @@ export async function addToRepertoire(pgn: string, side: Side): Promise<number> 
   return fresh
 }
 
-/** Adds the moves on the board to the repertoire. */
 export function SaveLine({ startFen, moves, side: usual }: { startFen: string; moves: Array<{ san: string; note?: string }>; side: Side }) {
   const [open, setOpen] = useState(false)
   const [side, setSide] = useState(usual)

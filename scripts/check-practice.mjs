@@ -81,5 +81,5 @@ await Promise.all(Array.from({ length: Math.min(total, 8, Math.max(1, cpus().len
   for (let job; (job = jobs.shift());) await job(sf.look)
   sf.quit()
 }))
-console.log(`${total} opening lines and positions checked, ${bad ? `${bad} to look at` : 'all sound'}`)
+console.log(`${total} opening lines and positions checked, ${bad ? `${bad} to look at` : '0 to look at'}`)
 process.exit(bad ? 1 : 0)

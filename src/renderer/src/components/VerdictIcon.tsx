@@ -7,7 +7,7 @@ const CHECK = 'M7.2 12.4l3.3 3.3 6.4-7'
 /** Eight round petals, like a rosette. */
 const PETALS = Array.from({ length: 8 }, (_, i) => [12 + 7.6 * Math.cos((i * Math.PI) / 4), 12 + 7.6 * Math.sin((i * Math.PI) / 4)])
 
-/** What a move was worth. Each has an outline of its own, so that nobody has to tell them apart by color. */
+/** What a move was worth. Each verdict has its own outline, so that color is not the only difference. */
 export function VerdictIcon({ kind, size = 22 }: { kind: Mark; size?: number | string }) {
   const says = (text: string) => <text x="12" y="12.6" textAnchor="middle" dominantBaseline="central">{text}</text>
   return (

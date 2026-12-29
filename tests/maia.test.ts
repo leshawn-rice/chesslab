@@ -1,4 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { askFor, eloBucket, MAIA_MOVES, samplePolicy } from '@shared/maia'
@@ -53,6 +55,27 @@ describe('Maia-3', () => {
       const g = new Chess(c.fen), fens = [g.fen(), ...c.moves.map((m: string) => { g.move(m); return g.fen() })]
       const got = await maiaPolicy({ maia3, maia2: '' }, fens, legal(g.fen()), c.elo)
       for (const [uci, p] of c.top) expect(got.find((m) => m.uci === uci)!.p).toBeCloseTo(p, 3)
+    }
+  })
+  it.skipIf(!existsSync(maia3))('says so when its file is damaged, and works again once the file is whole', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'maia-')), file = join(dir, 'net.onnx'), start = new Chess().fen(), ask = () => maiaMove({ maia3: file, maia2 }, [start], legal(start), 1400)
+    try {
+      for (const damaged of [Buffer.alloc(0), Buffer.from('not a network'), readFileSync(maia3).subarray(0, 100_000)]) {
+        writeFileSync(file, damaged)
+        await expect(ask()).rejects.toThrow(/could not be loaded.*installing ChessLab again/)
+      }
+      copyFileSync(maia3, file)
+      expect(legal(start)).toContain(await ask())
+    } finally { try { rmSync(dir, { recursive: true, force: true }) } catch { /* Windows keeps the file while the network is in use. */ } }
+  })
+  it.skipIf(!existsSync(maia3))('gives the same chances when many positions are asked at once', async () => {
+    const g = new Chess(), games: string[][] = [[g.fen()]]
+    for (const m of ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6']) { g.move(m); games.push([...games.at(-1)!, g.fen()]) }
+    const ask = (fens: string[]) => maiaPolicy({ maia3, maia2 }, fens, legal(fens.at(-1)!), 1500)
+    const together = await Promise.all([...games, ...games].map(ask))
+    for (const [i, fens] of games.entries()) {
+      const alone = await ask(fens)
+      for (const one of [together[i], together[i + games.length]]) for (const { uci, p } of alone) expect(one.find((m) => m.uci === uci)!.p).toBeCloseTo(p, 4)
     }
   })
   it.skipIf(!existsSync(maia2))('is replaced by Maia-2 when it is not there', async () => {

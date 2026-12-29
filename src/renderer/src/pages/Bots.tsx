@@ -4,6 +4,7 @@ import { LLAMA_CPP, type CustomBot } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
 import { ModelPicker } from '../components/ModelPicker'
+import { Unreadable } from '../components/Unreadable'
 import { Badge, PageHeader } from '../components/ui'
 
 const newId = () => `custom-${crypto.randomUUID()}`
@@ -21,6 +22,7 @@ export function Bots() {
   return (
     <div className="page">
       <PageHeader title="My bots" section="bots" sub="Play against your own engines and models. ChessLab checks every move they make against the rules." />
+      <Unreadable kind="custom_bots" after={bots} />
       {mine.map((b) => (
         <div key={b.id} className="card row">
           <Badge bot={b} />
@@ -31,8 +33,8 @@ export function Bots() {
       ))}
       {draft ? <Editor key={draft.id} initial={draft} onClose={() => setDraft(null)} /> : (
         <div className="courses">
-          <button className="card stack" onClick={() => setDraft(blank.uci())}><span className="row"><Badge bot={{ kind: 'uci' }} /><h2 className="h3">Add a chess engine</h2></span><p className="muted">Any program that speaks UCI, the standard engine protocol: Leela Chess Zero, Maia weights through Leela, Stockfish builds and hundreds more.</p></button>
-          <button className="card stack" onClick={() => setDraft(blank.llm())}><span className="row"><Badge bot={{ kind: 'llm' }} /><h2 className="h3">Add a language model</h2></span><p className="muted">A model file that ChessLab runs for you with llama.cpp, a local server such as Ollama or LM Studio, or an online service with an API key. Most of these play weakly, in their own strange way.</p></button>
+          <button className="card stack" onClick={() => setDraft(blank.uci())}><span className="row"><Badge bot={{ kind: 'uci' }} /><h2 className="h3">Add a chess engine</h2></span><p className="muted">Any program that speaks UCI, the usual protocol for chess engines. Leela Chess Zero and other builds of Stockfish both do.</p></button>
+          <button className="card stack" onClick={() => setDraft(blank.llm())}><span className="row"><Badge bot={{ kind: 'llm' }} /><h2 className="h3">Add a language model</h2></span><p className="muted">A model file that ChessLab runs for you with llama.cpp, a local server such as Ollama or LM Studio, or an online service with an API key. Most of these play weakly.</p></button>
         </div>
       )}
     </div>

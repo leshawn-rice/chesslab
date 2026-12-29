@@ -103,7 +103,7 @@ describe('answers about the whole game', { timeout: 60000 }, () => {
     const cps = [...LOST, ''].map((_, i) => (i < 13 ? 0 : i < 21 ? -190 : -700))
     expect(ask('what move lost me the game', lost, cps.map((cp) => ({ cp, best: null })))).toMatch(/^The biggest step came on move 11, .*Before that, \S+ on move 7 had already made things worse/)
   })
-  it('looks past a short chance to where the game was really lost', () => {
+  it('ignores a short chance and finds where the game was lost', () => {
     // White is lost from the third move on, apart from one position that Black gives back.
     const cp = LOST.map((_, i) => (i < 4 ? 0 : i === 20 ? 0 : -600)), evals = [{ cp: 0, best: '' }, ...cp.map((c) => ({ cp: c, best: '' }))]
     expect(ask('Where did I start losing?', lost, evals)).toMatch(/^It started on move 3, .* You were clearly worse from move 3 on, and did not use a short chance on move 11\.$/)

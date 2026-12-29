@@ -1,5 +1,5 @@
-// Questions about moves that have not been played, such as "is Nd2 or c3 better?". ChessLab reads the moves out of the question,
-// Stockfish looks at each one, and the answer is put together here, so nothing in it is up to a language model.
+// Questions about moves that have not been played, such as "is Nd2 or c3 better?". The moves are read from the question,
+// Stockfish evaluates each one, and the answer is put together here without a language model.
 import { Chess, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { askedAbout } from './answers'
 import { NAMES } from './bots'
@@ -16,7 +16,6 @@ export interface Choices {
   before: string[]
   moves: Move[]
   kinds: Kind[]
-  /** What to say about the moves themselves first: one that is not legal, or could be two moves. */
   notes: string[]
   /** The move that was played there, when the question looks back. */
   played: Move | null

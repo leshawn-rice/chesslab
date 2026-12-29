@@ -27,6 +27,7 @@ path = [
   "src/**.html",
   "tests/**.ts",
   "tests/fixtures/*.mjs",
+  "tests/fixtures/coach-claims.json",
 ]
 SPDX-FileCopyrightText = "2026 Leshawn Rice"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

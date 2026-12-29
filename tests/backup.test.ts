@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup } from '../src/main/backup'
+import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, modelPath } from '../src/main/backup'
 import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
 
@@ -111,7 +111,7 @@ describe('backup', () => {
     expect(read({ ...good, data: { ...good.data, cards: undefined } })).toThrow('damaged')
     expect(() => readBackup(JSON.stringify(good), () => false)).toThrow('damaged')
   })
-  it('is either refused or still works, wherever it is damaged', async () => {
+  it('is either refused or restorable, wherever it is damaged', async () => {
     const s = filled(), best = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'c6e5', 'd2d4']
     s.saveGame({ ...game, id: 'h', moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5', 'c6e5'], result: '0-1', drill: undefined, plan: undefined, evals: best.map((b, i) => ({ cp: i > 4 ? -800 : 0, best: b, line: [b] })) })
     const good = JSON.parse(writeBackup(s.dump(), at)), places: string[][] = []
@@ -139,7 +139,7 @@ describe('backup', () => {
   }, 120_000)
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
-    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'reviews', 'rivals', 'scores', 'settings', 'sites'])
+    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'reports', 'reviews', 'rivals', 'scores', 'settings', 'sites'])
   })
   it('brings an engine back only if it starts exactly as one that was set up here', () => {
     const e = bot as Extract<CustomBot, { kind: 'uci' }>, two = { ...e, options: { Hash: '16', Threads: '1' } }
@@ -167,4 +167,10 @@ describe('backup', () => {
     expect(() => s.load({ ...before, scores: [{ mode: 'a', best: 1 }, { mode: 'a', best: 2 }] })).toThrow()
     expect(s.dump()).toEqual(before)
   })
+})
+
+it('lets a backup name only model files on this computer', () => {
+  const here = process.platform === 'win32' ? 'C:\\models\\' : '/home/me/models/'
+  expect(modelPath(`${here}small.gguf`)).toBe(true)
+  for (const f of [`${here}small.exe`, 'small.gguf', '..\\small.gguf', '\\\\server\\share\\small.gguf', '//server/share/small.gguf', '\\/server/share/small.gguf', '\\\\?\\UNC\\server\\share\\small.gguf']) expect(modelPath(f), f).toBe(false)
 })

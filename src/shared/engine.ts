@@ -423,7 +423,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   const any = () => root[Math.floor(random() * root.length)]
   const { style, taste = 0 } = level
   if (random() < level.blunder) {
-    // Even a careless move leans toward the bot's style: the better liked of two.
+    // A random move still leans toward the bot's style: the better liked of two.
     const [x, y] = [any(), any()]
     return moveToUci(style && liking(b, y, style) > liking(b, x, style) ? y : x)
   }
@@ -495,7 +495,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
           if (past.has(b.key())) v = 0
           else {
             try { v = -search(d - 1, -Infinity, floor === -Infinity ? Infinity : -floor, 1) } catch (e) {
-              // Only a very slow computer gets here. The board alone then has to do for the moves that are left.
+              // Only a very slow computer gets here. The remaining moves are scored without a search.
               if (d > 1 || !(e instanceof OutOfTime || e instanceof Halt)) throw e
               v = -evaluate(b)
             }

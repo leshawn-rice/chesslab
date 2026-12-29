@@ -103,7 +103,6 @@ export function ownCourses(lines: OwnLine[]): OpeningCourse[] {
 }
 export const spotOf = (s: Spot) => { const all = readLine(`${s.play} ${s.find}`), at = s.play.split(' ').length; return { setup: all.slice(0, at), moves: all.slice(at) } }
 export const spotCard = (o: OpeningCourse, s: Spot) => `opening:spot:${o.id}:${s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-/** The card that remembers how well a line is known. */
 export const lineCard = (o: OpeningCourse, i: number) => (o.lines[i].id ? cardId.own(o.lines[i].id!) : cardId.opening(o.id, i))
 
 export const cardId = {

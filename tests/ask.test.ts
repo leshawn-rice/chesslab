@@ -13,7 +13,7 @@ const ask = (line: string, question: string, color: 'w' | 'b' | null = 'w', play
 
 const PIN = 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6', FORK = 'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5', QUIET = 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O', CHECK = 'e4 d5 exd5 Qxd5 Nc3 Qe5+', NAJDORF = 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'
 
-describe('plain-English questions', { timeout: 30000 }, () => {
+describe('questions answered without a model', { timeout: 30000 }, () => {
   it.each([
     [PIN, 'Can I take the pawn on e5 with my knight, or do I lose my queen?', /^Nxe5 is the best move here.*could take your queen with Bxd1, but it would not pay off/],
     [PIN, 'can you take my queen after Nxe5?', /^After Nxe5, I could take your queen with Bxd1, but it would not pay off/],
@@ -83,7 +83,7 @@ describe('plain-English questions', { timeout: 30000 }, () => {
     expect(await ask(line, 'is trading queens good or bad', 'b', false)).toMatch(/^Qxd1\+ is the best move/)
     expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'was castling a mistake', 'w', false)).toMatch(/^No\. Castling on move 4/)
   })
-  it('says so when it does not understand', async () => {
+  it('says when a question is not understood', async () => {
     expect(await ask('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O', 'should i have castled earlier')).toMatch(/^I am not sure what you mean/)
   })
   it('looks back at the right move', async () => {
@@ -96,7 +96,7 @@ describe('plain-English questions', { timeout: 30000 }, () => {
   it('leaves questions about a move that was played, and general ones, to the model', async () => {
     expect([await ask(FORK, 'was Nxe5 a mistake'), await ask(QUIET, 'how do I get better at endgames'), await ask(QUIET, 'what is a fork')]).toEqual([null, null, null])
   })
-  it('always says something about a game', async () => {
+  it('never returns an empty answer about a game', async () => {
     for (const line of ['', 'e4', PIN, 'f3 e5 g4 Qh4#']) for (const question of ['?', 'hm', 'what', 'my king', 'is d5', 'can i', 'e9', 'Nd9 or c3', 'or', 'take', 'trade', 'why', 'castle']) {
       const said = await ask(line, question)
       if (said !== null) expect(said.trim(), `${line} | ${question}`).not.toBe('')

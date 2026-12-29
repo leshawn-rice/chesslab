@@ -24,7 +24,6 @@ export function Calculate() {
   const [problems, setProblems] = useState<Problem[]>([])
   const [round, setRound] = useState(0)
   const [level, setLevel] = useState({ level: 1, run: 0 })
-  /** The level this position is asked at. */
   const [asked, setAsked] = useState(1)
   const [thought, setThought] = useState<Thought>(NOTHING)
   const [weighed, setWeighed] = useState<Weighed | null>(null)
@@ -60,7 +59,7 @@ export function Calculate() {
   }
   const say = (t: Thought) => {
     setNote(''); setThought(t)
-    // Stockfish starts on what is known, so that nobody waits for the answer at the end.
+    // Stockfish starts on the known part early, to shorten the wait at the end.
     if (p && t.lines.length) void api('practice:weigh', { problem: { fen: p.fen, before: p.before }, thought: { lines: t.lines, stands: t.stands.map((s) => s ?? null) } }).catch(() => {})
   }
   const move = (uci: string) => {
@@ -109,9 +108,9 @@ export function Calculate() {
         </div>
         <div className="panel-body">
           {error && <div className="note bad" role="alert">{error}</div>}
-          {!p && round > 0 && <div className="note good" role="status"><b>{right} of {total} good choices</b>{level.level > 1 ? `You are at level ${level.level} now.` : 'Take your time with the opponent\'s answer. That is where most mistakes hide.'}</div>}
+          {!p && round > 0 && <div className="note good" role="status"><b>{right} of {total} good choices</b>{level.level > 1 ? `You are at level ${level.level} now.` : 'Take your time with the opponent\'s answer. It is the part people get wrong most often.'}</div>}
           {!p && <div className="stack">
-            {round === 0 && <p className="muted">Strong players do not play the first move they see. They compare a few, and ask what the opponent would answer. Here you do the same, with positions from your own games and from puzzles.</p>}
+            {round === 0 && <p className="muted">Compare a few moves and what your opponent would answer to each, and then choose. The positions come from your own games and from puzzles.</p>}
             <Segmented label="Level" value={level.level} options={LEVELS.map((_, i) => [i + 1, `Level ${i + 1}`] as const)} onChange={(v) => setLevel({ level: v, run: 0 })} fill />
             <p data-testid="level-about"><b>{rules.name}.</b> {rules.about}</p>
           </div>}
@@ -160,7 +159,7 @@ export function Calculate() {
 const left = (n: number) => (n === 1 ? 'one more move' : `${COUNT[n]} more`)
 const spoken = (w: Weighed, c: WeighedLine) => (c.ok ? `${c.san} is a good choice. ${c.says}` : `${w.best.san} was stronger than ${c.san}. ${c.says} ${w.best.says}`)
 
-/** What one candidate does and allows, and how the person's thoughts about it held up. */
+/** One candidate: what it does and allows, compared with the person's answers. */
 function Line({ line: l, on, picked, onShow }: { line: WeighedLine; on: boolean; picked: boolean; onShow: () => void }) {
   return (
     <button className={`card stack ${on ? 'selected' : ''}`} style={{ gap: 6, padding: 14, textAlign: 'left' }} aria-pressed={on} onClick={onShow} data-testid="line">

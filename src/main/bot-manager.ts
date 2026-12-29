@@ -11,17 +11,17 @@ import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
 const START = new Chess().fen()
 const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, timeMs: 500 }
-/** Maia-2 never saw the first moves of games, so off the book it can walk its king out on move two. Our own engine plays those. Maia-3 did see them. */
+/** Maia-2 was trained without the first moves of games and can walk its king out on move two, so our own engine plays those. Maia-3 was trained with them. */
 const UNTRAINED = 10
 const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
 
-/** Always the same depth, so that a busy computer does not change what the coach thinks of a move. The time is only for very slow ones. */
+/** A fixed depth, so that the result does not depend on how busy the computer is. The time limit is only for very slow ones. */
 const goAt = (q: Quality) => `go depth ${QUALITIES[q].depth} movetime ${QUALITIES[q].ms}`
 
 export class BotManager {
   private stockfish: UciEngine
   private analyst: UciEngine
-  /** The analysis board has an engine of its own, so a long look never holds up a hint or the coach. */
+  /** The analysis board has its own engine, so that a long search does not delay hints or the coach. */
   private explorer: UciEngine
   private exploring: AbortController | null = null
   private engines = new Map<string, UciEngine>()
@@ -30,7 +30,7 @@ export class BotManager {
   private nextId = 1
   private closed = false
 
-  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app asks Maia in another process. */ maiaMove?: typeof maiaMove }) {
+  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)
@@ -94,7 +94,7 @@ export class BotManager {
         note = `${bot.name} didn't give a legal move after three tries, so ChessLab chose this one.`
       }
     }
-    // Nothing reaches the board without being checked against the rules.
+    // Every bot's move is checked against the rules here.
     if (!uci || !legal.includes(uci)) throw new Error(`${bot.name} answered with a move that isn't legal${uci ? ` (${uci})` : ''}.`)
     return { uci, note }
   }
@@ -132,7 +132,7 @@ export class BotManager {
     const g = new Chess(fen)
     if (g.isCheckmate()) return Promise.resolve({ cp: g.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
     if (g.isGameOver()) return Promise.resolve({ cp: 0, best: null })
-    // Someone is waiting for this, so it is never a deep look.
+    // Someone is waiting, so never a deep search.
     const go = goAt(quality === 'fast' ? 'fast' : 'normal'), key = `${go} ${fen}`
     let e = this.looks.get(key)
     if (!e) {
@@ -176,7 +176,7 @@ export class BotManager {
     await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
   }
 
-  /** If the engine crashes, it is started again and goes on from the same position, up to three times in a review. `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
+  /** Restarts a crashed engine and goes on from the same position, up to three times in a review. `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
   async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void, quality: Quality = 'normal', rank: () => Rank = () => RANK.watched): Promise<Evaluation[]> {
     const game = new Chess(startFen)
     const out: Evaluation[] = []

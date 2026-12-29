@@ -1,4 +1,4 @@
-// The puzzle library: what puzzles can be chosen by, how they are stored, and what is said about one once it is over.
+// The puzzle library: filters, storage format, and the explanation after a puzzle.
 import { Chess } from 'chess.js'
 import type { Puzzle } from './api'
 import { gainOf, ideasOf, list, passed, takes, threatOn } from './facts'
@@ -35,7 +35,7 @@ export const STEP = 250
 export const fits = (p: Puzzle, c: PuzzleChoice, inCollection?: ReadonlySet<string>) =>
   (!c.theme || p.themes.includes(c.theme)) && (!c.opening || p.opening === c.opening) && (!c.long || p.moves.length >= 6) && (!c.collection || !!inCollection?.has(p.id))
 
-/** Ready-made collections. Each is a choice with a reason to make it. */
+/** Ready-made collections. */
 export const COLLECTIONS: { id: string; name: string; about: string; choice: PuzzleChoice }[] = [
   { id: 'safe', name: 'Protect your pieces', about: 'Something of yours can be taken. Find the one move that keeps everything.', choice: { theme: 'keepSafe' } },
   { id: 'defend', name: 'Defend with one move', about: 'You are under pressure, and only one move holds.', choice: { theme: 'defensiveMove' } },
@@ -52,7 +52,7 @@ export const COLLECTIONS: { id: string; name: string; about: string; choice: Puz
  * they cannot, and the line wins nothing itself. `line` starts with the move.
  */
 export function savesPiece(fen: string, line: string[]): boolean {
-  // The quick question first. Most puzzles win something, if only with their last move.
+  // The cheap check first. Most puzzles win something, if only with their last move.
   if (Math.abs(lineWins(fen, line, true)) >= 2) return false
   const before = passed(fen)
   if (!before) return false
@@ -85,7 +85,8 @@ const score = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * CHE
 /** What each theme means, for after the puzzle. */
 export const MEANING: Record<string, string> = {
   hangingPiece: 'A piece that nothing protects can simply be taken.', fork: 'A fork attacks two things at once, and only one can be saved.', pin: 'A pinned piece cannot move without losing what is behind it.',
-  skewer: 'In a skewer the more valuable piece has to move, and the one behind it falls.', discoveredAttack: 'Moving one piece opens the line of another behind it.', doubleCheck: 'Against a double check the king has to move.',
+  skewer: 'In a skewer the more valuable piece has to move, and the one behind it falls.', discoveredAttack: 'Moving one piece opens the line of another behind it.', discoveredCheck: 'When a piece moves away and uncovers a check, it is free to take something or make a threat.',
+  doubleCheck: 'Against a double check the king has to move.', attackingF2F7: 'At the start only the king guards f2 and f7, so attacks often begin there.', enPassant: 'A pawn that moved two squares can be taken as if it had moved one, but only right away.',
   trappedPiece: 'A piece with no safe square can be attacked and won.', capturingDefender: 'Take the piece that protects, and what it protected is free.', deflection: 'Force a piece away from the job it is doing.',
   attraction: 'Lure a piece, often the king, to a worse square.', sacrifice: 'Giving something up is fine when you get back more.', intermezzo: 'Before the expected move, play a stronger threat first.', clearance: 'Move your own piece out of the way to use the line or square.',
   interference: 'Put a piece between two that protect each other.', xRayAttack: 'A piece can attack or protect through another one.', quietMove: 'The strongest move is not always a check or a capture.',

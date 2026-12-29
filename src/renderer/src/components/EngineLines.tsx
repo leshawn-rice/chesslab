@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { CHECKMATE, formatEval, winChance, type Analysis } from '@shared/review'
 
 /** A line in ordinary notation, with move numbers. */
-function readLine(fen: string, moves: string[]): string {
+export function readLine(fen: string, moves: string[]): string {
   const g = new Chess(fen)
   const out: string[] = []
   for (const m of moves.slice(0, 10)) {

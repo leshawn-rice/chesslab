@@ -101,7 +101,7 @@ export function ModelPicker({ url, model, use, onChange }: { url: string; model:
               <button className="btn" disabled={!key.trim() || !originOf(address)} onClick={() => run(async () => { setAi(await api('ai:setKey', { url: address, key })); setKey('') })}>Save key</button>
             </div>
           )}
-          {source === 'online' && <p className="small faint">Windows encrypts the key on this computer.</p>}
+          {source === 'online' && <p className="small faint">Your system encrypts the key on this computer.</p>}
           <div className="row">
             <label className="field grow">Model<input list={list} value={model} onChange={(e) => onChange({ url: address, model: e.target.value })} /></label>
             <button className="btn" style={{ alignSelf: 'flex-end' }} disabled={busy} onClick={find}>{busy ? 'Looking…' : 'Find models'}</button>

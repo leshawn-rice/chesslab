@@ -12,6 +12,7 @@ import { api } from '../api'
 import { useApp } from '../state'
 import { WhichPlayer } from '../components/WhichPlayer'
 import { LineChart } from '../components/LineChart'
+import { Why } from '../components/Rates'
 import { Bar, Empty, PageHeader, THEMES } from '../components/ui'
 
 const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
@@ -66,13 +67,13 @@ export function Practice() {
   return (
     <div className="page">
       <PageHeader title="Practice" section="practice" sub="Built from your own games, puzzles and lessons.">
-        {report.streak > 1 && <span className="tag gold">{report.streak} days in a row</span>}
+        {report.streak > 1 && <span className="tag gold">{report.streak}-day streak</span>}
       </PageHeader>
       {error && <div className="note bad" role="alert">{error}</div>}
       {first && (
         <section className="section" aria-labelledby="work-first">
           <h2 id="work-first">Work on this first</h2>
-          {main ? <Focus main report={main} says={first.text} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p>{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>}
+          {main ? <Focus main report={main} says={first.text} why={first.why} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p><Why facts={first.why} />{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>}
         </section>
       )}
       <section className="card row wrap" style={{ gap: 20 }}>
@@ -89,7 +90,7 @@ export function Practice() {
       </Goal>
       <Goal title="Choose better moves" about="Tactics and careful thinking">
         <Card title="Think it through" icon={Scale} color="green" links={[['Compare moves', '/practice/think']]} text="Compare a few moves, find your opponent's best answer to each, and then choose. It starts short and grows with you." />
-        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats']]} text="Notice what your opponent is up to, and which of your pieces needs help." />
+        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats']]} text="See what your opponent threatens, and which of your pieces is unprotected." />
         <Card title="Timed puzzles" icon={Timer} color="green" links={[['Race the clock', '/practice/timed']]} text="Solve as many as you can before the clock or three misses stop you." />
       </Goal>
       <Goal title="Picture the board" about="Short exercises for your eyes and memory">
@@ -143,7 +144,7 @@ export function Practice() {
           {played.length > 2 && (
             <div className="card stack" data-testid="game-ratings">
               <h3>How strong you played</h3>
-              <p className="small muted">A rough estimate for each reviewed game. Look at the direction, not at single games.</p>
+              <p className="small muted">A rough estimate for each reviewed game. Single games can be far off, so go by the trend.</p>
               <LineChart values={played.map((x) => x.value)} min={Math.min(...played.map((x) => x.value)) - 100} max={Math.max(...played.map((x) => x.value)) + 100} height={90} label="Estimated rating in recent games" describe={(i) => `Against ${played[i].label}: like about ${played[i].value}`} />
             </div>
           )}
@@ -180,7 +181,7 @@ function Card({ title, icon: Icon, color, text, links }: { title: string; icon: 
   )
 }
 
-function Focus({ main, report, says, due, rating }: { /** The one to work on first. */ main?: boolean; report: AreaReport; /** Said instead of the evidence. */ says?: string; due: number; rating: number }) {
+function Focus({ main, report, says, why = [], due, rating }: { /** The one to work on first. */ main?: boolean; report: AreaReport; /** Said instead of the evidence. */ says?: string; why?: string[]; due: number; rating: number }) {
   const { courses, progress, settings } = useApp()
   const placement = readPlacement(settings.placement)
   const { area } = report
@@ -196,6 +197,7 @@ function Focus({ main, report, says, due, rating }: { /** The one to work on fir
     <div className="card stack" data-testid="focus">
       <h3 id={`focus-${area}`}>{info.label}</h3>
       <p>{says ?? report.evidence.join(' ')}</p>
+      <Why facts={why} />
       {weak.length > 0 && <p className="small muted">Weakest: {weak.map((t) => `${THEMES[t.theme]} (${t.right} of ${t.tried})`).join(', ')}.</p>}
       <p className="small muted">{info.about}</p>
       <div className="row wrap">

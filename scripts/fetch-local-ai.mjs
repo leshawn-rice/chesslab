@@ -7,7 +7,11 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync,
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
 
-const LLAMA = { version: 'b13735', url: 'https://github.com/ggml-org/llama.cpp/releases/download/b13735/llama-b13735-bin-win-vulkan-x64.zip', sha256: '846bee5b71f06f9b371939bba1d1abcda13944891eb5d7abe24ca66ba386514e' }
+const VERSION = 'b13735'
+const LLAMA = {
+  win32: { file: `llama-${VERSION}-bin-win-vulkan-x64.zip`, sha256: '846bee5b71f06f9b371939bba1d1abcda13944891eb5d7abe24ca66ba386514e', program: 'llama-server.exe' },
+  linux: { file: `llama-${VERSION}-bin-ubuntu-vulkan-x64.tar.gz`, sha256: '348fb8c0149be6f08a0e48d27cea763629a4440f384faddc5a9a401aba7e3a7b', program: 'llama-server' }
+}[process.platform]
 const MODEL = {
   file: 'local-ai/gemma-4-12b-it-qat-q4_0.gguf',
   url: 'https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf',
@@ -15,9 +19,10 @@ const MODEL = {
 }
 
 const PARTS = 4
-const curl = promisify(execFile).bind(null, `${process.env.SystemRoot}\\System32\\curl.exe`)
+const windows = process.platform === 'win32'
+const curl = promisify(execFile).bind(null, windows ? `${process.env.SystemRoot}\\System32\\curl.exe` : 'curl')
 
-/** Uses the curl that comes with Windows, in parallel pieces. Node's own fetch was twenty times slower here. */
+/** Uses the system's curl, in parallel pieces, because Node's own fetch was twenty times slower here. */
 async function download({ url, sha256 }, file) {
   console.log(`Downloading ${url}`)
   const head = await fetch(url, { headers: { Range: 'bytes=0-0' } })
@@ -38,14 +43,16 @@ async function download({ url, sha256 }, file) {
 }
 
 const jobs = []
-if (!existsSync('vendor/llama/llama-server.exe'))
+if (!existsSync(`vendor/llama/${LLAMA.program}`))
   jobs.push((async () => {
     mkdirSync('vendor/llama', { recursive: true })
-    await download(LLAMA, 'vendor/llama.zip')
-    execFileSync(`${process.env.SystemRoot}\\System32\\tar.exe`, ['-xf', 'vendor/llama.zip', '-C', 'vendor/llama'])
-    rmSync('vendor/llama.zip')
-    writeFileSync('vendor/llama/LICENSE-llama.cpp', await (await fetch(`https://raw.githubusercontent.com/ggml-org/llama.cpp/${LLAMA.version}/LICENSE`)).text())
-    console.log(`llama.cpp ${LLAMA.version} is in vendor/llama`)
+    const packed = `vendor/${LLAMA.file}`
+    await download({ url: `https://github.com/ggml-org/llama.cpp/releases/download/${VERSION}/${LLAMA.file}`, sha256: LLAMA.sha256 }, packed)
+    // The Linux archive has everything in one folder, which is left out here.
+    execFileSync(windows ? `${process.env.SystemRoot}\\System32\\tar.exe` : 'tar', ['-xf', packed, '-C', 'vendor/llama', ...(windows ? [] : ['--strip-components=1'])])
+    rmSync(packed)
+    writeFileSync('vendor/llama/LICENSE-llama.cpp', await (await fetch(`https://raw.githubusercontent.com/ggml-org/llama.cpp/${VERSION}/LICENSE`)).text())
+    console.log(`llama.cpp ${VERSION} is in vendor/llama`)
   })())
 if (process.argv.includes('--model') && !existsSync(MODEL.file))
   jobs.push((async () => { mkdirSync('local-ai', { recursive: true }); await download(MODEL, MODEL.file); console.log(`The model is in ${MODEL.file}`) })())

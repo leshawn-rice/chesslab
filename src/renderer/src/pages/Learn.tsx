@@ -27,7 +27,7 @@ export function Learn({ kind }: { kind: Course['kind'] }) {
   const shown = mine.filter((c) => area === 'all' || c.area === area)
   return (
     <div className="page">
-      <PageHeader title={kind === 'video' ? 'Video courses' : 'Lessons'} section={kind === 'video' ? 'videos' : 'lessons'} sub={kind === 'video' ? 'Hand-picked videos from strong teachers, with puzzles to match. They stream from YouTube, so you need to be online.' : placement?.rating ? 'Learn by moving the pieces. Courses below your level say so, and you can still open them.' : 'Learn by moving the pieces. Start at the top if you are new to chess.'} />
+      <PageHeader title={kind === 'video' ? 'Video courses' : 'Lessons'} section={kind === 'video' ? 'videos' : 'lessons'} sub={kind === 'video' ? 'Videos from strong teachers, with puzzles to match. They stream from YouTube, so you need to be online.' : placement?.rating ? 'Learn by moving the pieces. Courses below your level say so, and you can still open them.' : 'Learn by moving the pieces. Start at the top if you are new to chess.'} />
       {areas.length > 2 && <Segmented label="Subject" value={area} onChange={setArea} options={[['all', 'All'] as const, ...areas.map((a) => [a, AREA_NAMES[a]] as const)]} />}
       {LEVELS.map((level, i) => {
         const group = shown.filter((c) => c.rating[0] >= level.from && c.rating[0] < (LEVELS[i + 1]?.from ?? Infinity))

@@ -78,7 +78,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     addEventListener('beforeunload', now)
     return () => { removeEventListener('beforeunload', now); now() }
   }, [])
-  /** Undo only goes with the last change, so that it never takes back something written since. */
+  /** Undo only covers the last change, so that it never takes back something written since. */
   const write = (next: Tree, undo: { tree: Tree; at: number; what: string } | null = null) => { setTree(next); setUndo(undo); later({ tree: next }) }
 
   const node = tree.nodes[at]
@@ -104,7 +104,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     write(annotate(tree, at, { nags: node.nags?.includes(n) ? others : [n, ...others] }))
   }
   const copy = async () => {
-    try { await navigator.clipboard.writeText(chapterToPgn(book.name, { title, pgn: treeToPgn(tree, headers), flipped })); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { setMessage({ kind: 'bad', text: 'Windows did not let ChessLab copy that.' }) }
+    try { await navigator.clipboard.writeText(chapterToPgn(book.name, { title, pgn: treeToPgn(tree, headers), flipped })); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { setMessage({ kind: 'bad', text: 'Your system did not let ChessLab copy that.' }) }
   }
   const save = async () => {
     await flush()
@@ -160,7 +160,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
   )
 }
 
-/** The person's words about one position. Kept as typed here, and cleaned for the PGN. */
+/** The note on one position. Kept as typed here, and cleaned for the PGN. */
 function Note({ text, about, onText }: { text: string; about: string; onText: (note: string) => void }) {
   const [typed, setTyped] = useState(text)
   return <label className="field">Your note on {about}<textarea rows={2} maxLength={5000} value={typed} placeholder="What is the idea? What would you like to remember?" onChange={(e) => { setTyped(e.target.value); onText(cleanNote(e.target.value)) }} /></label>

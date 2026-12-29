@@ -1,5 +1,5 @@
-// What a bad move can teach. The comment itself says what happened. This adds the idea behind it, and how to handle the same
-// kind of position next time. Both are worked out from the rules, and an idea is only named when the position shows it.
+// What a bad move can teach: the idea behind it, and how to handle the same kind of position next time.
+// Both come from the rules, and an idea is only named when the position shows it.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import type { CoachView, Moment } from './coach'
@@ -80,7 +80,7 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   const piece = NAMES[moved.promotion ?? moved.piece]
 
   if (m.now.draw) return { idea: 'A game is a draw when the same position comes up three times.', next: 'When you are ahead, notice when a position comes back a second time, and choose another plan.' }
-  // Checkmates come first, because nothing else matters next to them.
+  // Checkmates come first.
   if (reply?.san.endsWith('#')) {
     after.move(reply.san)
     return backRow(after, m.color)

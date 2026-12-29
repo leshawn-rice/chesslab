@@ -30,7 +30,7 @@ export function PrivacySettings() {
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Privacy</h2>
       <div className="setting">
-        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site and downloading endgame tables. Turn it off to keep everything on this computer.'}</p></div>
+        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site and downloading endgame tables or the coach’s model. Turn it off to keep everything on this computer.'}</p></div>
         <Segmented label="Internet" value={off ? 'off' : 'on'} onChange={(v) => void setSetting('offline', v === 'off' ? 'on' : 'off')} options={[['on', 'Allowed'], ['off', 'Off']]} />
       </div>
       <details className="more">
@@ -42,14 +42,15 @@ export function PrivacySettings() {
           <p>Your API key goes with each request to its own service and nowhere else. {NEVER}</p>
           <p><b>Importing your games:</b> the username you typed goes to Chess.com or Lichess. The same goes for another player’s username when you copy them.</p>
           <p><b>Videos:</b> the player comes from YouTube when you open a video lesson, and YouTube can see that you watch.</p>
+          <p><b>The coach’s own model:</b> the file is fetched from huggingface.co when you choose Set up the coach. Once it is here, the coach works on this computer and sends nothing.</p>
           <p><b>Endgame tables:</b> the files are fetched from Lichess when you choose Download.</p>
         </div>
       </details>
       <details className="more">
         <summary>How your games and keys are kept</summary>
         <div className="stack small" style={{ gap: 10, paddingTop: 10 }}>
-          <p><b>Games, progress and settings</b> are in a file in your Windows user folder. It is not encrypted. Other people with their own standard Windows account cannot open it, but an administrator can, and so can any program you run. If your computer could be lost or stolen, turn on device encryption or BitLocker in Windows.</p>
-          <p><b>API keys</b> are encrypted by Windows for your account. Programs you run could still ask Windows to decrypt them.</p>
+          <p><b>Games, progress and settings</b> are in a file in your user folder. It is not encrypted. Other people with their own standard account cannot open it, but an administrator can, and so can any program you run. If your computer could be lost or stolen, turn on disk encryption in your system's settings. In Windows it is called device encryption or BitLocker.</p>
+          <p><b>API keys</b> are encrypted by your system for your account. Programs you run could still ask it to decrypt them.</p>
           <p><b>Backups</b> never have your API keys. You can protect a backup with a password. The copies ChessLab makes before a restore or reset have no password.</p>
           <p><b>On another computer,</b> make a new key at the service instead of copying the old one. Then you can cancel either key without losing the other.</p>
         </div>

@@ -66,7 +66,6 @@ export class TableDownload {
     }
   }
 
-  /** Deletes the downloaded files, and nothing else. */
   remove(): void {
     if (this.running) throw new Error('Stop the download first.')
     this.problem = null
