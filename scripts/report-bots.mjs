@@ -1,8 +1,9 @@
 // Writes docs/bot-benchmark.md from what the measurements saved in out/, and keeps the numbers in scripts/bot-benchmark.json, so that the
 // next report says what changed.
 //
-//   node scripts/report-bots.mjs [--games out/pool.json[,more.json]] [--places out/places.json] [--pace rapid]
+//   node scripts/report-bots.mjs [--games out/pool.json[,more.json]] [--places out/places.json] [--pace rapid] [--of 0.9.0]
 //
+// --of names the version whose bots were measured, when it is not the one in package.json.
 // The measurements come from measure-bots.mjs and measure-positions.mjs. Results of bots whose settings have changed since are left out.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { build } from 'esbuild'
@@ -61,21 +62,21 @@ const changes = before ? bots.flatMap((b) => {
   if (o.play && b.play && (b.play.range[0] > o.play.range[1] || b.play.range[1] < o.play.range[0])) out.push(`went from ${about(o.play.like)} to ${about(b.play.like)} by its moves`)
   return out.length ? [`${b.name} ${out.join(', and ')}.`] : []
 }) : null
-const house = bots.filter((b) => b.kind === 'house'), wanted = 20
-const short = house.filter((b) => b.off === null || b.off > wanted), rated = short.filter((b) => b.off !== null)
+const house = bots.filter((b) => b.kind === 'house'), wanted = (b) => (b.strength !== null && b.strength < 900 ? 40 : 20)
+const short = house.filter((b) => b.off === null || b.off > wanted(b)), rated = short.filter((b) => b.off !== null)
 // Chance shrinks with the square root of the number of games.
-const need = (b) => Math.round((b.games * (b.off / wanted) ** 2) / 100) * 100
+const need = (b) => Math.round((b.games * (b.off / wanted(b)) ** 2) / 100) * 100
 const open = [
-  ...(short.length ? [`The aim is ± ${wanted} points for each bot in games between them. ${short.length === house.length ? 'No bot is there yet' : `Not there yet: ${short.map((b) => b.name).join(', ')}`}, after ${games.length.toLocaleString('en-US')} games.${arg('note', '') && ` ${arg('note', '')}`}`] : []),
+  ...(short.length ? [`The aim is ± 20 points for each bot in games between them, and ± 40 for those below 900. ${short.length === house.length ? 'No bot is there yet' : `Not there yet: ${short.map((b) => b.name).join(', ')}`}, after ${games.length.toLocaleString('en-US')} games.${arg('note', '') && ` ${arg('note', '')}`}`] : []),
   ...(rated.length ? [`With the opponents they have now, they would need this many games each: ${rated.map((b) => `${b.name} about ${need(b).toLocaleString('en-US')}`).join(', ')}.`] : []),
-  ...(rated.some((b) => b.off > 2 * wanted) ? ['The widest ranges come from bots without an opponent close to them. A game that one side almost always wins says little about how far apart the two are.'] : []),
+  ...(rated.some((b) => b.off > 2 * wanted(b)) ? ['The widest ranges come from bots without an opponent close to them. A game that one side almost always wins says little about how far apart the two are.'] : []),
   ...(places.length < 4000 ? [`Positions: ${places.length} of about 4,400.`] : [])
 ]
 const twenty = human.check.at(-1), date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 
 writeFileSync('docs/bot-benchmark.md', `# Bot benchmark
 
-How strong ChessLab's bots are and how they play. Made on ${date} by \`scripts/report-bots.mjs\` for version ${read('package.json').version}.
+How strong ChessLab's bots are and how they play. Made on ${date} by \`scripts/report-bots.mjs\` for version ${arg('of', read('package.json').version)}.
 ${open.length ? `\n**What is missing:**\n${open.map((o) => `- ${o}`).join('\n')}\n` : ''}
 ## Results
 
@@ -136,7 +137,7 @@ After a bot changes, run these from the project folder. They only measure what i
 
 \`\`\`
 node scripts/measure-positions.mjs out/lichess-2026-11.jsonl --positions 4400
-node scripts/measure-bots.mjs --maia --within 20 --workers 10 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
+node scripts/measure-bots.mjs --maia --within 20 --weak 40 --workers 10 --minutes 420 --openings out/lichess-2026-08.jsonl --file out/pool.json
 node scripts/report-bots.mjs
 \`\`\`
 
