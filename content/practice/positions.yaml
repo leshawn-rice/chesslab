@@ -323,6 +323,123 @@
   brief: "Black's pieces are tied to your a-pawn. Win on the other side of the board."
   plan: ["Send your king to the kingside pawns.", "Let Black take the a-pawn if it costs him time.", "Create a second passed pawn."]
   fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
+- id: rook-in-front
+  title: The rook in front of its pawn
+  kind: endgame
+  side: black
+  level: 1500
+  goal: draw
+  brief: "White's pawn is on a7 and its rook is stuck on a8. Hold the draw."
+  plan: ["Keep your king on g7 or h7.", "Keep your rook behind the pawn.", "When White's king comes to the pawn, check it from behind."]
+  fen: R7/P5k1/8/8/8/8/r7/5K2 b - - 0 1
+- id: rook-pawn-king
+  title: The king in front of a rook pawn
+  kind: endgame
+  side: white
+  level: 1800
+  goal: win
+  brief: "Your king is shut in by its own pawn. Open the door before Black's king arrives."
+  plan: ["Bring your rook to b8.", "Step out with the king when the b-file is open.", "Walk toward the middle, and use checks of your own."]
+  fen: K7/P3k3/8/8/8/8/1r6/7R w - - 0 1
+- id: back-row-defense
+  title: The passive rook
+  kind: endgame
+  side: black
+  level: 1600
+  goal: draw
+  brief: "White has a knight pawn on the sixth row. Hold on the back row."
+  plan: ["Keep your rook on the back row.", "When White checks, stay in the corner.", "If White's king leaves the pawn, bring your rook to life."]
+  fen: 1r4k1/R7/6PK/8/8/8/8/8 b - - 0 1
+- id: connected-pawns
+  title: Two pawns against a rook
+  kind: endgame
+  side: white
+  level: 1400
+  goal: win
+  brief: "Your two pawns are on the sixth row, and your king is far away."
+  plan: ["Push one pawn at once.", "The rook can stop only one of them.", "Then win with the queen against the rook."]
+  fen: 8/8/PP6/8/2k5/8/r7/6K1 w - - 0 1
+- id: rook-against-knight
+  title: Rook against knight
+  kind: endgame
+  side: black
+  level: 1700
+  goal: draw
+  brief: "You have a knight against a rook. Stay together and hold."
+  plan: ["Keep the knight next to your king.", "Look out for mate on the back row.", "Leave the edge with your king when you can."]
+  fen: 3k4/8/3K4/3n4/8/8/8/R7 b - - 0 1
+- id: second-row
+  title: Rook and bishop against rook
+  kind: endgame
+  side: black
+  level: 2100
+  goal: draw
+  brief: "The hardest of the common theoretical draws. Hold it with the second row defense."
+  plan: ["Keep your rook on the seventh row, in front of your king.", "Do not let the king get pushed along the edge without a plan.", "Remember the stalemate when White comes too close."]
+  fen: 5k2/r7/5K2/5B2/8/8/8/6R1 b - - 0 1
+- id: bishop-pawn
+  title: Bishop and pawn against bishop
+  kind: endgame
+  side: white
+  level: 1800
+  goal: win
+  brief: "Your pawn needs two more steps, and Black's bishop wants to stop it."
+  plan: ["Take away the squares from which the bishop guards f7.", "Offer trades of bishops.", "Push only when the bishop cannot come back."]
+  fen: 6K1/8/3k1P2/8/4b3/8/8/5B2 w - - 0 1
+- id: queen-and-pawn
+  title: Queen and pawn against queen
+  kind: endgame
+  side: white
+  level: 1900
+  goal: win
+  brief: "You are in check, and your pawn is one step from promotion."
+  plan: ["Hide where your queen covers the king.", "Look for a block that gives check.", "Do not leave the pawn alone."]
+  fen: 8/4P3/1q3K2/3k4/8/6Q1/8/8 w - - 0 1
+- id: extra-pawn-wing
+  title: Two pawns against one
+  kind: endgame
+  side: white
+  level: 1100
+  goal: win
+  brief: "Make a passed pawn and bring it home."
+  plan: ["Push the pawn that has a free file.", "Support it with the other pawn and your king.", "Do not let one pawn hold two."]
+  fen: 8/6p1/3k4/8/3K1PP1/8/8/8 w - - 0 1
+- id: protected-passer
+  title: The protected passed pawn
+  kind: endgame
+  side: white
+  level: 1200
+  goal: win
+  brief: "Your two pawns look after themselves. Use your king elsewhere."
+  plan: ["Win the pawn on the other side.", "Then return to your pawns.", "Push them only when your king is near."]
+  fen: 8/8/1k6/1P5p/P7/6K1/8/8 w - - 0 1
+- id: knights-extra-pawn
+  title: A distant pawn with knights
+  kind: endgame
+  side: white
+  level: 1600
+  goal: win
+  brief: "You have an extra pawn far from the others. Turn it into a win."
+  plan: ["Bring your king to the center first.", "Use the distant pawn to pull Black's pieces away.", "Then go for the pawns on the other side."]
+  fen: 6k1/5pp1/7p/3n4/8/1P3NP1/5P1P/6K1 w - - 0 1
+- id: queens-extra-pawn
+  title: A passed pawn with queens
+  kind: endgame
+  side: white
+  level: 1600
+  goal: win
+  brief: "Your queen can escort the a-pawn alone. Watch out for checks."
+  plan: ["Keep your queen in the center.", "Leave the pawns in front of your king where they are.", "Push the passed pawn whenever it is safe."]
+  fen: 6k1/5pp1/4q2p/8/PQ6/6P1/5P1P/6K1 w - - 0 1
+- id: four-against-three
+  title: Four pawns against three
+  kind: endgame
+  side: black
+  level: 1700
+  goal: draw
+  brief: "You are a pawn down, but all pawns are on one side. Hold the draw."
+  plan: ["Put your pawn on h5.", "Trade pawns whenever you can.", "Keep your rook active behind White's pawns."]
+  fen: 8/5pkp/6p1/8/4P3/r5P1/1R3P1P/6K1 b - - 0 1
 - id: isolated-pawn-attack
   title: Attack with an isolated queen pawn
   kind: middlegame

@@ -17,7 +17,7 @@ The coach plays at the level you pick, talks about each move, and helps in revie
 
 After a game, Stockfish looks for your mistakes, the coach explains them, and you can try them again. Settings has a fast, a normal and a deep look. Verdicts that a deeper look could change are marked as close calls.
 
-For practice, ChessLab works out your weak spots from your games, puzzles and lessons, and has you fix your own mistakes. There are about 18,000 puzzles from Lichess, endgame and middlegame positions, an opening trainer that takes your own lines, and drills for calculation and board vision. A weekly plan picks one thing to work on and says why, and the Statistics page shows whether those mistakes come up less often.
+For practice, ChessLab works out your weak spots from your games, puzzles and lessons, and has you fix your own mistakes. There are about 24,500 puzzles from Lichess, endgame and middlegame positions, an opening trainer that takes your own lines and shows the weak spots in them, and drills for calculation and board vision. A weekly plan picks one thing to work on and says why, and the Statistics page shows whether those mistakes come up less often.
 
 The analysis board has variations and the best three lines. Notebooks hold your own chapters with moves, notes and arrows, and read and write PGN. You can turn a position in one into an exercise.
 

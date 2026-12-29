@@ -23,6 +23,7 @@ import { CopyPlayer } from './pages/CopyPlayer'
 import { DoublePage } from './pages/Double'
 import { OpeningResultsPage } from './pages/OpeningResults'
 import { RepertoirePage } from './pages/Repertoire'
+import { RepertoireCheck } from './pages/RepertoireCheck'
 import { RepertoirePractice } from './pages/RepertoirePractice'
 import { PlacementPage } from './pages/Placement'
 import { ImportGames } from './pages/ImportGames'
@@ -100,6 +101,7 @@ export function App() {
           <Route path="/practice/openings" element={<Openings />} />
           <Route path="/practice/openings/:id" element={<OpeningPage />} />
           <Route path="/practice/repertoire" element={<RepertoirePage />} />
+          <Route path="/practice/repertoire/check" element={<RepertoireCheck />} />
           <Route path="/practice/repertoire/practice" element={<RepertoirePractice />} />
           <Route path="/practice/openings/results" element={<OpeningResultsPage />} />
           <Route path="/practice/openings/:id/ideas" element={<OpeningIdeas />} />

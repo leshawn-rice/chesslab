@@ -54,7 +54,9 @@ describe('small endings are what the app says they are', () => {
     const wrong = (read('content/practice/positions.yaml') as unknown[]).map((p) => PositionSchema.parse(p)).flatMap((p) => {
       const { fen } = setUp(p)
       if (!inTables(fen, most) || p.goal === 'play') return []
-      const wdl = tb.wdl(fen)! * (fen.split(' ')[1] === p.side[0] ? 1 : -1)
+      const found = tb.wdl(fen)
+      if (found === null) return [] // The folder may not have every table.
+      const wdl = found * (fen.split(' ')[1] === p.side[0] ? 1 : -1)
       return wdl === (p.goal === 'win' ? 2 : 0) ? [] : [`${p.id}: ${p.goal}, but the result is ${wdl}`]
     })
     expect(wrong).toEqual([])

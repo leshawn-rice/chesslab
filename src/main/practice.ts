@@ -6,10 +6,11 @@ import { after, worthThinking, type Problem } from '@shared/calculate'
 import { OWN } from '@shared/exercise'
 import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
 import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
-import { cardId, type PracticePosition } from '@shared/practice'
+import { type OpeningCourse, cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
-import { isMine } from '@shared/repertoire'
+import { reportOn, type RepReport } from '@shared/rep-report'
+import { isMine, type Side } from '@shared/repertoire'
 import { openingResults, type OpeningResult, type PlayedGame } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
@@ -111,6 +112,12 @@ export class Trainer {
     const { finished, everything } = this.look()
     const found = new Map(everything.map((x) => [x.game.id, x.found]))
     return openingResults(finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) })))
+  }
+
+  repertoireReport(side: Side, courses: OpeningCourse[]): RepReport {
+    const { all, finished } = this.look()
+    const rating = ratingHistory([...all].reverse(), readPlacement(this.store.settings().placement)).at(-1)!
+    return reportOn(this.store.repertoire(), side, finished.filter((x) => !x.game.drill), rating, courses)
   }
 
   private habits: Habits | null = null

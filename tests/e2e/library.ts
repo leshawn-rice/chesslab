@@ -11,7 +11,7 @@ export const library = (): LibraryPuzzle[] => readFileSync('content/puzzles.csv'
 let all: LibraryPuzzle[] | null = null
 /** The side to move, the number of the move, and the rows of the board. */
 const parts = (fen: string) => { const [rows, turn, , , , n] = fen.split(' '); return { rows: rows.split('/'), turn, n: Number(n) } }
-/** The puzzle that begins with this position on the board. Playing all 18,000 first moves takes GitHub's computers longer than a test
+/** The puzzle that begins with this position on the board. Playing all 24,500 first moves takes GitHub's computers longer than a test
  *  waits, so only the few that can fit are played: the right move number, and nothing different outside the rows of the first move. */
 export const startingAt = (fen: string | null): LibraryPuzzle | undefined => {
   all ??= library()

@@ -260,6 +260,16 @@ test('a hint points at the piece, and the puzzle comes back', async () => {
   await shot('memory')
 })
 
+test('every theme has puzzles to choose', async () => {
+  await page.getByRole('navigation').getByRole('link', { name: 'Puzzles' }).click()
+  const pick = page.locator('label', { hasText: /^Practice/ }).locator('select')
+  for (const theme of ['cornerMate', 'vukovicMate', 'killBoxMate', 'triangleMate', 'balestraMate', 'enPassant', 'discoveredCheck', 'attackingF2F7']) {
+    await pick.selectOption(theme)
+    await expect.poll(async () => startingAt(await fen())?.themes, { message: theme, timeout: 10000 }).toContain(theme)
+  }
+  await pick.selectOption('')
+})
+
 test('patterns over several games show how sure they are, and missed chances can be tried', async () => {
   // Three games in which Black leaves the queen on h4 and White does not take it. The last was reviewed before lines were kept.
   await page.evaluate(async (startFen) => {

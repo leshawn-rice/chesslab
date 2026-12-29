@@ -595,6 +595,24 @@
   asks: [key square, critical square]
   lesson: ep-key-squares
   says: "Every pawn has key squares, and if your king reaches one of them, the pawn promotes. For a pawn on the second, third or fourth row, they are the three squares two rows ahead of it. A rook pawn has them only next to the corner."
+- id: protected-passed-pawn
+  kind: endgame
+  title: "Protected passed pawn"
+  asks: [protected passed pawn, supported passed pawn]
+  lesson: xp-protected
+  says: "A protected passed pawn is a passed pawn that another pawn guards. In a pawn endgame, the enemy king can neither take it nor walk far away from it. That leaves your king free to win something elsewhere."
+- id: extra-pawn-one-side
+  kind: endgame
+  title: "An extra pawn with all pawns on one side"
+  asks: [four against three, four pawns against three, extra pawn all pawns same side, pawns on one side of board]
+  lesson: xp-one-wing
+  says: "In rook endgames, an extra pawn wins much less often when all pawns are on the same side. Four against three is usually a draw with good defense. The defender likes pawns on f7, g6 and h5, and trades pawns whenever possible."
+- id: make-passed-pawn
+  kind: endgame
+  title: "How to make a passed pawn"
+  asks: [make passed pawn, create passed pawn, get passed pawn, which pawn push first]
+  lesson: xp-candidate
+  says: "Where you have more pawns than your opponent, first push the one that has no enemy pawn in front of it on its file. It is the candidate. The others support it, and you trade until one passed pawn is left."
 - id: outside-passed-pawn
   kind: endgame
   title: "The outside passed pawn"
@@ -673,6 +691,48 @@
   asks: [vancura, rook pawn rook ending]
   lesson: er-vancura
   says: "In the Vancura position, the enemy rook stands in front of its own rook pawn, and your rook attacks that pawn from the side. If the enemy king protects the pawn, check from the side and then return. It is a draw if your king stands on g7 or h7 against an a-pawn, and the pawn is not on the seventh row yet."
+- id: rook-in-front
+  kind: endgame
+  title: "The rook in front of its pawn"
+  asks: [rook in front of pawn, rook in front of its own pawn, rook stuck in front of pawn, pawn on seventh rook in front]
+  lesson: th-rook-in-front
+  says: "When a rook stands in front of its own pawn on the last row, the defending king belongs on g7 or h7 when the pawn is on the a-file. There it avoids checks and the skewer along the seventh row. Keep your rook behind the pawn."
+- id: back-row-defense
+  kind: endgame
+  title: "The passive rook on the back row"
+  asks: [back row defense, back rank defense, passive rook defense, defend rook endgame passively]
+  lesson: th-back-row
+  says: "Keeping your rook on the back row beside your king holds against a rook pawn or a knight pawn. Against a bishop pawn or a center pawn it usually loses, because the attacking rook can come around on the other side."
+- id: pawns-against-rook
+  kind: endgame
+  title: "Two connected pawns against a rook"
+  asks: [two pawns against rook, connected pawns against rook, two connected pawns beat rook]
+  lesson: th-connected
+  says: "Two connected passed pawns on the sixth row beat a rook when the enemy king is not close enough to help. Push one. The rook has to take it, and the other promotes. If you have the rook, stop them earlier."
+- id: rook-against-knight
+  kind: endgame
+  title: "Rook against knight"
+  asks: [rook against knight, rook versus knight, hold knight against rook]
+  lesson: th-rook-knight
+  says: "Rook against knight without pawns is usually a draw. The defender keeps the knight close to the king and stays out of the corner. A knight far from its king often gets caught."
+- id: rook-against-bishop
+  kind: endgame
+  title: "Rook against bishop"
+  asks: [rook against bishop, rook versus bishop, hold bishop against rook]
+  lesson: th-rook-bishop
+  says: "Rook against bishop without pawns is usually a draw. The defending king should go to a corner that its bishop cannot reach, so a light-squared bishop needs a dark corner. There, stalemate helps the defender."
+- id: rook-bishop-rook
+  kind: endgame
+  title: "Rook and bishop against rook"
+  asks: [rook and bishop against rook, rook and bishop versus rook, second row defense, second rank defense]
+  lesson: th-rook-bishop-rook
+  says: "Rook and bishop against rook is usually a draw, but hard to hold. In the second row defense, your king stays on the edge and your rook guards the row in front of it. When the attacker comes too close, you can often offer your rook for stalemate."
+- id: rook-pawn-ending
+  kind: endgame
+  title: "The king in front of a rook pawn"
+  asks: [king in front of rook pawn, king stuck in front of rook pawn, rook and rook pawn against rook, lucena with rook pawn]
+  lesson: th-rook-pawn
+  says: "With a pawn on the a-file, the Lucena method does not work, because the king can come out on one side only. The attacker needs a rook on b8 to open the door. The defender draws by getting the king to c7 in time."
 - id: trade-rooks
   kind: endgame
   title: "When to trade rooks"
@@ -697,6 +757,18 @@
   asks: [bishop ending, bishop endgame, same color bishop]
   lesson: em-good-bad
   says: "In a bishop endgame, put your pawns on the color your bishop does not use. Then the bishop is free, and it does not have to protect them. A bishop whose pawns are fixed on its own color is shut in."
+- id: bishop-pawn-ending
+  kind: endgame
+  title: "Bishop and pawn against bishop"
+  asks: [bishop and pawn against bishop, same colored bishop endgame, same color bishop endgame]
+  lesson: th-bishop-pawn
+  says: "When both bishops move on the same color, the defender draws by putting the king in front of the pawn on a square the bishops cannot reach. If the king is too far away, the attacker offers trades of bishops to push the defending bishop off the pawn's path."
+- id: knights-distant-pawn
+  kind: endgame
+  title: "Knight endgames with a distant pawn"
+  asks: [distant passed pawn in knight endgame, extra pawn in knight endgame, win knight endgame]
+  lesson: xp-knights
+  says: "Knight endgames follow many rules of pawn endgames. A passed pawn far from the other pawns is strong, because a knight is slow. Bring your king to the center first, and push the pawn when your king can support it."
 - id: knight-endgames
   kind: endgame
   title: "Knight endgames"
@@ -721,6 +793,18 @@
   asks: [queen ending, queen endgame, cross check, stop the checks]
   lesson: eq-cross-check
   says: "In a queen ending, the side with the extra pawn has to get out of the checks. The best way is to block a check with a move that gives check itself, because that often forces a queen trade."
+- id: queen-and-pawn
+  kind: endgame
+  title: "Queen and pawn against queen"
+  asks: [queen and pawn against queen, queen and pawn versus queen, win queen endgame with extra pawn]
+  lesson: th-queen-pawn
+  says: "With a pawn close to promotion, the attacker has to escape the checks. Hide your king where your queen covers it, or block a check with a check of your own, which forces a trade of queens."
+- id: queen-passed-pawn
+  kind: endgame
+  title: "A passed pawn in a queen endgame"
+  asks: [passed pawn in queen endgame, extra pawn in queen endgame]
+  lesson: xp-queens
+  says: "In queen endgames, how far a passed pawn has come often counts more than the number of pawns, because a queen can escort it alone. Keep her in the center and leave some pawns around your king, since the main danger is perpetual check."
 - id: queen-against-pawn
   kind: endgame
   title: "Queen against a pawn on the seventh row"
