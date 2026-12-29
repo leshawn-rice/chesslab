@@ -33,7 +33,7 @@ lessons:
         explain: You gave a bishop for a knight, and your other knight now dominates the board. Black's bishop on f6 is stuck behind the pawn on e5.
       - type: choice
         prompt: Your opponent has a strong knight on an outpost. What is usually the best answer?
-        options: [Trade it, even for a bishop, Ignore it, Surround it with pawns that cannot reach it]
+        options: ["Trade it, even for a bishop", Ignore it, Surround it with pawns that cannot reach it]
         answer: 0
         explain: A dominant piece is worth more than its list price, so trading it is good business.
       - type: move
@@ -165,13 +165,13 @@ lessons:
           b4: Black trades on c5, and your knight on a4 is loose.
         explain: The queen on d4 and later a piece on c5 hold both pawns in place. First you stop a weak pawn, and only then do you attack it.
       - type: move
-        prompt: Fischer against Petrosian. Black has a passive rook on a7 that guards a6. White's bishop looks at that pawn as well. Gain space and fix it.
+        prompt: Fischer against Petrosian. Black's rook on a8 has to guard a6, because White's bishop looks at that pawn. Gain space and fix it.
         fen: r5k1/4rppp/p3bn2/3p4/N7/3B4/PP3PPP/R3R1K1 w - - 0 18
         line: [b4]
         good: [Nc5, Rac1, b3]
         hint: The black a-pawn would like to step forward. Do not let it.
         wrong:
-          Bxa6: The rook takes the bishop. The pawn is protected twice.
+          Bxa6: The rook takes the bishop. You have given a piece for a pawn.
           Nb6: The knight attacks the rook on a8, but it is chased by Rb8 and leaves c5.
         explain: The pawn on b4 fixes a6 and supports the knight on c5. A weak pawn that can still move is only half weak.
       - type: choice

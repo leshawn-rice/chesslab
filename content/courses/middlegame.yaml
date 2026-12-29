@@ -51,7 +51,7 @@ lessons:
         fen: 2r3k1/r2nqpp1/p3b2p/2pp4/8/Q3PN2/PP2BPPP/2R2RK1 w - - 4 18
         line: [Nd4, Qf8, Nxe6]
         good: [Rfd1, b3, h3]
-        notes: ["The knight attacked the bishop, and Black stepped out of the pin. Take the bishop."]
+        notes: ["The knight attacked the bishop, and Black moved the queen to a protected square. Take the bishop."]
         hint: The pawn on c5 is pinned to the queen, so a central square is safe.
         wrong:
           Qxa6: Black's rook on a7 is looking at that pawn.
@@ -211,7 +211,7 @@ lessons:
         hint: Close the diagonal and the fifth row with one pawn.
         wrong:
           Nxf6+: Black takes back with the pawn, and the king gets the square e7 in peace. First cut off the queen on the fifth row.
-        explain: The pawn on e5 kept Black's queen from returning to the kingside. A few checks later, Black gave up.
+        explain: The pawn on e5 kept Black's queen from returning to the kingside. One more check, and Black gave up.
   - id: mg-breaks
     title: Pawn breaks
     summary: Open the position on your terms.
@@ -249,7 +249,7 @@ lessons:
         hint: The f-pawn has room to run, and a rook will soon stand behind it.
         wrong:
           fxe5: Black's knight takes back on a dream square and forks your queen and bishop.
-        explain: The f-file is open, and Black's kingside has lost a pawn. A break is good when your pieces profit from the open line first.
+        explain: The f-file is half-open for your rook, and Black's kingside has lost a pawn. A break is good when your pieces profit from the open line first.
       - type: move
         prompt: Botvinnik against Vidmar, 1936. You have an isolated pawn, a knight on e5 and your queen near the king. Which break finishes the picture?
         fen: r2q1rk1/pp2bppp/4pn2/3nN1B1/3P4/1B5Q/PP3PPP/3R1RK1 w - - 0 17
@@ -273,7 +273,7 @@ lessons:
           Nd2: The knight goes the wrong way.
         explain: The pawn was only in the way. The knight gets d4 and e6, and Black never recovers. The rest of this game is in the course on famous games.
       - type: choice
-        prompt: What do these three breaks have in common?
+        prompt: What do these breaks have in common?
         options: ["A pawn was given up or traded to open a line for a waiting piece", "They all won material at once", "They were all played on the queenside"]
         answer: 0
         explain: Before a break, ask which of your pieces will use the open line. If the answer is none, prepare more.
@@ -450,7 +450,7 @@ lessons:
           Rf3: Without the check first, Black gets time to run or defend.
         explain: The rook swings to h3. A rook on the third row that joins the attack is called a rook lift. Black had to give up the queen.
       - type: move
-        prompt: A few moves later you have a queen for a rook and a bishop. Clean up with a double attack.
+        prompt: A few moves later you have a queen for a rook and two bishops. Clean up with a double attack.
         fen: r4r2/1b2bp2/pp5k/2ppp3/5PQ1/1P2P3/P1PP2PP/R5K1 w - - 0 22
         line: [Qd7]
         good: [Qh3+]
@@ -489,7 +489,7 @@ lessons:
         notes: ["The bishop was Black's only good defender. Now use the file."]
         hint: Ask which of Black's pieces holds the position together.
         wrong:
-          Nxa6: The bishop takes back on a6 and your extra pawn is gone with the knight.
+          Nxa6: Black gives a rook for the knight and the bishop, and your advantage is nearly gone.
         explain: The move surprised everyone who watched. Petrosian's bishop guarded the entry squares, and without it White's rooks get in. Computers like the slower a4 a little more.
       - type: move
         prompt: Black's bishop on e7 guards the dark squares, and you have a knight that wants c5. Offer a trade.
@@ -545,7 +545,7 @@ lessons:
         hint: Which trade leaves the black king without a guard?
         explain: You removed the defender of the dark squares. The rook lift to d4 brings another attacker.
       - type: move
-        prompt: White to move. The black king is behind a broken wall. Every black piece is on the other side.
+        prompt: White to move. The black king is behind a broken wall. Black's pieces are in each other's way.
         fen: r3qr1k/pp3pbp/2pn4/4p2Q/3nP3/2NBB2P/PPP3P1/R4RK1 w - - 2 18
         line: [Bxd4, exd4, Rf6]
         only: true

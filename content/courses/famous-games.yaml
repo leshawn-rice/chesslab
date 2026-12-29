@@ -222,7 +222,7 @@ lessons:
         hint: Aim at the bishop on c4. Think of the knight's checks from e2.
         wrong:
           Qxc5: The pawn on d4 takes your queen, and you get nothing for her.
-          Bxf3: White takes the queen, and your attack is not strong enough.
+          Bxf3: White takes back with the pawn, and your queen and your knight are both still attacked.
           Nb5: White takes on f7 with check and wins.
         explain: If White takes the bishop on e6, Black has a smothered mate with the queen on b5 and the knight. So White took the queen.
       - type: move
