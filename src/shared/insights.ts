@@ -72,7 +72,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
-export const STUDY = 3
+export const STUDY = 4
 /** Changes when a game is analyzed again or its side changes. */
 export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
   let h = 0

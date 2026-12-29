@@ -7,9 +7,9 @@
    "name": "Pip",
    "settings": "pip [{\"depth\":1,\"quiesce\":false,\"noise\":200,\"blunder\":0.66,\"timeMs\":300,\"style\":\"pawns\",\"taste\":120},null]",
    "shown": 100,
-   "games": 588,
-   "strength": -202,
-   "off": 136,
+   "games": 6854,
+   "strength": -158,
+   "off": 37,
    "play": {
     "positions": 4401,
     "like": 500,
@@ -35,9 +35,9 @@
    "name": "Greta",
    "settings": "greta [{\"depth\":1,\"quiesce\":false,\"noise\":60,\"blunder\":0.2,\"timeMs\":300,\"style\":\"grab\",\"taste\":100},[\"Scandinavian\",\"Scotch\"]]",
    "shown": 400,
-   "games": 682,
-   "strength": 350,
-   "off": 81,
+   "games": 12050,
+   "strength": 367,
+   "off": 34,
    "play": {
     "positions": 4401,
     "like": 500,
@@ -63,9 +63,9 @@
    "name": "Tilda",
    "settings": "tilda [{\"depth\":2,\"quiesce\":false,\"noise\":100,\"blunder\":0.19,\"timeMs\":500,\"style\":\"queen\",\"taste\":100},[\"Scandinavian\",\"Vienna\"]]",
    "shown": 650,
-   "games": 758,
-   "strength": 620,
-   "off": 70,
+   "games": 5006,
+   "strength": 664,
+   "off": 30,
    "play": {
     "positions": 4401,
     "like": 500,
@@ -91,15 +91,15 @@
    "name": "Milo",
    "settings": "milo [{\"depth\":2,\"quiesce\":false,\"noise\":70,\"blunder\":0.09,\"timeMs\":500,\"style\":\"attack\",\"taste\":70},[\"Italian\",\"French\"]]",
    "shown": 800,
-   "games": 764,
-   "strength": 879,
-   "off": 60,
+   "games": 4331,
+   "strength": 897,
+   "off": 25,
    "play": {
     "positions": 4401,
     "like": 636,
     "range": [
      500,
-     692
+     690
     ],
     "loss": 8.6,
     "best": 26,
@@ -119,15 +119,15 @@
    "name": "Hugo",
    "settings": "hugo [{\"depth\":2,\"quiesce\":true,\"noise\":60,\"blunder\":0.04,\"timeMs\":600,\"style\":\"knights\",\"taste\":60},[\"Four Knights\",\"Petrov\"]]",
    "shown": 1200,
-   "games": 1042,
-   "strength": 1287,
-   "off": 33,
+   "games": 2182,
+   "strength": 1286,
+   "off": 19,
    "play": {
     "positions": 4401,
     "like": 1008,
     "range": [
-     952,
-     1066
+     945,
+     1075
     ],
     "loss": 6,
     "best": 29,
@@ -147,15 +147,15 @@
    "name": "Nadia",
    "settings": "nadia [{\"depth\":3,\"quiesce\":true,\"noise\":25,\"blunder\":0.01,\"timeMs\":800,\"style\":\"trade\",\"taste\":60},[\"Caro-Kann\",\"London\"]]",
    "shown": 1500,
-   "games": 746,
-   "strength": 1508,
-   "off": 29,
+   "games": 2258,
+   "strength": 1514,
+   "off": 18,
    "play": {
     "positions": 4401,
     "like": 1459,
     "range": [
-     1393,
-     1526
+     1387,
+     1519
     ],
     "loss": 4.4,
     "best": 37,
@@ -175,15 +175,15 @@
    "name": "Iris",
    "settings": "iris [{\"depth\":4,\"quiesce\":true,\"noise\":20,\"blunder\":0.005,\"timeMs\":1200,\"style\":\"bishops\",\"taste\":50},[\"Italian\",\"King's Indian\"]]",
    "shown": 1700,
-   "games": 594,
-   "strength": 1711,
-   "off": 33,
+   "games": 1224,
+   "strength": 1709,
+   "off": 25,
    "play": {
     "positions": 4401,
     "like": 1598,
     "range": [
-     1533,
-     1667
+     1537,
+     1673
     ],
     "loss": 3.9,
     "best": 38,
@@ -203,15 +203,15 @@
    "name": "Otto",
    "settings": "otto [{\"depth\":6,\"quiesce\":true,\"noise\":10,\"blunder\":0,\"timeMs\":1500,\"style\":\"defend\",\"taste\":30},[\"Queen's Gambit\",\"Sicilian\"]]",
    "shown": 1950,
-   "games": 637,
-   "strength": 1942,
-   "off": 31,
+   "games": 787,
+   "strength": 1955,
+   "off": 26,
    "play": {
     "positions": 4401,
     "like": 1986,
     "range": [
-     1904,
-     2065
+     1912,
+     2055
     ],
     "loss": 2.9,
     "best": 41,
@@ -231,15 +231,15 @@
    "name": "Vera",
    "settings": "vera [{\"depth\":5,\"quiesce\":true,\"noise\":25,\"blunder\":0,\"timeMs\":1200,\"strong\":true,\"style\":\"squeeze\",\"taste\":25},[\"Ruy Lopez\",\"Slav\"]]",
    "shown": 2050,
-   "games": 635,
-   "strength": 2007,
-   "off": 37,
+   "games": 1001,
+   "strength": 2022,
+   "off": 23,
    "play": {
     "positions": 4401,
     "like": 2144,
     "range": [
-     2056,
-     2221
+     2073,
+     2227
     ],
     "loss": 2.7,
     "best": 45,
@@ -259,15 +259,15 @@
    "name": "Soren",
    "settings": "soren [{\"depth\":6,\"quiesce\":true,\"noise\":20,\"blunder\":0,\"timeMs\":1500,\"strong\":true,\"style\":\"active\",\"taste\":20},[\"Catalan\",\"King's Indian\",\"Sicilian\"]]",
    "shown": 2150,
-   "games": 552,
-   "strength": 2236,
-   "off": 31,
+   "games": 794,
+   "strength": 2231,
+   "off": 25,
    "play": {
     "positions": 4401,
     "like": 2222,
     "range": [
-     2131,
-     2295
+     2128,
+     2292
     ],
     "loss": 2.4,
     "best": 46,
@@ -287,15 +287,15 @@
    "name": "Stockfish at 1320",
    "settings": "stockfish-1320",
    "shown": 1320,
-   "games": 522,
+   "games": 1306,
    "strength": null,
    "off": null,
    "play": {
     "positions": 4401,
     "like": 1479,
     "range": [
-     1394,
-     1554
+     1387,
+     1568
     ],
     "loss": 4.8,
     "best": 34,
@@ -315,15 +315,15 @@
    "name": "Stockfish at 1450",
    "settings": "stockfish-1450",
    "shown": 1450,
-   "games": 426,
+   "games": 682,
    "strength": null,
    "off": null,
    "play": {
     "positions": 4401,
     "like": 2209,
     "range": [
-     2119,
-     2288
+     2124,
+     2286
     ],
     "loss": 2.9,
     "best": 39,
@@ -343,15 +343,15 @@
    "name": "Stockfish at 1600",
    "settings": "stockfish-1600",
    "shown": 1600,
-   "games": 254,
+   "games": 580,
    "strength": null,
    "off": null,
    "play": {
     "positions": 4401,
     "like": 2314,
     "range": [
-     2238,
-     2500
+     2220,
+     2396
     ],
     "loss": 2.5,
     "best": 39,
@@ -371,14 +371,14 @@
    "name": "Stockfish at 1750",
    "settings": "stockfish-1750",
    "shown": 1750,
-   "games": 180,
+   "games": 266,
    "strength": null,
    "off": null,
    "play": {
     "positions": 4401,
     "like": 2500,
     "range": [
-     2361,
+     2357,
      2500
     ],
     "loss": 2.1,
@@ -399,14 +399,14 @@
    "name": "Stockfish at 1900",
    "settings": "stockfish-1900",
    "shown": 1900,
-   "games": 327,
+   "games": 367,
    "strength": null,
    "off": null,
    "play": {
     "positions": 4401,
     "like": 2500,
     "range": [
-     2338,
+     2339,
      2500
     ],
     "loss": 2.1,
@@ -427,7 +427,7 @@
    "name": "Stockfish at 2050",
    "settings": "stockfish-2050",
    "shown": 2050,
-   "games": 261,
+   "games": 523,
    "strength": null,
    "off": null,
    "play": {
@@ -455,7 +455,7 @@
    "name": "Stockfish at 2200",
    "settings": "stockfish-2200",
    "shown": 2200,
-   "games": 224,
+   "games": 440,
    "strength": null,
    "off": null,
    "play": {
@@ -483,15 +483,15 @@
    "name": "Maia at 1200",
    "settings": "maia3-app-1200",
    "shown": 1200,
-   "games": 934,
-   "strength": 1295,
-   "off": 30,
+   "games": 3762,
+   "strength": 1284,
+   "off": 21,
    "play": {
     "positions": 4401,
     "like": 1311,
     "range": [
-     1227,
-     1387
+     1236,
+     1400
     ],
     "loss": 5.6,
     "best": 35,
@@ -511,15 +511,15 @@
    "name": "Maia at 1300",
    "settings": "maia3-app-1300",
    "shown": 1300,
-   "games": 994,
-   "strength": 1289,
-   "off": 37,
+   "games": 3113,
+   "strength": 1301,
+   "off": 18,
    "play": {
     "positions": 4401,
     "like": 1383,
     "range": [
-     1309,
-     1472
+     1296,
+     1475
     ],
     "loss": 5.3,
     "best": 36,
@@ -539,15 +539,15 @@
    "name": "Maia at 1400",
    "settings": "maia3-app-1400",
    "shown": 1400,
-   "games": 892,
-   "strength": 1391,
-   "off": 32,
+   "games": 2226,
+   "strength": 1385,
+   "off": 21,
    "play": {
     "positions": 4401,
     "like": 1632,
     "range": [
-     1552,
-     1748
+     1540,
+     1727
     ],
     "loss": 4.6,
     "best": 38,
@@ -567,15 +567,15 @@
    "name": "Maia at 1500",
    "settings": "maia3-app-1500",
    "shown": 1500,
-   "games": 918,
-   "strength": 1461,
-   "off": 28,
+   "games": 2070,
+   "strength": 1475,
+   "off": 20,
    "play": {
     "positions": 4401,
     "like": 1808,
     "range": [
-     1701,
-     1918
+     1729,
+     1900
     ],
     "loss": 4.1,
     "best": 40,
@@ -595,15 +595,15 @@
    "name": "Maia at 1600",
    "settings": "maia3-app-1600",
    "shown": 1600,
-   "games": 720,
-   "strength": 1580,
-   "off": 36,
+   "games": 1718,
+   "strength": 1611,
+   "off": 20,
    "play": {
     "positions": 4401,
     "like": 2154,
     "range": [
-     2071,
-     2246
+     2065,
+     2244
     ],
     "loss": 3.3,
     "best": 44,
@@ -646,8 +646,8 @@
    "positions": 871,
    "like": 1050,
    "range": [
-    927,
-    1203
+    910,
+    1227
    ],
    "loss": 6.6,
    "best": 33,
@@ -666,8 +666,8 @@
    "positions": 785,
    "like": 1342,
    "range": [
-    1140,
-    1551
+    1141,
+    1560
    ],
    "loss": 4.7,
    "best": 38,
@@ -686,8 +686,8 @@
    "positions": 831,
    "like": 1799,
    "range": [
-    1608,
-    1996
+    1582,
+    2018
    ],
    "loss": 3.8,
    "best": 37,
@@ -706,7 +706,7 @@
    "positions": 818,
    "like": 2357,
    "range": [
-    2135,
+    2179,
     2500
    ],
    "loss": 3,

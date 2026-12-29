@@ -75,7 +75,7 @@ export class Network {
     this.c.forEach((row, a) => row.forEach((_, b) => { row[b] -= k * v[a] * v[b] }))
   }
   /** The two players whose next `n` games help the players in `wanted` (key to points) most for the time they take. Null when all are sure enough. */
-  best(wanted, seconds, n = 2, furthest = 350) {
+  best(wanted, seconds, n = 2, furthest = 450) {
     const open = this.free.map((p, i) => [i, wanted.get(p.key)]).filter(([i, w]) => w && 1.96 * Math.sqrt(this.c[i][i]) > w)
     if (!open.length) return null
     let top = null, most = 0

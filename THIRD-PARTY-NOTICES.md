@@ -33,6 +33,19 @@ It includes or builds on the work below, which keeps its own licenses. The Sourc
 | Figtree | SIL Open Font License 1.1, text in src/renderer/src/styles/fonts | https://github.com/erikdkennedy/figtree |
 | Electron | MIT, with Chromium's notices beside the program. Its d3dcompiler_47.dll is Microsoft's, under Microsoft's own terms | https://www.electronjs.org |
 
+The AppImage for Linux also has these parts. electron-builder adds them from its AppImage tools 1.0.3, built by https://github.com/electron-userland/electron-builder-binaries.
+
+| Part | License | Source |
+| --- | --- | --- |
+| AppImage type2-runtime 20251108, which opens the file | MIT | https://github.com/AppImage/type2-runtime/tree/20251108 |
+| In that runtime: libfuse 3.15.0, changed by the runtime's patches/libfuse/mount.c.diff | LGPL-2.1 | https://github.com/libfuse/libfuse/releases/tag/fuse-3.15.0 |
+| In that runtime: squashfuse 0.5.2, zstd 1.5.6, zlib 1.3.1, musl 1.2.5 and mimalloc 2.1.7 | BSD-2-Clause, BSD-3-Clause, Zlib, MIT and MIT | https://github.com/vasi/squashfuse and https://pkgs.alpinelinux.org/packages?branch=v3.21 |
+| libnotify, from Ubuntu 18.04 | LGPL-2.1-or-later | https://launchpad.net/ubuntu/bionic/+source/libnotify |
+| GConf, from Ubuntu 18.04 | LGPL-2.0-or-later | https://launchpad.net/ubuntu/bionic/+source/gconf |
+| libappindicator, from Ubuntu 18.04 | LGPL-2.1 or LGPL-3.0 | https://launchpad.net/ubuntu/bionic/+source/libappindicator |
+| libindicator, from Ubuntu 18.04 | GPL-3.0 | https://launchpad.net/ubuntu/bionic/+source/libindicator |
+| libXss and libXtst, from Ubuntu 18.04 | MIT and similar licenses of X.Org | https://launchpad.net/ubuntu/bionic/+source/libxss and https://launchpad.net/ubuntu/bionic/+source/libxtst |
+
 The chess pieces and the app icon are original and are drawn by `scripts/draw-pieces.mjs`.
 
 Language models are not included in the installer. Gemma 4, which ChessLab can download for the coach when asked, and which the download script can fetch, is by Google and licensed under Apache-2.0 (https://ai.google.dev/gemma/docs/gemma_4_license).

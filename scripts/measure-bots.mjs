@@ -1,16 +1,16 @@
 // Measures ChessLab's bots by letting them play each other and Stockfish at limited strengths.
 //
 //   node scripts/measure-bots.mjs [--games 200] [--minutes 60] [--workers 6] [--only pip,greta] [--maia] [--fresh] [--file out/bot-games.json]
-//     [--within 20] [--weak 40] [--openings out/lichess-2026-11.jsonl]
+//     [--within 20] [--weak 40] [--total 11000] [--openings out/lichess-2026-11.jsonl]
 //
 // --within goes on until every rating is known to that many points, 95% sure, and --weak sets another number for bots below 900. It counts
-// how sure the players in between are too, and brings in a helper that fills the gap between Pip and Greta. --games does not matter then. --openings starts the games
+// how sure the players in between are too, and brings in a helper that fills the gap between Pip and Greta. --games does not matter then. --total stops at that many saved games. --openings starts the games
 // from the first moves of games between people. Each opening is played twice, with colors swapped.
 //
 // Stockfish's own ratings are the fixed points; everything else is fitted to the results. The games
 // are kept in out/bot-games.json, so a later run adds to them. A bot whose settings changed starts over.
 // Runs at low priority and leaves at least four threads free. Ctrl+C, or a file named out/stop-measuring, ends it cleanly.
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -27,7 +27,7 @@ const target = Number(arg('games', 200))
 const until = Date.now() + Number(arg('minutes', 60)) * 60000
 const workers = Math.max(1, Math.min(availableParallelism() - 4, Number(arg('workers', 6))))
 const only = arg('only', '')?.split(',').filter(Boolean)
-const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring', WITHIN = Number(arg('within', 0)), WEAK = Number(arg('weak', arg('within', 0))), WEAK_BELOW = 900, OPENINGS = arg('openings', '')
+const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring', WITHIN = Number(arg('within', 0)), WEAK = Number(arg('weak', arg('within', 0))), WEAK_BELOW = 900, OPENINGS = arg('openings', ''), TOTAL = Number(arg('total', Infinity))
 
 mkdirSync('out', { recursive: true })
 rmSync(STOP, { force: true })
@@ -75,9 +75,10 @@ function nextPairs() {
 }
 
 let queue = nextPairs()
-let ending = false, told = Date.now()
+let ending = false, lost = 0, told = Date.now()
 const crew = await startCrew(workers)
-const save = () => writeFileSync(FILE, JSON.stringify(games))
+// Written beside the old file first, so that a run cut short while saving loses nothing.
+const save = () => { writeFileSync(`${FILE}.new`, JSON.stringify(games)); renameSync(`${FILE}.new`, FILE) }
 function finish() {
   if (ending) return
   ending = true
@@ -105,12 +106,14 @@ function give(w) {
 }
 for (const w of crew) {
   w.on('message', ({ white, black, score, opening, seed, slower, took, error }) => {
-    if (error) { console.error(error); return finish() }
     if (ending) return
+    // One lost game must not end hours of measuring, but something is wrong when it keeps happening.
+    if (error) { console.error(error); return ++lost > 20 + games.length / 500 ? finish() : give(w) }
     const s = spent.get(couple(white, black)) ?? [0, 0]
     spent.set(couple(white, black), [s[0] + took, s[1] + 1])
     games.push([white, black, score, ...(opening ? [opening.join(' '), seed] : [])])
     if (Date.now() - told > 60000) { told = Date.now(); save(); console.log(`${games.length} games, ${new Date().toLocaleTimeString()}, ${slower.toFixed(1)} times slower`) }
+    if (games.length >= TOTAL) { clearInterval(watch); return finish() }
     give(w)
   })
   give(w)
