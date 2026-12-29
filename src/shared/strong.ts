@@ -99,7 +99,7 @@ const DEEPEST = 40
 /** When to stop, by the clock and by the number of positions left to look at, the positions of the game so far, by key, and the answers to its own move that the bot fails to see. */
 export interface Clock { until: number; left: number; past: ReadonlySet<number>; /** Asked after the answer was made on the board. */ unseen?: (m: Move) => boolean }
 /** Searches below the root. */
-export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: number, beta: number, ply: number) => number {
+export function deepSearch(b: Board, clock: Clock, value: (b: Board) => number = judge): (depth: number, alpha: number, beta: number, ply: number) => number {
   const keys = new Float64Array(SIZE)
   const facts = new Int32Array(SIZE * 3) // score, move, depth * 4 + kind
   const killers = new Int32Array(2 * (DEEPEST + 1))
@@ -116,11 +116,11 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
     if (b.half >= 4 && clock.past.has(key)) return 0
     if (b.half >= 4) for (let i = path.length - 2; i >= 0 && i >= path.length - b.half; i -= 2) if (path[i] === key) return 0
     if (check) depth = Math.max(1, depth + 1)
-    if (ply > DEEPEST) return judge(b)
+    if (ply > DEEPEST) return value(b)
     const quiet = depth <= 0
     let stand = 0
     if (quiet) {
-      stand = judge(b)
+      stand = value(b)
       if (stand >= beta) return b.hasMove() ? stand : 0
       if (stand > alpha) alpha = stand
     }
@@ -137,10 +137,10 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
       }
     }
     // Passing the turn: if even that is good enough, a real move is too. Not safe with only pawns left.
-    if (!quiet && !check && !skip && depth >= 3 && beta < MATE - 200 && b.officers(b.turn) && judge(b) >= beta) {
+    if (!quiet && !check && !skip && depth >= 3 && beta < MATE - 200 && b.officers(b.turn) && value(b) >= beta) {
       const ep = b.pass()
-      const v = -search(depth - 3, -beta, 1 - beta, ply + 1, true)
-      b.unpass(ep)
+      let v: number
+      try { v = -search(depth - 3, -beta, 1 - beta, ply + 1, true) } finally { b.unpass(ep) }
       if (v >= beta) return v > MATE - 200 ? beta : v
     }
     const me = b.turn
@@ -186,7 +186,7 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
       }
     } finally { path.pop() }
     // Whatever was missed, the other side is not expected to be worse off for it.
-    if (missed) return Math.max(best, judge(b))
+    if (missed) return Math.max(best, value(b))
     if (!tried) {
       if (!quiet) return check ? ply - MATE : 0
       return b.hasMove() ? best : 0

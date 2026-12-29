@@ -8,7 +8,7 @@ In progress.
 
 - The characters you play against have more personality. Each has favorite openings and a style of their own, and those up to Dana overlook certain kinds of moves, as people do. Rosa, Felix and Dana are new.
 - The ratings of the characters come from many more games. Tilda is now shown as 600, Hugo as 1250, Otto as 1900 and Vera as 2000.
-- The characters stop after a set number of positions instead of a set time, so they play as well on a slow computer as on a fast one. They also think no longer than their clock allows, and they can checkmate a lone king.
+- The characters stop after a set number of positions instead of a set time, so they play as well on a slow computer as on a fast one. They also think no longer than their clock allows. From Felix up, they can checkmate a lone king with a queen or a rook.
 - **Check for updates** in Settings tells you when there is a newer version and what is new in it. ChessLab asks only when you press the button.
 - The coach checks which piece does what to which, so it no longer shows an explanation such as "your bishop took a pawn" when it took a knight.
 - The coach never says that a move was better than itself, which could happen on a busy computer.

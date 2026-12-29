@@ -2,7 +2,7 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_BOTS, coachOpponent, parseMove } from '@shared/bots'
-import { Board, chooseMove, liking, moveToUci, type HouseLevel, type Style } from '@shared/engine'
+import { Board, chooseMove, liking, moveToUci, positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { BOT_OPENINGS, bookMove, openingName, OPENINGS } from '@shared/openings'
 import { BotManager } from '../src/main/bot-manager'
 
@@ -56,6 +56,18 @@ describe('a lone king', () => {
       g.move(g.turn() === 'w' ? chooseMove(g.fen(), level, random)! : moves[Math.floor(random() * moves.length)])
     }
     expect(g.isCheckmate()).toBe(true)
+  })
+  // This king heads for the center and takes what it can.
+  it.each(house.filter((b) => b.level.depth >= 3).map((b) => [b.name, b.level] as const))('%s mates it with a queen or a rook, however it defends', (_name, level) => {
+    const middle = (s: string) => Math.max(Math.abs(s.charCodeAt(0) - 100.5), Math.abs(Number(s[1]) - 4.5))
+    for (const [k, fen] of ['8/8/3k4/8/8/8/3R4/K7 w - - 0 1', 'K7/8/8/4k3/8/8/8/7R w - - 0 1', '8/8/8/3k4/8/1K6/8/6R1 w - - 0 1', '8/8/3k4/8/8/8/3Q4/K7 w - - 0 1'].entries()) {
+      const g = new Chess(fen), random = seeded(k + 4), seen: string[] = []
+      while (!g.isGameOver()) {
+        seen.push(positionKey(g.fen()))
+        g.move(g.turn() === 'w' ? chooseMove(g.fen(), level, random, seen)! : g.moves({ verbose: true }).sort((x, y) => Number(!!y.captured) - Number(!!x.captured) || middle(x.to) - middle(y.to))[0])
+      }
+      expect(g.isCheckmate(), fen).toBe(true)
+    }
   })
 })
 

@@ -80,10 +80,11 @@ export class BotManager {
 
     // With a clock running, no move takes more than a small part of what is left.
     const within = (ms: number) => (left === undefined ? ms : Math.round(Math.min(ms, Math.max(30, left / 40))))
+    const own = (level: HouseLevel) => this.house(fen, { ...level, timeMs: within(level.timeMs) }, seen)
     let uci: string | null = null
     let note: string | undefined
-    if (bot.kind === 'house') uci = await this.house(fen, { ...bot.level, timeMs: within(bot.level.timeMs) }, seen)
-    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await this.house(fen, OFF_BOOK, seen)
+    if (bot.kind === 'house') uci = await own(bot.level)
+    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await own(OFF_BOOK)
     else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
@@ -92,7 +93,7 @@ export class BotManager {
     else {
       uci = await llmMove(bot, game)
       if (!uci) {
-        uci = await this.house(fen, FALLBACK, seen)
+        uci = await own(FALLBACK)
         note = `${bot.name} didn't give a legal move after three tries, so ChessLab chose this one.`
       }
     }

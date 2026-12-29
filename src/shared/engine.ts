@@ -2,7 +2,7 @@
 // house bots, which need to be weaker and more characterful than Stockfish allows.
 // Pieces are 1..6 (pawn, knight, bishop, rook, queen, king); negative means Black.
 
-import { deepSearch, Halt, type Clock } from './strong'
+import { deepSearch, Halt, judge, type Clock } from './strong'
 
 const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6
 const VALUE = [0, 100, 320, 330, 500, 900, 0]
@@ -331,6 +331,23 @@ export function evaluate(b: Board): number {
   return (heavy < 2600 ? late : middle) * b.turn
 }
 
+/** How close a lone king is to being mated: near the edge, with the other king close by and little room left beside a rook or queen. */
+export function chase(b: Board): number {
+  if (dead(b)) return 0
+  const side = b.bare(-1) ? 1 : -1, [mine, prey] = side === 1 ? b.kings : [b.kings[1], b.kings[0]]
+  const file = prey & 7, rank = prey >> 4
+  let room = 64
+  for (let s = 0; s < 128; s++) {
+    if (s & 0x88) { s += 7; continue }
+    const kind = b.sq[s] * side
+    if (kind !== R && kind !== Q) continue
+    const f = s & 7, r = s >> 4
+    room = Math.min(room, (f < file ? 7 - f : f > file ? f : 8) * (r < rank ? 7 - r : r > rank ? r : 8))
+  }
+  const off = Math.max(3 - file, file - 4) + Math.max(3 - rank, rank - 4), apart = Math.abs(file - (mine & 7)) + Math.abs(rank - (mine >> 4))
+  return (off * 10 + (14 - apart) * 6 + (64 - room) * 4) * side * b.turn
+}
+
 export interface HouseLevel {
   /** Moves looked ahead, before following captures to the end. */
   depth: number
@@ -497,6 +514,8 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   const any = () => root[Math.floor(random() * root.length)]
   // Against a lone king there is one thing to do, and anybody who looks ahead at all goes about it with care.
   const hunting = level.depth >= 2 && level.blunder < 0.1 && b.bare(-b.turn) && b.officers(b.turn)
+  // Weaker players know what to do, but not how to go about it.
+  const cornering = hunting && level.depth >= 3
   const { style, taste } = hunting ? { style: undefined, taste: 0 } : { taste: 0, ...level }, noise = hunting ? level.noise / 6 : level.noise
   if (!hunting && random() < level.blunder) {
     // A random move still leans toward the bot's style: the better liked of two.
@@ -514,6 +533,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   let mine: Move
   // Nobody forgets that the piece they just took with can be taken back.
   if (blind.length) clock.unseen = (m) => blind.some((what) => unseen(b, m, what)) && (blind.includes('reply') || !(mine.captured && m.to === mine.to))
+  const worthOf = cornering ? (x: Board) => evaluate(x) + chase(x) : evaluate
   const path: number[] = []
   let nodes = 0
   // Quiet moves that refuted something before are tried first. The order changes how long a search takes, not what it finds.
@@ -532,11 +552,11 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
     const quiet = depth <= 0 && !check
     if (quiet) {
       if (!b.hasMove()) return 0
-      const stand = evaluate(b)
+      const stand = worthOf(b)
       if (!level.quiesce || stand >= beta) return stand
       if (stand > alpha) alpha = stand
     }
-    if (ply > DEEPEST) return b.hasMove() ? evaluate(b) : check ? -MATE + ply : 0
+    if (ply > DEEPEST) return b.hasMove() ? worthOf(b) : check ? -MATE + ply : 0
     const me = b.turn
     let any = false, missed = false
     const moves = b.pseudo(quiet)
@@ -568,10 +588,10 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
     } finally { path.pop() }
     if (!any && !quiet) return check ? -MATE + ply : 0
     // Whatever was missed, the other side is not expected to be worse off for it.
-    return missed ? Math.max(alpha, evaluate(b)) : alpha
+    return missed ? Math.max(alpha, worthOf(b)) : alpha
   }
 
-  const search = level.strong ? deepSearch(b, clock) : plain
+  const search = level.strong ? deepSearch(b, clock, cornering ? (x) => judge(x) + chase(x) : judge) : plain
 
   let scores = root.map((m) => ({ m, v: 0 }))
   try {
@@ -595,7 +615,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
             try { v = -search(d - 1, -Infinity, floor === -Infinity ? Infinity : -floor, 1) } catch (e) {
               // Only a very slow computer gets here. The remaining moves are scored without a search.
               if (d > 1 || !(e instanceof OutOfTime || e instanceof Halt)) throw e
-              v = -evaluate(b)
+              v = -worthOf(b)
             }
           }
           next.push({ m, v })
