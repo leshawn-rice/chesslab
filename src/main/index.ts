@@ -911,6 +911,14 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
+    // Where the system does not allow a sandbox, the start script of the AppImage turns it off. Web pages such as YouTube's player should never run like that.
+    if (process.platform === 'linux' && app.isPackaged && app.commandLine.hasSwitch('no-sandbox')) {
+      const message = 'ChessLab cannot start safely here.', detail = 'It was started without a sandbox, which protects your computer from web pages such as the player for video lessons. The AppImage does that where the system does not allow a sandbox.\n\nOn Ubuntu, install the .deb package of ChessLab. On other systems, allow unprivileged user namespaces.'
+      console.error(`${message} ${detail}`)
+      dialog.showMessageBoxSync({ type: 'error', title: 'ChessLab cannot start', message, detail, buttons: ['Quit'] })
+      app.exit(1)
+      return
+    }
     const opened = openData(join(app.getPath('userData'), 'chesslab.sqlite'))
     if (!opened) { app.exit(1); return }
     store = opened

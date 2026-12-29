@@ -1,4 +1,5 @@
 # Builds the Windows installer and the Linux package, installs each over an older version, and runs the app tests on what was installed.
+# The AppImage holds the same app as the Linux package. It is started as it is, and the main app tests run in it.
 # Only a release (see release.yml) and a manual start keep the installers. Otherwise just the lists of what is in them are kept.
 name: Installer
 on:
@@ -11,7 +12,7 @@ on:
   workflow_call:
     inputs:
       keep:
-        description: Keep both installers for a day, so that release.yml can publish them
+        description: Keep the installers for a day, so that release.yml can publish them
         type: boolean
         default: false
 
@@ -177,8 +178,20 @@ jobs:
         with:
           name: maia
           path: models
-      - name: Build the package
+      - name: Build the package and the AppImage
         run: npm run package
+      - name: The AppImage holds the same app
+        run: |
+          image=$(realpath release/ChessLab-*-linux-x64.AppImage)
+          echo "$(basename "$image"), $(($(stat -c %s "$image") / 1000000)) MB" >> "$GITHUB_STEP_SUMMARY"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          (cd "$RUNNER_TEMP" && "$image" --appimage-extract > /dev/null)
+          cd "$RUNNER_TEMP/squashfs-root"
+          # Only the start script, the icons and a few libraries are added.
+          # The profile for Ubuntu's sandbox only works for an installed program, so it is just in the package.
+          diff -r -x apparmor-profile "$GITHUB_WORKSPACE/release/linux-unpacked" . | tee "$RUNNER_TEMP/diff" || true
+          test "$(sort "$RUNNER_TEMP/diff")" = "$(printf 'Only in .: %s\n' .DirIcon AppRun chesslab.desktop chesslab.png usr | sort)"
+          find usr -not -type d -exec sha256sum {} +
       - name: Install an older version and use it
         env:
           CHESSLAB_EXE: /opt/ChessLab/chesslab
@@ -206,7 +219,7 @@ jobs:
           test -f /etc/apparmor.d/chesslab
       - name: The program for local models finds its libraries
         run: |
-          ! ldd /opt/ChessLab/resources/llama/llama-server | grep 'not found'
+          if ldd /opt/ChessLab/resources/llama/llama-server | grep 'not found'; then exit 1; fi
           /opt/ChessLab/resources/llama/llama-server --version
       - name: Start it as it is
         run: |
@@ -232,6 +245,45 @@ jobs:
             echo -n test | gnome-keyring-daemon --unlock --components=secrets
             CHESSLAB_UPDATE=after npx --no-install playwright test older --workers 1 --trace off &&
             npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"'
+      # Ubuntu allows a sandbox only to installed programs. There the AppImage has to stop with a message, and not run without one.
+      - name: The AppImage does not run without a sandbox
+        run: |
+          sudo apt-get install -y --no-install-recommends fuse3
+          test "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns)" = 1
+          cat > "$RUNNER_TEMP/refuse.sh" <<'END'
+          "$1" & pid=$!
+          for i in $(seq 30); do sleep 1; kill -0 $pid || exit 1; xdotool search --onlyvisible --name 'ChessLab$' && exit 1; xdotool search --onlyvisible --name 'ChessLab cannot start' && { kill $pid; exit 0; }; done
+          echo 'There was no message.'; kill $pid; exit 1
+          END
+          # As it is, and unpacked, which people do where FUSE is missing.
+          for start in "$IMAGE" "$RUNNER_TEMP/squashfs-root/AppRun"; do
+            xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash "$RUNNER_TEMP/refuse.sh" "$start"
+          done
+      - name: The AppImage runs with a sandbox where that is allowed
+        run: |
+          sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+          cat > "$RUNNER_TEMP/sandbox.sh" <<'END'
+          "$IMAGE" & pid=$!
+          for i in $(seq 30); do sleep 1; kill -0 $pid || exit 1; xdotool search --onlyvisible --name 'ChessLab$' && break; done
+          xdotool search --onlyvisible --name 'ChessLab$' || { echo 'ChessLab did not open its window.'; kill $pid; exit 1; }
+          page=$(pgrep -f -- '--type=renderer' | head -1)
+          grep -q '^Seccomp:.*2$' "/proc/$page/status" && ! pgrep -af -- '--no-sandbox'; ok=$?
+          kill $pid; exit $ok
+          END
+          xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash "$RUNNER_TEMP/sandbox.sh"
+      # The same files, read-only as in the AppImage, with the one switch changed that lets tests control the app.
+      - name: Run the main app tests in it
+        env:
+          CHESSLAB_EXE: /mnt/chesslab/AppRun
+          XDG_CURRENT_DESKTOP: GNOME
+        run: |
+          node scripts/testable-copy.mjs "$RUNNER_TEMP/squashfs-root/chesslab" "$RUNNER_TEMP/image"
+          sudo mkdir /mnt/chesslab
+          sudo mount --bind -o ro "$RUNNER_TEMP/image" /mnt/chesslab
+          if touch /mnt/chesslab/x 2> /dev/null; then echo 'The copy is not read-only.'; exit 1; fi
+          xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -c '
+            echo -n test | gnome-keyring-daemon --unlock --components=secrets
+            npx --no-install playwright test app --workers 1 --trace off --grep-invert "video lessons"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contents-linux
@@ -242,7 +294,9 @@ jobs:
         if: ${{ inputs.keep || github.event_name == 'workflow_dispatch' }}
         with:
           name: installer-linux
-          path: release/ChessLab-*-linux-x64.deb
+          path: |
+            release/ChessLab-*-linux-x64.deb
+            release/ChessLab-*-linux-x64.AppImage
           compression-level: 0
           retention-days: 1
           if-no-files-found: error

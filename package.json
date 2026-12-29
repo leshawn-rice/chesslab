@@ -123,7 +123,8 @@
     },
     "linux": {
       "target": [
-        "deb"
+        "deb",
+        "AppImage"
       ],
       "icon": "build/icon.png",
       "executableName": "chesslab",
@@ -147,6 +148,12 @@
         "libvulkan1"
       ],
       "artifactName": "ChessLab-${version}-linux-x64.${ext}"
+    },
+    "appImage": {
+      "artifactName": "ChessLab-${version}-linux-x64.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     },
     "publish": null,
     "nsis": {
