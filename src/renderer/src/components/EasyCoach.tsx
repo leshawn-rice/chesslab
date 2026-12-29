@@ -71,7 +71,7 @@ export function EasyCoach({ home = false }: { home?: boolean }) {
       <p className="small muted">{fit === 'fast' ? `Your ${card!.name} is a good fit, so answers take a second or two.` : 'This computer has no graphics card that fits, so the coach may take 5 to 15 seconds to answer. You can turn it off again at any time.'}</p>
       {tooFull(s) && <div className="note bad" role="alert">Your disk has {gb(s.disk!)} free, and this needs about {gb(model.bytes + 1e9)}. Make some room first.</div>}
       <div className="row wrap">
-        <button className="btn primary" disabled={tooFull(s)} onClick={() => start()}><Download size={17} /> Set up the coach</button>
+        <button className={`btn ${home ? '' : 'primary'}`} disabled={tooFull(s)} onClick={() => start()}><Download size={17} /> Set up the coach</button>
         {home && <button className="btn quiet" onClick={() => void setSetting('coachOffer', 'off')}>No, thanks</button>}
       </div>
       <p className="small faint">{gb(model.bytes)} to download{s.disk === null ? '' : `, with ${gb(s.disk)} free on your disk`}. You can pause it and go on later, and ChessLab works as usual meanwhile.</p>

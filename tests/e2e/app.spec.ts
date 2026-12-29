@@ -262,7 +262,7 @@ test('the coach plays, comments on every move and answers questions, and is sile
   await page.getByRole('button', { name: 'Start game' }).click()
   await move('e2', 'e4'); await moved(2)
   await expect(coach.locator('.coach-line')).toContainText('e4')
-  await expect(coach.getByRole('link', { name: 'Set up a model' })).toBeVisible()
+  await expect(coach.getByRole('link', { name: 'Set up the coach’s language model' })).toBeVisible()
   await resign()
 
   await newGame('Pip')

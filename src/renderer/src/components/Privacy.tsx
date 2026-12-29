@@ -30,7 +30,7 @@ export function PrivacySettings() {
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Privacy</h2>
       <div className="setting">
-        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site and downloading endgame tables. Turn it off to keep everything on this computer.'}</p></div>
+        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site and downloading endgame tables or the coach’s model. Turn it off to keep everything on this computer.'}</p></div>
         <Segmented label="Internet" value={off ? 'off' : 'on'} onChange={(v) => void setSetting('offline', v === 'off' ? 'on' : 'off')} options={[['on', 'Allowed'], ['off', 'Off']]} />
       </div>
       <details className="more">

@@ -1,7 +1,7 @@
 // The coach's own model: offered on Home, downloaded with a pause and a restart, tried out and turned on.
 // With CHESSLAB_MODEL set to Gemma 4 E4B, the whole way is tried with the real file. Otherwise a small file stands in, which fails the test at the end.
 import { createHash } from 'node:crypto'
-import { createReadStream, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { closeSync, createReadStream, mkdtempSync, openSync, readSync, rmSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -15,13 +15,15 @@ test('the coach gets a model with one button', async () => {
   const small = Buffer.alloc(3_000_000, 'not a model ')
   const size = real ? statSync(real).size : small.length
   const sha256 = real ? '676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee' : createHash('sha256').update(small).digest('hex')
+  const firstPart = Buffer.alloc(1_000_000)
+  if (real) { const f = openSync(real, 'r'); readSync(f, firstPart, 0, firstPart.length, 0); closeSync(f) }
   let stall = true
   const asked: (string | undefined)[] = []
   const server = createServer((req, res) => {
     asked.push(req.headers.range)
     const from = Number(/bytes=(\d+)-/.exec(req.headers.range ?? '')?.[1] ?? 0)
     res.writeHead(from ? 206 : 200, { 'Content-Length': size - from })
-    if (stall) return void res.write(real ? readFileSync(real).subarray(0, 1_000_000) : small.subarray(0, 1_000_000))
+    if (stall) return void res.write(real ? firstPart : small.subarray(0, 1_000_000))
     if (real) createReadStream(real, { start: from }).pipe(res)
     else res.end(small.subarray(from))
   })
