@@ -16,6 +16,7 @@ path = [
   ".gitignore",
   ".github/**",
   "*.md",
+  "docs/*.md",
   "*.ts",
   "package.json",
   "package-lock.json",
