@@ -214,7 +214,7 @@ function Line({ run, side, all, onAll, onNext, onStop }: { run: Run; side: Side;
             {weak && !odd && (weak.ply >= ply - 2 || over) && <div className="note"><b>Worth another look</b>{weak.text} <Link to={`/practice/repertoire?side=${side}&at=${line.slice(0, weak.ply + 1).map((m) => m.uci).join()}`}>Open this move</Link></div>}
             {busy && <p className="small faint">Checking your move…</p>}
             {!odd && myTurn && !busy && !said && <p className="small faint">{next.hard && <Flag size={12} className="rep-hard" aria-label="Marked as difficult" />} Your move.</p>}
-            {over && <div className="note good"><b>{missed.length ? `Finished, with ${missed.length} ${missed.length === 1 ? 'miss' : 'misses'} in ${mine} moves` : 'You know this line'}</b>{missed.length ? `You missed ${missed.map((i) => line[i].san).join(', ')}. You will see ${missed.length === 1 ? 'it' : 'them'} again soon.` : 'It will come back later, so that you keep it.'}</div>}
+            {over && <div className="note good"><b>{missed.length ? `Finished, with ${missed.length} ${missed.length === 1 ? 'miss' : 'misses'} in ${mine} moves` : 'You know this line'}</b>{missed.length ? `You missed ${missed.map((i) => line[i].san).join(', ')}. You will see ${missed.length === 1 ? 'it' : 'them'} again soon.` : 'It will come back later so that you do not forget it.'}</div>}
           </div>
           {spoken && <Speak text={spoken} />}
           {error && <div className="note bad" role="alert">{error}</div>}

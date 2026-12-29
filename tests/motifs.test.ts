@@ -67,12 +67,19 @@ describe('chances from the opponent', () => {
 describe('patterns over many games', () => {
   const make = (day: number, forks: number, color: 'w' | 'b' = 'w') => ({
     game: { id: `g${day}`, createdAt: new Date(Date.UTC(2026, 10, day)).toISOString(), clock: { minutes: 10, increment: 0 } } as GameRecord, color,
-    found: { slips: Array.from({ length: forks }, () => ({ details: ['missed:fork'], loss: 20, phase: 'middlegame' })), chances: Array.from({ length: forks + 1 }, (_, i) => ({ motif: 'fork', ply: 1, found: i === 0 })), gifts: [], lossByPhase: { opening: { moves: 5, loss: 0 }, middlegame: { moves: 5, loss: 0 }, endgame: { moves: 0, loss: 0 } } } as unknown as GameFindings
+    found: { slips: Array.from({ length: forks }, () => ({ details: ['missed:fork'], loss: 20, phase: 'middlegame' })), chances: Array.from({ length: forks + 1 }, (_, i) => ({ motif: 'fork', ply: i * 10, found: i === 0 })), gifts: [], lossByPhase: { opening: { moves: 5, loss: 0 }, middlegame: { moves: 5, loss: 0 }, endgame: { moves: 0, loss: 0 } } } as unknown as GameFindings
   })
   it('need three examples in two games', () => {
     expect(detailsOf([make(1, 2), make(2, 0)])).toEqual([])
     expect(detailsOf([make(1, 5)])).toEqual([])
     expect(detailsOf([make(1, 2), make(2, 1)])[0]).toMatchObject({ key: 'missed:fork', label: 'Missed forks', examples: 3, games: 2, confidence: 'low', trend: null, chances: { found: 2, all: 5 } })
+  })
+  it('count a tactic that was missed on several moves in a row once', () => {
+    const long = (day: number) => { const g = make(day, 0); Object.assign(g.found, { slips: [0, 2, 4].map((ply) => ({ ply, details: ['missed:fork'], loss: 20, phase: 'middlegame' })), chances: [0, 2, 4].map((ply) => ({ motif: 'fork', ply, found: false })) }); return g }
+    expect(detailsOf([long(1), long(2)])).toEqual([])
+    const [d] = detailsOf([long(1), long(2), long(3)])
+    expect(d).toMatchObject({ examples: 3, games: 3, rate: { count: 3, of: 3 }, chances: { found: 0, all: 3 } })
+    expect(d.phase.map((p) => p.examples)).toEqual([0, 3, 0])
   })
   it('are split by color and time control', () => {
     const [d] = detailsOf([make(1, 3, 'b'), make(2, 1), make(3, 0)])
@@ -80,6 +87,11 @@ describe('patterns over many games', () => {
     expect(d.pace).toHaveLength(1)
   })
   it('call a change only when it is unlikely to be chance', () => {
-    expect([trendOf(3, 2), trendOf(3, 4), trendOf(8, 1), trendOf(1, 8)]).toEqual([null, 'steady', 'better', 'worse'])
+    /** Ten games, with mistakes spread out as evenly as they can be. */
+    const spread = (count: number, of: number) => Array.from({ length: 10 }, (_, i) => ({ count: Math.floor((count + i) / 10), of: of / 10 }))
+    const t = (a: number, b: number) => trendOf(spread(a, 400), spread(b, 400))
+    expect([t(3, 2), t(3, 4), t(8, 1), t(1, 8)]).toEqual([null, 'steady', 'better', 'worse'])
+    // As many as before, out of far more chances.
+    expect(trendOf(spread(8, 10), spread(6, 30))).toBe('better')
   })
 })

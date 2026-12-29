@@ -5,8 +5,10 @@ import { AREAS, type Area, type Attempt, type EndKind, type GameFindings, type P
 import { MOTIFS, type Motif } from './motifs'
 import { groupBy, openingResults, resultsOf, type OpeningResult, type PlayedGame, type Results } from './results'
 import { cardId } from './practice'
+import { rateChange, rateOver, type Change, type Rate, type Tally } from './rates'
 import { hasLines } from './review'
-import { describeDetail, detailsOf, paceOfGame, UNSURE, type DetailKey, type DetailReport } from './weakness'
+import { SITE_NAMES } from './sites'
+import { describeDetail, detailsOf, paceOfGame, talliesIn, UNSURE, type DetailKey, type DetailReport } from './weakness'
 
 export type Days = 7 | 30 | 90 | null
 export const SPANS: [Days, string][] = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [null, 'All time']]
@@ -15,7 +17,7 @@ export const FEWEST_GAMES = 5
 /** From here on, winning too few endgames is called a struggle. */
 const SURE = 12
 
-export type Change = 'better' | 'worse' | 'steady' | null
+export type { Change } from './rates'
 /** One number for this stretch and the same number for the stretch of the same length before it. */
 export interface Figure {
   now: number | null
@@ -48,9 +50,9 @@ const figure = (before: number[], now: number[], moreIsBetter: boolean): Figure 
 
 export interface Group extends Results { label: string; /** Average over `reviewed` games. */ accuracy: number | null; reviewed: number }
 export interface Conversion { lead: 'pawn' | 'piece'; games: number; wins: number; /** What players from 1000 to 2300 on Lichess win. */ typical: number; below: boolean }
-/** In how many of these games something came up. */
-export interface Seen { withIt: number; games: number }
-interface Compared { before: Seen; after: Seen; /** Null when there is too little to compare. */ change: Change }
+/** One way it goes wrong, before and after. `missed` counts out of the chances there were, and `allowed` out of the person's moves. */
+export interface Part { kind: 'missed' | 'allowed'; before: Rate; after: Rate; /** Null when there is too little to compare. */ change: Change }
+export interface Compared { /** Analyzed games on each side. */ games: { before: number; after: number }; parts: Part[] }
 export interface Training extends Compared {
   key: string
   label: string
@@ -61,10 +63,26 @@ export interface Training extends Compared {
   since: string
   /** The same games, for all ideas the person hardly practiced. Null when there are none. */
   others: (Compared & { labels: string[] }) | null
+  /** What else was different after, such as stronger opponents. */
+  differs: string[]
 }
 /** Things answered right that were asked again at least half a day later. */
 export interface Returned { kind: 'mistake' | 'puzzle' | 'opening'; asked: number; missed: number }
-export interface Advice { text: string; action: { label: string; to: string } | null; /** What it says to work on: `lead`, `detail:…` or `area:…`. The plan for the week works on the same thing. */ focus: string | null }
+/** One calendar month. */
+export interface Month {
+  /** Such as 2026-12. */
+  month: string
+  games: number
+  /** Games behind the next three. */
+  reviewed: number
+  accuracy: number | null
+  lost: number | null
+  /** Tactical mistakes per game, counted as in `Stats.mistakes`. */
+  tactical: number | null
+  /** Answers in any kind of practice. */
+  answers: number
+}
+export interface Advice { text: string; /** The numbers behind it. */ why: string[]; action: { label: string; to: string } | null; /** What it says to work on: `lead`, `detail:…` or `area:…`. The plan for the week works on the same thing. */ focus: string | null }
 export interface Stats {
   days: Days
   results: Results
@@ -86,7 +104,8 @@ export interface Stats {
   pace: Group[]
   openings: OpeningResult[]
   patterns: DetailReport[]
-  /** These two look at everything, whatever the stretch of days. */
+  /** These look at everything, whatever the stretch of days. The newest month comes first. */
+  months: Month[]
   training: Training[]
   returned: Returned[]
   advice: Advice
@@ -114,24 +133,10 @@ export function atMost(k: number, n: number, p: number): number {
   for (let i = 0; i <= k; i++) { sum += term; term = (term * (n - i) * p) / ((i + 1) * (1 - p)) }
   return Math.min(1, sum)
 }
-/** The chance that at most `k` of the `n` later games have it when all games are alike: `withIt` of `all` do. This is Fisher's exact test. */
-export function fewerBy(k: number, n: number, withIt: number, all: number): number {
-  const logs = [0]
-  for (let i = 1; i <= all; i++) logs.push(logs[i - 1] + Math.log(i))
-  const ways = (a: number, b: number) => logs[a] - logs[b] - logs[a - b]
-  let sum = 0
-  for (let i = Math.max(0, n - (all - withIt)); i <= Math.min(k, withIt, n); i++) sum += Math.exp(ways(withIt, i) + ways(all - withIt, n - i) - ways(all, n))
-  return Math.min(1, sum)
-}
-/** Fewest games on each side, and fewest games with the mistake in all, before anything is said about practice. */
+/** Fewest games on each side, chances on each side, and mistakes in all, before anything is said about a change. */
 export const FEWEST_TO_COMPARE = 10
+export const FEWEST_CHANCES = 8
 const FEWEST_WITH_IT = 6
-function seenDiffer(before: Seen, after: Seen): Change {
-  const withIt = before.withIt + after.withIt, all = before.games + after.games
-  if (before.games < FEWEST_TO_COMPARE || after.games < FEWEST_TO_COMPARE || withIt < FEWEST_WITH_IT) return null
-  if (fewerBy(after.withIt, after.games, withIt, all) < 0.02) return 'better'
-  return fewerBy(before.withIt, before.games, withIt, all) < 0.02 ? 'worse' : 'steady'
-}
 
 type Reviewed = PlayedGame & { found: GameFindings }
 const isReviewed = (g: PlayedGame): g is Reviewed => !!g.found
@@ -147,21 +152,71 @@ const HARDLY = 3
 /** Games from long ago say little about now, so only this many on each side of the tenth answer count. */
 const NEAREST = 50
 
+export function compareRates(games: Reviewed[], details: DetailKey[], since: string): Compared {
+  return compareTallies(games, since, (['missed', 'allowed'] as const).flatMap((kind) => {
+    const mine = details.filter((d) => d.startsWith('missed:') === (kind === 'missed'))
+    return mine.length ? [{ kind, tally: (list: Reviewed[]) => talliesIn(list, mine) }] : []
+  }))
+}
+export function compareTallies(games: Reviewed[], since: string, kinds: { kind: Part['kind']; tally: (list: Reviewed[]) => Tally[] }[]): Compared {
+  const [before, after] = sides(games, since)
+  const enough = before.length >= FEWEST_TO_COMPARE && after.length >= FEWEST_TO_COMPARE
+  return {
+    games: { before: before.length, after: after.length },
+    parts: kinds.map(({ kind, tally }): Part => {
+      const [was, is] = [tally(before), tally(after)], [b, a] = [rateOver(was), rateOver(is)]
+      const sure = enough && b.count + a.count >= FEWEST_WITH_IT && (kind === 'allowed' || Math.min(b.of, a.of) >= FEWEST_CHANCES)
+      // Two parts are looked at for each idea, so each has to be clearer than one alone would.
+      return { kind, before: b, after: a, change: sure ? rateChange(was, is, 0.01) : null }
+    })
+  }
+}
+const sides = <T extends PlayedGame>(games: T[], since: string): [T[], T[]] => [games.filter((g) => g.game.createdAt < since).slice(-NEAREST), games.filter((g) => g.game.createdAt >= since).slice(-NEAREST)]
+/** Other things that could be behind a change: who the person played, where, and how fast. */
+export function differsOf(games: PlayedGame[], since: string): string[] {
+  const [before, after] = sides(games, since), out: string[] = []
+  if (before.length < FEWEST_GAMES || after.length < FEWEST_GAMES) return out
+  const place = (g: PlayedGame) => (!g.game.imported ? 'ChessLab' : g.game.imported.site === 'pgn' ? 'files' : SITE_NAMES[g.game.imported.site])
+  const most = (list: PlayedGame[]) => [...groupBy(list, place)].sort((a, b) => b[1].length - a[1].length)[0][0]
+  const [was, is] = [most(before), most(after)]
+  // Ratings of different sites cannot be compared.
+  if (was !== is) out.push(`Most of the earlier games came from ${was}, and most of the later ones from ${is}.`)
+  else {
+    const foes = (list: PlayedGame[]) => list.filter((g) => place(g) === was).flatMap((g) => (g.game.imported ? (g.color === 'w' ? g.game.imported.blackRating : g.game.imported.whiteRating) : g.game.botRating) ?? [])
+    const [b, a] = [foes(before), foes(after)]
+    const by = b.length >= FEWEST_GAMES && a.length >= FEWEST_GAMES ? Math.round((mean(a) - mean(b)) / 10) * 10 : 0
+    if (Math.abs(by) >= 100) out.push(`Your later opponents were rated about ${Math.abs(by)} points ${by > 0 ? 'higher' : 'lower'}.`)
+  }
+  const fast = (list: PlayedGame[]) => Math.round((100 * list.filter((g) => ['Bullet', 'Blitz'].includes(paceOfGame(g.game))).length) / list.length)
+  if (Math.abs(fast(after) - fast(before)) >= 25) out.push(`Bullet and blitz were ${fast(before)}% of the earlier games, and ${fast(after)}% of the later ones.`)
+  return out
+}
+
+const slipsIn = (areas: Area[], g: Reviewed) => g.found.slips.filter((s) => areas.includes(s.area)).length
+const MOST_MONTHS = 12
+const monthOf = (at: string) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
+/** The last twelve months with a game or an answer in them, newest first. */
+export function monthsOf(games: PlayedGame[], attempts: Attempt[]): Month[] {
+  const played = groupBy(games, (g) => monthOf(g.game.createdAt)), answered = groupBy(attempts, (a) => monthOf(a.at))
+  return [...new Set([...played.keys(), ...answered.keys()])].sort().reverse().slice(0, MOST_MONTHS).map((month) => {
+    const list = played.get(month) ?? [], found = list.filter(isReviewed), accuracy = found.flatMap((g) => g.found.accuracy ?? [])
+    return { month, games: list.length, reviewed: found.length, accuracy: accuracy.length ? mean(accuracy) : null, lost: found.length ? mean(found.map((g) => pawnsLost(g.game, g.color))) : null, tactical: found.length ? mean(found.map((g) => slipsIn(TACTICAL, g))) : null, answers: answered.get(month)?.length ?? 0 }
+  })
+}
+
 function trainingOf(games: Reviewed[], attempts: Attempt[]): Training[] {
   const slips = new Map(games.flatMap((g) => g.found.slips.map((s) => [cardId.mistake(g.game.id, s.ply), s.details] as const)))
   const oldest = [...attempts].sort((a, b) => a.at.localeCompare(b.at))
   const all = SUBJECTS.map((s) => ({ ...s, answers: oldest.filter((a) => (a.kind === 'mistake' ? slips.get(a.ref)?.some((d) => s.details.includes(d)) : ['puzzle', 'review', 'rush'].includes(a.kind) && a.themes.includes(s.theme))) }))
-  const compare = (details: DetailKey[], since: string): Compared => {
-    const seen = (list: Reviewed[]): Seen => ({ games: list.length, withIt: list.filter((g) => g.found.slips.some((s) => s.details.some((d) => details.includes(d)))).length })
-    const before = seen(games.filter((g) => g.game.createdAt < since).slice(-NEAREST)), after = seen(games.filter((g) => g.game.createdAt >= since).slice(-NEAREST))
-    return { before, after, change: seenDiffer(before, after) }
-  }
+  const compare = (details: DetailKey[], since: string): Compared => compareRates(games, details, since)
   const idle = all.filter((s) => s.answers.length <= HARDLY && games.some((g) => g.found.slips.some((x) => x.details.some((d) => s.details.includes(d)))))
   return all.filter((s) => s.answers.length >= PRACTICED).map(({ key, label, details, answers }) => {
     const since = answers[PRACTICED - 1].at
-    return { key, label, tried: answers.length, right: answers.filter((a) => a.ok).length, since, ...compare(details, since), others: idle.length ? { labels: idle.map((s) => s.label), ...compare(idle.flatMap((s) => s.details), since) } : null }
-  }).sort((a, b) => b.before.withIt + b.after.withIt - a.before.withIt - a.after.withIt)
+    return { key, label, tried: answers.length, right: answers.filter((a) => a.ok).length, since, ...compare(details, since), differs: differsOf(games, since), others: idle.length ? { labels: idle.map((s) => s.label), ...compare(idle.flatMap((s) => s.details), since) } : null }
+  }).sort((a, b) => total(b) - total(a))
 }
+
+const total = (t: Compared) => t.parts.reduce((n, p) => n + p.before.count + p.after.count, 0)
 
 /** How often something the person had right was missed the next time. */
 export function returnsOf(attempts: Attempt[]): Returned[] {
@@ -183,7 +238,7 @@ const spanText = (days: Days) => (days ? `over the last ${days} days` : 'overall
 const AREA_LINK: Partial<Record<Area, string>> = { opening: '/practice/openings', middlegame: '/practice/positions?kind=middlegame' }
 
 /** The one sentence that matters: what changed, what still goes wrong, and where to work on it. */
-function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number; examples: number }[]): Omit<Advice, 'focus'> & { focus?: string } {
+function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number; examples: number }[]): Omit<Advice, 'focus' | 'why'> & { focus?: string; why?: string[] } {
   if (s.reviewed < FEWEST_GAMES) {
     return s.waiting.length + s.reviewed >= FEWEST_GAMES
       ? { text: 'Let Stockfish analyze these games, and you will see here what to work on.', action: null }
@@ -202,27 +257,53 @@ function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number
   // Pieces going to worse squares are only weakly tied to mistakes, so that is never the headline.
   const pattern = s.patterns.find((p) => p.examples >= 5 && p.key !== 'habit:retreat')
   const area = areas[0]?.examples >= 3 ? areas[0] : undefined
-  let still: string | null = null, action: Advice['action'] = null, focus = ''
+  let still: string | null = null, action: Advice['action'] = null, focus = '', why: string[] = []
   if (lead) {
     focus = 'lead'
     const ahead = lead.lead === 'pawn' ? 'a pawn or two' : 'a piece or more', most = `and most players win about ${Math.round(lead.typical * 10)} in 10`
     // A handful of games can also be bad luck.
     still = lead.games < SURE ? `won only ${lead.wins} of ${lead.games} endgames when you were ${ahead} ahead, ${most}. That is only a few games, but worth some practice` : `struggle to win endgames when you are ${ahead} ahead: you won ${lead.wins} of ${lead.games}, ${most}`
+    why = [`In ${lead.games} of your ${s.reviewed} analyzed games you were ${ahead} ahead for three moves in a row in the endgame. You won ${lead.wins} of them, or ${percent(lead.wins, lead.games)}.`,
+      `Players from 1000 to 2300 on Lichess win ${Math.round(100 * lead.typical)}% of these. Someone who does just as well would have a result this low about ${LUCK(lead)} ${LUCK(lead) === 1 ? 'time' : 'times'} in 100, so it ${lead.games < SURE ? 'may still be' : 'is less likely to be'} bad luck.`,
+      'This comes before single kinds of mistakes, because it decides games that you have already nearly won.']
     action = { label: 'Practice winning endgames', to: '/practice/positions?kind=endgame' }
   } else if (pattern) {
     focus = `detail:${pattern.key}`
     still = `${patternPhrase(pattern.key)}: ${pattern.examples} times in ${s.reviewed} games`
+    why = whyPattern(pattern, s)
     action = { label: `Practice: ${describeDetail(pattern.key).label}`, to: `/practice/session?mode=weak&detail=${pattern.key}` }
   } else if (area) {
     focus = `area:${area.area}`
     still = `have the most trouble ${TACTICAL.includes(area.area) ? '' : 'with '}${AREAS[area.area].label.toLowerCase()}: ${area.examples} mistakes in ${s.reviewed} games`
+    const next = areas[1]?.examples ? areas[1] : undefined
+    why = [`These ${area.examples} mistakes cost you about ${Math.round(area.perGame)}% of your winning chances per game, in ${s.reviewed} analyzed games.`,
+      ...(next ? [`Next comes ${AREAS[next.area].label.toLowerCase()}, with ${next.examples} ${next.examples === 1 ? 'mistake' : 'mistakes'} and about ${Math.round(next.perGame)}% per game.`] : []),
+      ...(area.examples < 10 ? [`${area.examples} mistakes are not many, so this can still change with your next games.`] : [])]
     action = { label: `Practice: ${AREAS[area.area].label}`, to: AREA_LINK[area.area] ?? `/practice/session?mode=weak&area=${area.area}` }
   }
-  if (start && still) return { text: `${start}, but you still ${still}.`, action, focus }
-  if (worse && still) return { text: `Your ${worse} got worse ${spanText(s.days)}. You also ${still}.`, action, focus }
-  if (still) return { text: `You ${still}.`, action, focus }
+  if (start && still) return { text: `${start}, but you still ${still}.`, action, focus, why }
+  if (worse && still) return { text: `Your ${worse} got worse ${spanText(s.days)}. You also ${still}.`, action, focus, why }
+  if (still) return { text: `You ${still}.`, action, focus, why }
   if (start) return { text: `${start}. No clear weak spot stands out right now.`, action: { label: 'Do a daily session', to: '/practice/session?mode=daily' } }
   return { text: 'No clear weak spot stands out in these games. Keep playing, and look again after a few more.', action: { label: 'Do a daily session', to: '/practice/session?mode=daily' } }
+}
+const LUCK = (c: Conversion) => Math.max(1, Math.round(100 * atMost(c.wins, c.games, c.typical)))
+const percent = (n: number, of: number) => `${Math.round((100 * n) / of)}%`
+/** Why one kind of mistake comes before the others. */
+function whyPattern(p: DetailReport, s: Omit<Stats, 'advice'>): string[] {
+  const { count, of, low, high } = p.rate, out: string[] = []
+  const about = `The real share is most likely between ${Math.round(100 * low)}% and ${Math.round(100 * high)}%.`
+  if (p.chances?.all) {
+    out.push(`A chance for this came up ${of} ${of === 1 ? 'time' : 'times'}, and you missed ${count}, or ${percent(count, of)}. ${about}`)
+    const others = s.patterns.filter((x) => x !== p && x.chances?.all), all = others.reduce((n, x) => n + x.rate.of, 0)
+    if (all >= FEWEST_CHANCES) out.push(`Of the other tactics that you often miss, you missed ${percent(others.reduce((n, x) => n + x.rate.count, 0), all)} of ${all}.`)
+  } else if (of) out.push(`It happened ${count} times in ${of} of your own moves, in ${p.games} different games.`)
+  const next = s.patterns.find((x) => x !== p && x.key !== 'habit:retreat'), also = next ? ` Also on the list: ${next.label.toLowerCase()}, ${next.examples} times.` : ''
+  // The list starts with the most costly. Pieces going to worse squares may cost more, but that is a weaker sign.
+  const first = !s.patterns.slice(0, s.patterns.indexOf(p)).some((x) => x.examples >= 5)
+  out.push((first ? 'No other kind of mistake with at least 5 examples cost you more winning chances.' : 'Moving pieces to where they do less cost you more, but that says less about how you play.') + also)
+  if (p.confidence !== 'high') out.push(`${p.examples} examples are not many, so this can still change with your next games.`)
+  return out
 }
 function patternPhrase(key: DetailKey): string {
   const [kind, name] = key.split(':')
@@ -241,7 +322,6 @@ export function buildStats({ games, attempts, days, now }: { games: PlayedGame[]
   const [seen, was] = [here.filter(isReviewed), earlier.filter(isReviewed)]
   const compare = (value: (g: Reviewed) => number | null, moreIsBetter = false) => figure(was.flatMap((g) => value(g) ?? []), seen.flatMap((g) => value(g) ?? []), moreIsBetter)
   const per = (t?: { moves: number; loss: number }) => (t && t.moves >= FEWEST_MOVES ? t.loss / t.moves : null)
-  const count = (areas: Area[], g: Reviewed) => g.found.slips.filter((s) => areas.includes(s.area)).length
   const lined = (list: Reviewed[]) => list.filter((g) => hasLines(g.game.evals ?? []))
 
   const accurate = seen.filter((g) => g.found.accuracy !== null)
@@ -266,14 +346,14 @@ export function buildStats({ games, attempts, days, now }: { games: PlayedGame[]
     days, results: resultsOf(here), imported: here.filter((g) => g.game.botId === 'imported').length, reviewed: seen.length,
     waiting: here.filter((g) => !g.found || !hasLines(g.game.evals ?? [])).reverse().map((g) => g.game.id),
     accuracy: compare((g) => g.found.accuracy, true), lost: compare((g) => pawnsLost(g.game, g.color)), line,
-    mistakes: { tactical: compare((g) => count(TACTICAL, g)), positional: compare((g) => count(['opening', 'middlegame', 'endgame'], g)) },
+    mistakes: { tactical: compare((g) => slipsIn(TACTICAL, g)), positional: compare((g) => slipsIn(['opening', 'middlegame', 'endgame'], g)) },
     phases: (['opening', 'middlegame', 'endgame'] as const).map((phase) => ({ phase, figure: compare((g) => per(g.found.lossByPhase[phase])) })),
     endgames: kinds, conversion, color: group((g) => (g.color === 'w' ? 'White' : 'Black')), pace: group((g) => paceOfGame(g.game)),
-    openings: openingResults(here), patterns: detailsOf(lined(seen)), training: trainingOf(lined(sorted.filter(isReviewed)), attempts), returned: returnsOf(attempts)
+    openings: openingResults(here), patterns: detailsOf(lined(seen)), months: monthsOf(sorted, attempts), training: trainingOf(lined(sorted.filter(isReviewed)), attempts), returned: returnsOf(attempts)
   }
   const areas = (Object.keys(AREAS) as Area[]).map((area) => {
     const slips = seen.flatMap((g) => g.found.slips.filter((s) => s.area === area))
     return { area, perGame: slips.reduce((n, s) => n + s.loss, 0) / (seen.length || 1), examples: slips.length }
   }).sort((a, b) => b.perGame - a.perGame)
-  return { ...stats, advice: { focus: null, ...adviceOf(stats, areas) } }
+  return { ...stats, advice: { focus: null, why: [], ...adviceOf(stats, areas) } }
 }

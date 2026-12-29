@@ -4,6 +4,7 @@ import { Chess, type Move, type PieceSymbol } from 'chess.js'
 import type { GameRecord } from './api'
 import type { GameFindings, Phase } from './insights'
 import { MOTIFS, motifsOf, type Motif } from './motifs'
+import { rateChange, rateOver, type Rate, type Tally } from './rates'
 import type { Evaluation } from './review'
 import { paceOf } from './sites'
 
@@ -124,11 +125,14 @@ export interface DetailReport {
   about: string
   /** Puzzles that train it, if there are any. */
   theme: string | null
+  /** How often it went wrong. A tactic that was missed on several moves in a row counts once. */
   examples: number
   /** Different games it happened in. */
   games: number
   /** For things that were missed: how often they were there, and how often the person found them. */
   chances: { found: number; all: number } | null
+  /** How often it went wrong: out of the chances for things that were missed, and otherwise out of the person's own moves. */
+  rate: Rate
   confidence: 'low' | 'medium' | 'high'
   /** How the newer half of the games compares to the older half. Null when there is too little to compare. */
   trend: 'better' | 'worse' | 'steady' | null
@@ -142,16 +146,36 @@ const ENOUGH_FOR_TREND = 6
 
 export const paceOfGame = (g: Pick<GameRecord, 'clock' | 'imported'>): string => g.imported?.pace ?? (g.clock ? paceOf(`${Math.round(g.clock.minutes * 60)}+${g.clock.increment}`, 'pgn') ?? 'No clock' : 'No clock')
 
-/** The chance of at least `k` of `n` when each has a chance of one half. */
-function atLeastHalf(k: number, n: number): number {
-  let p = 0.5 ** n, sum = 0
-  for (let i = 0; i <= n; i++) { if (i >= k) sum += p; p = (p * (n - i)) / (i + 1) }
-  return sum
+type Chances = { found: Pick<GameFindings, 'chances' | 'slips' | 'lossByPhase'> }[]
+/**
+ * The times a tactic was there for the person in one game. While it stays on the board from one of their moves to the next it is one
+ * chance, and `missed` is the first move that let go of it.
+ */
+function chancesOf(g: Chances[number], motif: Motif): { missed: number | null }[] {
+  const out: { missed: number | null }[] = []
+  let last = -9
+  for (const c of g.found.chances.filter((x) => x.motif === motif).sort((a, b) => a.ply - b.ply)) {
+    if (c.ply - last > 2) out.push({ missed: null })
+    if (!c.found) out.at(-1)!.missed ??= c.ply
+    last = c.ply
+  }
+  return out
 }
-export function trendOf(older: number, newer: number): DetailReport['trend'] {
-  const n = older + newer
-  if (n < ENOUGH_FOR_TREND) return null
-  return atLeastHalf(newer, n) < 0.1 ? 'worse' : atLeastHalf(older, n) < 0.1 ? 'better' : 'steady'
+export function chancesIn(games: Chances, motifs: readonly Motif[]): { found: number; all: number } {
+  const all = games.flatMap((g) => motifs.flatMap((m) => chancesOf(g, m)))
+  return { found: all.filter((c) => c.missed === null).length, all: all.length }
+}
+export const movesOf = (g: Chances[number]): number => Object.values(g.found.lossByPhase).reduce((a, p) => a + p.moves, 0)
+/** How often these went wrong in each game. All of them have to be of one kind: `missed`, or not. */
+export function talliesIn(games: Chances, details: readonly DetailKey[]): Tally[] {
+  if (details[0]?.startsWith('missed:')) return games.map((g) => { const c = chancesIn([g], details.map((d) => d.slice(7) as Motif)); return { count: c.all - c.found, of: c.all } })
+  return games.map((g) => { const of = movesOf(g); return { count: Math.min(of, g.found.slips.filter((s) => s.details.some((d) => details.includes(d))).length), of } })
+}
+
+/** Compares how often it went wrong in the older and in the newer half of the games. */
+export function trendOf(older: Tally[], newer: Tally[]): DetailReport['trend'] {
+  const all = (list: Tally[], what: keyof Tally) => list.reduce((n, t) => n + t[what], 0)
+  return all(older, 'count') + all(newer, 'count') < ENOUGH_FOR_TREND || !all(older, 'of') || !all(newer, 'of') ? null : rateChange(older, newer, 0.1)
 }
 
 const PHASES: Record<Phase, string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
@@ -174,20 +198,23 @@ export function detailsOf(studied: { game: GameRecord; color: 'w' | 'b'; found: 
   // With an odd number of games the middle one is left out, so that both halves are the same size.
   const older = games.slice(0, half), newer = games.slice(games.length - half)
   const reports = [...keys].map((key) => {
-    const of = (list: typeof games) => list.flatMap((g) => g.found.slips.filter((s) => s.details.includes(key)))
+    const motif = key.startsWith('missed:') ? (key.slice(7) as Motif) : null
+    /** Each time it went wrong. The same count is behind the rate. */
+    const of = (list: typeof games): { phase?: Phase }[] => list.flatMap((g) => {
+      const slips = g.found.slips.filter((s) => s.details.includes(key))
+      return motif ? chancesOf(g, motif).flatMap((c) => (c.missed === null ? [] : [{ phase: slips.find((s) => s.ply === c.missed)?.phase }])) : slips
+    })
     const all = of(games)
     const by = (label: (g: (typeof games)[number]) => string) => [...new Set(games.map(label))].map((l) => { const list = games.filter((g) => label(g) === l); return { label: l, examples: of(list).length, games: list.length } }).sort((a, b) => b.examples / b.games - a.examples / a.games)
-    const motif = key.startsWith('missed:') ? key.slice(7) : null
-    const chances = motif ? games.flatMap((g) => g.found.chances.filter((c) => c.motif === motif)) : null
     const report: DetailReport = {
       key, ...describeDetail(key), examples: all.length, games: games.filter((g) => of([g]).length).length,
-      chances: chances && { found: chances.filter((c) => c.found).length, all: chances.length },
+      chances: motif ? chancesIn(games, [motif]) : null, rate: rateOver(talliesIn(games, [key])),
       confidence: all.length >= 10 ? 'high' : all.length >= 5 ? 'medium' : 'low',
-      trend: trendOf(of(older).length, of(newer).length),
+      trend: trendOf(talliesIn(older, [key]), talliesIn(newer, [key])),
       color: by((g) => (g.color === 'w' ? 'White' : 'Black')), pace: by((g) => paceOfGame(g.game)),
       phase: (Object.keys(PHASES) as Phase[]).map((p) => ({ label: PHASES[p], examples: all.filter((s) => s.phase === p).length, games: games.filter((g) => g.found.lossByPhase[p].moves > 0).length }))
     }
-    return { report, cost: all.reduce((n, s) => n + s.loss, 0) }
+    return { report, cost: games.reduce((n, g) => n + g.found.slips.reduce((m, s) => m + (s.details.includes(key) ? s.loss : 0), 0), 0) }
   })
   return reports.filter(({ report: r }) => r.examples >= FEWEST_EXAMPLES && r.games >= 2).sort((a, b) => b.cost - a.cost).map((r) => r.report)
 }
