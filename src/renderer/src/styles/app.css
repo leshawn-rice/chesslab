@@ -346,7 +346,7 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
 .coach-line.best { border-color: var(--green); } .coach-line.good { border-color: var(--blue); } .coach-line.inaccuracy { border-color: #c98a12; }
 .coach-move { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); } .coach-line.mistake { border-color: var(--orange); } .coach-line.blunder { border-color: var(--red); }
 .lesson-of { margin: 8px 0 0; font-size: var(--fs-sm); } .lesson-of dt { font-weight: 600; color: var(--text-2); } .lesson-of dd { margin: 0 0 6px; }
-.coach-source { margin-top: 6px; } .coach-source .row { gap: 8px; align-items: baseline; } .coach-source .btn { color: var(--text-2); }
+.coach-source { margin-top: 6px; } .coach-source .row { gap: 8px; align-items: center; } .coach-source form { margin-top: 10px; } .coach-source .btn { color: var(--text-2); }
 .coach-source details[open] { flex-basis: 100%; order: 3; } .coach-source summary { cursor: pointer; color: var(--text-2); } .coach-source ul { margin: 6px 0; padding-left: 18px; }
 .coach-source p { margin-top: 4px; } .coach-source textarea { width: 100%; }
 .coach-line .asked { font-weight: 600; margin-bottom: 4px; }
