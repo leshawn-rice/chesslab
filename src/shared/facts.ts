@@ -93,7 +93,11 @@ export function ideasOf(fen: string, san: string, v: Company, after?: Move | nul
   }
   // A check limits the replies, so a piece that cannot be taken right after it is not protected by that.
   const saved = free && !g.isCheck() && g.board().flat().find((p) => p && p.color === m.color && p.type !== 'k' && p.square !== m.to && threatOn(free, p.square) && !threatOn(g, p.square))
-  if (saved) out.push(`protects ${mine} ${NAMES[saved.type]} on ${saved.square}`)
+  if (saved) {
+    // Taking the attacker helps, too, but the piece that took does not have to protect anything from there.
+    const removed = m.captured && new Chess(fen).attackers(saved.square, foe).includes(m.to) && !g.attackers(saved.square, m.color).includes(m.to)
+    out.push(`${removed ? 'removes the attacker of' : 'protects'} ${mine} ${NAMES[saved.type]} on ${saved.square}`)
+  }
   // After the opening, "brings a piece into the game" no longer fits.
   if (Number(fen.split(' ')[5] ?? 1) <= 20 && (m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings ${mine} ${NAMES[m.piece]} into the game`)
   if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('takes space in the center')
@@ -280,14 +284,25 @@ function ownReasons(text: string, facts: string[], about: { moves: Known[]; capt
   return true
 }
 
+/** Other ways to say what the facts say, put the way the facts put it. */
+const usual = (text: string, facts: string) => text
+  .replace(/\b(?:took|gain(?:s|ed|ing)?) ((?:some |more |central )?space)\b/gi, 'takes $1')
+  .replace(/\b(?:remov(?:e|es|ed|ing)|g[eo]t(?:s|ting)? rid of|t(?:ake|akes|ook|aking) away) the piece (?:(?:that|which) (?:was|is) )?attacking\b/gi, 'removes the attacker of').replace(/\bin the middle of the board\b/gi, 'in the center')
+  .replace(/\bfor (?:nothing|no cost)\b/gi, 'for free').replace(/\benter(?:s|ed|ing)? (?=the [A-Z])/g, 'go into ')
+  .replace(/(should have [^.!?]*?) to (?:prevent|stop|avoid) (?:that|the|this) checkmate\b/gi, /checkmate/.test(facts) && /should have played/.test(facts) ? '$1' : '$&')
+
 /** Whether a comment says only what the facts say: the moves, whose pieces, who takes what. Who stands better is not for the model to say. */
-export function staysTrue(text: string, given: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
+export function staysTrue(said: string, given: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
+  const text = usual(said, given.join(' '))
+  // In a game between two other people, nothing is the reader's.
+  if (v.color === null && /\byou(?:r|rs|rself)?\b/i.test(text) && !/\byour?\b/i.test(given.join(' '))) return false
   // "Your queen on d8 and rook on h8" says whose rook it is, too.
   const whole = given.map((f) => f.replace(new RegExp(`\\b(${OWNER}) (${PIECE}) on ([a-h][1-8]) and (?=${PIECE} on)`, 'gi'), '$1 $2 on $3 and $1 '))
   if (/\b(?:because|since|as) (?:it|they) (?:was|were)\b[^.]*\b(?:attack|danger|threat|hanging|free|undefended|unprotected)/i.test(text) && !/already under attack|out of danger|for free/.test(given.join(' '))) return false
   const played = about.moves.find((m) => m.when === 'played'), moved = played && `${capital(nameFor(played.by, v).has)} ${played.piece}`
   // What can be taken next is under attack, and what moved out of danger is safe.
-  const facts = [...whole, ...(played && whole.some((f) => /^The move\b.*\bout of danger/.test(f)) ? [`${moved} on ${played.from} was under attack.`, `${moved} on ${played.to} is now safe.`] : []), ...about.captures.flatMap((c) => (c.when === 'next' && c.on && c.san ? [`${c.san} is possible because ${nameFor(other(c.by), v).has} ${c.piece} on ${c.on} is under attack.`] : []))]
+  const facts = [...whole, ...(played && whole.some((f) => /^The move\b.*\bout of danger/.test(f)) ? [`${moved} on ${played.from} was under attack.`, `${moved} on ${played.to} is now safe.`] : []),
+    ...whole.flatMap((f) => (/^The move\b/.test(f) ? [...f.matchAll(/attacker of (.+? on [a-h][1-8])/g)].map((m) => `${capital(m[1])} is now safe.`) : [])), ...about.captures.flatMap((c) => (c.when === 'next' && c.on && c.san ? [`${c.san} is possible because ${nameFor(other(c.by), v).has} ${c.piece} on ${c.on} is under attack.`] : []))]
   const known = facts.join(' ')
   const plain = (s: string) => s.replace(/[+#]/g, '')
   if (sansIn(text).some((s) => !sansIn(known).map(plain).includes(plain(s)))) return false
@@ -297,7 +312,7 @@ export function staysTrue(text: string, given: string[], v: Company, about: { ve
   // A move such as Qh4+ also says that this side has a queen.
   const have = [...owned(known, v), ...about.moves.map((m) => ({ who: m.by, piece: m.piece, square: undefined }))]
   if (owned(text, v).some((o) => !have.some((h) => h.piece === o.piece && (o.who === 'either' || h.who === 'either' || h.who === o.who) && (!o.square || !h.square || h.square === o.square)))) return false
-  const spots = [...placed(known), ...about.captures.flatMap((c) => (c.on ? [`${c.piece} ${c.on}`] : [])), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
+  const spots = [...placed(known), ...about.captures.flatMap((c) => (c.on ? [`${c.piece} ${c.on}`] : [])), ...about.moves.flatMap((m) => (m.san.includes('=') ? [`${NAMES[m.san[m.san.indexOf('=') + 1].toLowerCase() as PieceSymbol]} ${m.to}`] : [])), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
   if (placed(text).some((p) => !spots.includes(p))) return false
   // A piece takes from the square it stands on, not from the one it takes on.
   const from = (piece: string, square: string) => about.moves.some((m) => m.piece === piece.toLowerCase() && m.from === square && m.to !== square)

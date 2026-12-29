@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { Chess, type Color } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { answerNow, type Tools } from '@shared/ask'
-import { momentOf, staysOnFacts } from '@shared/coach'
+import { factsOf, momentOf, staysOnFacts } from '@shared/coach'
 import { openSubject, pawnFacts } from '@shared/open-subjects'
 import type { Evaluation } from '@shared/review'
 
@@ -39,4 +39,28 @@ it('has a piece take from where it stands', () => {
   const fen = 'r5k1/5ppp/8/8/8/1N6/5PPP/6K1 w - - 0 1', g = new Chess(fen), view = { startFen: fen, moves: [g.move('Na5').lan], color: 'w' as const, playing: false }
   const m = momentOf(view, { cp: -200, best: 'b3d4' }, { cp: -500, best: 'a8a5' })
   for (const [ok, text] of [[true, 'That lets your opponent take your knight on a5 with their rook.'], [false, 'That lets your opponent take your knight on a5 with their rook on a5.'], [false, "Your opponent's rook on a5 can take your knight."]] as const) expect(staysOnFacts(text, m, view), text).toBe(ok)
+})
+
+/** Whether each sentence about a move may be shown. */
+const judge = (startFen: string, line: string, color: Color | null, evals: [Evaluation, Evaluation], cases: Array<[boolean, string]>) => {
+  const g = new Chess(startFen), view = { startFen, moves: line.split(' ').map((m) => g.move(m).lan), color, playing: false }, m = momentOf(view, ...evals)
+  for (const [ok, text] of cases) expect(staysOnFacts(text, m, view), text).toBe(ok)
+  return factsOf(m, view).join(' ')
+}
+const START = new Chess().fen()
+it('never says "you" in a game between two other people', () => {
+  judge(START, 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4', null, [{ cp: 30, best: 'b5a4' }, { cp: 30, best: 'g8f6' }], [[true, 'White moved the bishop out of danger.'], [false, 'White moved your bishop out of danger.'], [false, 'You moved the bishop out of danger.']])
+})
+it('does not call it protecting when the attacker was taken', () => {
+  const facts = judge('4k3/8/5p2/6N1/8/8/8/4KR2 w - - 0 1', 'Rxf6', 'w', [{ cp: 500, best: 'f1f6' }, { cp: 500, best: 'e8e7' }], [[true, 'You removed the attacker of your knight on g5.'], [false, 'Your rook protects your knight on g5.'], [true, 'Your knight on g5 is safe now.'],
+    [true, "You took your opponent's pawn and got rid of the piece that was attacking your knight on g5."], [false, "You removed the piece attacking your rook."], [false, "You removed the attacker of your opponent's king."]])
+  expect(facts).toContain('removes the attacker of your knight on g5')
+})
+it('knows whose pawn became a queen', () => {
+  judge('8/2P3k1/8/8/8/8/8/4K3 w - - 0 1', 'c8=Q', 'w', [{ cp: 900, best: 'c7c8q' }, { cp: 900, best: 'g7f6' }], [[true, 'You made a new queen.'], [true, 'Your pawn became a queen on c8.'], [true, 'The pawn moved from c7 to c8 and turned into a queen.'], [false, 'Your opponent makes a new queen.'], [false, "Your opponent's pawn became a queen."]])
+})
+it('takes other words for the same thing', () => {
+  judge(START, 'e4', 'w', [{ cp: 26, best: 'e2e4' }, { cp: 25, best: 'e7e5' }], [[true, 'You took space in the center.'], [true, 'You gained space in the middle of the board.'], [false, 'You gained a pawn in the center.']])
+  judge(START, 'e4 e5 Qh5 Nc6 Bc4 Nf6', 'b', [{ cp: 0, best: 'g7g6' }, { cp: 0, mate: 1, best: 'h5f7' } as Evaluation], [[true, 'That lets your opponent play Qxf7#, which is checkmate. You should have played g6 instead to prevent that checkmate.']])
+  judge(START, 'e4 d5 Nf3 dxe4', 'b', [{ cp: 0, best: 'd5e4' }, { cp: 0, best: 'f3g5' }], [[true, "You took your opponent's pawn on e4 for nothing."], [true, "You took your opponent's pawn on e4 for no cost."]])
 })

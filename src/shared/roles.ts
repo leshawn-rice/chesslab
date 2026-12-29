@@ -93,6 +93,17 @@ export function rolesHold(text: string, facts: string[], about: { moves: Mover[]
   // "The move attacks" is about the move that was played.
   const known: Deed[] = facts.flatMap((f) => deedsIn(f, whose, pawnMoves).map((d) => complete(!d.by && played && /^the move\b/i.test(f) ? { ...d, by: { who: played.by, piece: played.piece, san: plain(played.san) } } : d)))
   for (const c of about.captures) known.push({ kind: 'take', by: { who: c.by, piece: c.with, san: c.san && plain(c.san) }, of: { who: flip(c.by), piece: c.piece, square: c.on } })
+  // "Removes the attacker of your knight": something of the other side attacked it, and now it is safe.
+  const freed = facts.flatMap((f) => [...f.matchAll(new RegExp(`\\battacker of ${THING}`, 'gi'))].map((m) => thing(m, whose)))
+  for (const of of freed) known.push({ kind: 'attack', by: of.who === 'either' ? null : { who: flip(of.who) }, of })
+  if ([...tidy(text).matchAll(new RegExp(`\\battacker of ${THING}`, 'gi'))].some((m) => !freed.some((f) => fits(thing(m, whose), f)))) return false
+  // Whose pawn became a queen.
+  const makers = about.moves.filter((m) => m.san.includes('=')).map((m) => m.by)
+  const NEW = '(?:makes?|made|gets?|got|has|promot\\w+|becomes?|became|turn(?:s|ed)?)'
+  for (const m of tidy(text).matchAll(new RegExp(`\\b(?:(${OWNER}) pawn|(${SIDE}))(?: on [a-h][1-8])? ${FILLER}${NEW} (?:[a-z]+ ){0,3}?(?:queen|rook|bishop|knight)\\b`, 'gi'))) {
+    const promotes = /\bnew\b|promot|bec[ao]me|turn/i.test(m[0]), who = whose(m[1] ?? m[2])
+    if (promotes && !makers.some((c) => who === 'either' || c === who)) return false
+  }
   const same = (a: Doer | null, b: Doer | null) => !a || !b || ((a.who === 'either' || b.who === 'either' || a.who === b.who) && (!a.piece || !b.piece || a.piece === b.piece) && (!a.san || !b.san || a.san === b.san))
   // What can be taken next is attacked now.
   const attacks = [...known.filter((d) => d.kind === 'attack'), ...about.captures.filter((c) => c.when === 'next').map((c): Deed => ({ kind: 'attack', by: { who: c.by, piece: c.with }, of: { who: flip(c.by), piece: c.piece, square: c.on } })),
@@ -107,9 +118,9 @@ export function rolesHold(text: string, facts: string[], about: { moves: Mover[]
   // "Was already under attack" still holds after the move. Without "already" it is over.
   const before = states.filter((s) => s.state === 'attacked' && s.past && !s.already).map((s) => s.of)
   const attacked = [...attacks.map((d) => d.of), ...states.filter((s) => s.state === 'attacked' && (!s.past || s.already)).map((s) => s.of)]
-  const guarded = [...things('protect'), ...states.filter((s) => s.state === 'safe').map((s) => s.of)]
+  const guarded = [...freed, ...things('protect'), ...states.filter((s) => s.state === 'safe').map((s) => s.of)]
   for (const s of statesIn(text, whose)) {
-    const right = s.state === 'pinned' ? things('pin') : s.state === 'attacked' ? [...attacked, ...(s.past ? [...before, ...things('protect'), ...things('take')] : [])] : s.past ? [] : guarded
+    const right = s.state === 'pinned' ? things('pin') : s.state === 'attacked' ? [...attacked, ...(s.past ? [...before, ...freed, ...things('protect'), ...things('take')] : [])] : s.past ? [] : guarded
     if (!right.some((t) => fits(s.of, t))) return false
   }
   // What was given for it: "takes your queen for a knight".

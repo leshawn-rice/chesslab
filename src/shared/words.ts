@@ -23,7 +23,7 @@ const SAME = [
   'check checks checking', 'center central centre', 'space room', 'pin pins pinned pinning',
   'return trade trades traded trading exchange exchanges recapture recaptures recaptured recapturing swap swaps',
   'free undefended unprotected unguarded hanging', 'checkmate mate mates mated mating forced force forces', 'better improve improves improved',
-  'early opening beginning', 'draw draws drawn repetition repeat repeats', 'shielding blocking blocked block blocks', 'equal even balanced'
+  'early opening beginning', 'new promote promotes promoted promoting become becomes became turn turns turned turning', 'draw draws drawn repetition repeat repeats', 'shielding blocking blocked block blocks', 'equal even balanced'
 ].map((s) => s.split(' '))
 const stem = (w: string) => w.replace(/(?:ing|ed|es|s|e)$/, '')
 const groups = (w: string) => SAME.flatMap((g, i) => (g.some((x) => stem(x) === stem(w)) ? [i] : []))
