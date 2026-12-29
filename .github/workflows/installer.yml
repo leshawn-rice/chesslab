@@ -180,6 +180,18 @@ jobs:
           path: models
       - name: Build the package and the AppImage
         run: npm run package
+      - name: The AppImage holds the same app
+        run: |
+          image=$(realpath release/ChessLab-*-linux-x64.AppImage)
+          echo "$(basename "$image"), $(($(stat -c %s "$image") / 1000000)) MB" >> "$GITHUB_STEP_SUMMARY"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          (cd "$RUNNER_TEMP" && "$image" --appimage-extract > /dev/null)
+          cd "$RUNNER_TEMP/squashfs-root"
+          # Only the start script, the icons and a few libraries are added.
+          # The profile for Ubuntu's sandbox only works for an installed program, so it is just in the package.
+          diff -r -x apparmor-profile "$GITHUB_WORKSPACE/release/linux-unpacked" . | tee "$RUNNER_TEMP/diff" || true
+          test "$(sort "$RUNNER_TEMP/diff")" = "$(printf 'Only in .: %s\n' .DirIcon AppRun chesslab.desktop chesslab.png usr | sort)"
+          find usr -not -type d -exec sha256sum {} +
       - name: Install an older version and use it
         env:
           CHESSLAB_EXE: /opt/ChessLab/chesslab
@@ -233,18 +245,6 @@ jobs:
             echo -n test | gnome-keyring-daemon --unlock --components=secrets
             CHESSLAB_UPDATE=after npx --no-install playwright test older --workers 1 --trace off &&
             npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"'
-      - name: The AppImage holds the same app
-        run: |
-          image=$(realpath release/ChessLab-*-linux-x64.AppImage)
-          echo "$(basename "$image"), $(($(stat -c %s "$image") / 1000000)) MB" >> "$GITHUB_STEP_SUMMARY"
-          echo "IMAGE=$image" >> "$GITHUB_ENV"
-          (cd "$RUNNER_TEMP" && "$image" --appimage-extract > /dev/null)
-          cd "$RUNNER_TEMP/squashfs-root"
-          # Only the start script, the icons and a few libraries are added.
-          # The profile for Ubuntu's sandbox only works for an installed program, so it is just in the package.
-          diff -r -x apparmor-profile "$GITHUB_WORKSPACE/release/linux-unpacked" . | tee "$RUNNER_TEMP/diff" || true
-          test "$(sort "$RUNNER_TEMP/diff")" = "$(printf 'Only in .: %s\n' .DirIcon AppRun chesslab.desktop chesslab.png usr | sort)"
-          find usr -not -type d -exec sha256sum {} +
       # Ubuntu allows a sandbox only to installed programs. There the AppImage has to stop with a message, and not run without one.
       - name: The AppImage does not run without a sandbox
         run: |
