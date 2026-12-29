@@ -45,15 +45,15 @@ lessons:
         hint: Look at the hole on the d-file in front of White's rooks.
         wrong:
           Nc2: White trades it off or leaves it with nothing to do there. Go deeper into the center.
-        explain: Two white knights stand on the edge and in the corner. That is what one dominant piece can do. Experts call such a knight an octopus.
+        explain: One white knight is back on b1, and the other has to go to the edge. That is what one dominant piece can do. Experts call such a knight an octopus.
       - type: move
-        prompt: White's bishop wants to come to g3 to trade off your active pieces. Keep it out for good.
+        prompt: White's bishop on g3 offers a trade on d6. Let it happen, and take space on the kingside.
         fen: 2rqr1k1/5pp1/p2b1n1p/3P1b2/Np6/1P1n1BB1/P2Q1PPP/1N1R1RK1 b - - 0 21
         line: [g5, Bxd6, Qxd6]
         good: [Be5]
         notes: ["White traded. Take back with the queen, which looks at everything."]
         hint: You control the board, so your king is safe enough to use pawns.
-        explain: The pawn takes f4 from White's bishop, and later it takes squares from the knights. When you dominate, use pawns to take away the last free squares.
+        explain: The pawn takes f4 from White's pieces, and your knights keep their strong squares. When you dominate, use pawns to take away the last free squares.
       - type: choice
         prompt: How can a player usually create an outpost?
         options: ["Trade or lure away the pawns that could attack the square", "Put the knight there and hope", "Push all center pawns as far as possible"]
@@ -94,7 +94,7 @@ lessons:
         hint: You played b6 for a reason.
         explain: Your worst piece is gone, and so is White's best attacker. The knight on a6 will find its way back.
       - type: move
-        prompt: White has a good knight against a bad bishop, and all of Black's pawns are fixed on light squares. Bring in the piece that decides.
+        prompt: White has a good knight against a bad bishop, and Black's center pawns are fixed on light squares. Bring in the piece that decides.
         fen: 4k3/pp1b2pp/2p1p3/3pP3/3P1P2/2P2N2/PP4PP/4K3 w - - 0 1
         line: [Kf2, Ke7, Ke3]
         shows: [bad-bishop d7]
@@ -106,7 +106,7 @@ lessons:
           f5: You give up a good pawn, and the bishop gets some air.
         explain: The king can go in through the dark squares, where the bishop can never bother it. The knight can attack pawns on either color.
       - type: move
-        prompt: You may trade your bishop for the knight that blocks your attack, or keep both bishops. Black's last weakness is on the dark squares. Which bishop do you want to keep?
+        prompt: Black's dark squares are weak, and one piece guards them. What do you do with your bishop?
         fen: r1b1r1k1/2p2pbp/1pq1p1p1/p3P3/P1P4Q/4BN1P/2P2PP1/R2R2K1 w - - 2 23
         line: [Bh6]
         only: true
@@ -172,8 +172,8 @@ lessons:
         hint: The black a-pawn would like to step forward. Do not let it.
         wrong:
           Bxa6: The rook takes the bishop. You have given a piece for a pawn.
-          Nb6: The knight attacks the rook on a8, but it is chased by Rb8 and leaves c5.
-        explain: The pawn on b4 fixes a6 and supports the knight on c5. A weak pawn that can still move is only half weak.
+          Nb6: The knight attacks the rook on a8, but the rook just goes to b8, and the knight has given up the way to c5.
+        explain: The pawn on b4 fixes a6 and supports a knight on c5. A weak pawn that can still move is only half weak.
       - type: choice
         prompt: Your opponent has one weak pawn, and it is well protected. What is the classic next step?
         options: ["Attack a second weakness, so the defenders cannot be everywhere", "Trade the attackers", "Give up the attack"]
@@ -208,7 +208,7 @@ lessons:
         prompt: Which piece is the best at blocking a passed pawn?
         options: [Knight, Rook, Queen]
         answer: 0
-        explain: A knight loses little of its power behind the pawn, since it jumps over it. A queen or rook is too valuable for guard duty and gets chased away.
+        explain: A knight loses little of its power in front of the pawn, since it jumps over it. A queen or rook is too valuable for guard duty and gets chased away.
       - type: move
         prompt: Botvinnik against Capablanca, 1938. Your passed pawn on e6 is stopped by the queen. Pull her away, whatever it costs.
         fen: 8/p3q1kp/1p2Pnp1/3pQ3/2pP4/1nP3N1/1B4PP/6K1 w - - 0 30
@@ -369,7 +369,7 @@ lessons:
         hint: Your pawns on d5 and e4 point to the queenside.
         explain: Next comes c5, opening the c-file. Attack where you have more room, and do not wait for Black's attack to arrive.
       - type: move
-        prompt: You have more space, and Black's knight sits on b7 with nowhere to go. Take more squares away from it.
+        prompt: You have more space, and Black's knight on d8 is looking for a square. Take some away from it.
         fen: 1rbn1rk1/2q1bppp/3p1n2/1ppPp3/4P3/2P2N1P/1PBN1PP1/R1BQR1K1 w - - 0 16
         line: [b4, Nb7, Nf1]
         shows: [chain e4 d5]
@@ -450,8 +450,8 @@ lessons:
         notes: ["Mate is threatened. Now take the pawns with gain of time.", "The king is in the corner."]
         hint: Do not take the pawn on f5 yet.
         wrong:
-          Kxf5: Now your king loses its shelter, and the rook gives checks.
-          Rxc7: Black's king gets out of the corner.
+          Kxf5: You give up the mate threat, and Black takes on d4.
+          Rxc7: The mate threat is gone, and Black gets time for Rxd4.
         explain: White is a pawn down for a moment and completely winning. Black's king cannot leave the back row.
       - type: move
         prompt: Now you may collect.
@@ -488,7 +488,7 @@ lessons:
         hint: Which trade gives you a square forever?
         explain: Bishop for knight, and the outpost is yours.
       - type: move
-        prompt: White to move. Black has a hanging pawn center, and nothing is attacked. Where is it vulnerable?
+        prompt: White to move. Black has a hanging pawn center, and nothing can be won at once. Where is it vulnerable?
         fen: 2r2qk1/r2n2p1/p3p2p/2pp4/8/Q3P3/PP2BPPP/2R2RK1 w - - 0 20
         line: [e4]
         good: [h3, b3, Qa5]
@@ -502,14 +502,14 @@ lessons:
         hint: Good pieces may be traded for defenders.
         explain: After the trade, your rook comes to the c-file and then to c7.
       - type: move
-        prompt: White to move. Your queen has a check on c7, but it leads nowhere. How do you free the passed pawn?
+        prompt: White to move. Black's queen blocks your passed pawn. How do you free it?
         fen: 8/p3q1kp/1p2Pnp1/3pQ3/2pP4/1nP3N1/1B4PP/6K1 w - - 0 30
         line: [Ba3]
         only: true
         hint: One piece blocks the pawn. Which of yours can disturb it?
         explain: The queen must take, or let the pawn through.
       - type: move
-        prompt: White to move. Black wants to push c5 and free the whole position.
+        prompt: White to move. Which trade gives Black pawns that you can block?
         fen: r1b1kb1r/pp3ppp/1qn2n2/3p4/3N4/2N3P1/PP2PPBP/R1BQK2R w KQkq - 1 9
         line: [Nxc6, bxc6, O-O]
         notes: ["Now both pawns can be blocked."]
