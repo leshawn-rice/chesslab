@@ -1,8 +1,10 @@
 id: video-strategy
-title: Watch: Strategy and Calculation
+title: Strategy and Calculation
 kind: video
 order: 16
 level: 1200 to 2000
+area: strategy
+rating: [1200, 2000]
 summary: How to think when there is no tactic on the board, and how to calculate when there is.
 lessons:
   - id: vs-1

@@ -3,6 +3,8 @@ title: First Moves
 kind: interactive
 order: 1
 level: New to chess
+area: basics
+rating: [0, 800]
 summary: Every rule you need to play a full game, learned by moving the pieces.
 lessons:
   - id: fm-goal
@@ -13,6 +15,7 @@ lessons:
       - type: text
         title: Two armies, one goal
         fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        shows: [not checkmate]
         md: |
           Chess is a game for two. White moves first, then the players take turns, one move at a time.
 
@@ -156,7 +159,7 @@ lessons:
       - type: choice
         prompt: White is in check from the knight. Which kind of answer is impossible?
         fen: 4k3/8/8/8/8/3n4/8/4K3 w - - 0 1
-        options: [Moving the king, Blocking the check, Capturing the knight, if a piece could reach it]
+        options: [Moving the king, Blocking the check, "Capturing the knight, if a piece could reach it"]
         answer: 1
         explain: A knight's check cannot be blocked. There is no line to stand in.
   - id: fm-mate
@@ -168,6 +171,7 @@ lessons:
         title: No way out
         fen: R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1
         arrows: [a8g8]
+        shows: [checkmate]
         md: |
           If a king is in check and **none** of the three answers works, it is **checkmate** and the game is over.
 
@@ -191,6 +195,7 @@ lessons:
         prompt: Black is to move. What is the result?
         fen: 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1
         view: white
+        shows: [stalemate]
         options: [White wins by checkmate, Draw by stalemate, Black must pass the move]
         answer: 1
         explain: Black is not in check but has no legal move. That is stalemate, a draw. When you are far ahead, always leave the enemy king a move.
@@ -264,3 +269,271 @@ lessons:
         fen: 8/8/8/3k4/7R/R7/8/6K1 w - - 0 1
         goal: mate
         hint: Give check on the fifth rank with the rook that is not guarding the fourth.
+  - id: fm-draws
+    title: Five ways to draw
+    summary: When nobody wins, and how to use it or avoid it.
+    minutes: 8
+    themes: [stalemate, defense]
+    steps:
+      - type: text
+        title: Half a point each
+        md: |
+          A game can end without a winner. That is a **draw**, and each player gets half a point. There are five main ways to get there:
+
+          - **Stalemate:** the player to move has no legal move and is not in check.
+          - **Too few pieces:** nobody has enough left to give checkmate.
+          - **Repetition:** the same position comes up three times.
+          - **The 50-move rule:** nothing has been captured and no pawn has moved for a long time.
+          - **Agreement:** both players accept a draw.
+
+          With a clock there is one more. If your time runs out but your opponent has only a king, it is a draw too.
+      - type: move
+        prompt: Checkmate in one move. Be careful, because one tempting move is only a draw.
+        fen: k7/8/1K6/8/8/8/8/2Q5 w - - 0 1
+        line: [Qc8#]
+        hint: Your move has to give check. Which row can the black king not leave?
+        wrong:
+          Qc7: The black king has no move left, but it is not in check. That is stalemate, a draw.
+        explain: The queen gives check along the last row, and your king guards the squares in front. One step short, on c7, it would have been stalemate.
+      - type: text
+        title: Too few pieces
+        fen: 4k3/8/8/8/3KB3/8/8/8 w - - 0 1
+        md: |
+          A king and a bishop cannot checkmate a lone king, and neither can a king and a knight. When only that is left, the game is a draw at once.
+
+          A single pawn is different. It may become a queen, so the game goes on.
+      - type: move
+        prompt: You are Black, and White is about to get a queen. Save the draw.
+        fen: 8/6P1/4n2B/8/8/8/1k2K3/8 b - - 0 1
+        line: [Nxg7]
+        only: true
+        hint: What can White still win with if the pawn is gone?
+        explain: White can take your knight, but then only a bishop is left. Giving up a piece for the last pawn is a good trade when you are behind.
+      - type: choice
+        prompt: White has a king and one more piece, and Black has only a king. In which case is the game a draw at once?
+        options: [The piece is a rook, The piece is a knight, The piece is a pawn]
+        answer: 1
+        explain: A king and a knight can never give checkmate to a lone king. A rook can, and a pawn can become a queen.
+      - type: text
+        title: The same position three times
+        md: |
+          If the same position comes up for the **third time**, with the same player to move and the same moves possible, the game can be drawn. The three times do not have to come right after each other.
+
+          At a tournament you have to claim this draw. ChessLab ends the game for you.
+
+          The most common case is **perpetual check**: one side gives check again and again, and the king cannot get away.
+      - type: move
+        prompt: You are a rook behind. Use your queen to save the game.
+        fen: 6k1/5p2/8/4Q3/8/7P/qr4P1/7K w - - 0 1
+        line: [Qg5+, Kh7, Qh5+, Kg8, Qg5+]
+        only: true
+        notes: ["Keep checking, now on the h-file. On this side the king has no pawns to hide behind."]
+        hint: Your opponent's king has lost most of its pawns. Give a check that comes from the side of the king without pawns.
+        wrong:
+          Qe8+: The king goes to g7, and Black can soon block a check with the f-pawn.
+          Qg3+: The king slips away, and the checks run out.
+        explain: This is the same position as after your first check. If it comes up once more, the game is a draw.
+      - type: text
+        title: Fifty quiet moves
+        md: |
+          If both players make 50 moves in a row **without a capture and without a pawn move**, the game can be drawn. This keeps a game from going on forever.
+
+          Every capture and every pawn move starts the count again. At a tournament you have to claim this draw too, and ChessLab again does it for you.
+      - type: choice
+        prompt: You have a king and a queen against a king, and 30 quiet moves have been played. What does the 50-move rule mean for you?
+        options: ["You have 20 moves left to give checkmate", "You have already won", "The count starts again with every check"]
+        answer: 0
+        explain: Checks do not start the count again. Only a capture or a pawn move does. With a queen, 20 moves are plenty if you know the way.
+      - type: text
+        title: Agreeing on a draw
+        md: |
+          You can offer your opponent a draw, and the game ends if they accept. At a tournament you make your move first, then offer, and then press the clock.
+
+          In a game against a bot, use the **Draw** button when it is your turn. The bot decides whether to accept. After a refusal you have to wait 10 moves before you can offer again.
+      - type: choice
+        prompt: Which of these is not a draw?
+        options: ["The player to move has no legal move and is not in check", "The player to move has no legal move and is in check", "A king and a bishop are left against a king"]
+        answer: 1
+        explain: No legal move while in check is checkmate. Without the check it would be stalemate.
+  - id: fm-table
+    title: The board, touch-move and the clock
+    summary: What you need to know to play at a real table.
+    minutes: 8
+    steps:
+      - type: text
+        title: Which way round?
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        highlight: [h1, a8]
+        md: |
+          Turn the board so that each player has a **light square in the corner at the right hand**. For White that is h1, and for Black it is a8.
+
+          The rooks go in the corners. Next to them stand the knights, and then the bishops. The pawns fill the row in front.
+      - type: text
+        title: The queen goes on her own color
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        highlight: [d1, d8]
+        md: |
+          Two squares are left in the middle of the back row. The **queen goes on the square of her own color**: the white queen on the light square d1, the black queen on the dark square d8. The king takes the last one.
+
+          If you did it right, the two queens face each other, and so do the two kings.
+      - type: choice
+        prompt: You sit down to play White, and the corner square at your right hand is dark. What is wrong?
+        options: [Nothing, The board has to be turned by a quarter, You have to play Black]
+        answer: 1
+        explain: Turn the board by a quarter, and the light corner is at your right. The pieces would fit either way, so this is easy to miss.
+      - type: text
+        title: Touch it, move it
+        md: |
+          At a tournament you play **touch-move**:
+
+          - If it is your turn and you touch one of your pieces to move it, you must move that piece, as long as it has a legal move.
+          - If you touch an enemy piece to take it, you must take it, as long as you legally can.
+          - Once you let go of a piece on a new square, the move stands.
+
+          To straighten a piece, wait until it is **your turn**, and say "I adjust" before you touch it. Many players say it in French: **j'adoube**. Touching a piece by accident does not count.
+
+          When you castle, **touch the king first**. If you touch the rook first and then the king, you may not castle on that side on this move.
+
+          Friends at home can agree on what they like. On a screen, you can still change your mind until you drop the piece.
+      - type: move
+        prompt: You are White, and you have touched the black rook. Now you must take it. Which piece takes?
+        fen: 4k3/8/3p4/4r3/3P4/8/4Q3/4K3 w - - 0 1
+        line: [dxe5]
+        only: true
+        hint: The rook is protected. What would you rather lose, a pawn or your queen?
+        wrong:
+          Qxe5+: Black's pawn takes your queen. You gave 9 points for 5.
+        explain: The touched piece must be taken, but you choose what takes it. The pawn wins a rook and costs at most itself.
+      - type: choice
+        prompt: At a tournament you pick up your bishop, and then you see that it is needed where it is. What now?
+        options: [You put it back and move something else, You have to move the bishop, You lose the game]
+        answer: 1
+        explain: If the bishop has a legal move, it has to move. So decide first, and touch the piece after that.
+      - type: text
+        title: The clock
+        md: |
+          In a game with a clock, each player has their own time, and it only runs on their turn. **If your time runs out, you lose**, unless your opponent has no way to give checkmate, such as with only a king. Then it is a draw.
+
+          Two numbers describe the time. **10+5** means 10 minutes for the whole game, and 5 more seconds for every move.
+
+          The world chess federation FIDE sorts games by the time for each player. It counts the extra seconds of 60 moves:
+
+          - **Blitz:** 10 minutes or less
+          - **Rapid:** more than 10 minutes, but less than 60
+          - **Classical**, or standard: 60 minutes or more
+
+          Websites may draw these lines a little differently.
+      - type: choice
+        prompt: "What is a 10+5 game, by FIDE's way of counting?"
+        options: [Blitz, Rapid, Classical]
+        answer: 1
+        explain: Sixty moves with 5 extra seconds each are 5 more minutes. That makes 15 minutes for each player, so it is rapid.
+      - type: text
+        title: Spend your time where it counts
+        md: |
+          In a 10-minute game that takes 40 moves, you have 15 seconds for each move on average. You cannot think for long on all of them.
+
+          This is what many coaches advise:
+
+          - Play the opening moves you know **quickly**.
+          - Take **more time** when pieces can be taken, when you are in danger, and when you choose a plan.
+          - Do not move at once because your opponent moves at once.
+          - Keep some time for the end of the game.
+
+          Many coaches also advise learners to choose games that leave them time to think. In our opinion, you learn less from very short games, because you mostly repeat what you can already do.
+      - type: choice
+        prompt: You have 10 minutes for the whole game. Which move deserves the most time?
+        options: [Your first move, A move where several pieces can be taken, Moving your king out of check when it has only one legal move]
+        answer: 1
+        explain: Several captures mean several lines to look at, and one mistake can cost a piece. You can know your first move before the game, and with a single legal move there is nothing to decide.
+  - id: fm-improve
+    title: Ratings, and how to get better
+    summary: What your number means, and what is known about good practice.
+    minutes: 8
+    steps:
+      - type: text
+        title: What a rating says
+        md: |
+          A **rating** is an estimate of how well you play, made from your results. Win and it goes up, lose and it goes down. Beating a stronger player brings more than beating a weaker one.
+
+          Only the **difference** between two players means something. By the usual formula, the Elo formula, the stronger player can expect about this share of the points:
+
+          - 100 points higher: 64 percent
+          - 200 points higher: 76 percent
+          - 400 points higher: 91 percent
+
+          So a player 200 points below you should still beat you now and then.
+      - type: choice
+        prompt: You play four games against someone who is rated 200 points above you. How many points can you expect?
+        options: [None, About one, About two]
+        answer: 1
+        explain: You can expect about 24 percent of 4 points, which is one point. A single win there is what the numbers predict, and not a miracle.
+      - type: text
+        title: Do not trust one evening
+        md: |
+          Ratings from different places cannot be compared. A website, a club and ChessLab each measure you against their own players.
+
+          They also jump around. In ChessLab, a win or a loss against a bot at your level usually moves your rating by about 20 points. **Three losses in a row cost about 60 points**, and that can happen to anybody without playing worse than usual.
+
+          Look at where the number goes over many games, and not at the last one.
+      - type: text
+        title: What research says
+        md: |
+          In a study published in 2005, two large groups of tournament players told researchers how they had spent their time with chess. **Serious study alone** predicted their ratings better than playing in tournaments or taking lessons did. All of it together explained about 40 percent of the differences between players.
+
+          Be careful with this. The players had to remember their own hours, and a study like this cannot prove that studying was the cause. The players were also much stronger than a beginner: a later study puts their average rating at about 2000. It does suggest that only playing games is not the whole answer.
+
+          *Charness and others, The role of deliberate practice in chess expertise, Applied Cognitive Psychology, 2005.*
+
+          *Burgoyne and others, American Journal of Psychology, 2019, for the average rating.*
+      - type: text
+        title: Little and often
+        md: |
+          In 2013, researchers compared ten ways to learn. Two of them came out on top: **testing yourself**, and **spreading practice out** over time. Reading something again did poorly. Most of that research was about learning facts and texts, not chess.
+
+          A puzzle is a small test, so a few puzzles on most days fit both ideas better than a hundred on one evening. **Nobody knows the best number.** Ten or fifteen minutes is a common suggestion, and one that is easy to keep up.
+
+          Take the time to see the whole answer before you move. Guessing tests nothing.
+
+          *Dunlosky and others, Improving Students' Learning With Effective Learning Techniques, 2013.*
+      - type: choice
+        prompt: You have an hour for puzzles this week. Which way fits the research on learning best?
+        options: [The whole hour on Sunday, About ten minutes on six days, Reading the solutions of old puzzles again]
+        answer: 1
+        explain: Practice that is spread out usually stays longer. We expect the same for chess, but this review did not test it.
+      - type: text
+        title: Go over your own games
+        md: |
+          Your own games show what you, and not somebody else, need to learn. Coaches often suggest this order:
+
+          1. Go through the game **without a computer** first. Where were you unsure? What did you miss?
+          2. Then look at the review, and find the **one or two moves** that changed the game most.
+          3. Find out **why** you played them. Did you not see a threat, or did you have the wrong plan?
+          4. Try the position again, and find the better move yourself.
+
+          Do this with your losses above all. This is experience and common sense, and we know of no study that tested exactly this order.
+      - type: text
+        title: How many openings?
+        md: |
+          Fewer than you may think. Many teachers recommend **three** at the start:
+
+          - one first move as White
+          - one answer as Black when White plays e4
+          - one answer as Black when White plays d4
+
+          Learn the ideas and the first few moves, and add more when your opponents surprise you often. That is advice, and not a law. The reason behind it is simple: you get the same kinds of positions again and again, and you learn more from each game.
+      - type: choice
+        prompt: You have lost a game because you missed a fork. What helps you most now?
+        options: [Learning a new opening, "Playing the next game at once", "Finding the moment in the game, and practicing forks for a few days"]
+        answer: 2
+        explain: The game told you what to work on. We think practice helps most when it is about something that really happens to you, though we know of no study that tested this for chess.
+      - type: text
+        title: A week that works
+        md: |
+          If you have about two hours a week, you could start like this:
+
+          - ten minutes of puzzles on five days
+          - two games with enough time to think
+          - a look at both games afterward
+
+          This is only a starting point. Change it to what you enjoy, because the best plan is the one you keep. ChessLab can also make a plan for your week, from your own games.

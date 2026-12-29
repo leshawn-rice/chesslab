@@ -1,0 +1,93 @@
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { launchApp } from './launch'
+
+test('sounds play, lessons are read aloud, and both can be turned off', async () => {
+  test.skip(!existsSync('models/voice/model.onnx'), 'The voices have not been downloaded.')
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-audio-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  const app = await launchApp(env)
+  try {
+    const page = await app.firstWindow()
+    const problems: string[] = []
+    page.on('pageerror', (e) => problems.push(e.message))
+    // Counts what is played: sounds use the sound card's rate, and the voice uses 24 kHz.
+    await page.evaluate(() => {
+      const w = window as unknown as { played: { sounds: number; voice: number } }
+      w.played = { sounds: 0, voice: 0 }
+      const start = AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start = function (...a) { w.played[this.buffer!.sampleRate === 24000 ? 'voice' : 'sounds']++; return start.apply(this, a) }
+    })
+    const played = () => page.evaluate(() => (window as unknown as { played: { sounds: number; voice: number } }).played)
+    const set = (group: string, value: string) => page.getByRole('group', { name: group, exact: true }).getByRole('button', { name: value, exact: true }).click()
+    const nav = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click()
+    const openLesson = () => page.evaluate(() => { location.hash = '#/lesson/wm-value' })
+
+    await nav('Settings')
+    await set('Read aloud automatically', 'On')
+    await openLesson()
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
+    await expect.poll(async () => (await played()).voice, { timeout: 20000 }).toBeGreaterThan(0)
+    // The words being read are marked on the page, and wait while the voice is paused.
+    const marked = () => page.evaluate(() => [...(CSS.highlights.get('spoken') ?? [])].map(String).join())
+    await expect.poll(marked).not.toBe('')
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+    const at = await marked(), parts = (await played()).voice
+    await page.waitForTimeout(3000)
+    expect(await marked()).toBe(at)
+    expect((await played()).voice).toBe(parts)
+    await page.getByRole('button', { name: 'Resume', exact: true }).click()
+    await expect.poll(marked, { timeout: 20000 }).not.toBe(at)
+    await page.getByRole('button', { name: 'Stop', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Listen' })).toBeVisible()
+
+    const before = (await played()).sounds
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.getByRole('button', { name: /Yes, you gain/ }).click()
+    await expect.poll(async () => (await played()).sounds).toBe(before + 1)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await page.locator('[data-square="c3"]').click()
+    await page.locator('[data-square="d5"]').click()
+    // The knock of the capture, and the right-answer sound.
+    await expect.poll(async () => (await played()).sounds).toBe(before + 3)
+
+    await nav('Settings')
+    await set('Sounds', 'Off')
+    await set('Voice', 'Off')
+    const quiet = await played()
+    await openLesson()
+    await expect(page.getByRole('button', { name: 'Finish' }).or(page.getByRole('button', { name: 'Continue' }))).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Listen' })).toHaveCount(0)
+    expect(await played()).toEqual(quiet)
+    expect(problems).toEqual([])
+  } finally {
+    await app.close()
+    rmSync(profile, { recursive: true, force: true })
+  }
+})
+
+test('closing while the voice is preparing speech ends cleanly', async () => {
+  test.skip(!existsSync('models/voice/model.onnx'), 'The voices have not been downloaded.')
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-audio-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  try {
+    // While the model loads, and while it is reading.
+    for (const wait of [150, 2500]) {
+      const app = await launchApp(env)
+      const page = await app.firstWindow()
+      const code = new Promise<number | null>((r) => app.process().once('exit', r))
+      await page.evaluate(() => { for (let i = 0; i < 4; i++) void window.chesslab.invoke('voice:say', { text: `Part ${i}. ${'The knight on the rim is dim, so bring it back to the center. '.repeat(4)}`, voice: 'af_heart', speed: 1 }).catch(() => undefined) })
+      await page.waitForTimeout(wait)
+      const started = Date.now()
+      await app.evaluate(({ app }) => app.quit()).catch(() => undefined)
+      expect(await code).toBe(0)
+      // Only the passage in progress is finished, not all four.
+      expect(Date.now() - started).toBeLessThan(9000)
+    }
+  } finally { rmSync(profile, { recursive: true, force: true }) }
+})

@@ -1,0 +1,310 @@
+id: endgames-rooks
+title: Rook Endgames
+kind: interactive
+order: 12
+level: 1200 to 2000
+area: endgames
+rating: [1200, 2000]
+summary: The most common endgames of all, and the positions that decide them.
+lessons:
+  - id: er-active
+    title: Keep the rook active
+    summary: Activity is worth a pawn.
+    minutes: 9
+    practice: rookEndgame
+    themes: [pieceActivity, passedPawn]
+    playOut: rook-active
+    steps:
+      - type: text
+        title: Three rules
+        md: |
+          - Put rooks **behind** passed pawns, your own and your opponent's.
+          - Prefer an active rook with a pawn less to a passive one.
+          - Bring your king toward the center early.
+      - type: move
+        prompt: Your a-pawn is passed. Put the rook where it belongs.
+        fen: 6k1/5pp1/7p/P7/8/7P/2r2PP1/3R2K1 w - - 0 1
+        line: [Ra1]
+        hint: Which square is behind the pawn?
+        explain: From behind, your rook gains squares with every step of the pawn. A rook in front of it loses them.
+      - type: move
+        prompt: Use the open seventh row to hunt the king and win the other rook.
+        fen: 7r/1p2Rpk1/pP1p2p1/P2P4/3r4/2p5/2P5/2K2R2 w - - 0 39
+        line: [Rexf7+, Kh6, Rh1+, Kg5, Rxh8]
+        only: true
+        notes: ["The king is on the h-file, in front of the rook."]
+        hint: Take on f7 with the right rook. The other one is needed elsewhere.
+        explain: Two active rooks are dangerous even in an endgame.
+  - id: er-behind
+    title: Behind the passed pawn
+    summary: The most useful rule in rook endgames, and two tricks that go with it.
+    minutes: 9
+    rating: [1300, 1900]
+    practice: rookEndgame
+    themes: [passedPawn, defense]
+    steps:
+      - type: text
+        title: Behind it, not in front of it
+        md: |
+          A rook **behind** a passed pawn gets more room with every step the pawn takes. A rook in front of it gets less.
+
+          This is true for both sides. Put your rook behind your own passed pawn to push it, and behind your opponent's to stop it.
+      - type: move
+        prompt: You are Black. White's g-pawn is about to run. Stop it.
+        fen: 8/8/1k6/6P1/3K4/2R5/8/1r6 b - - 0 1
+        line: [Rg1]
+        only: true
+        hint: Behind the pawn.
+        explain: The pawn cannot move without being protected, and that gives your king time to come back. Every other move loses.
+      - type: move
+        prompt: You are Black. The pawn is one step from promoting.
+        fen: 8/P4K2/8/6R1/4r3/k7/8/8 b - - 0 1
+        line: [Ra4]
+        only: true
+        hint: Behind the pawn, even now.
+        wrong:
+          Rf4+: The check only helps White's king to a better square. Go behind the pawn at once.
+        explain: If the pawn promotes, you take the queen, and rook against rook is a draw.
+      - type: move
+        prompt: You are White. Your rook is stuck in front of your own pawn, and Black's king is on f7. Find the trick.
+        fen: R7/P4k2/8/8/8/8/r7/6K1 w - - 0 1
+        line: [Rh8, Rxa7, Rh7+]
+        only: true
+        notes: ["Black took the pawn. Now look at the seventh row."]
+        hint: You threaten to promote. What happens if Black takes the pawn?
+        explain: The king and the rook stand on the same row, so the check wins the rook. This is why the defending king belongs on g7 or h7, and not on f7.
+  - id: er-against-pawn
+    title: Rook against pawn
+    summary: Stop a lone pawn without your king, or bring the king in time.
+    minutes: 9
+    rating: [1200, 1800]
+    practice: rookEndgame
+    themes: [passedPawn, calculation]
+    playOut: rook-cuts-king
+    steps:
+      - type: text
+        title: The king and pawn need each other
+        fen: 5K2/8/2k5/p4R2/8/8/8/8 b - - 0 1
+        view: white
+        highlight: [a5, b5, c5, d5, e5]
+        md: |
+          Your rook has to stop a pawn, and your king is far away. If the pawn has not passed the middle, cut the enemy king off along the **fifth row**. Against a white pawn, that is the fourth.
+
+          The king cannot cross it. If the pawn runs on alone, the rook wins it.
+      - type: move
+        prompt: Your king is far away. Find the only winning move.
+        fen: 5K2/5R2/2k5/p7/8/8/8/8 w - - 0 1
+        line: [Rf5, a4, Ke7, a3, Rf3, a2, Ra3]
+        only: true
+        notes: ["The black king is behind the fence. Bring your own king.", "The pawn has gone too far. Attack it.", "It is one step away, but you are behind it."]
+        hint: Which row must the black king cross to help its pawn?
+        wrong:
+          Rf1: Black's king walks forward together with the pawn, and that is a draw.
+          Ke7: Black steps forward with Kc5 and escorts the pawn. The fence has to come first.
+        explain: The pawn ran ahead without its king, and now it falls.
+      - type: move
+        prompt: Here the pawn is already far advanced. What does your rook need?
+        fen: 4R3/8/8/5K2/8/6p1/6k1/8 w - - 0 1
+        line: [Kg4]
+        only: true
+        hint: The rook cannot win the pawn alone.
+        explain: Once the pawn is far down the board, your king has to come close to it. Any other move lets Black draw.
+  - id: er-lucena
+    title: The Lucena position
+    summary: How to win with an extra pawn. Build a bridge.
+    minutes: 11
+    practice: rookEndgame
+    themes: [passedPawn, promotion]
+    playOut: lucena
+    steps:
+      - type: text
+        title: The winning setup
+        fen: 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1
+        md: |
+          Your king is on the promotion square and the pawn is one step away. The king wants to come out, but Black's rook will check it from behind.
+
+          The solution is to put your rook on the **fourth row**, where it can block the last check.
+      - type: move
+        prompt: Drive the king away, then build the bridge.
+        fen: 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1
+        line: [Rd1+, Ke7, Rd4, Ra1, Kc7, Rc1+, Kb6, Rb1+, Kc6, Rc1+, Kb5, Rb1+, Rb4]
+        notes: ["The black king is cut off. Now the key move.", "The bridge is ready. Bring out the king.", "Walk toward the checks.", "Keep the pawn protected.", "One more step down.", "The last check. Block it."]
+        hint: Check on the d-file first.
+        explain: No more checks, and the pawn promotes. This is the most important winning method in rook endgames.
+  - id: er-philidor
+    title: The Philidor position
+    summary: How to draw a pawn down.
+    minutes: 10
+    practice: rookEndgame
+    themes: [defense]
+    playOut: philidor
+    steps:
+      - type: text
+        title: The third row defense
+        fen: 4k3/7R/r7/3KP3/8/8/8/8 b - - 0 1
+        view: black
+        highlight: [b6, c6, d6, e6]
+        md: |
+          Your king stands in front of the pawn. Your rook guards the **sixth row**, so the white king cannot come forward.
+
+          White can make progress only by pushing the pawn. The moment it steps to the sixth row, your rook goes far behind and gives checks.
+      - type: move
+        prompt: You are Black. Set up the defense.
+        fen: 4k3/7R/8/3KP3/8/8/r7/8 b - - 0 1
+        line: [Ra6]
+        hint: Take away the sixth row from the white king.
+        explain: Now just wait, moving the rook along the sixth row.
+      - type: move
+        prompt: White has pushed the pawn. Switch to the second part of the plan.
+        fen: 4k3/7R/r3P3/3K4/8/8/8/8 b - - 0 1
+        line: [Ra1, Kd6, Rd1+, Ke5, Re1+]
+        good: [Rb6]
+        notes: ["White threatens mate. Check from far away."]
+        hint: The pawn took the hiding place on e6 from its own king.
+        explain: The king has nowhere to hide from the checks, so the game is a draw.
+  - id: er-cutoff
+    title: Cut off the king
+    summary: Keep the enemy king away from the pawn, and check from far enough away.
+    minutes: 10
+    rating: [1400, 2000]
+    practice: rookEndgame
+    themes: [passedPawn, defense]
+    playOut: rook-cutoff
+    steps:
+      - type: text
+        title: A fence on the board
+        fen: 8/8/4k3/6r1/1KP5/8/8/3R4 b - - 0 1
+        view: white
+        highlight: [d1, d2, d3, d4, d5, d6, d7, d8]
+        md: |
+          With an extra pawn, your rook's best job is often to build a fence. On the d-file it keeps the black king away from the c-pawn.
+
+          The defender's answer is to check **from the front**. That needs distance. With at least **three rows** between the rook and the pawn, the checks usually work. With fewer, your king walks up to the rook.
+      - type: move
+        prompt: You are White. Black's king wants to get in front of your pawn. Stop it.
+        fen: 8/8/4k3/6r1/1KP5/8/8/7R w - - 0 1
+        line: [Rd1, Rg8, c5]
+        only: true
+        notes: ["Black gets ready to check from the front. Do not let the rook have its distance."]
+        hint: Put the rook on the file between the black king and your pawn.
+        wrong:
+          Re1+: This check pushes the king where it wants to go, to the d-file.
+          Rc1: Protecting the pawn from behind is passive. Black's king comes to d6.
+        explain: The pawn has crossed the middle, so the checks from the front come too late. The black king is still cut off.
+      - type: move
+        prompt: Now you are Black, and cut off. Get ready to defend.
+        fen: 8/8/4k3/8/2P2r2/1K6/8/3R4 b - - 0 1
+        line: [Rf8, Kb4, Rb8+, Ka5, Rc8, Kb5, Rb8+]
+        only: true
+        notes: ["Three rows between your rook and the pawn. Now check.", "The king has left the pawn. Attack it.", "The king is back. Check again."]
+        hint: Go as far away from the pawn as you can, in front of it.
+        wrong:
+          Rf7: One row too close. The distance is what makes the defense work.
+        explain: The king cannot get rid of the checks and protect the pawn at the same time. That is a draw.
+      - type: choice
+        prompt: Your king is cut off, and the enemy pawn is still on the fourth row. Where does your rook belong?
+        options: ["On the eighth row, in front of the pawn", "Right next to the pawn", "Next to your own king"]
+        answer: 0
+        explain: From the eighth row there are three rows between your rook and the pawn. That is enough for checks.
+  - id: er-short-side
+    title: The short side
+    summary: Which way to go when the pawn is close.
+    minutes: 9
+    rating: [1500, 2000]
+    practice: rookEndgame
+    themes: [defense]
+    playOut: short-side
+    steps:
+      - type: text
+        title: King to the short side, rook to the long side
+        fen: 4k3/8/4K3/4P2R/8/8/8/3r4 b - - 0 1
+        view: black
+        highlight: [f8, g7, a1, b1]
+        md: |
+          Sometimes the third row defense comes too late, and your king has to leave the square in front of the pawn.
+
+          The pawn splits the board into a **short side** and a **long side**. For an e-pawn, the short side is the f-, g- and h-files.
+
+          - Your **king** goes to the short side.
+          - Your **rook** uses the long side, where it has room to check from a distance.
+      - type: move
+        prompt: You are Black, and White threatens mate. Which way?
+        fen: 4k3/8/4K3/4P2R/8/8/8/3r4 b - - 0 1
+        line: [Kf8, Rh8+, Kg7, Re8, Ra1]
+        only: true
+        notes: ["Attack the rook.", "White protects the pawn's path. Now take the rook to the long side."]
+        hint: Your king should leave room for the rook.
+        wrong:
+          Kd8: The long side is where your rook needs its space. Here your king is in the way, and White wins.
+        explain: If the king leaves the pawn, you check it from the side. Other rook moves hold here too, but this one is the easiest to remember.
+      - type: move
+        prompt: You are Black. The pawn is on the sixth row, and your king is on the short side. Only one move holds.
+        fen: 8/3K2k1/4P3/8/7R/8/8/5r2 b - - 0 1
+        line: [Ra1]
+        only: true
+        hint: Your rook needs as much room as it can get for checks from the side.
+        explain: From the a-file, there are three files between the rook and the pawn. White's king cannot escape the checks without leaving the pawn.
+  - id: er-vancura
+    title: Defend from the side
+    summary: The Vancura position, a draw against the rook pawn.
+    minutes: 9
+    rating: [1500, 2000]
+    practice: rookEndgame
+    themes: [defense]
+    playOut: vancura
+    steps:
+      - type: text
+        title: Attack the pawn from the side
+        fen: R7/6k1/P4r2/8/8/1K6/8/8 w - - 0 1
+        view: black
+        highlight: [a6, f6]
+        md: |
+          White's rook stands **in front of** its own pawn. It can move only if the pawn is protected.
+
+          Black's rook attacks the pawn from the side, along the sixth row. If White's king protects the pawn, Black checks from the side and then returns.
+
+          Black's king waits on g7 or h7. From there, the white rook has no useful check.
+      - type: move
+        prompt: You are Black. Set up the defense at once.
+        fen: R7/6k1/P7/8/8/1K6/2r5/8 b - - 0 1
+        line: [Rc6, Kb4, Rf6, Kb5, Rf5+, Kc6, Rf6+]
+        only: true
+        notes: ["Stay on the sixth row, but away from the king.", "The king protects the pawn, so the rook on a8 could move now. Check.", "Keep checking."]
+        hint: Attack the pawn from the side.
+        explain: The king finds no shelter. When it walks away, your rook goes back to attacking the pawn.
+      - type: move
+        prompt: You are White, and Black's rook is on the sixth row. Your king protects the pawn, and it is your move. Win.
+        fen: R7/6k1/P4r2/1K6/8/8/8/8 w - - 0 1
+        line: [Rc8]
+        accept: [Rb8, Rd8, Re8]
+        hint: The pawn is protected. What is standing in its way?
+        wrong:
+          a7: Now your king has no shelter on a7, and your rook is stuck. Black checks from the side, and later keeps his rook behind the pawn.
+        explain: The rook gets out of the way, and the pawn can run. In the Vancura position, one move decides everything.
+  - id: er-trades
+    title: When to trade rooks
+    summary: Calculate the pawn endgame first.
+    minutes: 9
+    rating: [1500, 2000]
+    practice: rookEndgame
+    themes: [calculation, pawnEndgame, promotion]
+    steps:
+      - type: text
+        title: There is no way back
+        md: A rook trade turns the game into a pawn endgame, which is usually a clear win or a clear draw. So this is the time to calculate exactly. Look at the kings, the passed pawns, and who runs out of moves.
+      - type: move
+        prompt: Should you trade? Your king is close to the center.
+        fen: 8/5p2/1k2p3/pp1rPp1p/5P1P/1P2K1P1/P2R4/8 w - - 0 33
+        line: [Rxd5, exd5, Kd4, Kc6, a3]
+        only: true
+        notes: ["Take the square in front of the pawn.", "Now make Black run out of moves."]
+        hint: After the trade, your king reaches d4 at once.
+        explain: Black's king has to guard d5 and cannot leave. The quiet pawn move puts Black in zugzwang.
+      - type: move
+        prompt: You are Black, one step from promoting. Force a rook trade.
+        fen: 6R1/8/8/2P5/1K6/3r4/PP3kp1/8 b - - 0 52
+        line: [Rg3, Rxg3, Kxg3, c6, g1=Q]
+        only: true
+        notes: ["Take back and keep the pawn supported.", "White is too slow."]
+        hint: Block the white rook's line to your pawn.
+        explain: White's rook could not stay on the file without being traded.

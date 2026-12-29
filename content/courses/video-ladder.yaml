@@ -1,8 +1,10 @@
 id: video-ladder
-title: Watch: Climb the Rating Ladder
+title: Climb the Rating Ladder
 kind: video
 order: 17
 level: Up to 2000
+area: strategy
+rating: [800, 2000]
 summary: John Bartholomew plays opponents in each rating band and explains what decides games there. Watch the band you are in, then the next.
 lessons:
   - id: vl-1

@@ -1,9 +1,10 @@
 import { Chess } from 'chess.js'
+import { pickUsual, usualMoves } from './book'
 
-/** Short opening lines. Bots follow one while the game matches it, so no two games start alike. */
+/** Short opening lines. Bots with favorite openings and the coach follow these. */
 export const OPENINGS: Array<{ name: string; line: string }> = [
   { name: 'Italian Game', line: 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6' },
-  { name: 'Two Knights Defense', line: 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O' },
+  { name: 'Italian Game, Two Knights', line: 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O' },
   { name: 'Ruy Lopez', line: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7' },
   { name: 'Scotch Game', line: 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nc3 Bb4' },
   { name: 'Four Knights Game', line: 'e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O' },
@@ -25,6 +26,11 @@ export const OPENINGS: Array<{ name: string; line: string }> = [
   { name: "King's Indian Defense", line: 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O' },
   { name: 'Nimzo-Indian Defense', line: 'd4 Nf6 c4 e6 Nc3 Bb4 e3 O-O Bd3 d5' },
   { name: "Queen's Indian Defense", line: 'd4 Nf6 c4 e6 Nf3 b6 g3 Bb7 Bg2 Be7' },
+  { name: 'Catalan Opening', line: 'd4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O' },
+  { name: 'Grünfeld Defense', line: 'd4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3' },
+  { name: 'Modern Benoni', line: 'd4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6' },
+  { name: "King's Indian Attack", line: 'Nf3 Nf6 g3 g6 Bg2 Bg7 O-O O-O d3 d6' },
+  { name: 'Modern Defense', line: 'e4 g6 d4 Bg7 Nc3 d6 Nf3 a6' },
   { name: 'Dutch Defense', line: 'd4 f5 g3 Nf6 Bg2 e6 Nf3 Be7 O-O O-O' },
   { name: 'English Opening', line: 'c4 e5 Nc3 Nf6 Nf3 Nc6 g3 Bb4' },
   { name: 'English Opening, Symmetrical', line: 'c4 c5 Nf3 Nf6 Nc3 Nc6 g3 g6 Bg2 Bg7' },
@@ -36,21 +42,27 @@ const lines = OPENINGS.map((o) => {
   return { name: o.name, uci: o.line.split(' ').map((san) => game.move(san).lan) }
 })
 
-/** A book reply for this move history, or null once the game has left every line. */
-export function bookMove(history: string[], names?: string[], random: () => number = Math.random): string | null {
+/** A book reply for this move history, or null once the game has left the book. Without a favorite opening, it is what people of that rating play. */
+export function bookMove(history: string[], names?: string[], random: () => number = Math.random, rating = 1500): string | null {
   const fits = lines.filter((l) => l.uci.length > history.length && history.every((m, i) => l.uci[i] === m))
-  const favorite = names ? fits.filter((l) => names.some((n) => l.name.startsWith(n))) : []
+  const favorite = names ? fits.filter((l) => names.some((n) => l.name.toLowerCase().startsWith(n.toLowerCase()))) : []
+  const usual = favorite.length ? null : pickUsual(usualMoves(history, rating), random)
+  if (usual) return usual
   const pool = favorite.length ? favorite : fits
   return pool.length ? pool[Math.floor(random() * pool.length)].uci[history.length] : null
 }
 
 export function openingName(history: string[]): string | null {
-  let best: { name: string; n: number } | null = null
-  for (const l of lines) {
+  const scored = lines.map((l) => {
     let n = 0
     while (n < l.uci.length && n < history.length && l.uci[n] === history[n]) n++
-    // Four matching half-moves is enough to call it by name.
-    if (n >= 4 && n > (best?.n ?? 0)) best = { name: l.name, n }
-  }
-  return best?.name ?? null
+    return { name: l.name, n }
+  })
+  const n = Math.max(...scored.map((s) => s.n))
+  const best = scored.filter((s) => s.n === n).map((s) => s.name)
+  if (n < 2) return null
+  if (best.length === 1) return n >= 4 || history.length < 4 ? best[0] : null
+  // Several lines still fit: name what they share, or nothing.
+  const families = new Set(best.map((b) => b.split(/,| Defense| Game| Accepted| Declined/)[0]))
+  return families.size === 1 ? best[0].split(/,| Accepted| Declined/)[0] : null
 }

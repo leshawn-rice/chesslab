@@ -1,17 +1,47 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { app, BrowserWindow, dialog, ipcMain, Menu, session } from 'electron'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, session } from 'electron'
 import { z } from 'zod'
-import { CHANNELS, type ApiMap, type Channel, type GameRecord, type Puzzle } from '@shared/api'
-import { BUILT_IN_BOTS, type Bot, type CustomBot } from '@shared/bots'
-import { toPgn } from '@shared/pgn'
+import { TableDownload } from './table-download'
+import { Tablebase } from './tablebase'
+import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
+import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
+import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
+import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
+import { answerNow } from '@shared/ask'
+import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
+import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
+import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
+import { weigh } from '@shared/calculate'
+import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
+import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
+import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
+import type { PracticeContent } from '@shared/practice'
+import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
+import { treeToPgn } from '@shared/tree'
+import { PlacementSchema } from '@shared/placement'
+import { readText, splitPgn, toPgn } from '@shared/pgn'
+import { pickUsual, usualMovesAt } from '@shared/book'
+import { ideasOf, list } from '@shared/facts'
+import { rivalBot, timesOf, type Rival } from '@shared/double'
+import { fetchRival, makeRival, playersIn, readApart } from './rivals'
+import { problemWith, START_FEN } from '@shared/position'
+import { hasLines, qualityOf, type Evaluation } from '@shared/review'
+import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
-import { loadCourses, loadPuzzles } from './content'
-import { chat, listModels } from './llm'
+import { RANK } from './uci'
+import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
+import { LlamaServer } from './llama'
+import { MaiaProcess } from './maia-process'
+import { Trainer } from './practice'
+import { chat, listModels, llmAccess } from './llm'
+import { ChessSites, importGames, undoImport } from './chess-sites'
 import { Store } from './store'
+import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
+import { VoiceEngine } from './voice'
 
 // Tests run against their own profile.
 if (process.env.CHESSLAB_USER_DATA) app.setPath('userData', process.env.CHESSLAB_USER_DATA)
@@ -20,43 +50,259 @@ const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 let win: BrowserWindow | null = null
 let store: Store
 let bots: BotManager
+let maia: MaiaProcess
+let llama: LlamaServer
+let trainer: Trainer
+let voice: VoiceEngine
+const reviews = new Map<string, Promise<Evaluation[]>>()
+/** Games whose review someone is waiting for. */
+const awaited = new Set<string>()
+const quality = () => qualityOf(store.settings().analysis)
+const look = (fen: string) => bots.look(fen, quality())
 let puzzles: Puzzle[] | null = null
 /** Programs chosen in the file dialog. The window cannot name any other program to run. */
 const picked = new Set<string>()
+/** Ways to start an engine that the person set up or agreed to: program, arguments and options together. */
+const trusted = new Set<string>()
 
 const resource = (...p: string[]) => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), ...p)
 const unpacked = (...p: string[]) => join(app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked'), ...p)
+let practice: PracticeContent | null = null
+/** Made at first use. */
+function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(() => (it ??= make()), { reset: () => { it = null } }) }
+const practiceContent = () => (practice ??= loadPractice(resource('content')))
+let choices: OpeningChoice[] | null = null
+const openings = () => (choices ??= openingChoices(practiceContent()))
 const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
 
 const Base = { id: z.string().regex(/^custom-[\w-]{1,60}$/), name: z.string().trim().min(1).max(40), blurb: z.string().max(200), badge: z.string().max(2), rating: z.number().int().min(100).max(4000).optional() }
 const CustomBotSchema = z.discriminatedUnion('kind', [
   z.object({ ...Base, kind: z.literal('uci'), command: z.string(), args: z.array(z.string()).max(40), moveTimeMs: z.number().int().min(50).max(60000), options: z.record(z.string().regex(/^[^\r\n]+$/), z.string().regex(/^[^\r\n]*$/)) }),
-  z.object({ ...Base, kind: z.literal('llm'), baseUrl: z.string().url(), model: z.string().min(1), temperature: z.number().min(0).max(2) })
+  z.object({ ...Base, kind: z.literal('llm'), baseUrl: z.union([z.literal(LLAMA_CPP), z.string().url()]), model: z.string().min(1), temperature: z.number().min(0).max(2) })
 ])
 
-function checkBot(input: unknown): CustomBot {
-  const bot = CustomBotSchema.parse(input) as CustomBot
+const FIELDS: Record<string, string> = { name: 'The name', rating: 'The rating', moveTimeMs: 'The thinking time', model: 'The model', baseUrl: 'The server address', options: 'The engine options', args: 'The arguments' }
+/** A form mistake in plain words. */
+function explain(issue: z.core.$ZodIssue): string {
+  const field = FIELDS[String(issue.path[0])] ?? 'Something in the form'
+  if (issue.code === 'too_small' && issue.origin === 'string') return `${field} is missing.`
+  if (issue.code === 'too_small') return `${field} is too low. The lowest allowed is ${issue.minimum}.`
+  if (issue.code === 'too_big') return `${field} is too high. The highest allowed is ${issue.maximum}.`
+  return `${field} is not valid.`
+}
+
+const savedModels = (): Record<string, string> => JSON.parse(store.settings().llamaModels ?? '{}')
+/** Model files by name: those the person chose, and any in the project's own local-ai folder. */
+function modelFiles(): Record<string, string> {
+  const dir = resource('local-ai')
+  const found = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.gguf') && !f.startsWith('mmproj')) : []
+  return { ...Object.fromEntries(found.map((f) => [f, join(dir, f)])), ...savedModels() }
+}
+const aiStatus = (): AiStatus => ({ llamaModels: Object.keys(modelFiles()).sort((a, b) => Number(b.startsWith('gemma')) - Number(a.startsWith('gemma')) || a.localeCompare(b)), keyOrigins: store.keyOrigins() })
+
+async function checkBot(input: unknown): Promise<CustomBot> {
+  const read = CustomBotSchema.safeParse(input)
+  if (!read.success) throw new Error(explain(read.error.issues[0]))
+  const bot = read.data as CustomBot
   if (bot.kind === 'uci') {
     const saved = store.customBots().some((b) => b.kind === 'uci' && b.command === bot.command)
     if (!saved && !picked.has(bot.command)) throw new Error('Choose the engine program with the Browse button.')
     if (!existsSync(bot.command)) throw new Error('That program no longer exists.')
+    // The person agrees to the program outside the window, and again when it would start in another way: arguments can make a program do anything.
+    const extra = [...bot.args, ...Object.entries(bot.options).map(([k, v]) => `${k} = ${v}`)]
+    if (!trusted.has(startOf(bot)) && !store.customBots().some((b) => b.kind === 'uci' && startOf(b) === startOf(bot))) {
+      const { response } = await dialog.showMessageBox(win!, { type: 'question', title: 'ChessLab', message: `Do you trust ${basename(bot.command)}?`, detail: `${bot.command}\n\nChessLab will start this program with full access: it can read, change and send your files, like any program you run. ChessLab does not check or limit it.${extra.length ? '\n\nIt starts with these arguments and options:\n' : ''}${extra.join('\n').slice(0, 2000)}${extra.join('\n').length > 2000 ? '\n(and more that does not fit here)' : ''}`, buttons: ['Trust and use it', 'Cancel'], defaultId: 1, cancelId: 1, noLink: true })
+      if (response !== 0) throw new Error('The engine was not changed.')
+    }
+    trusted.add(startOf(bot))
   }
   return bot
 }
 
-const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.customBots()]
+const OFFLINE = 'Internet is off under Privacy in Settings.'
+/** While ChessLab closes, the settings can no longer be read, and requests that still come in then must not fail on that. */
+let quitting = false
+const offline = () => quitting || store.settings().offline === 'on'
+/** The coach's model, or an error saying how to get one. */
+function coachModel(): { url: string; model: string } {
+  const { coachUrl: url, coachModel: model } = store.settings()
+  if (url && model && !canUseModel(store.settings())) throw new Error(OFFLINE)
+  if (!url || !model) throw new Error('Choose a model on the Coach page first.')
+  return { url, model }
+}
+/** The last move of a view, with Stockfish's opinion before and after it. */
+async function moment(view: CoachView) {
+  const g = new Chess(view.startFen)
+  for (const m of view.moves.slice(0, -1)) g.move(m)
+  const before = g.fen()
+  g.move(view.moves.at(-1)!)
+  const [was, now] = view.evals ?? await Promise.all([look(before), look(g.fen())])
+  const m = momentOf(view, was, now)
+  const opening = view.opening && openings().find((o) => o.name === view.opening)
+  return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
+}
+
+/** What the person can learn from their own move. In a game, small slips pass without a lesson. */
+const taught = (m: Moment, v: CoachView): Lesson | null => (v.color && v.color !== m.color) || (!v.evals && m.verdict === 'inaccuracy') ? null : lessonOf(m, v)
+/** "Wins a pawn" is looked at once more from the other side, because the first look can miss the best defense. */
+const sure = async (l: Lesson | null) => (l?.claim ? settle(l, await bots.look(l.claim.fen, 'fast').catch(() => null)) : l)
+
+/** The voice the coach speaks with, or null when it is silent. */
+function speech(): { voice: string; speed: number } | null {
+  const s = store.settings()
+  return s.voiceOn === 'off' || s.coachVoice === 'off' ? null : { voice: VOICES.some((v) => v.id === s.voice) ? s.voice! : DEFAULT_VOICE, speed: Number(s.voiceSpeed ?? 1) }
+}
+/** Makes speech before the window asks for it. Resolves when the first sentence is ready. */
+function voiceFor(text: string, ahead: boolean): Promise<unknown> {
+  const how = speech()
+  // The window asks for the later sentences itself, while the first one plays.
+  const made = how ? sentences(speakable(text)).slice(0, ahead ? undefined : 1).map((p) => voice.say(p, how.voice, how.speed, ahead).catch(() => undefined)) : []
+  return Promise.resolve(made[0])
+}
+/** Holds text for a moment, so that it appears together with its voice. */
+const withVoice = async (text: string) => { await Promise.race([voiceFor(text, false), new Promise((r) => setTimeout(r, 500))]); return text }
+/** Starts on the first sentence as soon as the model has finished it. */
+function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true): (soFar: string) => void {
+  let begun = false
+  return (soFar) => {
+    const [first, more] = begun ? [] : sentences(speakable(soFar))
+    if (!more) return
+    begun = true
+    const how = speech()
+    if (how && fits(soFar)) voice.say(first, how.voice, how.speed, ahead).catch(() => undefined)
+  }
+}
+
+/** The comment being written. A newer one stops it, because a local model writes one at a time. */
+let writing: { key: string; stop: AbortController; text: Promise<string | null> } | null = null
+/** Finished comments, so that going back is instant. */
+const written = new Map<string, string>()
+const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
+/** The rest of a comment in the model's words, or null when something newer took over. */
+function write(view: CoachView, ahead: boolean): Promise<string | null> {
+  const { url, model } = coachModel()
+  const key = commentKey(view)
+  const done = written.get(key)
+  if (done !== undefined) return Promise.resolve(done)
+  if (writing?.key === key) return writing.text
+  writing?.stop.abort()
+  const stop = new AbortController()
+  const work = async () => {
+    try {
+      const { m } = await moment(view)
+      if (stop.signal.aborted) return null
+      let rest = plainRest(m, view)
+      if (worthWords(m)) {
+        const start = leftOpening(m, view)
+        const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
+        const lead = leadOf(m, view)
+        // A second try often gets it right. After that, the facts speak for themselves.
+        for (const heat of [0.3, 0.6]) {
+          const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
+          if (stop.signal.aborted) return null
+          if (text && staysOnFacts(text, m, view)) { rest = [start + text, closing(m, view)].filter(Boolean).join(' '); break }
+        }
+      }
+      if (stop.signal.aborted) return null
+      if (written.size >= 400) written.delete(written.keys().next().value!)
+      written.set(key, rest)
+      return rest
+    } catch (e) {
+      if (stop.signal.aborted) return null
+      throw e
+    } finally { if (writing === mine) writing = null }
+  }
+  const mine: NonNullable<typeof writing> = (writing = { key, stop, text: Promise.resolve().then(work) })
+  return mine.text
+}
+/** Raised whenever the list of comments to prepare changes. */
+let aim = 0
+
+const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.rivals().map(rivalBot), ...store.customBots()]
+/** Games from a file, until the person has said whom to copy. */
+let unpicked: GameRecord[] = []
+function addRival(rival: Rival, problem?: string): RivalMade {
+  store.saveRival(rival)
+  return { id: rival.id, bots: listBots(), ...(problem ? { problem } : {}) }
+}
 function findBot(id: string): Bot {
   const bot = listBots().find((b) => b.id === id)
   if (!bot) throw new Error('That bot no longer exists.')
   return bot
 }
 
+/** The backup waiting for the person's yes, and the data it replaced. */
+let opened: BackupData | null = null
+let replaced: BackupData | null = null
+/** A protected backup that still needs its password. */
+let lockedFile: string | null = null
+/** Checks a backup, keeps it ready, and says what is in it. */
+function show(file: string): BackupSummary {
+  const { data, summary } = readBackup(file, (b) => CustomBotSchema.safeParse(b).success)
+  opened = data
+  lockedFile = null
+  return { ...summary, servers: newServers(data, store.dump()) }
+}
+const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
+/** Saves what is there now before it is replaced or cleared. */
+function keepCopy(before: 'restore' | 'reset'): { old: BackupData; copy: string } {
+  const now = new Date()
+  const old = store.dump()
+  const dir = join(app.getPath('userData'), 'backups')
+  mkdirSync(dir, { recursive: true })
+  const copy = join(dir, `before-${before}-${now.toISOString().replace(/[:.]/g, '-')}.json`)
+  writeFileSync(copy, writeBackup(old, now))
+  return { old, copy }
+}
+/** Swaps all data for other data. Returns the engine bots left out, because a file must not decide what runs, or how. */
+function swapData(d: BackupData): string[] {
+  for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') { picked.add(b.command); trusted.add(startOf(b)) } }
+  const allowed = mayReturn(d.bots, trusted)
+  // The same goes for model files: those known here stay, others only if they are there.
+  let models: Record<string, unknown> = {}
+  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
+  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && /^[a-z]:\\.*\.gguf$/i.test(e[1]) && existsSync(e[1]))
+  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }) } })
+  trainer = new Trainer(store, allPuzzles)
+  win?.setTitleBarOverlay(titleBar())
+  return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
+}
+
+/** Characters, or bytes, read from files at a time. */
+const LARGEST_IMPORT = 50_000_000
+// Tests answer for the chess sites themselves, and only when the app is not installed.
+const testHost = app.isPackaged ? undefined : process.env.CHESSLAB_SITES
+const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, init), testHost ? { chesscom: `${testHost}/chesscom`, lichess: `${testHost}/lichess` } : undefined)
+/** The tables for 5 pieces, which are downloaded only when asked for. */
+const tableFolder = () => join(app.getPath('userData'), 'tablebases')
+const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
+const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
+const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
+/** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
+async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
+  if (!texts) {
+    const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess games', extensions: ['pgn', 'txt'] }], properties: ['openFile', 'multiSelections'] })
+    if (r.canceled || !r.filePaths.length) return null
+    if (r.filePaths.reduce((n, f) => n + statSync(f).size, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
+    texts = r.filePaths.map((f) => readText(readFileSync(f)))
+  }
+  const list = z.array(z.string()).min(1).max(200).parse(texts)
+  if (list.reduce((n, t) => n + t.length, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
+  return list.flatMap(splitPgn)
+}
+const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
+
+const content = lazy(() => loadCourses(resource('content')))
+/** What the coach may say about chess in general, and the names of the lessons it comes from. */
+const knowledge = lazy(() => loadKnowledge(resource('content'), content().courses).entries)
+const lessonTitle = (id: string) => content().courses.flatMap((c) => c.lessons).find((l) => l.id === id)?.title ?? 'the lesson'
+
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
 const handlers: Handlers = {
-  'content:get': () => loadCourses(resource('content')),
+  'content:get': () => content(),
   'bots:list': listBots,
-  'bots:save': (input) => {
-    const bot = checkBot(input)
+  'bots:save': async (input) => {
+    const bot = await checkBot(input)
     store.saveBot(bot)
     bots.forget(bot.id)
     return listBots()
@@ -74,33 +320,139 @@ const handlers: Handlers = {
   },
   'bots:test': async (input) => {
     try {
-      return { ok: true, message: await bots.test(checkBot(input)) }
+      return { ok: true, message: await bots.test(await checkBot(input)) }
     } catch (e) {
       return { ok: false, message: (e as Error).message }
     }
   },
   'bots:localModels': (url) => listModels(url),
-  'bots:move': ({ botId, rating, startFen, moves }) => bots.move(findBot(botId), rating, startFen, moves),
+  'ai:status': aiStatus,
+  'ai:pickModel': async () => {
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a model file', filters: [{ name: 'GGUF models', extensions: ['gguf'] }], properties: ['openFile'] })
+    const file = r.canceled ? undefined : r.filePaths[0]
+    if (file) store.setSetting('llamaModels', JSON.stringify({ ...savedModels(), [basename(file)]: file }))
+    return { ...aiStatus(), picked: file && basename(file) }
+  },
+  'ai:setKey': ({ url, key }) => {
+    const { origin } = new URL(url)
+    if (!key) store.setKey(origin, null)
+    else {
+      if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.')
+      store.setKey(origin, safeStorage.encryptString(key.trim()))
+    }
+    return aiStatus()
+  },
+  'bots:move': async ({ botId, rating, startFen, moves, plan }) => {
+    const bot = findBot(botId)
+    const own = bot.kind === 'double' && startFen === START_FEN ? trainer.doubleMove(botId, moves) : null
+    if (own) return { uci: own.uci, note: botId === 'double' ? `From your games: you played this ${timesOf(own)} you were here.` : `From their games: ${bot.name} played this ${timesOf(own)} they were here.` }
+    return bots.move(bot, rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) })
+  },
   'engine:hint': (fen) => bots.hint(fen),
-  'engine:review': async (id) => {
+  'engine:review': async (id, how) => {
     const g = store.game(id)
     if (!g) throw new Error('That game no longer exists.')
-    if (g.evals) return g.evals
-    const evals = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', done, total))
+    if (g.evals && !how?.again) return g.evals
+    if (!how?.background) awaited.add(id)
+    // Opening a review twice joins the analysis that is already running.
+    let run = reviews.get(id)
+    if (!run) {
+      const as = quality()
+      run = bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total), as, () => (awaited.has(id) ? RANK.watched : RANK.background)).then((evals) => {
+        const latest = store.game(id)
+        if (latest) store.saveGame({ ...latest, evals, quality: as })
+        return evals
+      }).finally(() => { reviews.delete(id); awaited.delete(id) })
+      reviews.set(id, run)
+    }
+    return run
+  },
+  'engine:lines': async (id) => {
+    const g = store.game(id)
+    if (!g?.evals || hasLines(g.evals)) return
+    const seen = await bots.review(g.startFen, g.moves, (done, total) => win?.webContents.send('review-progress', id, done, total), g.quality, () => RANK.background)
     const latest = store.game(id)
-    if (latest) store.saveGame({ ...latest, evals })
-    return evals
+    // A line for another best move would contradict the review the person has seen.
+    if (latest?.evals?.length === seen.length) store.saveGame({ ...latest, evals: latest.evals.map((e, i) => ({ ...e, line: seen[i].line?.[0] === e.best ? seen[i].line : e.best ? [e.best] : [] })) })
+  },
+  'engine:explore': (want) => {
+    if (!want) return bots.explore(null, () => {})
+    const problem = problemWith(want.fen)
+    if (problem) throw new Error(problem)
+    return bots.explore(want.fen, (a) => win?.webContents.send('analysis', want.id, a))
   },
   'coach:explain': async (q) => {
-    const { coachUrl, coachModel } = store.settings()
-    if (!coachUrl || !coachModel) throw new Error('Choose a coach model in Settings first.')
-    const reply = await chat(coachUrl, coachModel, [
-      { role: 'system', content: 'You are a friendly chess coach for an improving player. A strong engine has already analyzed the position; trust its verdict and do not invent other moves. Explain in at most four short sentences, in plain American English, what the played move missed and what the better move does.' },
-      { role: 'user', content: `Position (FEN): ${q.fen}\nPieces: ${describe(q.fen)}\nPlayed: ${q.played} (score after it: ${q.evalAfter})\nBetter: ${q.best} (score before the move: ${q.evalBefore})\nScores are from White's side, in pawns.` }
-    ], 0.3)
+    const { url, model } = coachModel()
+    const reply = await chat(url, model, coachPrompt(q), 0.3)
     return reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() || 'The model gave an empty answer. Try again, or pick another model.'
   },
-  'games:list': () => store.games(),
+  'coach:comment': async (view) => {
+    const { m } = await moment(view)
+    const plain = plainRest(m, view)
+    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
+  },
+  'coach:say': async (view) => {
+    const text = await write(view, false)
+    return text && withVoice(text)
+  },
+  'coach:ahead': async (views) => {
+    const mine = ++aim
+    const model = canUseModel(store.settings())
+    voice.drop()
+    const keys = views.slice(0, 2).map(commentKey)
+    if (writing && !keys.includes(writing.key)) writing.stop.abort()
+    for (const view of views.slice(0, 2)) {
+      const text = await (model ? write(view, true) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
+      if (text === null || mine !== aim) return
+      void voiceFor(text, true)
+    }
+  },
+  'coach:ask': async (q) => {
+    const { coachUrl: url, coachModel: model } = store.settings()
+    // A question matters more than the comment being written.
+    writing?.stop.abort()
+    aim++
+    const g = new Chess(q.startFen)
+    for (const m of q.moves) g.move(m)
+    const asked = { ...q, question: q.question.slice(0, 500) }
+    // Most questions are answered from the board and Stockfish alone.
+    const checked = fromLessons(asked.question, knowledge())
+    const lesson = async () => ({ text: await withVoice(checked!.text), lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
+    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
+    const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
+    if (own) return { text: await withVoice(own) }
+    if (checked && !tied(asked.question)) return lesson()
+    const now = await look(g.fen())
+    const n = askedAbout(asked)
+    // A review's own scores belong to its last move only.
+    const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
+    const a = answerFor(asked, q.evals?.[1] ?? now, last)
+    // Someone who asks why a move of theirs was bad also gets something to take along.
+    const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
+    const say = async (text: string) => ({ text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
+    if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
+    for (const heat of [0.3, 0.6]) {
+      const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
+      if (text && answerHolds(text, asked, a)) return say(a.general ? `${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}` : whole(a, text))
+    }
+    return say(plainAnswer(a))
+  },
+  'coach:plan': async (request) => {
+    const { url, model } = coachModel()
+    return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practiceContent()), 0, 90000), request, openings(), practiceContent())
+  },
+  'coach:warm': async ({ model }) => {
+    const how = speech()
+    if (how) {
+      voice.warm(how.voice)
+      for (const line of STOCK_LINES) voice.say(line, how.voice, how.speed, true).catch(() => undefined)
+    }
+    const { coachUrl, coachModel } = store.settings()
+    if (model && coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
+  },
+  'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
+  'voice:prepare': (q) => voice.prepare(Array.isArray(q.parts) ? q.parts.slice(0, 40) : [], q.voice, q.speed),
+  'games:list': () => store.ownGames(),
   'games:save': (g) => store.saveGame(g),
   'games:delete': (id) => store.deleteGame(id),
   'games:export': async (id) => {
@@ -111,47 +463,294 @@ const handlers: Handlers = {
     writeFileSync(r.filePath, toPgn(g))
     return basename(r.filePath)
   },
-  'games:import': async () => {
-    const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess game', extensions: ['pgn'] }], properties: ['openFile'] })
-    if (r.canceled || !r.filePaths[0]) return null
-    const game = new Chess()
-    game.loadPgn(readFileSync(r.filePaths[0], 'utf8'))
-    const h = game.getHeaders()
-    const history = game.history({ verbose: true })
-    if (!history.length) throw new Error('That file has no moves in it.')
-    const stamp = new Date().toISOString()
-    const result = (['1-0', '0-1', '1/2-1/2'] as const).find((x) => x === h.Result) ?? '1/2-1/2'
-    const g: GameRecord = {
-      id: randomUUID(), createdAt: stamp, updatedAt: stamp, botId: 'imported', botName: `${h.White ?? '?'} vs. ${h.Black ?? '?'}`, botRating: null, playerColor: 'w',
-      startFen: history[0].before, moves: history.map((m) => m.lan), result, ending: 'Imported game', clock: null, timeLeft: null, assisted: true, evals: null
-    }
-    store.saveGame(g)
-    return g
+  'games:import': async (texts) => {
+    const pgns = await pgnsFrom(texts)
+    return pgns && chessSites.once(() => importGames(store, pgns, onImport))
+  },
+  'rivals:fetch': (want) => {
+    if (offline()) throw new Error(OFFLINE)
+    const { site, username, days } = SiteWant.parse(want)
+    return chessSites.once(async (signal) => { const { rival, problem } = await fetchRival(chessSites, store, site, username.trim(), days, onImport, signal); return addRival(rival, problem) })
+  },
+  'rivals:read': async (texts) => {
+    const pgns = await pgnsFrom(texts)
+    if (!pgns) return null
+    unpicked = await chessSites.once(() => readApart(pgns, onImport))
+    const players = playersIn(unpicked)
+    if (!players.length) throw new Error('No game in that has a player name and the usual starting position.')
+    return players
+  },
+  'rivals:make': (name) => {
+    const made = addRival(makeRival(z.string().min(1).max(100).parse(name), 'pgn', unpicked, store.rivals(), new Date()))
+    unpicked = []
+    return made
+  },
+  'rivals:delete': (id) => { store.deleteRival(id); return listBots() },
+  'games:undoImport': (ids) => chessSites.once(async () => undoImport(store, z.array(z.string()).max(100_000).parse(ids))),
+  'games:reviewed': (id) => store.addReview(id),
+  'games:side': (id, side) => {
+    const g = store.game(id)
+    if (g?.botId !== 'imported' || !['w', 'b'].includes(side)) throw new Error('Only imported games have a side to choose.')
+    store.saveGame({ ...g, imported: { ...(g.imported ?? { site: 'pgn', whiteRating: null, blackRating: null }), chosen: side } })
+  },
+  'games:me': (name) => {
+    const clean = z.string().trim().min(1).max(100).parse(name).replace(/\n/g, ' ')
+    const known = (store.settings().playerName ?? '').split('\n').filter(Boolean)
+    return store.setSetting('playerName', [...known.filter((n) => n.toLowerCase() !== clean.toLowerCase()), clean].join('\n'))
+  },
+  'sites:list': () => store.accounts(),
+  'sites:fetch': (want) => {
+    if (offline()) throw new Error(OFFLINE)
+    const { site, username, days } = SiteWant.parse(want)
+    return chessSites.once((signal) => chessSites.fetch(site, username.trim(), days, onImport, signal))
+  },
+  'sites:cancel': () => chessSites.cancel(),
+  'sites:forget': (site) => {
+    store.forgetAccount(site)
+    return store.accounts()
   },
   'puzzles:next': (want) => store.nextPuzzle(allPuzzles(), want),
-  'puzzles:record': ({ id, solved }) => {
+  'puzzles:check': async (q) => {
+    const { id, ply, uci } = z.object({ id: z.string(), ply: z.number().int().min(1), uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/) }).parse(q)
     const p = allPuzzles().find((x) => x.id === id)
-    if (p) store.recordPuzzle(p, solved)
-    return store.progress()
+    if (!p || ply >= p.moves.length) return false
+    const g = new Chess(p.fen)
+    for (const m of p.moves.slice(0, ply)) g.move(m)
+    const fen = g.fen(), then = (m: string) => new Chess(fen).move(m).after
+    const [solution, other] = await Promise.all([then(p.moves[ply]), then(uci)].map((f) => bots.look(f)))
+    return asGood(p, ply, solution, other)
   },
+  'puzzles:library': () => {
+    const all = allPuzzles(), seen = store.seenPuzzles()
+    const count = (c: PuzzleChoice) => { const l = all.filter((p) => fits(p, c)); return { all: l.length, seen: l.filter((p) => seen.has(p.id)).length } }
+    return { all: all.length, collections: Object.fromEntries(COLLECTIONS.map((c) => [c.id, count(c.choice)])), openings: Object.fromEntries(Object.keys(PUZZLE_OPENINGS).map((o) => [o, count({ opening: o })])) }
+  },
+  'notebooks:list': () => store.notebooks(),
+  'notebooks:get': (id) => store.notebook(id),
+  'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:exercises': () => store.exercises(),
+  'notebooks:change': (c) => {
+    const id = z.string().min(1).max(60), name = z.string().trim().min(1, 'Give it a name.').max(LONGEST_NAME)
+    const pgn = z.string().max(LONGEST_PGN, 'This chapter is too long. Split it into two.')
+    const read = z.discriminatedUnion('do', [
+      z.object({ do: z.literal(['create', 'rename']), id, name }), z.object({ do: z.literal('delete'), id }),
+      z.object({ do: z.literal('add'), notebook: id, id, draft: z.object({ title: name, pgn, flipped: z.boolean(), link: z.string().regex(LINK).optional() }) }),
+      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional() }),
+      z.object({ do: z.literal('remove'), id }), z.object({ do: z.literal('move'), id, by: z.union([z.literal(1), z.literal(-1)]) })
+    ]).safeParse(c)
+    if (!read.success) throw new Error(read.error.issues[0].message)
+    store.changeNotebooks(read.data)
+  },
+  'notebooks:import': async ({ notebook, pgn }) => {
+    if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a notebook.')
+    const book = store.notebook(notebook)
+    if (!book) throw new Error('That notebook no longer exists.')
+    const games = splitPgn(pgn), room = MOST_CHAPTERS - book.chapters.length
+    if (games.length > room) throw new Error(`That has ${games.length} games, and ${room === MOST_CHAPTERS ? 'a notebook holds up to' : 'this notebook has room for'} ${room}. Split it up, or import it in My games.`)
+    const drafts: Array<Draft & { id: string }> = []
+    let skipped = 0
+    for (const [i, game] of games.entries()) {
+      try {
+        const d = chapterFromPgn(game, `Chapter ${book.chapters.length + i + 1}`)
+        if (d.pgn.length > LONGEST_PGN) throw new Error('Too long')
+        drafts.push({ ...d, id: randomUUID() })
+      } catch { skipped++ }
+      // Lets the window go on answering while many games are read.
+      await new Promise((r) => setImmediate(r))
+    }
+    if (!drafts.length) throw new Error('ChessLab could not find a game or a position it can read in that.')
+    store.addChapters(notebook, drafts)
+    return { added: drafts.length, skipped }
+  },
+  'notebooks:export': async ({ notebook, chapter }) => {
+    const book = store.notebook(notebook)
+    if (!book) throw new Error('That notebook no longer exists.')
+    const list = store.chapters(notebook).filter((c) => !chapter || c.id === chapter)
+    if (!list.length) throw new Error('There is nothing in it to save yet.')
+    const text = list.map((c) => chapterToPgn(book.name, c)).join('\n')
+    const name = (chapter ? list[0].title : book.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'notebook'
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-${name}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, text)
+    return basename(r.filePath)
+  },
+  'collections:list': () => store.collections(),
+  'collections:change': (c) => {
+    const id = z.string().min(1).max(60), puzzle = z.string().refine((p) => allPuzzles().some((x) => x.id === p))
+    return store.changeCollections(z.discriminatedUnion('do', [
+      z.object({ do: z.literal('create'), id, name: z.string().trim().min(1).max(60), puzzle: puzzle.optional() }),
+      z.object({ do: z.literal('delete'), id }), z.object({ do: z.literal('add'), id, puzzle }), z.object({ do: z.literal('remove'), id, puzzle })
+    ]).parse(c))
+  },
+  'puzzles:record': ({ id, solved, ...how }) => {
+    const p = allPuzzles().find((x) => x.id === id)
+    const due = p ? store.recordPuzzle(p, solved, how) : null
+    return { progress: store.progress(), due }
+  },
+  'practice:finish': ({ ref, ...end }) => store.finishAttempt(ref, end),
   'lesson:save': (p) => {
     store.saveLesson(p)
     return store.progress()
   },
+  'placement:puzzle': ({ rating, skip }) => trainer.placementPuzzle(rating, skip),
+  'placement:save': (input) => {
+    const p = PlacementSchema.parse(input)
+    if (p.puzzleRating) store.setSetting('puzzleRating', String(p.puzzleRating))
+    return { settings: store.setSetting('placement', JSON.stringify(p)), progress: store.progress() }
+  },
+  'practice:content': practiceContent,
+  'lines:list': () => store.ownLines(),
+  'lines:delete': (id) => {
+    store.deleteLine(id)
+    return store.ownLines()
+  },
+  'repertoire:get': () => store.repertoire(),
+  'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
+  'repertoire:results': () => store.repertoireResults(),
+  'openings:results': async () => { await trainer.ready(); return trainer.openingResults() },
+  'double:get': async (id) => { if (id && id !== 'double') return trainer.rival(id); await trainer.ready(); return trainer.double() },
+  'openings:surprise': async (q) => {
+    const { fen, known, rating } = z.object({ rating: z.number(), fen: z.string().max(100), known: z.array(z.string()).max(200) }).parse(q)
+    const san = (uci: string) => new Chess(fen).move(uci).san
+    const usual = usualMovesAt(fen, rating).filter((m) => !known.includes(m.uci))
+    const uci = pickUsual(usual)
+    if (uci) return { uci, san: san(uci), share: usual.find((m) => m.uci === uci)!.share }
+    // Outside the book, a sound move that the repertoire does not expect.
+    const others = new Chess(fen).moves({ verbose: true }).map((m) => m.lan).filter((m) => !known.includes(m))
+    if (!others.length) return null
+    const best = await bots.among(fen, others)
+    return { uci: best, san: san(best), share: null }
+  },
+  'table:look': (fen) => tablebase().look(z.string().max(120).parse(fen)),
+  'table:status': () => tableDownload().status(),
+  'table:download': (what) => {
+    if (what === 'start') { if (offline()) throw new Error(OFFLINE); tableDownload().start() }
+    else if (what === 'stop') tableDownload().stop()
+    else if (what === 'remove') { tableDownload().remove(); tablebase.reset() }
+    return tableDownload().status()
+  },
+  'openings:judge': async (q) => {
+    const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(400), color: z.enum(['w', 'b']) }).parse(q)
+    const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
+    const { m } = await moment(view)
+    const best = m.was.best ? new Chess(m.fenBefore).move(m.was.best) : null
+    return { verdict: m.verdict, says: plainRest(m, view), best: best && { uci: best.lan, san: best.san, ideas: list(ideasOf(m.fenBefore, best.san, view, m.came).slice(0, 2)) } }
+  },
+  'repertoire:export': async (side) => {
+    if (side !== 'white' && side !== 'black') throw new Error('Choose a color.')
+    const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-repertoire-${side}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
+    if (r.canceled || !r.filePath) return null
+    writeFileSync(r.filePath, treeToPgn(treeOfMoves(store.repertoire(), side).tree, { Event: `Repertoire for ${side === 'white' ? 'White' : 'Black'}` }))
+    return basename(r.filePath)
+  },
+  'practice:report': async () => { await trainer.ready(); return trainer.report() },
+  'stats:get': async (days) => { await trainer.ready(); return trainer.stats(days) },
+  'week:get': async () => { await trainer.ready(); return trainer.week(content().courses) },
+  'week:change': async (c) => {
+    const change = z.object({ minutes: z.number().int().refine((n) => BUDGETS.some(([b]) => b === n)).optional(), goal: z.enum(Object.keys(GOALS) as [WeekGoal, ...WeekGoal[]]).optional(), more: z.literal(true).optional() }).parse(c)
+    await trainer.ready()
+    return trainer.week(content().courses, change)
+  },
+  'goals:get': (courses) => trainer.goals(courses),
+  'practice:session': async ({ mode, area, detail }) => { await trainer.ready(); return trainer.session(mode, area, detail) },
+  'practice:rush': () => trainer.rush(),
+  'practice:spar': async (q) => {
+    const { key, skip } = z.object({ key: z.string().max(60).optional(), skip: z.array(z.string().max(300)).max(200).optional() }).parse(q)
+    await trainer.ready()
+    return trainer.spar(practiceContent().positions, key, skip)
+  },
+  'practice:sparred': async (id) => { await trainer.ready(); return trainer.sparred(z.string().max(100).parse(id)) },
+  'practice:drill': () => trainer.drill(),
+  'practice:boards': () => trainer.boards(),
+  'practice:problems': async () => { await trainer.ready(); return trainer.problems() },
+  'practice:weigh': async (q) => {
+    const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/), fen = z.string().max(120)
+    const { problem, thought } = z.object({
+      problem: z.object({ fen, before: z.object({ fen, uci: move }).nullable() }),
+      thought: z.object({ lines: z.array(z.array(move).min(1).max(3)).min(1).max(3), stands: z.array(z.enum(['better', 'equal', 'worse']).nullable()).max(3) })
+    }).parse(q)
+    return weigh(problem, thought, { look: (f) => bots.look(f), several: (f) => bots.several(f) })
+  },
+  'practice:score': ({ mode, score }) => store.saveScore(mode, score),
+  'practice:record': (a) => trainer.record(a),
+  'backup:save': async (password) => {
+    if (password !== undefined && z.string().min(8).max(200).safeParse(password).error) throw new Error('Use a password of at least 8 characters.')
+    const now = new Date()
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+    const r = await dialog.showSaveDialog(win!, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `chesslab-backup-${day}.json`), filters: JSON_FILE })
+    if (r.canceled || !r.filePath) return null
+    // Written beside the old file first, so that a full disk cannot ruin a good backup.
+    const half = `${r.filePath}.part`
+    try { const plain = writeBackup(store.dump(), now); writeFileSync(half, password ? await lockBackup(plain, password) : plain); renameSync(half, r.filePath) } catch (e) { rmSync(half, { force: true }); throw e }
+    return basename(r.filePath)
+  },
+  'backup:open': async () => {
+    opened = null
+    lockedFile = null
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a backup', filters: JSON_FILE, properties: ['openFile'] })
+    if (r.canceled || !r.filePaths[0]) return null
+    const file = readFileSync(r.filePaths[0], 'utf8')
+    lockedFile = isLocked(file) ? file : null
+    return lockedFile ? 'locked' : show(file)
+  },
+  'backup:unlock': async (password) => {
+    if (!lockedFile) throw new Error('Choose a backup first.')
+    return show(await unlockBackup(lockedFile, z.string().max(200).parse(password)))
+  },
+  'backup:restore': () => chessSites.once(async () => {
+    if (!opened) throw new Error('Choose a backup first.')
+    const { old, copy } = keepCopy('restore')
+    // A file does not turn the internet back on.
+    const skipped = swapData(offline() ? { ...opened, settings: { ...opened.settings, offline: 'on' } } : opened)
+    opened = null
+    replaced = old
+    return { copy, skipped }
+  }),
+  'backup:undo': () => chessSites.once(async () => {
+    if (!replaced) throw new Error('There is nothing to undo.')
+    swapData(replaced)
+    replaced = null
+  }),
+  'data:reset': (what) => chessSites.once(async () => {
+    if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
+    const { old, copy } = keepCopy('reset')
+    swapData(cleared(old, what, new Date()))
+    if (what === 'everything') store.forgetKeys()
+    opened = null
+    replaced = old
+    return { copy }
+  }),
   'progress:get': () => store.progress(),
   'settings:get': () => store.settings(),
-  'settings:set': (k, v) => store.setSetting(k, v)
+  'settings:set': (k, v) => {
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
+    const saved = store.setSetting(k, v)
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
+    if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
+    return saved
+  }
 }
 
-function describe(fen: string): string {
-  const names: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
-  return new Chess(fen).board().flat().filter((p) => p !== null).map((p) => `${p.color === 'w' ? 'White' : 'Black'} ${names[p.type]} ${p.square}`).join(', ')
+/** The page has its own address, because a page opened from disk could read other files. */
+const PAGE = 'app://chesslab/index.html'
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true } }])
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' }
+/** Answers for files of the page itself, and for nothing else. */
+async function servePage(request: Request, csp: string): Promise<Response> {
+  const root = join(__dirname, '../renderer')
+  const { host, pathname } = new URL(request.url)
+  let file = ''
+  try { file = join(root, decodeURIComponent(pathname)) } catch { /* Not a name of a file. */ }
+  const type = TYPES[extname(file)]
+  if (host !== 'chesslab' || request.method !== 'GET' || !file.startsWith(root + sep) || !type) return new Response(null, { status: 404 })
+  try { return new Response(new Uint8Array(await readFile(file)), { headers: { 'Content-Type': type, 'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff' } }) } catch { return new Response(null, { status: 404 }) }
 }
 
 /** Only our own page counts as the app. */
 function isAppUrl(url: string): boolean {
   if (isDev) return url.startsWith(new URL(process.env.ELECTRON_RENDERER_URL!).origin + '/')
-  return url.split(/[#?]/)[0] === pathToFileURL(join(__dirname, '../renderer/index.html')).href
+  return url.split(/[#?]/)[0] === PAGE
 }
 
 function secureSession(): void {
@@ -165,29 +764,46 @@ function secureSession(): void {
     "object-src 'none'", "base-uri 'none'", "form-action 'none'"
   ].join('; ')
   const s = session.defaultSession
-  s.webRequest.onHeadersReceived((d, cb) => cb(isAppUrl(d.url) ? { responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } } : {}))
-  // YouTube's player refuses to run without a referrer, and pages opened from disk send none.
+  protocol.handle('app', (r) => servePage(r, csp))
+  if (isDev) s.webRequest.onHeadersReceived((d, cb) => cb(isAppUrl(d.url) ? { responseHeaders: { ...d.responseHeaders, 'Content-Security-Policy': [csp] } } : {}))
+  // YouTube's player refuses to run without a referrer, and pages with an address like ours send none.
+  // Models are asked in llm.ts. Everything else goes through here: videos, chess sites and downloads.
+  s.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^(https?|wss?):/i.test(d.url) && !isLocal(d.url) && offline() }))
   s.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/*'] }, (d, cb) => {
     const h = { ...d.requestHeaders }
     if (!h.Referer && !h.referer) h.Referer = 'https://www.youtube-nocookie.com/'
     cb({ requestHeaders: h })
   })
-  s.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'fullscreen'))
+  // Asking and checking are separate, and without the second one Electron says yes to everything.
+  const allowed = (permission: string) => permission === 'fullscreen' || permission === 'clipboard-sanitized-write'
+  s.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed(permission)))
+  s.setPermissionCheckHandler((_wc, permission) => allowed(permission))
 }
+
+/** How much larger than usual the person wants everything. */
+const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
+/** The window buttons, drawn over the app's own background. */
+const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
   win = new BrowserWindow({
-    width: 1360, height: 880, minWidth: 940, minHeight: 640, show: false, backgroundColor: '#111518', title: 'ChessLab', autoHideMenuBar: true,
+    width: 1360, height: 880, minWidth: 940, minHeight: 640, show: false, backgroundColor: titleBar().color, title: 'ChessLab', autoHideMenuBar: true,
+    titleBarStyle: 'hidden', titleBarOverlay: titleBar(),
     icon: existsSync(icon) ? icon : undefined,
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   })
-  win.once('ready-to-show', () => win?.show())
+  win.webContents.on('did-finish-load', () => win?.webContents.setZoomFactor(zoom()))
+  win.once('ready-to-show', () => {
+    win?.show()
+    // Usually nothing to do. After an update or a restored backup, this saves waiting on the first page that needs it.
+    setTimeout(() => !quitting && void trainer.ready().catch((e) => console.error('Games could not be studied:', e)), 3000)
+  })
   win.on('closed', () => (win = null))
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e, url) => { if (!isAppUrl(url)) e.preventDefault() })
   if (isDev) void win.loadURL(process.env.ELECTRON_RENDERER_URL! + '/')
-  else void win.loadFile(join(__dirname, '../renderer/index.html'))
+  else void win.loadURL(PAGE)
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()
@@ -195,12 +811,22 @@ else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
+    // Answers from the chess sites that older versions left in the browser's cache.
+    void session.defaultSession.clearCache().catch(() => {})
+    trainer = new Trainer(store, allPuzzles)
+    maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
       // Stockfish runs as its own program: this executable, acting as plain Node.
       stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
-      maiaModel: resource('models', 'maia2-rapid.onnx'),
-      houseWorker: join(__dirname, 'house-worker.js')
+      maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
+      houseWorker: join(__dirname, 'house-worker.js'),
+      maiaMove: maia.move
     })
+    voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
+    llama = new LlamaServer(app.isPackaged ? resource('llama', 'llama-server.exe') : resource('vendor', 'llama', 'llama-server.exe'))
+    llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file) : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
+    llmAccess.offline = offline
+    llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
     secureSession()
     for (const c of CHANNELS)
       ipcMain.handle(c, (e, ...args) => {
@@ -212,8 +838,15 @@ else {
       { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }, ...(app.isPackaged ? [] : [{ role: 'reload' } as const, { role: 'toggleDevTools' } as const])] }
     ]))
     createWindow()
+    // Loading the voice takes a few seconds, so for people who have everything read aloud it loads before the first lesson.
+    setTimeout(() => {
+      // Someone who closes ChessLab right away must not get an error about the closed database, which would also keep it from closing.
+      if (quitting) return
+      const { voiceAuto, voiceOn, voice: id } = store.settings()
+      if (voiceAuto === 'on' && voiceOn !== 'off') voice.warm(VOICES.some((v) => v.id === id) ? id! : DEFAULT_VOICE)
+    }, 1500)
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { bots?.close(); store?.close() })
+  app.on('will-quit', () => { quitting = true; tableDownload().stop(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
 }

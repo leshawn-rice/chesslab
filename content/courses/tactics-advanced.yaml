@@ -1,0 +1,246 @@
+id: tactics-advanced
+title: Advanced Tactics and Calculation
+kind: interactive
+order: 10
+level: 1500 to 2000
+area: tactics
+rating: [1500, 2000]
+summary: See further ahead, find the quiet moves, and defend when it is your turn to suffer.
+lessons:
+  - id: ta-calculation
+    title: Calculate forcing lines
+    summary: Checks first, and see it through to the end.
+    minutes: 12
+    practice: mateIn3
+    themes: [calculation, kingSafety]
+    steps:
+      - type: text
+        title: A method that works
+        md: |
+          1. List the **candidate moves**. Start with checks, then captures, then threats.
+          2. Take one line and follow it to a quiet position.
+          3. At each step ask for the opponent's **best** reply, not the one you hope for.
+          4. Only then move a piece.
+
+          In these positions, see the whole line before you touch the board.
+      - type: move
+        prompt: Every move is a check. See all three moves first.
+        fen: 6k1/3r2pp/1BRP1p2/p7/8/8/1q3PPP/5BK1 w - - 2 36
+        line: [Bc4+, Kf8, Rc8+, Rd8, Rxd8#]
+        only: true
+        notes: ["The king is on the back row. So is your next move."]
+        hint: Your quiet bishop on f1 has the first check.
+        explain: Black could change the order of the blocks, but not the result.
+      - type: move
+        prompt: Black's queen has just captured on f6. Count the king's squares and mate.
+        fen: r5k1/pppb2p1/1bnp1q2/6N1/8/2NQ2B1/PP4PP/7K w - - 0 20
+        line: [Qh7+, Kf8, Qh8+, Ke7, Nd5#]
+        only: true
+        notes: ["Keep checking.", "The king has walked into the center. Which piece has not joined yet?"]
+        hint: Queen and knight are the best attacking pair.
+        explain: The last move brought in the knight that had done nothing so far. Look for the piece that is not playing.
+      - type: move
+        prompt: Your queen is attacked. Answer with an attack of your own.
+        fen: 6rk/5R2/3p1q1p/3P2pQ/1P2P3/3P1p1P/P1r3PB/1R5K b - - 1 28
+        line: [fxg2+, Kg1, Qd4+, Rf2, Qxf2#]
+        only: true
+        notes: ["The queen is still attacked, so move her with check."]
+        hint: The pawn on f3 gives the first check.
+        explain: Forcing moves let you ignore a threat, as long as you never run out of them.
+      - type: move
+        prompt: Your queen is attacked once more. Finish in three moves.
+        fen: rn3rk1/4pp1p/3p2pB/2q4P/3QP1b1/Pp6/1P2B3/1K1R2NR b - - 0 20
+        line: [Qc2+, Ka1, Rxa3+, bxa3, Qa2#]
+        only: true
+        notes: ["The b2 pawn is all that is holding White together."]
+        hint: The pawn on b3 supports two squares next to the king.
+        explain: The rook sacrifice pulled the b-pawn off the second row.
+  - id: ta-quiet
+    title: The quiet move
+    summary: Sometimes the strongest move is not a check.
+    minutes: 9
+    rating: [1600, 2100]
+    practice: quietMove
+    themes: [calculation]
+    steps:
+      - type: text
+        title: Threaten more than they can stop
+        md: When the checks run out, look for a calm move that creates **two** threats, or one that cannot be met. These moves are easy to miss because nothing is captured. A good question is, "What would I play if I had two moves in a row?"
+      - type: move
+        prompt: White is ahead in material, and the queen on d8 looks safe. Find the move that attacks in two directions.
+        fen: r1bQ1B2/3p2pk/5p1p/pNP2P2/P3q3/3n4/1P4PP/R4RK1 b - - 1 27
+        line: [Bb7, Rf3, Rxd8]
+        only: true
+        notes: ["White stopped the mate on g2. Take what is left."]
+        hint: One developing move opens your back row and the long diagonal.
+        explain: The bishop threatened mate on g2 and uncovered the rook on a8. White could answer only one threat.
+      - type: move
+        prompt: Open a line for your queen without giving a check.
+        fen: 2k4r/pp2Rpp1/2p5/3p3q/1P1NbP2/2P3Q1/P6P/6K1 w - - 8 35
+        line: [f5, Qxh2+, Qxh2]
+        only: true
+        notes: ["Black had nothing better than to give up the queen."]
+        hint: Which of your pawns blocks the diagonal to c7?
+        explain: The small pawn step threatened mate on c7, and Black had no good defense.
+      - type: move
+        prompt: Your pawn wants to promote, but the rook is in the way. Prepare the push.
+        fen: 7k/r5p1/3P3p/8/1p6/4KB2/1P4PP/8 w - - 1 35
+        line: [Bc6, Ra6, d7, Rxc6, d8=Q+]
+        only: true
+        notes: ["The bishop is attacked. Do not save it."]
+        hint: Take control of the square in front of the pawn.
+        explain: The bishop guarded d7 just long enough. Pushing at once would have let the rook take the pawn.
+  - id: ta-greek-gift
+    title: The Greek gift
+    summary: The classic bishop sacrifice on h7.
+    minutes: 12
+    rating: [1400, 2000]
+    practice: sacrifice
+    themes: [kingAttack, frenchDefense]
+    steps:
+      - type: text
+        title: What you need
+        fen: rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1
+        arrows: [d3h7, f3g5, d1h5]
+        md: |
+          Check these before you give the bishop:
+
+          - Your knight can reach **g5** safely.
+          - Your queen can reach **h5** next.
+          - Black cannot defend **h7** with a knight on f6 or a bishop on the b1-h7 diagonal.
+
+          The pawn on e5 helps, because it keeps Black's knight away from f6.
+      - type: move
+        prompt: Everything is in place. Play it all the way to mate.
+        fen: rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1
+        line: [Bxh7+, Kxh7, Ng5+, Kg8, Qh5, Re8, Qxf7+, Kh8, Qh5+, Kg8, Qh7+, Kf8, Qh8+, Ke7, Qxg7#]
+        notes: ["The king is out. Bring the knight.", "The king went back. Now the queen threatens mate on h7.", "Black made room to run. Take the pawn that covers the exit.", "Return with check.", "Now go in on h7.", "Keep checking.", "The knight still guards the way out. Finish."]
+        hint: Bishop, knight, queen, in that order.
+        explain: Memorize this one. Taking on f7 first took away the king's escape through e7.
+      - type: move
+        prompt: Black tries the braver defense, king to g6. Keep the attack going.
+        fen: rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1
+        after: 1. Bxh7+ Kxh7 2. Ng5+ Kg6
+        line: [h4]
+        good: [Qg4, Qd3+]
+        hint: Bring one more attacker. Your rook on h1 can support a pawn.
+        explain: The threat is h5 with check, which drives the king further out. Queen moves to g4 and d3 also win, but more slowly. This is the line to calculate before you sacrifice, because the king survives longer here.
+      - type: choice
+        prompt: In which case does the sacrifice usually fail?
+        options: [Black has a knight on f6, Black has castled kingside, White has not castled yet]
+        answer: 0
+        explain: A knight on f6 guards h7 and h5, so the queen cannot join. White's own king can stay where it is.
+  - id: ta-combinations
+    title: Combine the patterns
+    summary: Two ideas in one line.
+    minutes: 10
+    rating: [1600, 2100]
+    practice: attraction
+    themes: [deflection, sacrifice, calculation]
+    steps:
+      - type: move
+        prompt: Drag the king out, then give a double check.
+        fen: r3r1k1/pp3pB1/2q3pp/3R4/8/P4Q2/BP3PPP/1b4K1 w - - 0 24
+        line: [Qxf7+, Kxf7, Rd7#]
+        only: true
+        notes: ["Both your rook and your bishop are aimed at the king now."]
+        hint: Your bishop on a2 and rook on d5 are lined up toward f7.
+        explain: In a double check the king has to move, so nothing Black could capture would help.
+      - type: move
+        prompt: A back-row weakness decides, even though f2 is protected by the rook.
+        fen: r1b1r1k1/pp1p1Npp/2p2q2/2bB3Q/8/3P4/PPP2PPP/R1B2RK1 b - - 0 12
+        line: [Qxf2+, Kh1, Qxf1#]
+        only: true
+        notes: ["White did not take, but the rook is still tied to the back row."]
+        hint: What happens on e1 if the rook takes your queen?
+        explain: Taking the queen would have allowed the rook to mate on e1. Overload and back rank together.
+      - type: move
+        prompt: Give up the rook to pull the king to a worse square.
+        fen: 4R3/6Q1/2p5/7p/1P4nq/3P3P/2Pk1rP1/5RK1 b - - 2 35
+        line: [Rxf1+, Kxf1, Qf2#]
+        only: true
+        notes: ["The square f2 is free, and your knight guards it."]
+        hint: Your own rook stands on the mating square.
+        explain: "Two ideas: attraction, and clearing a square for a stronger piece."
+      - type: move
+        prompt: White's knight stops your pawn. Few pieces are left, but the tactic is the same.
+        fen: 8/8/8/7P/2n5/2K3P1/p1N5/1k6 b - - 0 63
+        line: [Ne3, Nxe3, a1=Q+]
+        only: true
+        notes: ["The guard is gone."]
+        hint: Offer your knight to the piece that guards a1.
+        explain: Deflection in an endgame. The pawn would never have made it alone.
+  - id: ta-smothered
+    title: Hunt the king
+    summary: Smothered mates and mating nets.
+    minutes: 9
+    practice: smotheredMate
+    themes: [kingAttack, sacrifice]
+    steps:
+      - type: text
+        title: The king's own pieces are the walls
+        md: A king with no free squares needs only one check that cannot be blocked or captured. The **knight** gives such checks best. Often you first sacrifice something to force a black piece onto the last free square.
+      - type: move
+        prompt: Force the black pieces to lock up their own king.
+        fen: 1rb3k1/pQ4pp/1p3n2/q3N3/3P4/P7/1B3PPP/6K1 w - - 0 28
+        line: [Qf7+, Kh8, Qf8+, Ng8, Nf7#]
+        only: true
+        notes: ["The king is in the corner. Check again.", "The knight blocked and filled the last square."]
+        hint: Your knight will deliver the mate on f7.
+        explain: Every square around the king was taken by Black's own army.
+      - type: move
+        prompt: The most famous version, with a queen sacrifice.
+        fen: r4q1k/1p4pp/1n2Q1pN/p3P3/Pbp1P3/8/1P2p1PP/5RK1 w - - 0 26
+        line: [Rxf8+, Rxf8, Qg8+, Rxg8, Nf7#]
+        only: true
+        notes: ["Now the rook has to take you on g8."]
+        hint: Take the queen first, then offer yours.
+        explain: Your queen forced the rook onto g8, and the king had no air left.
+      - type: move
+        prompt: A mating net with only a rook, a knight and pawns. You are Black.
+        fen: 8/8/4P1kp/2R2Np1/2P5/1P4K1/r7/4n3 b - - 0 35
+        line: [Rg2+, Kh3, g4+, Kh4, Nf3#]
+        only: true
+        notes: ["Drive the king to the edge with the pawn.", "Which piece has not moved yet?"]
+        hint: Start with the rook, which the knight protects.
+        explain: White was counting on the e-pawn. In endgames, mates are easy to overlook.
+  - id: ta-defense
+    title: Defend like a tactician
+    summary: Stay calm, and find the only move.
+    minutes: 9
+    rating: [1500, 2000]
+    practice: defensiveMove
+    themes: [calculation, pawnEndgame]
+    steps:
+      - type: text
+        title: What is the threat, really?
+        md: |
+          Most lost positions are lost twice. When you are under pressure:
+
+          - Name the threat exactly.
+          - Look for a defense that also attacks.
+          - Check whether the scary check actually leads anywhere.
+      - type: move
+        prompt: Black has just taken on e4 with a check coming on h4. Is the knight poisoned?
+        fen: rnbqk2r/ppp2ppp/3bp3/8/4n3/1BN5/PPPP2PP/R1BQK1NR w KQkq - 0 7
+        line: [Nxe4, Qh4+, Nf2]
+        only: true
+        notes: ["Here is the check. Block it with something useful."]
+        hint: Look one move past the check.
+        explain: The knight comes back to f2 and everything holds. You are a piece ahead.
+      - type: move
+        prompt: Your king looks to be in more danger than Black's. Prove the opposite.
+        fen: 5rk1/3q1p2/6pK/4P1Qp/6P1/7P/8/8 w - - 1 51
+        line: [Qf6, Qd2+, g5]
+        only: true
+        notes: ["Block the check, and keep your own threat."]
+        hint: You have a square next to the black king.
+        explain: You threaten mate on g7, and Black has run out of checks.
+      - type: move
+        prompt: The rook is free, but only one plan wins afterward. Look ahead.
+        fen: 6k1/6P1/8/4rP2/5K2/8/8/8 w - - 0 64
+        line: [Kxe5, Kxg7, Ke6, Kf8, Kf6]
+        only: true
+        notes: ["Your last pawn needs an escort. Step to the right side.", "Face the king directly."]
+        hint: After the captures you need to get your king in front of the pawn.
+        explain: You have the opposition and the pawn will queen. The pawn endgame course shows why.

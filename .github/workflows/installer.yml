@@ -1,0 +1,101 @@
+# Builds the Windows installer, installs it on a clean computer, and runs the app tests on what was installed.
+# Only a release keeps the installer (see release.yml). Otherwise just the list of what is in it is kept.
+name: Installer
+on:
+  push:
+    branches: [main, development]
+    # The version changes in package.json, so each new version is tried.
+    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, scripts/testable-copy.mjs, scripts/export-maia3.py, scripts/maia3-requirements.txt, .github/workflows/installer.yml]
+  # GitHub offers manual starts only once this file is on the default branch.
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      keep:
+        description: Keep the installer for a day, so that release.yml can publish it
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      # Both scripts compare what they download with a fixed checksum.
+      - run: node scripts/fetch-voice.mjs
+      - run: node scripts/fetch-local-ai.mjs
+      # Maia-3 is converted here from the weights its authors publish. Everything has a fixed checksum, also the result (check-package.mjs).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.13.7
+      - name: Convert the Maia network
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          $w = "$env:RUNNER_TEMP/maia3"
+          python -m venv $w/env
+          & $w/env/Scripts/python -m pip install --quiet --disable-pip-version-check --no-deps --only-binary :all: --require-hashes -r scripts/maia3-requirements.txt
+          git init --quiet $w/repo
+          git -C $w/repo fetch --quiet --depth 1 https://github.com/CSSLab/maia3 1e13597c42d4858b7cfd7cfdae01e297263364b2
+          git -C $w/repo checkout --quiet FETCH_HEAD
+          curl.exe -fsSL --retry 5 -o $w/maia3-5m.pt https://huggingface.co/UofTCSSLab/Maia3-5M/resolve/b6559de2398d7140b985f28fd2c19fb5e47ddabe/maia3-5m.pt
+          & $w/env/Scripts/python scripts/export-maia3.py $w/repo $w/maia3-5m.pt models/maia3-5m.onnx $w/reference.json
+      - name: Build the installer
+        run: npm run package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Install it
+        run: |
+          $setup = Get-Item release/ChessLab-Setup-*.exe
+          "$($setup.Name), $([math]::Round($setup.Length / 1MB)) MB" >> $env:GITHUB_STEP_SUMMARY
+          $p = Start-Process $setup.FullName '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "The installer ended with code $($p.ExitCode)." }
+          $exe = "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe"
+          if (!(Test-Path $exe)) { throw 'ChessLab was not installed where it should be.' }
+          "INSTALLED=$exe" >> $env:GITHUB_ENV
+      - name: Start it as it is
+        run: |
+          $p = Start-Process $env:INSTALLED -PassThru
+          foreach ($i in 1..30) { Start-Sleep 1; $p.Refresh(); if ($p.HasExited -or $p.MainWindowTitle) { break } }
+          if ($p.HasExited -or $p.MainWindowTitle -ne 'ChessLab') { throw 'ChessLab did not open its window.' }
+          taskkill /pid $p.Id /t /f
+      # The installed app refuses to be controlled, so the tests use a copy that differs in that one switch.
+      - name: Make a copy that tests can control
+        run: |
+          node scripts/testable-copy.mjs $env:INSTALLED $env:RUNNER_TEMP/chesslab
+          "CHESSLAB_EXE=$env:RUNNER_TEMP\chesslab\ChessLab.exe" >> $env:GITHUB_ENV
+      # YouTube did not play its video on GitHub's computers, so that test only runs at home.
+      - name: Run the app tests on that copy
+        run: npx --no-install playwright test app --workers 1 --trace off --grep-invert "video lessons"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: contents
+          path: release/contents.txt
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ inputs.keep }}
+        with:
+          name: installer
+          path: release/ChessLab-Setup-*.exe
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error

@@ -1,0 +1,232 @@
+id: endgames-practical
+title: Practical Endgames
+kind: interactive
+order: 14.5
+level: 1200 to 1900
+area: endgames
+rating: [1200, 1900]
+summary: How to turn an advantage into a win, and how to save a worse position.
+lessons:
+  - id: pe-trades
+    title: Ahead? Trade pieces, not pawns
+    summary: Every piece that leaves the board makes your extra pawn bigger.
+    minutes: 9
+    rating: [1000, 1700]
+    practice: endgame
+    themes: [passedPawn, pawnEndgame]
+    playOut: pawn-up-trade
+    steps:
+      - type: text
+        title: What to trade
+        md: |
+          - **You are ahead.** Trade pieces. Keep the pawns, because you need one of them to promote.
+          - **You are behind.** Trade pawns. Keep the pieces, because they give you chances.
+
+          Always check the position after the trade. A pawn endgame is final.
+      - type: move
+        prompt: You are two pawns ahead. What is the simplest way to win?
+        fen: 3r4/4kpp1/7p/8/8/6P1/PP3P1P/3R2K1 w - - 0 1
+        line: [Rxd8]
+        hint: Which trade leaves Black with nothing to fight with?
+        explain: The pawn endgame is easy, because Black's king cannot stop two pawns on the other wing and protect his own.
+      - type: move
+        prompt: Rook endgames with one extra pawn are often drawn. Offer a trade at the right moment.
+        fen: 8/k7/5R2/3PK3/r7/8/8/8 w - - 0 1
+        line: [Rf4, Rxf4, Kxf4, Kb6, Ke5, Kc7, Ke6]
+        only: true
+        notes: ["Take back and count. Can Black's king get in front of the pawn?", "Get your king ahead of the pawn.", "A key square is in reach."]
+        hint: Black's rook has to leave the fourth row or be traded.
+        wrong:
+          d6: The pawn runs ahead, and Black's king comes back in time to stop it.
+        explain: The king has reached a key square, and the pawn promotes. You can trade only if you know the pawn endgame is won.
+      - type: choice
+        prompt: You have an extra pawn, and your opponent offers a trade of pawns that leaves only yours on the board. What should you think about?
+        options: ["Every pawn trade brings a draw closer", "Fewer pawns always make it easier to win", "It makes no difference"]
+        answer: 0
+        explain: With one pawn left, your opponent can often give up a piece for it and draw.
+  - id: pe-patience
+    title: Do not hurry
+    summary: Most won endgames are spoiled by a quick pawn move.
+    minutes: 9
+    rating: [1100, 1800]
+    practice: endgame
+    themes: [prophylaxis, passedPawn]
+    steps:
+      - type: text
+        title: Before you push
+        md: |
+          When your opponent cannot do anything, you have time. Use it.
+
+          1. Bring your king to its best square.
+          2. Improve your worst piece.
+          3. Ask what your opponent wants to do, and stop it.
+          4. **Then** push the pawn. A pawn cannot go back.
+      - type: move
+        prompt: You are winning. What comes first, the king or the pawn?
+        fen: 8/3k4/8/8/3K4/5P2/8/8 w - - 0 1
+        line: [Ke5]
+        accept: [Kd5]
+        hint: Which piece should lead?
+        wrong:
+          f4: One hasty step, and the win is gone. Black answers Ke6, and your king never gets in front of the pawn.
+        explain: The king goes first, and the pawn follows. The win was there for a patient move and gone after a quick one.
+      - type: move
+        prompt: You can push the pawn, or do something else. What wins?
+        fen: 2k5/R7/8/3KP3/8/8/8/7r w - - 0 1
+        line: [Kd6]
+        only: true
+        hint: Where will your king hide from checks?
+        wrong:
+          e6: It looks strong, but the pawn takes the square where your king could hide. Black draws.
+          Ke6: Your king is in the pawn's way, and Black gets time to defend.
+        explain: The king goes first. If Black checks on the d-file, it hides on e6 in front of the pawn, and the pawn can still advance later.
+      - type: choice
+        prompt: Your opponent can only shuffle back and forth. You see a pawn move that might win at once, but you are not sure. What is best?
+        options: ["Improve your king first and keep the pawn move for later", "Push at once, before anything changes", "Offer a draw"]
+        answer: 0
+        explain: A good position does not run away when your opponent has no plan. The better your pieces stand, the more surely the push works.
+  - id: pe-weaknesses
+    title: Two weaknesses
+    summary: One target can be defended. Two cannot.
+    minutes: 9
+    rating: [1300, 2000]
+    practice: rookEndgame
+    themes: [passedPawn, pieceActivity]
+    playOut: two-weaknesses
+    steps:
+      - type: text
+        title: Stretch the defense
+        fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
+        md: |
+          A defender can usually hold **one** weak point. So keep him busy there, and open a second front far away.
+
+          Here the pawn on a7 ties up Black's rook and king. That is the first weakness. The second one is on the right side of the board, where nobody is at home.
+      - type: move
+        prompt: Black is about to win your a-pawn. Let him, and use the time.
+        fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
+        line: [Kg5, Rxa7, Rxa7, Kxa7, Kf6]
+        good: [Ke5, Ke4]
+        notes: ["Trade the rooks. The black king ends up on the edge.", "Look how far away the black king is."]
+        hint: Your king is much closer to the pawns on the right than Black's.
+        explain: The black king went to the a-file for one pawn, and you take the rest. The far passed pawn was only bait.
+      - type: choice
+        prompt: Your opponent defends his only weak pawn well. What is a good plan?
+        options: ["Attack something on the other wing", "Put all your pieces on that pawn", "Trade your last pawns"]
+        answer: 0
+        explain: Your pieces can switch from one wing to the other faster than his, because his are tied to the weak pawn.
+  - id: pe-king
+    title: The king joins the fight
+    summary: In the endgame, a king is worth more than a bishop or a knight.
+    minutes: 8
+    rating: [1000, 1700]
+    practice: pawnEndgame
+    themes: [pieceActivity]
+    steps:
+      - type: text
+        title: From hiding to hunting
+        md: |
+          With the queens gone, your king is seldom in danger. Send it to the center early, and then to where the weak pawns are.
+
+          If one king is active and the other is not, that is often enough to win, even with equal pawns.
+      - type: move
+        prompt: The pawns are equal. Which king is better, and what should it do?
+        fen: 8/1p3k2/1P3p2/2K3pp/8/5P1P/6P1/8 w - - 0 1
+        line: [Kd6]
+        hint: There is one black pawn that nobody protects.
+        explain: Your king goes around to c7 and takes on b7. Black's king is too far away to stop the b-pawn.
+      - type: move
+        prompt: Your king can go left or stay in the middle. Find the best square.
+        fen: 8/8/4kpp1/1p5p/1P1K3P/6P1/5P2/8 w - - 0 1
+        line: [Kc5]
+        hint: Look at the pawn on b5.
+        explain: You win the pawn on b5, and your b-pawn becomes a runner far away from the black king.
+      - type: choice
+        prompt: The queens have just been traded. Your king is castled on g1, and there are rooks and a few pawns left. What should you think about?
+        options: ["Bringing the king toward the center", "Keeping the king behind its pawns", "Moving the king into the corner"]
+        answer: 0
+        explain: Look out for rook checks on the way, but do not leave a strong piece at home.
+  - id: pe-last-pawn
+    title: "Behind? Get rid of the last pawn"
+    summary: A bishop or a knight alone cannot give mate.
+    minutes: 9
+    rating: [1100, 1800]
+    practice: endgame
+    themes: [defense, sacrifice]
+    playOut: wrong-bishop
+    steps:
+      - type: text
+        title: Count what is left
+        md: |
+          These endings are drawn, so they are your targets when you are behind.
+
+          - King and bishop, or king and knight, against a lone king.
+          - Rook against bishop, and rook against knight, in most positions.
+          - A rook pawn and a bishop that does not control the promotion square, if your king reaches the corner.
+
+          Ask which trades lead there.
+      - type: move
+        prompt: You are Black. White's pawn wants to promote, and your king is far away.
+        fen: 2n5/8/3P4/2B5/1K6/8/8/5k2 b - - 0 1
+        line: [Nxd6]
+        only: true
+        hint: White has only one pawn.
+        explain: White wins the knight, but a bishop alone cannot give mate. Every other move loses.
+      - type: move
+        prompt: You are Black, a rook pawn is running, and White has a bishop. What color is the corner?
+        fen: 8/2k5/K7/6p1/3B4/8/P7/8 b - - 0 1
+        line: [Kb8]
+        only: true
+        hint: Forget your own pawn. Where can your king never be driven out?
+        wrong:
+          g4: Your pawn does not matter. White's king goes to a7, and yours never gets back to the corner.
+          Kc8: One step too far from the corner. White plays Ka7, and you never get in.
+        explain: The pawn promotes on a8, a light square, and White's bishop is dark-squared. Your king stays near the corner, and White cannot win.
+      - type: move
+        prompt: You are Black, with a bishop against a rook. Find the safe place for your king.
+        fen: k7/8/8/K2b4/8/8/2R5/8 b - - 0 1
+        line: [Kb7]
+        only: true
+        hint: Which corner has the same color as your bishop? That is the one to leave.
+        wrong:
+          Kb8: White's king comes to b6, and the threats of mate win the bishop.
+        explain: Get out of the corner that your bishop's color covers. If you must go to a corner, choose the one of the other color.
+  - id: pe-stalemate
+    title: Stalemate, the last trick
+    summary: No moves left can be the best thing that happens to you.
+    minutes: 8
+    rating: [1000, 1800]
+    practice: endgame
+    themes: [stalemate, defense, sacrifice]
+    steps:
+      - type: text
+        title: Look at your king first
+        md: |
+          If your king has no moves, you are one step from a draw. You only have to get rid of your **other** pieces, and force your opponent to take them.
+
+          So when you are losing, count your king's moves. When you are winning, count your opponent's, every time.
+      - type: move
+        prompt: You are Black, with a rook against a queen. Give something away.
+        fen: 8/8/8/2Q5/k7/2K5/7r/8 b - - 0 1
+        line: [Rc2+]
+        only: true
+        hint: Your king has no moves. What is left to lose?
+        explain: Black has no moves and is not in check. If White does not take the rook, he loses his queen.
+      - type: move
+        prompt: You are Black, a pawn down in a queen endgame. Look at your king.
+        fen: k7/8/K4P2/4Q3/8/8/8/6q1 b - - 0 1
+        line: [Qb6+]
+        only: true
+        hint: Your king cannot move. Make White take your queen.
+        explain: White has to take, because the queen gave check from next to his king and no other move is legal. Stalemate.
+      - type: move
+        prompt: You are Black in a rook endgame. White is about to play Rh8 mate.
+        fen: 6k1/6P1/6K1/5r2/7R/8/8/8 b - - 0 1
+        line: [Rf6+]
+        only: true
+        hint: Check him, and do not worry about the rook.
+        explain: If the king takes, it is stalemate. If it goes away, you win the g-pawn or keep checking.
+      - type: choice
+        prompt: You are a queen ahead, and your opponent has only a king. What should you check before each quiet move?
+        options: ["That his king still has a square to go to", "That your queen is protected", "That your king is castled"]
+        answer: 0
+        explain: More wins are lost to stalemate than to anything else in this ending. Give a check, or leave him a move.

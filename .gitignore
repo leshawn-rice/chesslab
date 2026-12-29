@@ -6,5 +6,9 @@ test-results/
 playwright-report/
 *.log
 .vite/
-# 85 MB; rebuild with scripts/export-maia.py
+# Rebuild with scripts/export-maia3.py (21 MB) and scripts/export-maia.py (85 MB)
 models/*.onnx
+vendor/
+local-ai/
+models/voice/
+build/THIRD-PARTY-LICENSES.txt

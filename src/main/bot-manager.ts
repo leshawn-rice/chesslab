@@ -1,30 +1,42 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
-import type { Bot, CustomBot } from '@shared/bots'
-import type { HouseLevel } from '@shared/engine'
+import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
+import { positionKey, type HouseLevel, type Style } from '@shared/engine'
+import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
-import { CHECKMATE, type Evaluation } from '@shared/review'
-import { UciEngine, type UciCommand } from './uci'
+import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } from '@shared/review'
+import { RANK, UciEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
-import { maiaMove } from './maia'
+import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
 const START = new Chess().fen()
 const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, timeMs: 500 }
+/** Maia-2 never saw the first moves of games, so off the book it can walk its king out on move two. Our own engine plays those. Maia-3 did see them. */
+const UNTRAINED = 10
+const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
+
+/** Always the same depth, so that a busy computer does not change what the coach thinks of a move. The time is only for very slow ones. */
+const goAt = (q: Quality) => `go depth ${QUALITIES[q].depth} movetime ${QUALITIES[q].ms}`
 
 export class BotManager {
   private stockfish: UciEngine
   private analyst: UciEngine
+  /** The analysis board has an engine of its own, so a long look never holds up a hint or the coach. */
+  private explorer: UciEngine
+  private exploring: AbortController | null = null
   private engines = new Map<string, UciEngine>()
   private worker: Worker | null = null
   private waiting = new Map<number, { resolve: (uci: string | null) => void; reject: (e: Error) => void }>()
   private nextId = 1
+  private closed = false
 
-  constructor(private readonly paths: { stockfish: UciCommand; maiaModel: string; houseWorker: string }) {
+  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app asks Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
-    this.analyst = new UciEngine(paths.stockfish)
+    this.analyst = new UciEngine(paths.stockfish, true)
+    this.explorer = new UciEngine(paths.stockfish, true)
   }
 
-  private house(fen: string, level: HouseLevel): Promise<string | null> {
+  private house(fen: string, level: HouseLevel, seen: string[]): Promise<string | null> {
     if (!this.worker) {
       const w = new Worker(this.paths.houseWorker)
       const fail = (e: Error) => {
@@ -40,28 +52,37 @@ export class BotManager {
     const id = this.nextId++
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject })
-      this.worker!.postMessage({ id, fen, level })
+      this.worker!.postMessage({ id, fen, level, seen })
     })
   }
 
-  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[]): Promise<{ uci: string; note?: string }> {
+  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }): Promise<{ uci: string; note?: string }> {
+    if (bot.kind === 'coach' || bot.kind === 'double') {
+      const g = new Chess(startFen)
+      for (const m of moves) g.move(m)
+      const asked = plan?.opening && planMove(plan.opening, g.fen())
+      if (asked) return { uci: asked }
+      const as = coachOpponent(rating ?? 1000, plan?.style)
+      return this.move(as.bot, as.rating, startFen, moves)
+    }
     const game = new Chess(startFen)
-    for (const m of moves) game.move(m)
+    const seen: string[] = [], fens = [game.fen()]
+    for (const m of moves) { seen.push(positionKey(game.fen())); game.move(m); fens.push(game.fen()) }
     if (game.isGameOver()) throw new Error('The game is already over.')
     const legal = game.moves({ verbose: true }).map((m) => m.lan)
     const fen = game.fen()
 
-    // Maia-2 was not trained on the first moves of games, so it needs the book most of all.
     const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && bot.level.blunder < 0.5) || (bot.kind === 'stockfish' && !bot.full)
     if (usesBook && startFen === START) {
-      const book = bookMove(moves, bot.openings)
+      const book = bookMove(moves, bot.openings, Math.random, rating ?? bot.rating ?? 1500)
       if (book) return { uci: book }
     }
 
     let uci: string | null = null
     let note: string | undefined
-    if (bot.kind === 'house') uci = await this.house(fen, bot.level)
-    else if (bot.kind === 'maia') uci = await maiaMove(this.paths.maiaModel, fen, legal, rating ?? 1500)
+    if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
+    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await this.house(fen, OFF_BOOK, seen)
+    else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
       uci = (await this.stockfish.search(startFen, moves, 'go movetime 700', limits)).best
@@ -69,7 +90,7 @@ export class BotManager {
     else {
       uci = await llmMove(bot, game)
       if (!uci) {
-        uci = await this.house(fen, FALLBACK)
+        uci = await this.house(fen, FALLBACK, seen)
         note = `${bot.name} didn't give a legal move after three tries, so ChessLab chose this one.`
       }
     }
@@ -105,17 +126,71 @@ export class BotManager {
     }
   }
 
+  private looks = new Map<string, Promise<Evaluation>>()
+  /** The coach's look at a position. Kept for a while, because the next comment starts where this one ended. */
+  look(fen: string, quality: Quality = 'normal'): Promise<Evaluation> {
+    const g = new Chess(fen)
+    if (g.isCheckmate()) return Promise.resolve({ cp: g.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
+    if (g.isGameOver()) return Promise.resolve({ cp: 0, best: null })
+    // Someone is waiting for this, so it is never a deep look.
+    const go = goAt(quality === 'fast' ? 'fast' : 'normal'), key = `${go} ${fen}`
+    let e = this.looks.get(key)
+    if (!e) {
+      if (this.looks.size > 400) this.looks.clear()
+      e = this.analyst.search(fen, [], go, {}, 60000, true)
+      e.catch(() => this.looks.delete(key))
+      this.looks.set(key, e)
+    }
+    return e
+  }
+
+  private choices = new Map<string, Promise<Analysis['lines']>>()
+  /** The four best moves in a position with their scores. */
+  several(fen: string): Promise<Analysis['lines']> {
+    let found = this.choices.get(fen)
+    if (!found) {
+      if (this.choices.size > 100) this.choices.clear()
+      let lines: Analysis['lines'] = []
+      found = this.explorer.analyze(fen, 4, goAt('normal'), (a) => { lines = a.lines }, new AbortController().signal).then(() => lines)
+      found.catch(() => this.choices.delete(fen))
+      this.choices.set(fen, found)
+    }
+    return found
+  }
+
+  /** The best of some moves, for "should I move my queen?". */
+  async among(fen: string, moves: string[]): Promise<string> {
+    return moves.length === 1 ? moves[0] : (await this.analyst.search(fen, [], `go depth 12 movetime 2500 searchmoves ${moves.join(' ')}`, {}, 60000, true)).best ?? moves[0]
+  }
+
   hint(fen: string): Promise<Evaluation> {
     return this.analyst.search(fen, [], 'go movetime 600')
   }
 
-  async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void): Promise<Evaluation[]> {
+  /** Studies one position with several lines. A new position, or null, ends the one before. */
+  async explore(fen: string | null, onInfo: (a: Analysis) => void): Promise<void> {
+    this.exploring?.abort()
+    this.exploring = null
+    if (!fen) return
+    const mine = (this.exploring = new AbortController())
+    await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
+  }
+
+  /** If the engine crashes, it is started again and goes on from the same position, up to three times in a review. `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
+  async review(startFen: string, moves: string[], onProgress: (done: number, total: number) => void, quality: Quality = 'normal', rank: () => Rank = () => RANK.watched): Promise<Evaluation[]> {
     const game = new Chess(startFen)
     const out: Evaluation[] = []
+    let spare = 3
+    const score = async (fen: string): Promise<Evaluation> => {
+      for (;;) {
+        if (this.closed) throw new Error('ChessLab is closing.')
+        try { return await this.analyst.search(fen, [], goAt(quality), {}, 60000, true, rank) } catch (e) { if (!spare--) throw e }
+      }
+    }
     for (let i = 0; i <= moves.length; i++) {
       if (game.isCheckmate()) out.push({ cp: game.turn() === 'b' ? CHECKMATE : -CHECKMATE, best: null })
       else if (game.isGameOver()) out.push({ cp: 0, best: null })
-      else out.push(await this.analyst.search(game.fen(), [], 'go depth 14 movetime 400'))
+      else out.push(await score(game.fen()))
       onProgress(i + 1, moves.length + 1)
       if (i < moves.length) game.move(moves[i])
     }
@@ -123,7 +198,8 @@ export class BotManager {
   }
 
   close(): void {
-    for (const e of [this.stockfish, this.analyst, ...this.engines.values()]) e.stop()
+    this.closed = true
+    for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.stop()
     void this.worker?.terminate()
   }
 }

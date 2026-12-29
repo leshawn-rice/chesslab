@@ -1,41 +1,86 @@
-// Builds content/puzzles.json from the Lichess puzzle database (CC0, https://database.lichess.org).
-// Reads only the start of the file, which is enough for a well-spread selection.
-import { writeFileSync } from 'node:fs'
-import { createZstdDecompress } from 'node:zlib'
+// Chooses the puzzles in content/puzzles.csv from the Lichess puzzle database (CC0, https://database.lichess.org).
+//
+//   node scripts/fetch-puzzles.mjs [local copy of lichess_db_puzzle.csv.zst]
+//
+// Without a local copy it downloads the database, about 310 MB. Puzzles already in the app always stay, because people have solved them.
+// Checking which of them save a piece takes about half an hour.
+import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
+import { createZstdDecompress } from 'node:zlib'
+import { build } from 'esbuild'
+
+await build({ entryPoints: ['src/shared/puzzles.ts'], outfile: 'out/puzzles.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+const { PUZZLE_OPENINGS, readPuzzles, savesPiece, writePuzzle } = await import('../out/puzzles.mjs')
 
 const URL_ = 'https://database.lichess.org/lichess_db_puzzle.csv.zst'
-const BYTES = 24_000_000
-const PER_BAND = 220
-const THEMES = ['fork', 'pin', 'skewer', 'hangingPiece', 'discoveredAttack', 'mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'smotheredMate', 'deflection', 'attraction', 'trappedPiece', 'endgame', 'pawnEndgame', 'rookEndgame', 'promotion', 'sacrifice', 'defensiveMove', 'quietMove']
+const FILE = 'content/puzzles.csv'
+const LOWEST = 400, HIGHEST = 2600
+/** How many of each theme to have in every band of 200 rating points, and of each opening in every band of 400. */
+const WANT = 50, WANT_DEFENSE = 90, WANT_OPENING = 45
+const DEFENSE = ['keepSafe', 'defensiveMove', 'equality']
+const THEMES = [
+  'hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'deflection', 'attraction', 'sacrifice', 'quietMove',
+  'capturingDefender', 'intermezzo', 'clearance', 'interference', 'xRayAttack', 'doubleCheck', 'zugzwang',
+  'mateIn1', 'mateIn2', 'mateIn3', 'mateIn4', 'backRankMate', 'smotheredMate', 'operaMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'blindSwineMate',
+  'dovetailMate', 'swallowstailMate', 'epauletteMate', 'hookMate', 'morphysMate', 'pillsburysMate', 'doubleBishopMate',
+  'endgame', 'pawnEndgame', 'rookEndgame', 'bishopEndgame', 'knightEndgame', 'queenEndgame', 'queenRookEndgame', 'promotion', 'underPromotion', ...DEFENSE
+]
+const known = new Set(THEMES), families = new Map(Object.entries(PUZZLE_OPENINGS).map(([id, [, tag]]) => [tag, id]))
+const old = new Map((existsSync(FILE) ? readPuzzles(readFileSync(FILE, 'utf8')) : []).map((p) => [p.id, p]))
 
-const res = await fetch(URL_, { headers: { Range: `bytes=0-${BYTES - 1}` } })
-if (res.status !== 206) throw new Error(`Expected a partial response, got ${res.status}`)
-const bands = new Map()
-const zstd = createZstdDecompress()
-zstd.on('error', () => rl.close()) // the range ends mid-frame
-const rl = createInterface({ input: Readable.fromWeb(res.body).pipe(zstd) })
+async function source() {
+  if (process.argv[2]) return createReadStream(process.argv[2])
+  const res = await fetch(URL_)
+  if (!res.ok) throw new Error(`The download failed: ${res.status}`)
+  return Readable.fromWeb(res.body)
+}
+/** Players liked it, its rating is sure, and many have tried it. */
+const quality = (rd, pop, plays) => pop + 4 * Math.log10(plays) - Math.max(0, rd - 75)
+
 let seen = 0
-rl.on('line', (line) => {
-  const [id, fen, moves, rating, rd, pop, plays, themes] = line.split(',')
-  if (id === 'PuzzleId' || !themes) return
+const candidates = []
+for await (const line of createInterface({ input: (await source()).pipe(createZstdDecompress()) })) {
+  const [id, fen, moves, rating, rd, pop, plays, themes, , openings] = line.split(',')
+  if (id === 'PuzzleId' || !themes) continue
   seen++
-  const r = +rating
-  if (+rd > 90 || +pop < 90 || +plays < 800 || r < 400 || r > 2200) return
-  const tags = themes.split(' ').filter((t) => THEMES.includes(t))
-  if (!tags.length) return
-  const band = Math.floor(r / 100) * 100
-  const list = bands.get(band) ?? bands.set(band, { n: 0, byTheme: {}, items: [] }).get(band)
-  // Keep any one theme from filling the band.
-  if (list.items.length >= PER_BAND || tags.every((t) => (list.byTheme[t] ?? 0) >= PER_BAND / 6)) return
-  tags.forEach((t) => (list.byTheme[t] = (list.byTheme[t] ?? 0) + 1))
-  list.items.push({ id, fen, moves: moves.split(' '), rating: r, themes: tags })
-})
-rl.on('close', () => {
-  const items = [...bands.values()].flatMap((b) => b.items).sort((a, b) => a.rating - b.rating)
-  writeFileSync(new URL('../content/puzzles.json', import.meta.url), '[\n' + items.map((p) => JSON.stringify(p)).join(',\n') + '\n]\n')
-  console.log(`${items.length} puzzles kept of ${seen} read`)
-  for (const [b, l] of [...bands].sort((a, b) => a[0] - b[0])) console.log(b, l.items.length)
-  process.exit(0)
-})
+  const tags = themes.split(' ')
+  // Few puzzles save a lost game, so those may be less popular and less played.
+  const rare = tags.includes('equality') || tags.includes('underPromotion') || tags.includes('doubleBishopMate')
+  const good = rare ? +rd <= 90 && +pop >= 85 && +plays >= 200 : +rd <= 80 && +pop >= 93 && +plays >= 2000
+  if (!old.has(id) && (!good || +rating < LOWEST || +rating > HIGHEST)) continue
+  const p = { id, fen, moves: moves.split(' '), rating: old.get(id)?.rating ?? +rating, themes: tags.filter((t) => known.has(t)) }
+  const opening = families.get(openings?.split(' ')[0])
+  if (opening) p.opening = opening
+  if (old.has(id)) old.set(id, p)
+  else candidates.push({ q: quality(+rd, +pop, +plays), p })
+}
+console.log(`${seen} read, ${candidates.length} good ones`)
+
+candidates.sort((a, b) => b.q - a.q)
+/** Mates cannot be, and in longer lines it is not what the puzzle is about. */
+const after = (await import('chess.js')).Chess
+const asked = candidates.filter(({ p }) => p.themes.every((t) => !t.startsWith('mateIn')) && p.moves.length <= 6)
+for (const p of [...old.values(), ...asked.map((c) => c.p)]) {
+  if (p.themes.some((t) => t.startsWith('mateIn')) || p.moves.length > 6) continue
+  const g = new after(p.fen); g.move(p.moves[0])
+  if (savesPiece(g.fen(), p.moves.slice(1))) p.themes.push('keepSafe')
+}
+
+const count = {}, taken = new Set(), items = [...old.values()]
+const slots = (p) => [...p.themes.map((t) => [`${t} ${Math.floor(p.rating / 200)}`, DEFENSE.includes(t) ? WANT_DEFENSE : WANT]), ...(p.opening ? [[`${p.opening}: ${Math.floor(p.rating / 400)}`, WANT_OPENING]] : [])]
+const keep = (p) => { for (const [k] of slots(p)) count[k] = (count[k] ?? 0) + 1 }
+items.forEach(keep)
+// Rare subjects choose before common ones, which they often bring along.
+const by = new Map()
+for (const { p } of candidates) for (const [k, want] of slots(p)) { if (!by.has(k)) by.set(k, { want, list: [] }); by.get(k).list.push(p) }
+for (const [k, { want, list }] of [...by].sort((a, b) => a[1].list.length - b[1].list.length))
+  for (const p of list) {
+    if ((count[k] ?? 0) >= want) break
+    if (!taken.has(p.id)) { taken.add(p.id); keep(p); items.push(p) }
+  }
+items.sort((a, b) => a.rating - b.rating || (a.id < b.id ? -1 : 1))
+writeFileSync(FILE, items.map(writePuzzle).join('\n') + '\n')
+console.log(`${items.length} puzzles, ${taken.size} of them new`)
+console.log(THEMES.map((t) => `${t} ${items.filter((p) => p.themes.includes(t)).length}`).join(', '))
+console.log(Object.keys(PUZZLE_OPENINGS).map((o) => `${o} ${items.filter((p) => p.opening === o).length}`).join(', '))

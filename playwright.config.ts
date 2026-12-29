@@ -1,3 +1,3 @@
 import { defineConfig } from '@playwright/test'
 
-export default defineConfig({ testDir: 'tests/e2e', timeout: 90000, workers: 1, reporter: 'list' })
+export default defineConfig({ testDir: 'tests/e2e', timeout: 45000, expect: { timeout: 8000 }, workers: 5, reporter: 'list' })

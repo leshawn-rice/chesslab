@@ -1,0 +1,445 @@
+id: opening-principles
+title: Opening Principles in Action
+kind: interactive
+order: 4
+level: 600 to 1200
+area: openings
+rating: [600, 1200]
+summary: Get a good position from any opening, and punish opponents who break the rules.
+lessons:
+  - id: op-center
+    title: Fight for the center
+    summary: Put a pawn where it matters.
+    minutes: 9
+    themes: [center, openingPrinciples]
+    steps:
+      - type: text
+        title: Four squares worth having
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        highlight: [d4, e4, d5, e5]
+        md: |
+          Pieces in the center reach both sides of the board. A knight on e4 attacks eight squares, and a knight on h1 only two.
+
+          Pawns in the center make room for your pieces and push enemy pieces away.
+      - type: move
+        prompt: Start the game with a move that takes space in the center and opens a path for a bishop.
+        fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
+        line: [e4]
+        accept: [d4]
+        hint: Move the king pawn or the queen pawn two squares.
+        wrong:
+          h4: This pawn does nothing for the center, and it weakens the side where you may want to castle.
+          Na3: A knight on the edge has few squares.
+        explain: Both e4 and d4 claim the center and let a bishop out. They lead to different kinds of games, and both are good.
+      - type: move
+        prompt: Black has let you have the center. Take all of it.
+        after: 1. e4 a6
+        line: [d4]
+        hint: Your e-pawn would like a neighbor.
+        explain: Two pawns side by side in the center control c5, d5, e5 and f5. When nobody stops you, build this.
+      - type: move
+        prompt: White has just played d4. Do not let the big center stand unchallenged.
+        after: 1. d4
+        line: [d5]
+        accept: [Nf6]
+        hint: Stop the pawn on e2 from comfortably reaching e4.
+        explain: Both d5 and Nf6 stop White from playing e4 for free. You can fight for the center with pawns or with pieces.
+      - type: move
+        prompt: Black protected e5 with the d-pawn, which shuts in the bishop on f8. Challenge the center before Black is ready.
+        after: 1. e4 e5 2. Nf3 d6
+        line: [d4]
+        good: [Bc4, Nc3]
+        hint: You already have one pawn in the center. Bring its neighbor.
+        wrong:
+          g3: There is no hurry to put the bishop on g2. Black has given you a chance in the center.
+          Ng5: Black's e-pawn has moved, so the queen sees g5. She simply takes your knight.
+        explain: This is the Philidor Defense. If Black takes on d4, your knight or queen takes back and stands beautifully in the middle.
+      - type: move
+        prompt: White supported d4 with a pawn and has just pushed it. You took, and White took back with the pawn. What does the bishop on c5 do?
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4
+        line: [Bb4+]
+        only: true
+        hint: Your bishop is attacked. Can it leave with a threat?
+        wrong:
+          Bb6: Now White rolls forward with d5 or e5, chasing your knights around the board.
+          Be7: Too passive. White pushes d5 and e5 and pushes your pieces back.
+        explain: The check gains the move you need to hit back with d5 or to take on e4. Two pawns side by side are strong only if they are given time.
+      - type: move
+        prompt: White ignored your threat to e4 and pushed past your knight instead. The best answer is in the center.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. e5
+        line: [d5]
+        only: true
+        hint: Do not move the knight. Attack the bishop on c4.
+        wrong:
+          Ng4: The knight has no future there. White takes on d4 with a huge center.
+          Ne4: Now Bd5 or Qe2 makes trouble for the knight. Fix the center first.
+        explain: The counterpunch d5 is the most useful move to know in the open games. Your knight will jump to e4 with a pawn behind it.
+  - id: op-develop
+    title: Bring everyone out
+    summary: Develop fast, and gain time when you can.
+    minutes: 12
+    themes: [development, openingPrinciples]
+    steps:
+      - type: text
+        title: Use every piece
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
+        view: white
+        md: |
+          **Developing** means moving a piece off the back row to a useful square.
+
+          - Knights and bishops first.
+          - Move each piece once until the others are out.
+          - Best of all, develop with a threat, so your opponent has to spend a move answering it.
+      - type: move
+        prompt: Develop a piece and attack something at the same time.
+        after: 1. e4 e5
+        line: [Nf3]
+        hint: Which knight move looks at the pawn on e5?
+        wrong:
+          Qh5: The queen attacks e5 too, but Nc6 protects it, and then Nf6 will chase her.
+        explain: The knight comes out and hits e5. Black has to respond to your threat, usually with Nc6.
+      - type: move
+        prompt: Black has brought the queen out early. Gain time.
+        after: 1. e4 d5 2. exd5 Qxd5
+        line: [Nc3]
+        hint: Develop a piece so that it attacks the queen.
+        wrong:
+          Qf3: Offering a queen trade gives back your lead. Let your knight do the chasing.
+        explain: The queen has to move again, so you have effectively been given a free move. This is why the queen usually waits.
+      - type: choice
+        prompt: White has developed three pieces and Black has developed one. What should White do with that lead?
+        options: [Wait for Black to catch up, Open the position and attack soon, Trade as many pieces as possible]
+        answer: 1
+        explain: A lead in development disappears with time. Open lines while the other side's pieces are still at home.
+      - type: move
+        prompt: Black protected e5 with the f-pawn. That weakens the king and takes the knight's best square. Punish it.
+        after: 1. e4 e5 2. Nf3 f6
+        line: [Nxe5, fxe5, Qh5+, Ke7, Qxe5+, Kf7, Bc4+]
+        good: [d4, Bc4]
+        notes: ["Black took the knight. Now the king has no pawn on f7 in front of it.", "Take a pawn with check.", "Bring in the bishop with another check."]
+        hint: Give up the knight for an open road to the king.
+        wrong:
+          h3: Too slow. Black has weakened the king, so look at checks and captures.
+        explain: The king is out in the open and your pieces are streaming in. The quieter d4 and Bc4 are also strong. Protect e5 with a piece, not with f6.
+      - type: move
+        prompt: Black's queen has already moved twice. Do what Black did not, and get a piece out.
+        after: 1. e4 e5 2. Nf3 Qf6 3. Bc4 Qg6
+        line: [Nc3]
+        good: [d4, O-O, d3]
+        hint: The pawn on e4 is attacked. Protect it with a new piece.
+        wrong:
+          Nxe5: Black gets the pawn back with Qxe4+ or Qxg2, and your lead in development shrinks.
+        explain: Three of your pieces are out, and Black has only the queen. The next plan is d4 and castling.
+      - type: choice
+        prompt: You can castle, or move your developed knight a second time to chase a bishop. There is no tactic. Which is usually better?
+        options: ["Castle", "Chase the bishop", "It makes no difference"]
+        answer: 0
+        explain: Moving one piece twice leaves the others asleep. Do it only for a concrete gain.
+  - id: op-early-queen
+    title: Meet the four-move mate
+    summary: Refute the most common beginner trick.
+    minutes: 12
+    rating: [400, 1000]
+    practice: defensiveMove
+    themes: [openingTrap, kingSafety, openingPrinciples]
+    steps:
+      - type: text
+        title: The threat
+        after: 1. e4 e5 2. Qh5 Nc6 3. Bc4
+        view: black
+        arrows: [h5f7, c4f7]
+        md: White's queen and bishop both aim at **f7**, a pawn that only your king protects. The threat is mate next move.
+      - type: move
+        prompt: White threatens mate on f7. Stop it and gain time.
+        after: 1. e4 e5 2. Qh5 Nc6 3. Bc4
+        line: [g6, Qf3, Nf6]
+        good: [Qe7]
+        notes: ["The queen is attacked. White renews the threat on f7 from f3."]
+        hint: Block the queen's line to f7 with a pawn that attacks her.
+        wrong:
+          Nf6: "This attacks the queen but forgets the threat: Qxf7 is checkmate."
+          d6: This does not protect f7. The queen takes there with checkmate.
+        explain: You developed a knight with every threat met, while White's queen blocks the best square of the knight on g1. You are already comfortable.
+      - type: move
+        prompt: Now you are White. Black forgot about the threat. Finish.
+        after: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6
+        line: [Qxf7#]
+        hint: Look at the square that only the king guards.
+        wrong:
+          Bxf7+: The bishop is alone there, and the king simply takes it. The queen has to go in, with the bishop behind her.
+        explain: The bishop protects the queen, so the king cannot take. Know this mate, but do not aim for it. Good opponents just gain time against your queen.
+      - type: move
+        prompt: White brings the queen out on move two and attacks e5. Protect the pawn.
+        after: 1. e4 e5 2. Qh5
+        line: [Nc6]
+        good: [d6]
+        hint: Develop a piece that guards e5.
+        wrong:
+          g6: "Careful: the queen takes on e5 with check, and then takes the rook on h8."
+          Nf6: You attack the queen, but she takes on e5 with check.
+        explain: The pawn is safe and a knight is out. If Bc4 comes, answer with g6 and Nf6.
+      - type: move
+        prompt: White's queen went to b3 to hit f7 a third time. She can be attacked again, and this time it costs White dearly.
+        after: 1. e4 e5 2. Qh5 Nc6 3. Bc4 g6 4. Qf3 Nf6 5. Qb3
+        line: [Nd4, Bxf7+, Ke7, Qc4, b5]
+        only: true
+        notes: ["White took with check. Step up, and the queen is still attacked.", "She is nearly out of squares. Push a pawn at her."]
+        hint: Your knight on c6 can jump forward and attack the queen.
+        wrong:
+          Qe7: This guards f7, but you can do far better than defend.
+          d6: Now f7 falls with check, and you have nothing for it.
+        explain: The queen must keep running, and the bishop on f7 or the corner on a1 will fall. White has moved the queen four times, and only the bishop has helped her.
+  - id: op-king
+    title: The king in the center
+    summary: Castle early, or suffer.
+    minutes: 12
+    rating: [800, 1400]
+    practice: sacrifice
+    themes: [kingSafety, openingTrap, openingPrinciples]
+    steps:
+      - type: move
+        prompt: Your king is ready to leave the center. Make it safe.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
+        line: [O-O]
+        good: [c3, d3]
+        hint: One move tucks the king away and brings a rook toward the center.
+        explain: Castling is safe and useful at any point here. Quiet center moves such as c3 and d3 are fine too, with castling next.
+      - type: move
+        prompt: Black has pinned your knight but neglected development. Break the pin with a surprise, and mate if Black grabs the queen.
+        after: 1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6
+        line: [Nxe5, Bxd1, Bxf7+, Ke7, Nd5#]
+        notes: ["Black took the queen. Now use your three developed pieces.", "The king has one square left. Which knight closes the net?"]
+        hint: The knight on f3 is pinned to the queen, not to the king, so it is allowed to move.
+        wrong:
+          h3: Black just takes on f3 or steps back. You have something much stronger.
+          Bxf7+: Tempting, but the king simply takes the bishop, and you have too few pieces in the attack.
+        explain: This is Legal's mate. If Black takes on e5 instead, Qxg4 leaves you a pawn ahead. Most pins are broken in quieter ways. You can put a piece in between, chase the bishop with a pawn, or move the queen away.
+      - type: choice
+        prompt: When is it most dangerous to leave the king in the center?
+        options: [When the center is open and queens are on the board, When the center is blocked by pawns, When queens have been traded]
+        answer: 0
+        explain: Open files and diagonals lead straight to the king. With a blocked center or no queens, there is less hurry.
+      - type: move
+        prompt: In the Petrov, White has taken on e5. Taking on e4 at once is a well-known mistake. What comes first?
+        after: 1. e4 e5 2. Nf3 Nf6 3. Nxe5
+        line: [d6, Nf3, Nxe4]
+        notes: ["The knight has gone home. Now the pawn is safe to take."]
+        hint: Chase the knight away before you take.
+        wrong:
+          Nxe4: White plays Qe2, and the e-file opens onto your king. You will lose at least a pawn.
+          Nc6: That gives up a pawn for very little.
+        explain: The order matters because both kings are still on the e-file.
+      - type: move
+        prompt: Here is why. Black took too soon, and then moved the knight away. Punish it.
+        after: 1. e4 e5 2. Nf3 Nf6 3. Nxe5 Nxe4 4. Qe2 Nf6
+        line: [Nc6+, Be7, Nxd8]
+        only: true
+        notes: ["The check from your queen had to be answered. Collect."]
+        hint: Your queen and Black's king share the e-file, and your knight stands between them.
+        wrong:
+          Ng6+: A discovered check too, but it wins only a rook. Look for a bigger prize.
+        explain: A discovered check won the queen. A king in the center on an open file makes this possible.
+      - type: text
+        title: Who asks the questions?
+        md: |
+          You have the **initiative** when you make threats and your opponent has to answer them. It often comes from a lead in development, and it does not last by itself. If you make a slow move, your opponent gets time to catch up.
+
+          So keep asking. Bring in new pieces with moves that also threaten something.
+      - type: move
+        prompt: Paul Morphy's most famous game. Black's king is stuck and every black piece is tied up. Bring in your last piece.
+        fen: 4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R w k - 0 14
+        line: [Rd1]
+        only: true
+        hint: Your rook on h1 has not moved yet.
+        wrong:
+          Bxf6: That trades one of your attackers and lets Black breathe.
+        explain: All of White's pieces take part. Black's bishop on f8 and rook on h8 never moved. That is what a lead in development means.
+      - type: move
+        prompt: And the finish, two moves later. Give up the queen for mate.
+        fen: 4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16
+        line: [Qb8+, Nxb8, Rd8#]
+        only: true
+        notes: ["The knight had to take. What did it stop guarding?"]
+        hint: Pull the knight away from d7.
+        explain: White mates with the last two pieces on the board. Morphy played this in Paris in 1858, against two opponents who worked together.
+  - id: op-f7
+    title: The weak square f7
+    summary: The Fried Liver Attack, and how Black avoids it.
+    minutes: 13
+    rating: [900, 1500]
+    practice: sacrifice
+    themes: [openingTrap, kingSafety, italianGame]
+    steps:
+      - type: text
+        title: A knight joins the bishop
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5
+        view: white
+        arrows: [g5f7, c4f7]
+        md: White breaks a rule by moving the knight twice, but there is a concrete reason. Two pieces attack **f7** and only the king protects it. Black's best answer is d5, which blocks the bishop.
+      - type: move
+        prompt: Black has recaptured on d5 with the knight, which is risky. Drag the king out.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5
+        line: [Nxf7, Kxf7, Qf3+, Ke6, Nc3]
+        good: [d4]
+        notes: ["The king had to take, because the queen and rook were forked. Now check and hit d5 as well.", "The king steps up to hold the knight. Add another attacker to the pinned knight."]
+        hint: Give up the knight to bring the king into the open.
+        explain: The knight on d5 is pinned to the king and attacked again and again. White has a strong attack for the piece. The calmer d4 is also good.
+      - type: move
+        prompt: Now you are Black. Avoid all that by leaving the pawn alone and attacking the bishop.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5
+        line: [Na5, Bb5+, c6, dxc6, bxc6]
+        notes: ["White keeps the pawn with a check. Block it with a pawn that also attacks."]
+        hint: Which knight move attacks the bishop on c4?
+        explain: You are a pawn down, but White's pieces will be chased around while you develop quickly. This is the main line, and both sides are happy to play it.
+      - type: move
+        prompt: White's knight has jumped to g5. Two pieces look at f7. You are Black. Find the only good defense.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5
+        line: [d5]
+        only: true
+        hint: You cannot guard f7 again in time. Cut the bishop's line instead.
+        wrong:
+          Be7: White takes on f7 with the knight, forking queen and rook.
+          Qe7: White takes on f7 with check, and your king loses the right to castle.
+          h6: White does not care, and takes on f7 with a fork.
+        explain: You block the diagonal and open a path for your bishop on c8.
+      - type: move
+        prompt: Black protected everything, or so it seems. Your queen has a square that hits f7 with the bishop's help.
+        after: 1. e4 e5 2. Nf3 d6 3. d4 Nd7 4. Bc4 Be7 5. dxe5 dxe5
+        line: [Qd5]
+        only: true
+        hint: The d-file has just opened.
+        wrong:
+          Bxf7+: Too soon. The king takes, and your knight has no follow-up strong enough.
+          Ng5: Black takes the knight. You get the piece back with Qh5, but Qd5 wins a whole piece.
+        explain: The threat is mate on f7, and Black must give up a piece to stop it. The knight on d7 and the bishop on e7 are in their own king's way.
+      - type: move
+        prompt: Black tried taking back with the knight instead. White traded on e5. Now fork.
+        after: 1. e4 e5 2. Nf3 d6 3. d4 Nd7 4. Bc4 Be7 5. dxe5 Nxe5 6. Nxe5 dxe5
+        line: [Qh5]
+        only: true
+        hint: One queen move attacks f7 and e5.
+        wrong:
+          Qxd8+: A queen trade throws away the attack.
+          Qd5: Black takes your queen's threat away by trading her or playing Be6.
+        explain: Mate on f7 and the pawn on e5 are both threatened. Black cannot save both.
+  - id: op-greed
+    title: Do not grab everything
+    summary: A free pawn may be bait.
+    minutes: 11
+    rating: [800, 1400]
+    practice: smotheredMate
+    themes: [openingTrap, openingPrinciples]
+    steps:
+      - type: text
+        title: Ask why it is free
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4
+        view: white
+        md: Black has moved the knight a second time and left e5 without protection. Before you take a gift, look for the reply. Here the calm answer is to take on d4 or castle.
+      - type: move
+        prompt: White took the pawn on e5. You are Black. Show why that was a mistake.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5
+        line: [Qg5, Nxf7, Qxg2, Rf1, Qxe4+, Be2, Nf3#]
+        notes: ["White takes again and forks queen and rook. Ignore that and go for the king.", "The rook is saved. Now a check.", "The bishop blocks, and the king has no squares at all."]
+        hint: Find a queen move that attacks the knight on e5 and the pawn on g2.
+        explain: A smothered mate in seven moves. White took two pawns and never castled.
+      - type: move
+        prompt: You are White again. Black has just played the knight to d4. Answer calmly.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4
+        line: [Nxd4]
+        good: [O-O]
+        hint: Trade off Black's only developed piece.
+        wrong:
+          Nxe5: This walks into Qg5, attacking the knight and g2.
+        explain: After the trade, Black has spent two moves on a knight that is gone, and you have a lead in development.
+      - type: move
+        prompt: You are White against the Englund Gambit. Black's queen has eaten the pawn on b2 and attacks your rook. Stay calm.
+        after: 1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2
+        line: [Nc3]
+        only: true
+        hint: Protect the rook by developing.
+        wrong:
+          Bc3: The famous trap. Black plays Bb4, pins the bishop and wins material.
+          e3: This leaves the rook hanging.
+        explain: Next comes Rb1, and the greedy queen is the one in trouble. You are ahead in development and in the center.
+      - type: move
+        prompt: You are Black. White has just taken your bishop on b4. Do not take back.
+        after: 1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Bf4 Nc6 5. Nf3 Bb4+ 6. Nbd2 Qe7 7. a3 Ngxe5 8. axb4
+        line: [Nd3#]
+        hint: The pawn on e2 is pinned by your queen.
+        explain: The Budapest smothered mate. White grabbed a bishop when the king had no squares. Before you take anything, look at checks for the other side.
+      - type: move
+        prompt: White has just put a knight on g5, copying a trick from another opening. Is something free?
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. Ng5
+        line: [Qxg5]
+        hint: Look along the diagonal of your queen.
+        wrong:
+          Nh6: You defend f7 against a knight that you could simply take.
+        explain: Your e-pawn has moved, so the queen sees g5. Not every free piece is a trap. Check, and then take it.
+  - id: op-review
+    title: "Review: opening principles"
+    summary: Mixed positions, without telling you the theme.
+    minutes: 12
+    rating: [800, 1400]
+    themes: [openingPrinciples, openingTrap, development]
+    steps:
+      - type: text
+        title: Mixed practice
+        md: |
+          These positions use everything in this course. Nobody will tell you what to look for. For each one, ask:
+
+          1. Is there a check or a capture that wins something?
+          2. Is one of my pieces attacked?
+          3. If not, which move develops, or fights for the center?
+      - type: move
+        prompt: White to move. Black has just played d5.
+        after: 1. e4 d5
+        line: [exd5]
+        hint: The pawn on d5 is yours to take, and it brings the queen out.
+        wrong:
+          d3: You let Black take the center for free.
+          f3: This weakens your king and gives Black the first move in the center.
+        explain: Black's queen usually takes back, and then Nc3 gains a move.
+      - type: move
+        prompt: Black to move. White has opened with f3 and g4.
+        after: 1. f3 e5 2. g4
+        line: [Qh4#]
+        hint: Which diagonal has White just opened?
+        explain: The quickest checkmate there is. The f- and g-pawns are the king's front door.
+      - type: move
+        prompt: Black to move. White has just moved the knight from d4 to b5.
+        after: 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. Nb5
+        line: [Bxe3, fxe3, Qh4+, g3, Qxe4]
+        only: true
+        notes: ["White took back with the f-pawn. What does that open?", "Black's queen has two targets. Take the one in the center."]
+        hint: The knight left d4. Which line did it open?
+        explain: You trade on e3, check on h4 and win the pawn on e4, with White's king in a draft.
+      - type: move
+        prompt: White to move. Black hopes you will take on d4 or e5 without thinking.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4
+        line: [Nxd4]
+        accept: [O-O]
+        hint: Trade or develop. Leave e5 alone.
+        wrong:
+          Nxe5: Black plays Qg5 and attacks the knight and g2 at once.
+        explain: A simple trade keeps your lead in development, and castling does the same.
+      - type: move
+        prompt: White to move. Black has developed the knight to d7 in front of the bishop.
+        after: 1. e4 g6 2. d4 Bg7 3. Nf3 d6 4. Bc4 Nd7
+        line: [Bxf7+, Kxf7, Ng5+, Ke8, Ne6]
+        only: true
+        notes: ["The king took. Follow with the knight.", "Now look at the queen on d8. How many squares does she have?"]
+        hint: The weak square is the usual one.
+        explain: The queen is trapped by her own pieces. If the king had gone to f6 instead, Qf3 would have been mate.
+      - type: move
+        prompt: Black to move. White wants to win a pawn in the center.
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Nc3
+        line: [Nxe4, Nxe4, d5]
+        good: [Bc5, Bb4, Be7]
+        notes: ["Fork the two pieces."]
+        hint: You can give up a piece for one move, because a pawn will win it back.
+        explain: The fork trick again. Your center is now better than White's.
+      - type: choice
+        prompt: Your opponent has broken three opening rules, but no tactic works. What should you do?
+        options: ["Keep developing and open the center", "Attack at once with the pieces you have", "Copy the opponent's moves"]
+        answer: 0
+        explain: Good development makes tactics appear. Attacks with two pieces usually fail.

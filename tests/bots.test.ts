@@ -4,24 +4,29 @@ import { resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { parseMove, type Bot, type CustomBot } from '@shared/bots'
-import { accuracyOf, reviewGame } from '@shared/review'
+import { accuracyOf, reviewGame, turningPoint } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
-import { listModels, llmMove } from '../src/main/llm'
+import { chat, listModels, llmAccess, llmMove } from '../src/main/llm'
 
 const START = new Chess().fen()
 const js = resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')
-const manager = new BotManager({ stockfish: { command: process.execPath, args: [js] }, maiaModel: 'missing.onnx', houseWorker: '' })
+const manager = new BotManager({ stockfish: { command: process.execPath, args: [js] }, maia: { maia3: 'missing.onnx', maia2: 'missing.onnx' }, houseWorker: '' })
 const uci: CustomBot = { id: 'custom-sf', kind: 'uci', name: 'My engine', badge: 'E', blurb: '', command: process.execPath, args: [js], moveTimeMs: 100, options: { 'Skill Level': '3' } }
 
 let server: Server
 let replies: string[] = []
 let prompts: string[] = []
+let auth: (string | undefined)[] = []
+let refuse = false
 let url = ''
 beforeAll(async () => {
   server = createServer((req, res) => {
     let body = ''
     req.on('data', (d) => (body += d)).on('end', () => {
       res.setHeader('Content-Type', 'application/json')
+      auth.push(req.headers.authorization)
+      if (refuse && body.includes('temperature')) { res.statusCode = 400; return res.end('{"error":"temperature is not supported"}') }
+      if (refuse && !body) { res.statusCode = 401; return res.end('{}') }
       if (req.url === '/v1/models') return res.end(JSON.stringify({ data: [{ id: 'b' }, { id: 'a' }] }))
       prompts.push(body)
       res.end(JSON.stringify({ choices: [{ message: { content: replies.shift() ?? '' } }] }))
@@ -45,10 +50,40 @@ describe('language-model bots', () => {
   it('gives up after three tries', async () => {
     replies = ['x', 'y', 'z', 'e4']
     expect(await llmMove({ baseUrl: url, model: 'a', temperature: 0 }, new Chess())).toBeNull()
+    // With the internet off, only models on this computer are asked.
+    llmAccess.offline = () => true
+    expect(await llmMove({ baseUrl: url, model: 'a', temperature: 0 }, new Chess())).toBe('e2e4')
+    for (const far of ['https://models.example/v1', 'http://192.168.1.5:11434/v1', 'http://localhost.example/v1']) await expect(listModels(far)).rejects.toThrow('Internet is off')
+    llmAccess.offline = () => false
   })
   it('explains when no server is running', async () => {
     await expect(listModels('http://127.0.0.1:9/v1')).rejects.toThrow(/running/)
     await expect(listModels('file:///c:/x')).rejects.toThrow(/http/)
+  })
+})
+
+describe('API keys', () => {
+  afterAll(() => { llmAccess.key = () => undefined; refuse = false })
+  it('sends the key to its own service and nowhere else', async () => {
+    llmAccess.key = (origin) => (origin === new URL(url).origin ? 'test-key' : undefined)
+    auth = []
+    await chat(url, 'a', [], 0)
+    await listModels(url)
+    expect(auth).toEqual(['Bearer test-key', 'Bearer test-key'])
+    llmAccess.key = () => undefined
+    auth = []
+    await listModels(url)
+    expect(auth).toEqual([undefined])
+  })
+  it('never sends a key without encryption', async () => {
+    llmAccess.key = () => 'test-key'
+    await expect(listModels('http://example.com/v1')).rejects.toThrow(/https/)
+  })
+  it('copes with models that refuse a temperature, and explains a bad key', async () => {
+    refuse = true
+    replies = ['hello']
+    expect(await chat(url, 'a', [], 0.3)).toBe('hello')
+    await expect(listModels(url)).rejects.toThrow(/did not accept the API key/)
   })
 })
 
@@ -80,6 +115,10 @@ describe('engines', () => {
     expect(r[5]).toMatchObject({ san: 'Nf6', verdict: 'blunder' })
     expect(r[5].practice).toBeTruthy()
     expect(r[6].verdict).toBe('best')
+    const turn = turningPoint(r, evals)!
+    expect(turn).toMatchObject({ ply: 5, white: false })
+    expect(turn.to).toBeLessThan(turn.from)
+    expect(turningPoint(r.slice(0, 1), evals.slice(0, 2))).toBeNull()
     expect(accuracyOf(r.filter((m) => m.ply % 2 === 0))!).toBeGreaterThan(accuracyOf(r.filter((m) => m.ply % 2 === 1))!)
   })
 })

@@ -1,8 +1,10 @@
 id: video-rules
-title: Watch: Learn the Rules
+title: Learn the Rules
 kind: video
 order: 11
 level: New to chess
+area: basics
+rating: [0, 600]
 summary: A national master teaches the rules from an empty board to a first game.
 lessons:
   - id: vr-1

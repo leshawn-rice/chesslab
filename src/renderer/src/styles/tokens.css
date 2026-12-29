@@ -1,0 +1,213 @@
+/* Design tokens. Components use these variables only, so both themes stay in step.
+ * Graphite surfaces and one gold accent; the board is the most colorful thing on screen. */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces, darkest to lightest. */
+  --bg: #16181b;        /* window background */
+  --bg-elev: #1c1f23;   /* sidebar, inputs, trays */
+  --surface: #22262b;   /* cards and panels */
+  --surface-2: #2c3138; /* hover, pressed, nested chips */
+  --overlay: rgba(8, 9, 11, 0.66);
+
+  --border: #30353c;        /* dividers and card edges (decorative) */
+  --border-mid: #434a53;    /* button edges, hover outlines */
+  --border-strong: #78828d; /* input outlines; 3:1 on every surface */
+
+  --text: #f2f3f4;
+  --text-2: #bcc2c9; /* secondary text */
+  --text-3: #969ea7; /* meta and captions. Smallest allowed contrast */
+
+  --accent: #f0bf4c;       /* gold: primary actions, current location */
+  --accent-ink: #221a06;   /* text on --accent */
+  --accent-soft: rgba(240, 191, 76, 0.13);
+  --accent-text: #f0bf4c;
+
+  /* Hues. Each has a -soft tint for backgrounds. */
+  --teal: #6fcab9;
+  --teal-soft: rgba(111, 202, 185, 0.14);
+  --blue: #86b3f5;
+  --blue-soft: rgba(134, 179, 245, 0.13);
+  --pink: #e79bc4;
+  --pink-soft: rgba(231, 155, 196, 0.14);
+  --green: #7fce8b;
+  --green-soft: rgba(127, 206, 139, 0.14);
+  --red: #f28b7d;
+  --red-soft: rgba(242, 139, 125, 0.14);
+  --orange: #f2a766;
+  --orange-soft: rgba(242, 167, 102, 0.14);
+
+  /* One color for each section, for its icon. See sections.tsx. */
+  --sec-home: #4fc3f7;
+  --sec-play: #6fce6a;
+  --sec-coach: #f0bf4c;
+  --sec-games: #d9a066;
+  --sec-analysis: #3fd0bd;
+  --sec-bots: #b794f6;
+  --sec-lessons: #6ea8fe;
+  --sec-videos: #f4716a;
+  --sec-notebooks: #c3cf5a;
+  --sec-practice: #f078b8;
+  --sec-puzzles: #ff9a4a;
+  --sec-stats: #4fc3d9;
+  --sec-settings: #a3b1c0;
+
+  --link: var(--blue);
+  --focus-color: var(--accent);
+  --plot-bg: #1c1f23;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.5);
+
+  --selection: rgba(134, 179, 245, 0.3);
+  --scrollbar: #3b424a;
+  --scrollbar-hover: #525b65;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f2f3f1;
+  --bg-elev: #f9faf8;
+  --surface: #ffffff;
+  --surface-2: #ecefeb;
+  --overlay: rgba(28, 32, 30, 0.42);
+
+  --border: #dfe2dd;
+  --border-mid: #c5cac3;
+  --border-strong: #7b837b;
+
+  --text: #1c2023;
+  --text-2: #495057;
+  --text-3: #636a70;
+
+  --accent: #8a6200;     /* gold darkens so it still carries white text */
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(176, 128, 8, 0.12);
+  --accent-text: #7a5700;
+
+  --teal: #17705f;
+  --teal-soft: rgba(23, 112, 95, 0.1);
+  --blue: #2a5fb0;
+  --blue-soft: rgba(42, 95, 176, 0.09);
+  --pink: #a03a76;
+  --pink-soft: rgba(160, 58, 118, 0.1);
+  --green: #24733a;
+  --green-soft: rgba(36, 115, 58, 0.1);
+  --red: #b53628;
+  --red-soft: rgba(181, 54, 40, 0.09);
+  --orange: #97500c;
+  --orange-soft: rgba(168, 90, 18, 0.1);
+
+  /* One color for each section, for its icon. See sections.tsx. */
+  --sec-home: #0a7cab;
+  --sec-play: #2c8a3c;
+  --sec-coach: #a06e00;
+  --sec-games: #8e5a2a;
+  --sec-analysis: #0d8573;
+  --sec-bots: #7a4fd0;
+  --sec-lessons: #2a66cc;
+  --sec-videos: #cf3f35;
+  --sec-notebooks: #6b7410;
+  --sec-practice: #c13683;
+  --sec-puzzles: #c2570a;
+  --sec-stats: #0b7285;
+  --sec-settings: #5b6876;
+
+  --link: var(--blue);
+  --focus-color: var(--blue);
+  --plot-bg: #f9faf8;
+
+  --shadow-sm: 0 1px 2px rgba(24, 32, 28, 0.06);
+  --shadow: 0 6px 20px rgba(24, 32, 28, 0.08);
+  --shadow-lg: 0 18px 48px rgba(24, 32, 28, 0.16);
+
+  --selection: rgba(42, 95, 176, 0.18);
+  --scrollbar: #cbd0c9;
+  --scrollbar-hover: #a6ada4;
+}
+
+/* Scale tokens, the same in both themes. */
+:root {
+  /* Figtree is bundled (SIL OFL), so the app looks the same on Windows 10 and 11. */
+  --font-ui: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+  --font-read: var(--font-ui);
+  --font-mono: 'Cascadia Mono', 'Consolas', monospace;
+
+  --reading-scale: 1;
+
+  --fs-2xs: 12px;  /* nav group labels */
+  --fs-xs: 12px;   /* tags, captions */
+  --fs-sm: 13.5px; /* secondary text */
+  --fs-md: 15px;   /* body */
+  --fs-lg: 17px;   /* card titles */
+  --fs-xl: 20px;   /* panel titles */
+  --fs-2xl: 24px;  /* hero titles */
+  --fs-3xl: 30px;  /* page titles */
+  --fs-4xl: 36px;
+  --fs-read: calc(17px * var(--reading-scale));
+  --fs-read-sm: calc(16px * var(--reading-scale));
+  --lh-tight: 1.25;
+  --lh-ui: 1.5;
+  --lh-read: 1.6;
+
+  --measure: 720px;
+  --page-max: 1120px;
+
+  /* 4px spacing grid. */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* Main buttons and the logo stay gold in both themes. */
+  --primary: #f0bf4c;
+  --primary-hover: #f7cd68;
+  --primary-ink: #221a06;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --titlebar-h: 36px; /* matches titleBarOverlay in src/main/index.ts */
+  --sidebar-w: 216px;
+  --panel-w: 364px;
+  --control-h: 38px;
+  --control-h-sm: 32px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 300ms;
+
+  --z-sticky: 10;
+  --z-drawer: 500;
+  --z-modal: 900;
+  --z-toast: 1000;
+  --z-tooltip: 1100;
+}
+@media (max-width: 1080px) {
+  :root { --sidebar-w: 64px; --panel-w: 340px; }
+}
+@media (max-width: 860px) {
+  :root { --sidebar-w: 56px; --panel-w: 292px; }
+}
+
+/* Reduced motion: OS preference, or data-reduce-motion on <html>. */
+[data-reduce-motion='true'] { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+[data-reduce-motion='true'] * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; }
+  * { animation: none !important; }
+}

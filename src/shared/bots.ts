@@ -1,4 +1,5 @@
-import type { HouseLevel } from './engine'
+import { Chess } from 'chess.js'
+import type { HouseLevel, Style } from './engine'
 
 interface BotBase {
   id: string
@@ -18,24 +19,84 @@ export type Bot = BotBase &
   (
     | { kind: 'house'; level: HouseLevel }
     | { kind: 'maia' }
+    | { kind: 'coach' }
+    /** Opens as the person does, from their own games, and then plays at a level. */
+    | { kind: 'double' }
     | { kind: 'stockfish'; full?: boolean }
     | { kind: 'uci'; command: string; args: string[]; moveTimeMs: number; options: Record<string, string> }
     | { kind: 'llm'; baseUrl: string; model: string; temperature: number }
   )
 export type CustomBot = Extract<Bot, { kind: 'uci' | 'llm' }>
 
+/** How strong a double can be. From above Maia's range, Stockfish plays for it. */
+export const STRONGEST_DOUBLE = 3000
+
+/** The characters' ratings come from games between them and Stockfish at set strengths (measure-bots.mjs and
+ * play-reviewed-games.mjs in scripts), about 1500 in all. Up to Milo they are off by up to 150 points, and from Hugo by up to 100.
+ * Pip has nobody weaker to play, so 100 is a rough guess.
+ * They are on Stockfish's scale. Lichess ratings run higher: about the same up to 1000, 100 to 200 more at 1450, and 200 to 400 more from 1750.
+ * Measure again after changing a level. */
 export const BUILT_IN_BOTS: Bot[] = [
-  { id: 'pip', kind: 'house', name: 'Pip', badge: 'P', rating: 250, blurb: 'Just learned how the pieces move. Often plays anything.', level: { depth: 1, quiesce: false, noise: 200, blunder: 0.6, timeMs: 300 } },
-  { id: 'greta', kind: 'house', name: 'Greta', badge: 'G', rating: 550, blurb: 'Grabs whatever she can reach and forgets you get a turn too.', openings: ['Scandinavian', 'Scotch'], level: { depth: 1, quiesce: false, noise: 60, blunder: 0.2, timeMs: 300 } },
-  { id: 'milo', kind: 'house', name: 'Milo', badge: 'M', rating: 850, blurb: 'Sees your next move, but still leaves pieces hanging now and then.', openings: ['Italian', 'French'], level: { depth: 2, quiesce: false, noise: 70, blunder: 0.09, timeMs: 500 } },
-  { id: 'nadia', kind: 'house', name: 'Nadia', badge: 'N', rating: 1150, blurb: 'Careful with trades and rarely gives anything away for free.', openings: ['Caro-Kann', 'London'], level: { depth: 3, quiesce: true, noise: 40, blunder: 0.03, timeMs: 800 } },
-  { id: 'otto', kind: 'house', name: 'Otto', badge: 'O', rating: 1450, blurb: 'Looks as far ahead as he can. Beat him with a plan, not a trick.', openings: ["Queen's Gambit", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 10, blunder: 0, timeMs: 1500 } },
-  { id: 'maia', kind: 'maia', name: 'Maia', badge: 'Ma', range: { min: 1000, max: 2000, step: 100 }, blurb: 'A neural network trained on human games. Makes the moves, and the mistakes, people make at the rating you pick.' },
+  { id: 'coach', kind: 'coach', name: 'Coach', badge: 'C', range: { min: 400, max: 2200, step: 100 }, blurb: 'Plays at the level you pick and talks about your moves as you go. You can ask questions. Never rated.' },
+  { id: 'double', kind: 'double', name: 'Your double', badge: 'Y', range: { min: 400, max: STRONGEST_DOUBLE, step: 100 }, blurb: 'Opens the way you do, mistakes included, and then plays at your level. See your own openings from the other side. Never rated.' },
+  { id: 'pip', kind: 'house', name: 'Pip', badge: 'P', rating: 100, blurb: 'Just learned how the pieces move. Pushes pawns and often plays anything.', level: { depth: 1, quiesce: false, noise: 200, blunder: 0.66, timeMs: 300, style: 'pawns', taste: 120 } },
+  { id: 'greta', kind: 'house', name: 'Greta', badge: 'G', rating: 400, blurb: 'Grabs whatever she can reach and forgets that you get a turn too.', openings: ['Scandinavian', 'Scotch'], level: { depth: 1, quiesce: false, noise: 60, blunder: 0.2, timeMs: 300, style: 'grab', taste: 100 } },
+  { id: 'tilda', kind: 'house', name: 'Tilda', badge: 'T', rating: 650, blurb: 'Brings her queen out at once and keeps moving it. Chase it, and develop your pieces while she runs.', openings: ['Scandinavian', 'Vienna'], level: { depth: 2, quiesce: false, noise: 100, blunder: 0.19, timeMs: 500, style: 'queen', taste: 100 } },
+  { id: 'milo', kind: 'house', name: 'Milo', badge: 'M', rating: 800, blurb: 'Heads straight for your king and loves a check. Leaves pieces hanging on the way.', openings: ['Italian', 'French'], level: { depth: 2, quiesce: false, noise: 70, blunder: 0.09, timeMs: 500, style: 'attack', taste: 70 } },
+  { id: 'hugo', kind: 'house', name: 'Hugo', badge: 'H', rating: 1200, blurb: 'Loves his knights and hops them toward your king. Look out for forks.', openings: ['Four Knights', 'Petrov'], level: { depth: 2, quiesce: true, noise: 60, blunder: 0.04, timeMs: 600, style: 'knights', taste: 60 } },
+  { id: 'nadia', kind: 'house', name: 'Nadia', badge: 'N', rating: 1500, blurb: 'Swaps pieces whenever the trade is fair, and rarely gives anything away for free.', openings: ['Caro-Kann', 'London'], level: { depth: 3, quiesce: true, noise: 25, blunder: 0.01, timeMs: 800, style: 'trade', taste: 60 } },
+  { id: 'iris', kind: 'house', name: 'Iris', badge: 'I', rating: 1700, blurb: 'Loves her bishops, gives them long diagonals and hates to trade them. Block their way with pawns, or swap them off.', openings: ['Italian', "King's Indian"], level: { depth: 4, quiesce: true, noise: 20, blunder: 0.005, timeMs: 1200, style: 'bishops', taste: 50 } },
+  { id: 'otto', kind: 'house', name: 'Otto', badge: 'O', rating: 1950, blurb: 'Tucks his king away, keeps his pieces protected and looks far ahead. Beat him with a plan, not a trick.', openings: ["Queen's Gambit", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 10, blunder: 0, timeMs: 1500, style: 'defend', taste: 30 } },
+  { id: 'vera', kind: 'house', name: 'Vera', badge: 'V', rating: 2050, blurb: 'Takes away your good squares one by one until you run out of moves. Trade pieces to get some room.', openings: ['Ruy Lopez', 'Slav'], level: { depth: 5, quiesce: true, noise: 25, blunder: 0, timeMs: 1200, strong: true, style: 'squeeze', taste: 25 } },
+  { id: 'soren', kind: 'house', name: 'Soren', badge: 'S', rating: 2150, blurb: 'Puts every piece on its best square and punishes slow moves. The strongest of the characters.', openings: ['Catalan', "King's Indian", 'Sicilian'], level: { depth: 6, quiesce: true, noise: 20, blunder: 0, timeMs: 1500, strong: true, style: 'active', taste: 20 } },
+  { id: 'maia', kind: 'maia', name: 'Maia', badge: 'Ma', range: { min: 1200, max: 1600, step: 100 }, blurb: 'A neural network trained on human games. Makes the moves, and the mistakes, people make at the rating you pick.' },
   { id: 'stockfish', kind: 'stockfish', name: 'Stockfish', badge: 'SF', range: { min: 1320, max: 3000, step: 20 }, blurb: 'The classic engine, held back to the rating you pick.' },
   { id: 'stockfish-full', kind: 'stockfish', full: true, name: 'Stockfish Unleashed', badge: 'SF', rating: 3300, blurb: 'No limits. Nobody beats it, but you can see how long you last.' }
 ]
 
+/** A bot near a rating: Maia where it can play at that level, one of the characters below and above that, and Stockfish for the strongest. */
+export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {
+  const maia = bots.find((b) => b.id === 'maia')
+  if (maia?.range && rating >= maia.range.min && rating <= maia.range.max) return { bot: maia, rating: Math.round(rating / 100) * 100 }
+  const stockfish = bots.find((b) => b.id === 'stockfish')
+  if (stockfish?.range && rating > 2200) return { bot: stockfish, rating: Math.min(stockfish.range.max, Math.round(rating / 20) * 20) }
+  const bot = bots.filter((b) => b.kind === 'house').sort((a, b) => Math.abs(a.rating! - rating) - Math.abs(b.rating! - rating))[0]
+  return { bot, rating: bot.rating ?? null }
+}
+
+/** A level with a style that was asked for, or with none. */
+const styled = ({ style: _own, taste: _much, ...level }: HouseLevel, style?: Style): HouseLevel => ({ ...level, ...(style ? { style, taste: 70 } : {}) })
+
+const MAIA = BUILT_IN_BOTS.find((b) => b.kind === 'maia')!.range!
+
+/** Who chooses the coach's moves at a level. Language models play too badly to do it themselves. */
+export function coachOpponent(rating: number, style?: Style): { bot: Bot; rating: number } {
+  const base = { id: 'coach', name: 'Coach', badge: 'C', blurb: '' }
+  if (!style && rating > MAIA.max) return { bot: { ...base, kind: 'stockfish' }, rating }
+  if (!style && rating >= MAIA.min) return { bot: { ...base, kind: 'maia' }, rating }
+  // Between two house bots, with neither one's habits. A style that was asked for works only here.
+  const ladder = BUILT_IN_BOTS.flatMap((b) => (b.kind === 'house' ? [{ at: b.rating!, level: b.level }] : []))
+  const i = Math.max(0, ladder.findLastIndex((b) => b.at <= rating))
+  const low = ladder[i]
+  const high = ladder[i + 1] ?? low
+  const t = high === low ? 0 : Math.max(0, (rating - low.at) / (high.at - low.at))
+  const mix = (a: number, b: number) => a + (b - a) * t
+  // The strongest bots search in another way, so there is nothing in between: take the nearer one.
+  if (low.level.strong !== high.level.strong) return { bot: { ...base, kind: 'house', level: styled((t < 0.5 ? low : high).level, style) }, rating }
+  // How far a bot looks ahead has no halfway, so that comes from the nearer one.
+  const { depth, quiesce, timeMs, strong } = (t < 0.5 ? low : high).level
+  return { bot: { ...base, kind: 'house', level: styled({ depth, quiesce, timeMs, ...(strong ? { strong } : {}), noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder) }, style) }, rating }
+}
+
 export const botRating = (bot: Bot, chosen?: number) => (bot.range ? chosen ?? bot.range.min : bot.rating)
+
+/** Stands in for a server address: the llama.cpp that ChessLab runs itself. */
+export const LLAMA_CPP = 'llama.cpp'
+/** Whether a model runs on this computer, so that nothing typed leaves it. */
+export const isLocal = (url: string): boolean => { if (url === LLAMA_CPP) return true; try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(url).hostname) } catch { return false } }
+
+/** Whether the coach has a language model it may use. */
+export const canUseModel = (s: { coachUrl?: string; coachModel?: string; offline?: string }): boolean => !!s.coachUrl && !!s.coachModel && (s.offline !== 'on' || isLocal(s.coachUrl))
 
 const LEGALITY_TRIES = 3
 
@@ -71,3 +132,41 @@ export function movePrompt(fen: string, history: string[], legal: Array<{ san: s
   ]
 }
 export { LEGALITY_TRIES }
+
+export const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
+const side = (c: string) => (c === 'w' ? 'White' : 'Black')
+
+/** A move in words, with the facts a model tends to get wrong. */
+export function inWords(fen: string, san: string): string {
+  const g = new Chess(fen)
+  const m = g.move(san)
+  const facts = [`${side(m.color)} ${NAMES[m.piece]} from ${m.from} to ${m.to}`]
+  if (m.captured) facts.push(`it captures a ${NAMES[m.captured]}`)
+  if (m.promotion) facts.push(`it becomes a ${NAMES[m.promotion]}`)
+  if (g.isCheckmate()) facts.push('it is checkmate')
+  else if (g.isCheck()) facts.push('it gives check')
+  const takers = g.moves({ verbose: true }).filter((x) => x.to === m.to && x.captured)
+  if (takers.length) facts.push(`it can then be captured by the ${takers.map((x) => `${NAMES[x.piece]} on ${x.from}`).join(', ')}`)
+  return `${m.san} (${facts.join('; ')})`
+}
+
+export function coachPrompt(q: { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }): Array<{ role: 'system' | 'user'; content: string }> {
+  const g = new Chess(q.fen)
+  const pieces = g.board().flat().filter((p) => p !== null).map((p) => `${side(p.color)} ${NAMES[p.type]} ${p.square}`).join(', ')
+  const next = new Chess(q.fen)
+  next.move(q.played)
+  return [
+    { role: 'system', content: 'You are a friendly chess coach for an improving player. A strong engine has already analyzed the position; trust its verdict and the facts given, and do not invent other moves or lines. Explain in at most four short sentences, in plain American English, what the played move missed and what the better move does. Do not mention scores.' },
+    {
+      role: 'user',
+      content: [
+        `${side(g.turn())} is to move. Position (FEN): ${q.fen}`,
+        `Pieces: ${pieces}`,
+        `Played: ${inWords(q.fen, q.played)}. Score after it: ${q.evalAfter}`,
+        q.reply ? `The strongest answer to it: ${inWords(next.fen(), q.reply)}` : '',
+        q.best ? `Better: ${inWords(q.fen, q.best)}. Score before the move: ${q.evalBefore}` : '',
+        "Scores are in pawns; plus is good for White, minus is good for Black."
+      ].filter(Boolean).join('\n')
+    }
+  ]
+}

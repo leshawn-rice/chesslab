@@ -1,8 +1,10 @@
 id: video-endgames
-title: Watch: Endgames
+title: Endgames
 kind: video
 order: 15
 level: 800 to 2000
+area: endgames
+rating: [800, 2000]
 summary: From basic checkmates to the two rook endings every strong player knows.
 lessons:
   - id: ve-1
