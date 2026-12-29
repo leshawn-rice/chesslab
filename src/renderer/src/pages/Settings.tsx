@@ -91,7 +91,6 @@ export function SettingsPage() {
       </section>
       <section className="card stack" style={{ gap: 14 }}>
         <div className="row"><h2 className="grow">Coach</h2><span className={`tag ${canUseModel(settings) ? 'good' : ''}`}>{canUseModel(settings) ? 'On' : 'Off'}</span></div>
-        <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
       <ReportSettings />

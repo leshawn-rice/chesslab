@@ -192,6 +192,7 @@ test('a local language model can be added, played and used as the coach', async 
   await resign()
 
   await nav('Settings')
+  await page.getByText('Use another model, a server or an API key').click()
   await page.getByRole('button', { name: 'Online, with an API key' }).click()
   await expect(page.getByLabel('API key')).toHaveAttribute('type', 'password')
   await shot('11-settings-online')
@@ -261,7 +262,7 @@ test('the coach plays, comments on every move and answers questions, and is sile
   await page.getByRole('button', { name: 'Start game' }).click()
   await move('e2', 'e4'); await moved(2)
   await expect(coach.locator('.coach-line')).toContainText('e4')
-  await expect(coach.getByRole('link', { name: 'Set up a model' })).toBeVisible()
+  await expect(coach.getByRole('link', { name: 'Set up the coach’s language model' })).toBeVisible()
   await resign()
 
   await newGame('Pip')
@@ -277,6 +278,7 @@ test('a real model runs inside ChessLab as a bot and as the coach', async () => 
   test.setTimeout(180000)
   await app.evaluate(({ dialog }, file) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] }) }, model!)
   await nav('Settings')
+  await page.getByText('Use another model, a server or an API key').click()
   await page.getByRole('button', { name: 'Inside ChessLab' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()
   await expect(page.getByLabel('Model file')).toHaveValue(basename(model!))

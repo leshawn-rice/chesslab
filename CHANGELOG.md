@@ -6,6 +6,7 @@ What is new in each version. The Release workflow puts the part about a version 
 
 In progress.
 
+- Set up a language model for the coach with one button. ChessLab picks a free one that suits your computer, downloads it, tries it and turns it on. You need no account or API key.
 - Each explanation from the coach says whether ChessLab wrote it, whether a model's wording was checked, or whether nothing could check it. You can open the facts and Stockfish's lines behind it.
 - The coach says so when it cannot judge something, such as a long-term plan or how safe a king is. Many more wrong explanations from a language model are caught before you see them.
 - You can report a wrong explanation. Reports stay on your computer, and you can copy or delete them in Settings.

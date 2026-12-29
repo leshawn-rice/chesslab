@@ -186,7 +186,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
           <input className="grow" aria-label="Ask the coach" placeholder={game ? 'Ask about this game' : 'Ask about this position'} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button className="btn icon" aria-label="Send question" title={waiting ? 'You can ask when it is your turn' : undefined} disabled={asking || waiting || !question.trim()}><Send size={16} /></button>
         </form>
-      {!on && <p className="small faint"><Link to="/coach?setup=1">Set up a model</Link> for fuller comments and answers.</p>}
+      {!on && <p className="small faint"><Link to="/coach?setup=1">Set up the coach’s language model</Link> for fuller comments and answers.</p>}
     </section>
   )
 }

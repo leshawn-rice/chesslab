@@ -94,7 +94,7 @@ export function plainRest(m: Moment, view: CoachView): string {
 export const leftOpening = (m: Moment, v: CoachView): string => (m.book?.left && v.opening && m.color === v.color ? `That leaves the ${v.opening}, where ${m.book.left.join(' or ')} is usual here. Let's play on. ` : '')
 
 export type Message = { role: 'system' | 'user'; content: string }
-export const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no numbers for scores.'
+export const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no scores. Write moves and squares the way they are given, such as Nf3 and e4.'
 
 /** Everything a comment may say about a move, in plain sentences. */
 export function factsOf(m: Moment, v: CoachView): string[] {
@@ -141,5 +141,10 @@ export function staysOnFacts(text: string, m: Moment, v: CoachView): boolean {
   const { moves, captures } = knownOf(m)
   return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.verdict, mover: m.color, moves, captures })
 }
-export const tidy = (reply: string) => reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/[*_#`]+(?=\S)|(?<=\S)[*_`]+/g, '').trim()
+const DIGITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
+/** Small models sometimes spell squares out: "on e four", "Qxfthree". Glued together they count only after a piece or a capture, because "done" is a word. "a" is one too, so alone it takes a word like "on" in front and the end of a phrase behind. */
+const NUMBER = `(${DIGITS.join('|')})\\b`
+const SPELLED = [new RegExp(`\\b((?:[KQRBN][a-h1-8]?x?|[a-h]x)[a-h]) ?${NUMBER}`, 'g'), new RegExp(`(?<!['’])\\b([b-h]) ${NUMBER}`, 'g'), new RegExp(`(?<=\\b(?:on|to|from) )(a) ${NUMBER}(?=[.,;!?]|$)`, 'g')]
+export const squaresInDigits = (text: string) => SPELLED.reduce((t, r) => t.replace(r, (_, at: string, n: string) => at + (DIGITS.indexOf(n) + 1)), text)
+export const tidy = (reply: string) => squaresInDigits(reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/[*_#`]+(?=\S)|(?<=\S)[*_`]+/g, '').trim())
 

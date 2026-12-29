@@ -36,9 +36,13 @@ Stockfish, Maia, llama.cpp and the coach's voices are included. Language models 
 
 ## Set up the coach
 
-The coach works without a language model, but its comments are plainer and it understands fewer questions. To give it one, open **Coach** and choose:
+The coach works without a language model, but its comments are plainer and it understands fewer questions.
 
-- a model file on your computer, in GGUF format. Gemma 4 12B did best in our tests. It is 7 GB and needs a graphics card with about 10 GB of memory to be quick.
+To give it one, press **Set up the coach** on Home, on the Coach page or in Settings. ChessLab picks a free model that suits your computer, downloads it, tries it out and turns it on. That is Gemma 4 12B (7.0 GB) with a graphics card of 10 GB or more, and otherwise Gemma 4 E4B (5.2 GB). E4B needs a graphics card with 4 GB, or 12 GB of main memory and some patience. You can pause the download and go on later. Nothing is downloaded before you press the button. The file is kept in the folder `models`, next to `chesslab.sqlite` (see below). Uninstalling ChessLab leaves it there, so choose **Delete the model** in Settings first if you want the space back.
+
+You can also choose something else under **Use another model, a server or an API key**:
+
+- a model file on your computer, in GGUF format
 - a local server such as Ollama or LM Studio
 - an online service, with your own API key
 
@@ -84,7 +88,7 @@ Open **My bots**.
 - Language model, on a local server: start Ollama, LM Studio, vLLM or another server with an OpenAI-style address, then choose **Find models**.
 - Language model, online: choose a service, paste your API key and choose a model. Your system encrypts the key for your account, and ChessLab sends it only to that service.
 
-The **Coach** page offers the same three choices. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
+The coach can use the same three kinds of model. ChessLab refuses a language model's illegal moves and asks again. After three bad answers it picks a move and tells you.
 
 ### Models tried on an RTX 3060 (12 GB)
 
