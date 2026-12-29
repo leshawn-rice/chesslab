@@ -142,7 +142,7 @@ Dependabot opens pull requests with package updates into `development` every wee
 
 "Played like" in a review is a rough estimate from that game's moves, fitted to 540 Lichess games between people rated 400 to 2200. On other games it was typically off by about 350 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it stays within about 150 points of it.
 
-Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
+Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. [The bot benchmark](docs/bot-benchmark.md) has the latest measurements and their limits. The lowest ones are the least certain.
 
 ## License
 

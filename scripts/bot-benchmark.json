@@ -1,0 +1,723 @@
+{
+ "made": "December 29, 2026",
+ "bots": [
+  {
+   "id": "pip",
+   "kind": "house",
+   "name": "Pip",
+   "settings": "pip [{\"depth\":1,\"quiesce\":false,\"noise\":200,\"blunder\":0.66,\"timeMs\":300,\"style\":\"pawns\",\"taste\":120},null]",
+   "shown": 100,
+   "games": 20,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 500,
+    "range": [
+     500,
+     500
+    ],
+    "loss": 19.2,
+    "best": 8,
+    "blunders": 36.3,
+    "same": 7,
+    "parts": {
+     "early": 500,
+     "middle": 500,
+     "endings": 500
+    }
+   },
+   "ms": 0
+  },
+  {
+   "id": "greta",
+   "kind": "house",
+   "name": "Greta",
+   "settings": "greta [{\"depth\":1,\"quiesce\":false,\"noise\":60,\"blunder\":0.2,\"timeMs\":300,\"style\":\"grab\",\"taste\":100},[\"Scandinavian\",\"Scotch\"]]",
+   "shown": 400,
+   "games": 18,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 500,
+    "range": [
+     500,
+     500
+    ],
+    "loss": 20,
+    "best": 17,
+    "blunders": 40.8,
+    "same": 16,
+    "parts": {
+     "early": 500,
+     "middle": 500,
+     "endings": 500
+    }
+   },
+   "ms": 0
+  },
+  {
+   "id": "tilda",
+   "kind": "house",
+   "name": "Tilda",
+   "settings": "tilda [{\"depth\":2,\"quiesce\":false,\"noise\":100,\"blunder\":0.19,\"timeMs\":500,\"style\":\"queen\",\"taste\":100},[\"Scandinavian\",\"Vienna\"]]",
+   "shown": 650,
+   "games": 20,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 500,
+    "range": [
+     500,
+     500
+    ],
+    "loss": 11,
+    "best": 19,
+    "blunders": 18.5,
+    "same": 17,
+    "parts": {
+     "early": 500,
+     "middle": 500,
+     "endings": 500
+    }
+   },
+   "ms": 1
+  },
+  {
+   "id": "milo",
+   "kind": "house",
+   "name": "Milo",
+   "settings": "milo [{\"depth\":2,\"quiesce\":false,\"noise\":70,\"blunder\":0.09,\"timeMs\":500,\"style\":\"attack\",\"taste\":70},[\"Italian\",\"French\"]]",
+   "shown": 800,
+   "games": 34,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 619,
+    "range": [
+     500,
+     684
+    ],
+    "loss": 8.7,
+    "best": 25,
+    "blunders": 14.2,
+    "same": 23,
+    "parts": {
+     "early": 500,
+     "middle": 675,
+     "endings": 668
+    }
+   },
+   "ms": 1
+  },
+  {
+   "id": "hugo",
+   "kind": "house",
+   "name": "Hugo",
+   "settings": "hugo [{\"depth\":2,\"quiesce\":true,\"noise\":60,\"blunder\":0.04,\"timeMs\":600,\"style\":\"knights\",\"taste\":60},[\"Four Knights\",\"Petrov\"]]",
+   "shown": 1200,
+   "games": 211,
+   "strength": 1187,
+   "off": 70,
+   "play": {
+    "positions": 2650,
+    "like": 1034,
+    "range": [
+     949,
+     1117
+    ],
+    "loss": 5.9,
+    "best": 30,
+    "blunders": 7.3,
+    "same": 24,
+    "parts": {
+     "early": 951,
+     "middle": 1192,
+     "endings": 908
+    }
+   },
+   "ms": 7
+  },
+  {
+   "id": "nadia",
+   "kind": "house",
+   "name": "Nadia",
+   "settings": "nadia [{\"depth\":3,\"quiesce\":true,\"noise\":25,\"blunder\":0.01,\"timeMs\":800,\"style\":\"trade\",\"taste\":60},[\"Caro-Kann\",\"London\"]]",
+   "shown": 1500,
+   "games": 220,
+   "strength": 1498,
+   "off": 51,
+   "play": {
+    "positions": 2650,
+    "like": 1472,
+    "range": [
+     1377,
+     1562
+    ],
+    "loss": 4.3,
+    "best": 37,
+    "blunders": 5,
+    "same": 30,
+    "parts": {
+     "early": 1369,
+     "middle": 1664,
+     "endings": 1396
+    }
+   },
+   "ms": 40
+  },
+  {
+   "id": "iris",
+   "kind": "house",
+   "name": "Iris",
+   "settings": "iris [{\"depth\":4,\"quiesce\":true,\"noise\":20,\"blunder\":0.005,\"timeMs\":1200,\"style\":\"bishops\",\"taste\":50},[\"Italian\",\"King's Indian\"]]",
+   "shown": 1700,
+   "games": 174,
+   "strength": 1689,
+   "off": 60,
+   "play": {
+    "positions": 2650,
+    "like": 1585,
+    "range": [
+     1492,
+     1671
+    ],
+    "loss": 3.8,
+    "best": 37,
+    "blunders": 3.4,
+    "same": 29,
+    "parts": {
+     "early": 1487,
+     "middle": 1739,
+     "endings": 1690
+    }
+   },
+   "ms": 208
+  },
+  {
+   "id": "otto",
+   "kind": "house",
+   "name": "Otto",
+   "settings": "otto [{\"depth\":6,\"quiesce\":true,\"noise\":10,\"blunder\":0,\"timeMs\":1500,\"style\":\"defend\",\"taste\":30},[\"Queen's Gambit\",\"Sicilian\"]]",
+   "shown": 1950,
+   "games": 18,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 1991,
+    "range": [
+     1904,
+     2107
+    ],
+    "loss": 3,
+    "best": 41,
+    "blunders": 2.4,
+    "same": 32,
+    "parts": {
+     "early": 1961,
+     "middle": 2033,
+     "endings": 2062
+    }
+   },
+   "ms": 1188
+  },
+  {
+   "id": "vera",
+   "kind": "house",
+   "name": "Vera",
+   "settings": "vera [{\"depth\":5,\"quiesce\":true,\"noise\":25,\"blunder\":0,\"timeMs\":1200,\"strong\":true,\"style\":\"squeeze\",\"taste\":25},[\"Ruy Lopez\",\"Slav\"]]",
+   "shown": 2050,
+   "games": 16,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2143,
+    "range": [
+     2049,
+     2251
+    ],
+    "loss": 2.7,
+    "best": 45,
+    "blunders": 2.3,
+    "same": 32,
+    "parts": {
+     "early": 2144,
+     "middle": 2138,
+     "endings": 2164
+    }
+   },
+   "ms": 130
+  },
+  {
+   "id": "soren",
+   "kind": "house",
+   "name": "Soren",
+   "settings": "soren [{\"depth\":6,\"quiesce\":true,\"noise\":20,\"blunder\":0,\"timeMs\":1500,\"strong\":true,\"style\":\"active\",\"taste\":20},[\"Catalan\",\"King's Indian\",\"Sicilian\"]]",
+   "shown": 2150,
+   "games": 14,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2242,
+    "range": [
+     2137,
+     2350
+    ],
+    "loss": 2.5,
+    "best": 46,
+    "blunders": 1.8,
+    "same": 33,
+    "parts": {
+     "early": 2227,
+     "middle": 2287,
+     "endings": 2155
+    }
+   },
+   "ms": 326
+  },
+  {
+   "id": "stockfish-1320",
+   "kind": "stockfish",
+   "name": "Stockfish at 1320",
+   "settings": "stockfish-1320",
+   "shown": 1320,
+   "games": 94,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 1472,
+    "range": [
+     1349,
+     1594
+    ],
+    "loss": 4.9,
+    "best": 35,
+    "blunders": 6.3,
+    "same": 21,
+    "parts": {
+     "early": 1526,
+     "middle": 1392,
+     "endings": 1393
+    }
+   },
+   "ms": 180
+  },
+  {
+   "id": "stockfish-1450",
+   "kind": "stockfish",
+   "name": "Stockfish at 1450",
+   "settings": "stockfish-1450",
+   "shown": 1450,
+   "games": 104,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2211,
+    "range": [
+     2098,
+     2332
+    ],
+    "loss": 2.9,
+    "best": 38,
+    "blunders": 2.4,
+    "same": 25,
+    "parts": {
+     "early": 2170,
+     "middle": 2368,
+     "endings": 1826
+    }
+   },
+   "ms": 143
+  },
+  {
+   "id": "stockfish-1600",
+   "kind": "stockfish",
+   "name": "Stockfish at 1600",
+   "settings": "stockfish-1600",
+   "shown": 1600,
+   "games": 85,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2315,
+    "range": [
+     2218,
+     2500
+    ],
+    "loss": 2.5,
+    "best": 40,
+    "blunders": 1.6,
+    "same": 24,
+    "parts": {
+     "early": 2327,
+     "middle": 2325,
+     "endings": 2189
+    }
+   },
+   "ms": 134
+  },
+  {
+   "id": "stockfish-1750",
+   "kind": "stockfish",
+   "name": "Stockfish at 1750",
+   "settings": "stockfish-1750",
+   "shown": 1750,
+   "games": 49,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2500,
+    "range": [
+     2371,
+     2500
+    ],
+    "loss": 2.1,
+    "best": 41,
+    "blunders": 1.1,
+    "same": 26,
+    "parts": {
+     "early": 2500,
+     "middle": 2500,
+     "endings": 2298
+    }
+   },
+   "ms": 127
+  },
+  {
+   "id": "stockfish-1900",
+   "kind": "stockfish",
+   "name": "Stockfish at 1900",
+   "settings": "stockfish-1900",
+   "shown": 1900,
+   "games": 14,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2500,
+    "range": [
+     2350,
+     2500
+    ],
+    "loss": 2.1,
+    "best": 41,
+    "blunders": 0.9,
+    "same": 26,
+    "parts": {
+     "early": 2361,
+     "middle": 2500,
+     "endings": 2319
+    }
+   },
+   "ms": 127
+  },
+  {
+   "id": "stockfish-2050",
+   "kind": "stockfish",
+   "name": "Stockfish at 2050",
+   "settings": "stockfish-2050",
+   "shown": 2050,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2500,
+    "range": [
+     2500,
+     2500
+    ],
+    "loss": 1.8,
+    "best": 45,
+    "blunders": 0.6,
+    "same": 28,
+    "parts": {
+     "early": 2500,
+     "middle": 2500,
+     "endings": 2500
+    }
+   },
+   "ms": 118
+  },
+  {
+   "id": "stockfish-2200",
+   "kind": "stockfish",
+   "name": "Stockfish at 2200",
+   "settings": "stockfish-2200",
+   "shown": 2200,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2500,
+    "range": [
+     2500,
+     2500
+    ],
+    "loss": 1.7,
+    "best": 44,
+    "blunders": 0.4,
+    "same": 27,
+    "parts": {
+     "early": 2500,
+     "middle": 2500,
+     "endings": 2363
+    }
+   },
+   "ms": 117
+  },
+  {
+   "id": "maia3-app-1200",
+   "kind": "maia",
+   "name": "Maia at 1200",
+   "settings": "maia3-app-1200",
+   "shown": 1200,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 1278,
+    "range": [
+     1180,
+     1367
+    ],
+    "loss": 5.7,
+    "best": 34,
+    "blunders": 8.2,
+    "same": 35,
+    "parts": {
+     "early": 1393,
+     "middle": 1087,
+     "endings": 1665
+    }
+   },
+   "ms": 18
+  },
+  {
+   "id": "maia3-app-1300",
+   "kind": "maia",
+   "name": "Maia at 1300",
+   "settings": "maia3-app-1300",
+   "shown": 1300,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 1464,
+    "range": [
+     1324,
+     1570
+    ],
+    "loss": 5.2,
+    "best": 36,
+    "blunders": 7.1,
+    "same": 37,
+    "parts": {
+     "early": 1565,
+     "middle": 1285,
+     "endings": 1631
+    }
+   },
+   "ms": 20
+  },
+  {
+   "id": "maia3-app-1400",
+   "kind": "maia",
+   "name": "Maia at 1400",
+   "settings": "maia3-app-1400",
+   "shown": 1400,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 1599,
+    "range": [
+     1478,
+     1723
+    ],
+    "loss": 4.7,
+    "best": 38,
+    "blunders": 5.7,
+    "same": 39,
+    "parts": {
+     "early": 1736,
+     "middle": 1427,
+     "endings": 1495
+    }
+   },
+   "ms": 20
+  },
+  {
+   "id": "maia3-app-1500",
+   "kind": "maia",
+   "name": "Maia at 1500",
+   "settings": "maia3-app-1500",
+   "shown": 1500,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 1834,
+    "range": [
+     1702,
+     1957
+    ],
+    "loss": 4.2,
+    "best": 40,
+    "blunders": 5.3,
+    "same": 40,
+    "parts": {
+     "early": 1911,
+     "middle": 1654,
+     "endings": 2089
+    }
+   },
+   "ms": 21
+  },
+  {
+   "id": "maia3-app-1600",
+   "kind": "maia",
+   "name": "Maia at 1600",
+   "settings": "maia3-app-1600",
+   "shown": 1600,
+   "games": 0,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 2650,
+    "like": 2146,
+    "range": [
+     2022,
+     2259
+    ],
+    "loss": 3.3,
+    "best": 43,
+    "blunders": 3.6,
+    "same": 41,
+    "parts": {
+     "early": 2266,
+     "middle": 1939,
+     "endings": 2054
+    }
+   },
+   "ms": 21
+  }
+ ],
+ "people": [
+  {
+   "from": 400,
+   "to": 799,
+   "really": 623,
+   "positions": 458,
+   "like": 500,
+   "range": [
+    500,
+    500
+   ],
+   "loss": 11.1,
+   "best": 25,
+   "blunders": 19.4,
+   "same": 100,
+   "parts": {
+    "early": 500,
+    "middle": 500,
+    "endings": 1413
+   }
+  },
+  {
+   "from": 800,
+   "to": 1199,
+   "really": 1012,
+   "positions": 552,
+   "like": 1005,
+   "range": [
+    824,
+    1191
+   ],
+   "loss": 6.8,
+   "best": 33,
+   "blunders": 10.3,
+   "same": 100,
+   "parts": {
+    "early": 1087,
+    "middle": 839,
+    "endings": 1195
+   }
+  },
+  {
+   "from": 1200,
+   "to": 1599,
+   "really": 1405,
+   "positions": 429,
+   "like": 1182,
+   "range": [
+    978,
+    1450
+   ],
+   "loss": 5.1,
+   "best": 31,
+   "blunders": 7,
+   "same": 100,
+   "parts": {
+    "early": 1036,
+    "middle": 1565,
+    "endings": 1150
+   }
+  },
+  {
+   "from": 1600,
+   "to": 1999,
+   "really": 1811,
+   "positions": 505,
+   "like": 1833,
+   "range": [
+    1562,
+    2071
+   ],
+   "loss": 3.6,
+   "best": 38,
+   "blunders": 4,
+   "same": 100,
+   "parts": {
+    "early": 1745,
+    "middle": 1902,
+    "endings": 1999
+   }
+  },
+  {
+   "from": 2000,
+   "to": 2399,
+   "really": 2187,
+   "positions": 514,
+   "like": 2394,
+   "range": [
+    2177,
+    2500
+   ],
+   "loss": 2.8,
+   "best": 45,
+   "blunders": 2.1,
+   "same": 100,
+   "parts": {
+    "early": 2500,
+    "middle": 2185,
+    "endings": 2025
+   }
+  }
+ ]
+}
