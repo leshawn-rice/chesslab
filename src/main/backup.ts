@@ -37,13 +37,14 @@ export const isGame = (g: unknown): boolean => Game.safeParse(g).success
 const some = z.number().nonnegative().nullable().default(null)
 // A stability or difficulty outside the scheduler's range would break every later review.
 const adaptive = { stability: z.number().min(0.001).max(1e6).nullable().default(null), difficulty: z.number().min(1).max(10).nullable().default(null), reps: some, lapses: some }
+const Cell = z.union([z.string(), z.object({ base64: z.base64() })])
 /** Rows as they are in the database, apart from games and bots, which are whole records. */
 export const DataSchema = z.object({
   settings: z.record(z.string(), text),
   bots: z.array(z.unknown()),
   games: z.array(Game),
   /** Rows of games that could not be read when the backup was made. Restored as they are. */
-  damagedGames: z.array(z.object({ id: z.string(), created_at: z.string(), record: z.string() })).default([]),
+  damagedGames: z.array(z.object({ id: Cell, created_at: Cell, record: Cell })).default([]),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
   puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   /** Missing in backups from before people could add lines. */
