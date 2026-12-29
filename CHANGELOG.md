@@ -22,7 +22,7 @@ The characters you play against have more personality, the coach can judge a pos
 
 You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.10.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.10.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
 
-To update, save a backup in Settings and install the new version over the old one. Your games and settings stay. Versions up to 0.9.0 have no **Check for updates**, so they cannot tell you about this one.
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay.
 
 ## 0.9.0
 
