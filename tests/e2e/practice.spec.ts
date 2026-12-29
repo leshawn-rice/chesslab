@@ -41,6 +41,7 @@ test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: tru
 test('Practice studies a game by itself and names the weak spot', async () => {
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
   await expect(page.getByTestId('focus').first()).toContainText('Keeping pieces safe', { timeout: 30000 })
+  await expect(page.locator('main h2')).toContainText(["Today's practice", 'Stop repeating your mistakes', 'Choose better moves', 'Picture the board', 'Learn openings and endgames', 'What to work on'])
   await expect(page.getByText('Some games could not be checked.', { exact: false })).toBeVisible()
   await expect(page.getByText('Where you lose ground')).toBeVisible()
   await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'broken'))

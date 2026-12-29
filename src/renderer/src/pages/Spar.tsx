@@ -48,12 +48,12 @@ function Setup() {
       <aside className="side panel">
         <div className="panel-head"><div><Back to="/practice" label="Practice" /><h1>Sparring</h1></div></div>
         {error && <div className="note bad" role="alert">{error}</div>}
-        <div className="panel-foot" style={{ borderTop: 0, borderBottom: '1px solid var(--border)' }}>
+        <div className="panel-now">
           <h2 className="h3">{subject.title}</h2>
           {view.first?.key === view.key && <p>{view.first.text}</p>}
           <p className="muted">{subject.about}</p>
-          <p data-testid="spar-from">{s.brief}{!s.from && ' None of your analyzed games has a fitting position yet.'} You play {s.color === 'w' ? 'White' : 'Black'}.</p>
-          <div className="row" data-testid="spar-rival">
+          <p data-testid="spar-from" role="status">{s.brief}{!s.from && ' None of your analyzed games has a fitting position yet.'} You play {s.color === 'w' ? 'White' : 'Black'}.</p>
+          <div className="row" style={{ alignItems: 'flex-start' }} data-testid="spar-rival">
             <Badge size="sm" bot={rival.bot} />
             <span className="grow small"><b>{rival.bot.name}</b>{rival.rating && <span className="muted"> about {rival.rating}</span>}<br /><span className="muted">{rival.bot.blurb}</span></span>
           </div>
