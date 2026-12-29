@@ -51,3 +51,44 @@ test('a game that cannot be read is mentioned, and the others are still there', 
     rmSync(profile, { recursive: true, force: true })
   }
 })
+
+test('damaged entries of other kinds are mentioned, and a backup still works', async () => {
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-damaged-')), backup = join(profile, 'my-backup.json')
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  let app = await launchApp(env)
+  try {
+    await expect((await app.firstWindow()).getByRole('navigation')).toBeVisible()
+    await app.close()
+    const db = new DatabaseSync(join(profile, 'chesslab.sqlite'))
+    db.exec(`INSERT INTO custom_bots VALUES ('custom-1', '{"id'); INSERT INTO sites VALUES ('lichess', '{}'); INSERT INTO rivals VALUES ('rival:a', x'00ff'); INSERT INTO reports VALUES ('r', 'x'); INSERT INTO scores VALUES ('rush', 'x')`)
+    db.close()
+    app = await launchApp(env)
+    const page = await app.firstWindow()
+    await expect(page.getByRole('navigation')).toBeVisible()
+    for (const [route, words] of [['/bots', 'One of your bots'], ['/games/import', 'One linked account'], ['/double/new', 'One copied player'], ['/settings', 'One report']]) {
+      await page.evaluate((to) => { location.hash = to }, route)
+      await expect(page.getByRole('status').filter({ hasText: `${words} could not be read` })).toBeVisible()
+      if (process.env.CHESSLAB_SHOTS) await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, `unreadable${route.replaceAll('/', '-')}.png`) })
+    }
+    await app.evaluate(({ dialog }, f) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: f })
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] })
+    }, backup)
+    const damaged = () => page.evaluate(() => (window as any).chesslab.invoke('data:unreadable'))
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Save a backup').click()
+    await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
+    await button('Choose a file').click()
+    await button('Replace everything').click()
+    // A bot is never taken from a file in this way, because it could name a program.
+    await expect(page.getByText('Add a damaged bot again under My bots', { exact: false })).toBeVisible()
+    expect(await damaged()).toEqual({ games: 0, custom_bots: 0, sites: 1, rivals: 1, reports: 1 })
+    await button('Undo the restore').click()
+    await expect(page.getByText('Everything is back to how it was.')).toBeVisible()
+    expect(await damaged()).toEqual({ games: 0, custom_bots: 1, sites: 1, rivals: 1, reports: 1 })
+  } finally {
+    await app.close().catch(() => {})
+    rmSync(profile, { recursive: true, force: true })
+  }
+})
