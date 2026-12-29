@@ -41,6 +41,7 @@ import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
+import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
@@ -918,8 +919,7 @@ else {
     trainer = new Trainer(store, allPuzzles)
     maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
-      // Stockfish runs as its own program: this executable, acting as plain Node.
-      stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
+      stockfish: openStockfish(join(__dirname, 'stockfish-worker.js'), unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')),
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
       houseWorker: join(__dirname, 'house-worker.js'),
       maiaMove: maia.move

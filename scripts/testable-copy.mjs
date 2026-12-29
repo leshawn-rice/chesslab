@@ -9,7 +9,7 @@ const [exe, to] = process.argv.slice(2)
 if (!exe || !to || !existsSync(exe) || existsSync(to)) throw new Error('Give the path of the ChessLab program, and a folder that does not exist yet.')
 const ON = 49
 const wire = await getCurrentFuseWire(exe)
-const want = { RunAsNode: true, EnableNodeOptionsEnvironmentVariable: false, EnableNodeCliInspectArguments: false, EnableEmbeddedAsarIntegrityValidation: true, OnlyLoadAppFromAsar: true, GrantFileProtocolExtraPrivileges: false }
+const want = { RunAsNode: false, EnableNodeOptionsEnvironmentVariable: false, EnableNodeCliInspectArguments: false, EnableEmbeddedAsarIntegrityValidation: true, OnlyLoadAppFromAsar: true, GrantFileProtocolExtraPrivileges: false }
 for (const [name, on] of Object.entries(want)) if ((wire[FuseV1Options[name]] === ON) !== on) throw new Error(`${name} should be ${on ? 'on' : 'off'} in ${basename(exe)}.`)
 cpSync(dirname(exe), to, { recursive: true })
 const copy = resolve(join(to, basename(exe)))
