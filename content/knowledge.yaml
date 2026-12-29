@@ -6,7 +6,7 @@
   title: "What the pieces are worth"
   asks: [piece worth, piece value, point worth, material value, queen worth, rook worth, bishop worth, knight worth, pawn worth, value of the pieces]
   lesson: wm-value
-  says: "A pawn counts as 1 point, a knight or bishop as 3, a rook as 5 and a queen as 9. The king has no price, because losing it loses the game. The numbers are a guide: a well-placed knight can be better than a sleeping rook."
+  says: "A pawn counts as 1 point, a knight or bishop as 3, a rook as 5 and a queen as 9. The king has no price, because losing it loses the game. The numbers are a guide: a well-placed knight can be better than a rook that has nothing to do."
 - id: check
   kind: rule
   title: "Check"
@@ -120,7 +120,7 @@
   title: "Two rooks on the seventh row"
   asks: [blind swine, two rook seventh, pig seventh]
   lesson: mp-rooks
-  says: "Two rooks on the seventh row are called the blind swine, because they eat everything in their way. They can give checkmate alone when the king is boxed in, for example by its own rook. Often they can at least force a draw by checking again and again."
+  says: "Two rooks on the seventh row are called the blind swine, because they take every pawn in their way. They can give checkmate alone when the king is boxed in, for example by its own rook. Often they can at least force a draw by checking again and again."
 - id: queen-mates
   kind: mate
   title: "Mates with the queen"
@@ -291,7 +291,7 @@
   asks: [ruy lopez, ruy, spanish]
   lesson: ow-ruy
   moves: e4 e5 Nf3 Nc6 Bb5
-  says: "In the Ruy Lopez, White's bishop goes to b5 and leans on the knight that protects e5. It does not win a pawn yet, but the pressure never quite goes away. White's dream is c3 and d4 with a full center."
+  says: "In the Ruy Lopez, White's bishop goes to b5 and leans on the knight that protects e5. It does not win a pawn yet, but the pressure never quite goes away. White wants c3 and d4 with a full center."
 - id: queens-gambit
   kind: opening
   title: "The Queen's Gambit"
@@ -924,7 +924,7 @@
   title: "The quickest checkmate"
   asks: [fool mate, fastest checkmate, quickest checkmate, two move checkmate, 2 move checkmate, shortest game]
   lesson: op-review
-  says: "The quickest checkmate takes two moves. White opens with f3 and g4, and Black's queen gives mate on h4. So be careful with the f- and g-pawns, because they are the king's front door."
+  says: "The quickest checkmate takes two moves. White opens with f3 and g4, and Black's queen gives mate on h4. So be careful with the f- and g-pawns, because they protect the king."
 - id: legal-mate
   kind: mate
   title: "Legal's mate"
@@ -991,7 +991,7 @@
   title: "The Danish Gambit"
   asks: [danish]
   lesson: ob-e5
-  says: "In the Danish Gambit, White gives a pawn or two for open lines. The push to d5 takes the fun away: you give a pawn back, develop, and the game is level."
+  says: "In the Danish Gambit, White gives a pawn or two for open lines. The push to d5 is the simplest answer. You give a pawn back, develop, and the game is level."
 - id: petrov
   kind: opening
   title: "The Petrov Defense"

@@ -9,7 +9,7 @@ summary: Checks, hiding places, and how to win or hold with the strongest piece.
 lessons:
   - id: eq-perpetual
     title: Perpetual check
-    summary: Checks without end save half a point.
+    summary: How to draw by checking again and again.
     minutes: 8
     rating: [1000, 1700]
     practice: queenEndgame

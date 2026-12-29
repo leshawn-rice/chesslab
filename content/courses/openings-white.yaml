@@ -80,7 +80,7 @@ lessons:
         md: |
           The bishop leans on the knight that protects e5. White does not win a pawn yet, but the pressure never quite goes away.
 
-          White's dream is the same as in the Italian, which is **c3** and **d4** with a full center.
+          White wants the same as in the Italian, which is **c3** and **d4** with a full center.
       - type: move
         prompt: Play the main line of the Ruy Lopez.
         after: 1. e4 e5 2. Nf3 Nc6
@@ -192,7 +192,7 @@ lessons:
         after: 1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6
         line: [Bxc4, c5, O-O]
         notes: ["Black attacks your center. King first."]
-        hint: Your bishop's road is open.
+        hint: Your bishop's diagonal is open.
         explain: You have the pawn back, a safe king and one more center pawn than Black. You will play for e4.
   - id: ow-london
     title: The London System
@@ -232,7 +232,7 @@ lessons:
         hint: Which central square do your pawn and bishop both cover?
         wrong:
           Bxh7+: Black's knight on f6 takes back and also guards h5, so your queen cannot join. You are only giving up a bishop.
-        explain: The knight on e5 is the heart of the London. Back it up with f4, and bring the queen to f3. Castling first is just as good.
+        explain: A knight on e5 is what White aims for in the London. Back it up with f4, and bring the queen to f3. Castling first is just as good.
       - type: move
         prompt: Black attacks b2 with the queen before finishing development. Do not defend passively.
         after: 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. Nf3 Nc6 5. Nbd2 Qb6

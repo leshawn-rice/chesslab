@@ -217,7 +217,7 @@ lessons:
       - type: text
         title: Two rooks are a team
         md: |
-          Two rooks can mate without help from any other piece. On the seventh row they are known as the **blind swine**, because they eat everything in their way. There they need the king to be boxed in, for example by its own rook. On an open file, one rook gives the check and the other takes its place.
+          Two rooks can mate without help from any other piece. On the seventh row they are known as the **blind swine**, because they take every pawn in their way. There they need the king to be boxed in, for example by its own rook. On an open file, one rook gives the check and the other takes its place.
       - type: move
         prompt: Your rooks are doubled on the h-file. Use both.
         fen: 4r1k1/1p3r1R/6p1/p4pP1/Pbq5/1P6/8/KN5R w - - 0 34
@@ -248,7 +248,7 @@ lessons:
         explain: The rook on g3 cut off the king, and the other mated on the h-file.
   - id: mp-review
     title: "Review: name that mate"
-    summary: Which pattern is it this time?
+    summary: Mixed positions from this course.
     minutes: 9
     practice: mateIn3
     themes: [checkmatePatterns, calculation]
@@ -296,7 +296,7 @@ lessons:
         only: true
         notes: ["Black blocks with the queen. Take her."]
         hint: Your rook can take a pawn with check.
-        explain: The rook on h8 and the pawn on h6 sit on the king's shoulders like epaulettes. Its own army was in the way.
+        explain: The rook on h8 and the pawn on h6 sit on the king's shoulders like epaulettes. Its own pieces were in the way.
       - type: choice
         prompt: Why is it useful to know the names?
         options: ["A name helps you recall the whole picture at once", "Tournament rules ask for them", "It makes the mate legal"]

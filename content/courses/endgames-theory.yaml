@@ -146,7 +146,7 @@ lessons:
     playOut: connected-pawns
     steps:
       - type: text
-        title: The sixth row changes everything
+        title: Why the sixth row matters
         fen: 8/8/PP6/8/2k5/8/r7/6K1 w - - 0 1
         md: |
           A rook can stop one pawn from behind. It can stop two pawns only while they are still far from promotion, or when its king helps.
@@ -290,7 +290,7 @@ lessons:
         explain: Taking the rook is stalemate, because h7, g7 and g8 are all covered. White cannot take, so your king gets room again.
   - id: th-bishop-pawn
     title: Bishop and pawn against bishop
-    summary: The same color of bishop, and one pawn. Who controls the road?
+    summary: The same color of bishop, and one pawn. Can the defender stop the pawn?
     minutes: 10
     rating: [1500, 2100]
     practice: bishopEndgame

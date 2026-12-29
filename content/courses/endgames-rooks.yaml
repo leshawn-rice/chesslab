@@ -9,7 +9,7 @@ summary: The most common endgames of all, and the positions that decide them.
 lessons:
   - id: er-active
     title: Keep the rook active
-    summary: Activity is worth a pawn.
+    summary: Why an active rook can be worth a pawn.
     minutes: 9
     practice: rookEndgame
     themes: [pieceActivity, passedPawn]
@@ -172,7 +172,7 @@ lessons:
     playOut: rook-cutoff
     steps:
       - type: text
-        title: A fence on the board
+        title: Cut the king off on a file
         fen: 8/8/4k3/6r1/1KP5/8/8/3R4 b - - 0 1
         view: white
         highlight: [d1, d2, d3, d4, d5, d6, d7, d8]

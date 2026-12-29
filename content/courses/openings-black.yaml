@@ -58,7 +58,7 @@ lessons:
         hint: Which pawn move frees your bishop and breaks up White's center?
         wrong:
           c5: You hang on to the pawn and fall behind in development.
-        explain: Against the Danish Gambit, d5 takes the fun away. If White takes with the pawn, your queen comes to d5 and the game is level.
+        explain: Against the Danish Gambit, d5 is a simple answer. If White takes with the pawn, your queen comes to d5 and the game is level.
       - type: move
         prompt: White has played a slow move, and your king is castled. Your bishop on c5 is a target for d4. Stay flexible.
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Re1
@@ -140,7 +140,7 @@ lessons:
         after: 1. e4 e6 2. d4 d5
         view: black
         highlight: [e6, d5]
-        md: Black builds a firm wall and strikes at White's center with **c5**, and later **f6**. The price is the bishop on c8, which starts behind its own pawns.
+        md: Black builds a solid pawn chain and attacks White's center with **c5**, and later **f6**. The price is the bishop on c8, which starts behind its own pawns.
       - type: move
         prompt: White closes the center. Attack the base of the chain, again and again.
         after: 1. e4 e6 2. d4 d5 3. e5
@@ -195,7 +195,7 @@ lessons:
         explain: Equal does not mean drawn. The open e-file will decide who gets active first.
   - id: ob-sicilian
     title: The Sicilian Defense
-    summary: Unbalance the game from move one.
+    summary: The most popular answer to e4.
     minutes: 15
     rating: [1200, 2000]
     themes: [sicilianDefense]
@@ -322,7 +322,7 @@ lessons:
         explain: Several systems are good here. With c5 you equalize the center at once. With b6 or Ne4 you go for slower solutions.
   - id: ob-kid
     title: The King's Indian
-    summary: Let White build a center, then storm the king.
+    summary: Let White build a center, then attack on the kingside.
     minutes: 15
     rating: [1300, 2000]
     practice: discoveredAttack
@@ -342,7 +342,7 @@ lessons:
         line: [Nf6, c4, g6, Nc3, Bg7, e4, d6, Nf3, O-O, Be2, e5]
         notes: ["Make room for the bishop.", "Onto the long diagonal.", "Do not allow e5.", "Get the king safe.", "Now challenge the center."]
         hint: Knight first, then the kingside bishop goes to g7.
-        explain: The bishop on g7 is quiet now, but it will be a monster if the center ever opens.
+        explain: The bishop on g7 is quiet now, but it will be very strong if the center opens.
       - type: move
         prompt: White has traded queens and taken your pawn on e5. Get it back.
         after: 1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. dxe5 dxe5 8. Qxd8 Rxd8 9. Nxe5
@@ -532,7 +532,7 @@ lessons:
         explain: Quiet openings let you reach any setup you like. Take the center and make White prove a plan.
   - id: ob-more
     title: "Dutch, Grünfeld and Modern Benoni"
-    summary: Three fighting answers to d4.
+    summary: Three sharper answers to d4.
     minutes: 14
     rating: [1400, 2100]
     practice: discoveredAttack
@@ -604,7 +604,7 @@ lessons:
         only: true
         notes: ["White took the knight. Now the check.", "White blocked. Take the bishop."]
         hint: "The bishop on b5 has no protection. Can your queen attack it with check?"
-        explain: "You gave a knight and took a bishop. The center is open, and your bishop on g7 is happy."
+        explain: "You gave a knight and took a bishop. The center is open, and your bishop on g7 has an open diagonal."
   - id: ob-review
     title: "Review: openings for Black"
     summary: Traps, breaks and only moves, mixed together.

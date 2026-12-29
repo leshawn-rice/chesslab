@@ -22,7 +22,7 @@ lessons:
           - Rook: **5**
           - Queen: **9**
 
-          The king has no price, because losing it loses the game. These numbers are a guide. A well-placed knight can be better than a sleeping rook.
+          The king has no price, because losing it loses the game. These numbers are a guide. A well-placed knight can be better than a rook that has nothing to do.
 
           Knights and bishops are called **minor pieces**. Rooks and queens are **major pieces**.
       - type: choice
@@ -177,7 +177,7 @@ lessons:
           - What did my opponent's last move **threaten**?
           - After my move, can they give **check**, **capture** something, or attack my queen?
 
-          It feels slow at first. After a few weeks it is automatic.
+          It feels slow at first, but it becomes a habit.
       - type: choice
         prompt: Black has just pushed a pawn to d4. What is the threat?
         fen: 4k3/ppp2ppp/8/8/3p4/2N5/PPP2PPP/4K3 w - - 0 1

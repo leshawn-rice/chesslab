@@ -162,7 +162,7 @@
       kind: idea
       play: e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 Be3 Qb6 Nc3 Qxb2
       find: Qb1
-      why: Offer a trade of queens. Black's queen has eaten one pawn, but your rook will come to b1 and you are far ahead in development.
+      why: Offer a trade of queens. Black's queen has taken one pawn, but your rook will come to b1 and you are far ahead in development.
 - id: black-open-games
   plans:
     - Aim for d5 in one move. When it works, you have an equal center and free pieces.
@@ -371,7 +371,7 @@
     - Put your rooks on d8 and e8. When the center opens, they are ready.
   theirs: White attacks your center from the side with c4 and b3, and wants to open the long diagonal for the bishop on g2.
   spots:
-    - name: A gambit with a sting
+    - name: A gambit with a trap
       kind: danger
       play: Nf3 d5 e4 dxe4 Ng5 Nf6 d3 exd3 Bxd3
       find: Nc6

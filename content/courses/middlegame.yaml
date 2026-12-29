@@ -64,7 +64,7 @@ lessons:
         hint: One pawn move attacks d5 and opens lines for your bishop.
         wrong:
           Bxa6: Black lines up both rooks on the a-file, and your bishop is in trouble.
-        explain: If Black takes, the pawns on c5 and e6 are left alone and weak. Black pushed d4 instead, and Fischer's bishop got a wonderful diagonal on c4.
+        explain: If Black takes, the pawns on c5 and e6 are left alone and weak. Black pushed d4 instead, and Fischer's bishop got a very good diagonal on c4.
       - type: move
         prompt: Same game, a few moves later. Put the bishop on its ideal square.
         fen: 1r4k1/r2nq1p1/p3p2p/2p1P3/3p1P2/Q7/PP2B1PP/2R2RK1 w - - 1 23
@@ -86,7 +86,7 @@ lessons:
     themes: [openFile, seventhRank, pieceActivity]
     steps:
       - type: text
-        title: Rooks need roads
+        title: Why rooks need open files
         md: An **open file** has no pawns. Whoever controls it can enter the enemy camp. The best place to enter is often the **seventh row**, where the rook attacks pawns from the side and locks in the king.
       - type: move
         prompt: You own the only open file. Use it.
@@ -146,7 +146,7 @@ lessons:
         explain: Doubled rooks control the file completely. Black can hardly move, and that gives White time for a surprising plan, which you will see in the course on famous games.
   - id: mg-opposite
     title: Castled on opposite sides
-    summary: A race where every move counts.
+    summary: How to win the race when both sides attack.
     objective: attack first when the kings have castled on opposite sides
     minutes: 14
     rating: [1300, 2000]
@@ -154,7 +154,7 @@ lessons:
     themes: [kingAttack, pawnStorm, sicilianDefense]
     steps:
       - type: text
-        title: Throw the pawns
+        title: Push the pawns in front of their king
         after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 9. O-O-O
         view: white
         arrows: [h2h4, h4h5, e3h6]
@@ -240,7 +240,7 @@ lessons:
         shows: [chain d4 e5]
         notes: ["White took. Take back with a piece that needed a better square."]
         hint: You have already hit d4 with c5. Now the pawn on e5.
-        explain: Black's pieces come alive. The pawn on e6 is a little weak, and the activity makes up for it.
+        explain: Black's pieces become active. The pawn on e6 is a little weak, and the activity makes up for it.
       - type: move
         prompt: Fischer against Benko, 1963. Black has just traded in the center and wants to be rid of the pressure. Keep going forward.
         fen: r2q1rk1/ppp2pbp/2n2np1/4p3/4PP2/2NBBQ1P/PPP3P1/R3K2R w KQ - 0 11
@@ -248,7 +248,7 @@ lessons:
         notes: ["Black took. Keep the lines to the king open."]
         hint: The f-pawn has room to run, and a rook will soon stand behind it.
         wrong:
-          fxe5: Black's knight takes back on a dream square and forks your queen and bishop.
+          fxe5: Black's knight takes back on a very good square and forks your queen and bishop.
         explain: The f-file is half-open for your rook, and Black's kingside has lost a pawn. A break is good when your pieces profit from the open line first.
       - type: move
         prompt: Botvinnik against Vidmar, 1936. You have an isolated pawn, a knight on e5 and your queen near the king. Which break finishes the picture?
@@ -267,7 +267,7 @@ lessons:
         line: [d5, cxd5, Nd4]
         only: true
         notes: ["The pawn moved out of the way of your knight."]
-        hint: Your knight would love to stand on d4.
+        hint: The square d4 would be ideal for your knight.
         wrong:
           Rcd1: Black gets the king to f7, and the attack is over.
           Nd2: The knight goes the wrong way.
@@ -302,7 +302,7 @@ lessons:
         line: [d5, exd5, Bg5]
         only: true
         notes: ["The diagonal to h7 is open and Black's knight is needed there. Attack that knight."]
-        hint: Use the break that every isolated pawn dreams of.
+        hint: Play the typical pawn break for an isolated pawn.
         explain: Black cannot guard h7 and everything else. This exact trap has caught many strong players.
       - type: choice
         prompt: You are playing against an isolated pawn. Which trades help you most?
@@ -325,7 +325,7 @@ lessons:
         notes: ["The rook took. Now remove the pieces that hold d5."]
         hint: The pawn on f7 guards more than it seems.
         wrong:
-          Nc4: You give up the outpost just when it pays off.
+          Nc4: You give up the outpost just when it becomes useful.
         explain: Black cannot protect d5, c8 and f7 at the same time. Taking on f6 first also works.
       - type: move
         prompt: Now play against the isolated pawn. You are White, and Black's pawn on d5 has just lost its neighbors. Slow down and fix the target.
@@ -339,7 +339,7 @@ lessons:
         explain: The knight on f6 protects d5. Your ideal setup puts a piece on d4, trades some minor pieces, and only then wins the pawn.
   - id: mg-minority
     title: The minority attack
-    summary: Two pawns against three.
+    summary: How two pawns can weaken three.
     objective: use two pawns against three to create a weakness
     minutes: 12
     rating: [1500, 2000]
@@ -465,7 +465,7 @@ lessons:
         explain: Queen and rook together mate an open king. A queen alone usually gives only checks.
   - id: mg-trades
     title: Which pieces to trade
-    summary: Every trade changes what is left.
+    summary: How to decide before you exchange.
     objective: choose a trade by looking at the pieces that stay on the board
     minutes: 12
     rating: [1300, 2000]
@@ -550,7 +550,7 @@ lessons:
         line: [Bxd4, exd4, Rf6]
         only: true
         notes: ["Black took back. Now stop the pawn that wants to help the king."]
-        hint: Black would love to play f5 and trade queens. First remove the knight.
+        hint: Black wants to play f5 and trade queens. First remove the knight.
         explain: The rook on f6 blocks the f-pawn, and mate on h7 follows after e5. If Black takes the rook, e5 decides. This is one of the most admired moves Fischer played.
       - type: move
         prompt: Black to move. Your knight can settle deep in White's camp.
@@ -559,7 +559,7 @@ lessons:
         good: [Qd6, h6, Rb8]
         hint: Which square can no white pawn attack?
         wrong:
-          Nbxd5: You win back a pawn and let White's pieces breathe.
+          Nbxd5: You win back a pawn and give White's pieces more room.
         explain: Kasparov's knight on d3 stayed there for most of the game and kept most of White's pieces tied up. An outpost can be worth a pawn.
       - type: move
         prompt: White to move. All of the queenside pieces face each other on the a-file. Keep the file for yourself.

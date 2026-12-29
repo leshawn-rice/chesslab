@@ -43,7 +43,7 @@ lessons:
         explain: After this step the black king is outside the square and never catches up. Any slower move would have let it in.
   - id: ep-opposition
     title: The opposition
-    summary: Two kings face to face, and the one who has to move loses ground.
+    summary: What happens when the kings stand face to face.
     minutes: 11
     rating: [800, 1500]
     practice: pawnEndgame
@@ -198,8 +198,8 @@ lessons:
     playOut: outside-passer
     steps:
       - type: text
-        title: A pawn that is there to be lost
-        md: A passed pawn far from the other pawns forces the enemy king to chase it. While he is away, **your** king eats everything on the other side. You do not need to promote the outside pawn. You only need him to go and get it.
+        title: The pawn as a decoy
+        md: A passed pawn far from the other pawns forces the enemy king to chase it. While he is away, **your** king takes the pawns on the other side. You do not need to promote the outside pawn. You only need him to go and get it.
       - type: move
         prompt: Give up the a-pawn to win the kingside.
         fen: 8/8/4k1p1/5p1p/P4P1P/4K1P1/8/8 w - - 0 1
@@ -306,7 +306,7 @@ lessons:
     playOut: reti-draw
     steps:
       - type: text
-        title: An impossible draw
+        title: A king that seems too late
         fen: 7K/8/k1P5/7p/8/8/8/8 w - - 0 1
         md: |
           Black's pawn is far ahead of your king, and Black's king is next to your pawn. Both races look lost.

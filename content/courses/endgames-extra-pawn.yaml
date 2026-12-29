@@ -5,11 +5,11 @@ order: 14.7
 level: 1100 to 1800
 area: endgames
 rating: [1100, 1800]
-summary: One pawn more is not a win yet. Here is how it becomes one, and when it does not.
+summary: How to win with an extra pawn, and when it is only a draw.
 lessons:
   - id: xp-candidate
     title: Make a passed pawn
-    summary: Push the pawn that has nobody in front of it.
+    summary: Which pawn to push first when you have two against one.
     minutes: 8
     rating: [1000, 1600]
     practice: pawnEndgame
@@ -83,7 +83,7 @@ lessons:
         answer: 0
         explain: As they stand, they need no help. Every push gives up that protection for a moment, so wait until your king is near.
   - id: xp-knights
-    title: Knights love a distant pawn
+    title: Knights and a distant passed pawn
     summary: Bring your king first, then use the pawn that is far away.
     minutes: 9
     rating: [1200, 1800]

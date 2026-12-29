@@ -13,7 +13,7 @@ lessons:
     minutes: 6
     steps:
       - type: text
-        title: Two armies, one goal
+        title: How the game works
         fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
         shows: [not checkmate]
         md: |
@@ -77,7 +77,7 @@ lessons:
         explain: The queen is the strongest piece because she covers both kinds of lines.
   - id: fm-knight-pawn
     title: Knight, pawn and king
-    summary: The jumper, the foot soldier and the piece you must protect.
+    summary: How these three pieces move.
     minutes: 8
     steps:
       - type: text
@@ -164,7 +164,7 @@ lessons:
         explain: A knight's check cannot be blocked. There is no line to stand in.
   - id: fm-mate
     title: Checkmate and stalemate
-    summary: How games are won, and how winning positions are thrown away.
+    summary: How a game is won, and how it can end in a draw by mistake.
     minutes: 8
     steps:
       - type: text
@@ -263,7 +263,7 @@ lessons:
         md: |
           One rook guards a rank so the king cannot step back. The other gives check on the next rank and drives it toward the edge.
 
-          Then they swap jobs, like feet on a ladder. If the king attacks a rook, slide that rook to the far side.
+          Then they change roles and do it again. If the king attacks a rook, slide that rook to the far side.
       - type: play
         prompt: Checkmate the king with your two rooks. The computer defends.
         fen: 8/8/8/3k4/7R/R7/8/6K1 w - - 0 1
@@ -521,7 +521,7 @@ lessons:
           - one answer as Black when White plays e4
           - one answer as Black when White plays d4
 
-          Learn the ideas and the first few moves, and add more when your opponents surprise you often. That is advice, and not a law. The reason behind it is simple: you get the same kinds of positions again and again, and you learn more from each game.
+          Learn the ideas and the first few moves, and add more when your opponents surprise you often. That is only advice. The reason is that you get the same kinds of positions again and again, and you learn more from each game.
       - type: choice
         prompt: You have lost a game because you missed a fork. What helps you most now?
         options: [Learning a new opening, "Playing the next game at once", "Finding the moment in the game, and practicing forks for a few days"]
@@ -536,4 +536,4 @@ lessons:
           - two games with enough time to think
           - a look at both games afterward
 
-          This is only a starting point. Change it to what you enjoy, because the best plan is the one you keep. ChessLab can also make a plan for your week, from your own games.
+          This is only a starting point. Change it to what you enjoy and can keep up. ChessLab can also make a plan for your week, from your own games.

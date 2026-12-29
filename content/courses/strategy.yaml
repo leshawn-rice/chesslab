@@ -5,11 +5,11 @@ order: 9
 level: 1300 to 2000
 area: strategy
 rating: [1300, 2000]
-summary: Squares, pawns and pieces. How strong players win without a knockout.
+summary: Squares, pawns and pieces. How to win without a direct attack.
 lessons:
   - id: st-outposts
     title: Weak squares and outposts
-    summary: Give your knight a permanent home.
+    summary: Where a knight cannot be chased away.
     objective: find a square that no pawn can attack, and put a piece there
     minutes: 13
     themes: [outpost, weakSquares, pieceActivity]
@@ -35,7 +35,7 @@ lessons:
         prompt: Your opponent has a strong knight on an outpost. What is usually the best answer?
         options: ["Trade it, even for a bishop", Ignore it, Surround it with pawns that cannot reach it]
         answer: 0
-        explain: A dominant piece is worth more than its list price, so trading it is good business.
+        explain: A dominant piece is worth more than its usual value, so it is good to trade it off.
       - type: move
         prompt: Karpov against Kasparov, 1985. You are Black and a pawn down. Your knight can reach a square that no white pawn can attack.
         fen: r2qr1k1/5ppp/p4n2/1pbP1bB1/1n6/N1N2B2/PP1Q1PPP/3R1RK1 b - - 1 16
@@ -112,7 +112,7 @@ lessons:
         only: true
         hint: Offer to trade the bishop that guards Black's king.
         wrong:
-          Bf4: You protect e5, but Black's king gets time to breathe.
+          Bf4: You protect e5, but Black's king gets time to find safety.
           Bd4: The bishop blocks your rook on the open file.
         explain: Black's bishop on g7 is not bad by its pawns. It is Black's best defender, and that is a reason to trade it.
   - id: st-weak-pawns
@@ -124,7 +124,7 @@ lessons:
     themes: [isolatedPawn, pawnStructure, weakPawns]
     steps:
       - type: text
-        title: A pawn that needs a babysitter
+        title: Three kinds of weak pawns
         md: |
           - **Isolated:** no friendly pawn on the files next to it.
           - **Doubled:** two on one file, so they cannot protect each other.
@@ -188,7 +188,7 @@ lessons:
     themes: [passedPawn, blockade]
     steps:
       - type: text
-        title: A criminal under lock and key
+        title: Push it or block it
         md: |
           No enemy pawn can stop a **passed pawn**, so pieces have to do it. That ties them down.
 
@@ -220,7 +220,7 @@ lessons:
           h4: Not bad, but you can win by force.
         explain: Two pieces were given up for one pawn, because that pawn cannot be stopped. The rest of the game is in the course on famous games.
       - type: move
-        prompt: Fischer against Spassky, 1972. White's passed pawn is supported by the whole army. Push it.
+        prompt: Fischer against Spassky, 1972. White's passed pawn is supported by all of White's pieces. Push it.
         fen: 3q3k/1r2r1pn/7p/p1p1PR2/2Bp3P/1P4Q1/P5P1/5RK1 w - - 1 31
         line: [e6]
         good: [Qg6, R1f4, Qd3]
@@ -234,7 +234,7 @@ lessons:
         accept: [Ke3, Kf4]
         good: [a5]
         hint: Your king can support the pawn, or go to the other side while Black's king is busy.
-        explain: This is an outside passed pawn. Black's king must run after it, and yours will then eat the pawns on the kingside.
+        explain: This is an outside passed pawn. Black's king must run after it, and yours will then take the pawns on the kingside.
   - id: st-exchange
     title: The exchange sacrifice
     summary: When a rook is worth less than a knight.
@@ -277,7 +277,7 @@ lessons:
           h6: Too slow against the pawn that is coming.
         explain: The rook stops the pawn, and the knight gets time to go to e7 and d5. This is perhaps the most famous exchange sacrifice in chess.
       - type: move
-        prompt: White took the rook. Now take back and bring the knight to its dream square.
+        prompt: White took the rook. Now take back and bring the knight to its best square.
         fen: 3rq1k1/4nppp/4B1b1/pp2P3/P1pP1Q2/2P1R3/1B4PP/4R1K1 b - - 0 27
         line: [fxe6, Qf1, Nd5]
         leads: [piece n d5 black]
@@ -294,7 +294,7 @@ lessons:
         explain: The benefits were lasting ones. That is the test for this kind of sacrifice, because a short attack may run out.
   - id: st-prophylaxis
     title: Stop their plan first
-    summary: Prophylaxis, or thinking for two.
+    summary: Look for your opponent's best idea. This is called prophylaxis.
     objective: ask what your opponent wants, and stop it first
     minutes: 13
     rating: [1500, 2100]
@@ -387,7 +387,7 @@ lessons:
         hint: One rook stands on a2 already.
         explain: White can open the file at any moment by moving the bishop, and Black must always be ready for it. White then switched to the kingside, and Black's pieces could not get across.
       - type: text
-        title: Too much of a good thing
+        title: When pawns go too far
         fen: r1bqkb1r/ppp1pppp/1nn5/4P3/2PP4/8/PP4PP/RNBQKBNR w KQkq - 1 7
         highlight: [c4, d4, e5]
         md: |
@@ -413,7 +413,7 @@ lessons:
       - type: text
         title: Do not hurry
         md: |
-          Most games are not won by an attack. They are won by a small advantage and patience.
+          Many games are won with a small advantage and patience.
 
           - Improve every piece before you change the position.
           - Keep your opponent's counterplay at zero.

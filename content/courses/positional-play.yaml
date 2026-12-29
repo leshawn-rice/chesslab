@@ -9,7 +9,7 @@ summary: Which pieces to trade, how to hold a bad position, and where to play wh
 lessons:
   - id: pp-queens
     title: When to trade queens
-    summary: A trade is good when the endgame after it is good.
+    summary: Look at the endgame you would get.
     objective: decide whether a queen trade helps you by judging the position after it
     minutes: 13
     rating: [1400, 2000]
@@ -95,7 +95,7 @@ lessons:
       - type: text
         title: Which piece will be missed?
         md: |
-          A bishop and a knight are both worth about three points. In a real position they never are.
+          A bishop and a knight are both worth about three points. In a real position one of them is usually better.
 
           Look for the enemy piece that has the **most jobs**. It may protect a pawn, cover the squares of one color, or guard an entry point. If you can trade it for a piece of yours with fewer jobs, do it.
       - type: move
@@ -177,7 +177,7 @@ lessons:
           Nxf5: You break up the pawns, but you give a piece for them.
         explain: One push opened the lines for both bishops. The one on b2 looks through the center toward the king, and the one on h3 has come to life on f5. Black's bishop on b7 still stares at your pawn on d5.
       - type: move
-        prompt: Yudasin against Kasparov, 1981. You are Black. Your two bishops are still asleep. Wake them up.
+        prompt: Yudasin against Kasparov, 1981. You are Black. Your two bishops are not doing much yet. Open lines for them.
         fen: r1b2rk1/2q1npbp/p2pp3/5P1B/1p1N1PQ1/8/PPP1N1PP/2KR3R b - - 0 16
         line: [e5, fxe5, dxe5]
         shows: [bishop-pair black]
@@ -194,7 +194,7 @@ lessons:
         explain: Locked pawns block diagonals, and a knight jumps over them. Give it a square that no pawn can attack.
   - id: pp-opposite-bishops
     title: Attack with opposite-colored bishops
-    summary: A draw in the endgame, a weapon in the middlegame.
+    summary: Why they help the attacker in the middlegame.
     objective: attack on the squares that your opponent's bishop cannot defend
     minutes: 13
     rating: [1600, 2200]
@@ -224,7 +224,7 @@ lessons:
           f4: You let Black trade queens, and the danger is gone.
         explain: The queen goes deeper on the light squares, where Black's bishop is only a spectator. Karpov won the game this way.
       - type: move
-        prompt: Kasparov against Nikolic, 1994. Your bishop on e5 is a monster. Protect it, and take squares away from Black's rook.
+        prompt: Kasparov against Nikolic, 1994. Your bishop on e5 is very strong. Protect it, and take squares away from Black's rook.
         fen: 8/p4q1k/1p5p/3pB1r1/2b4Q/P1R5/5PP1/6K1 w - - 14 38
         line: [f4, Rg8, Rh3]
         shows: [opposite-bishops]
@@ -232,7 +232,7 @@ lessons:
         hint: One pawn move does both.
         wrong:
           Bf4: The bishop leaves its best square, and the rook gets away with a gain of time.
-          Bd4: You give Black's rook room to breathe.
+          Bd4: You give Black's rook more room.
         explain: Bishop, queen and rook attack h6 and the dark squares around it. Black's bishop on c4 cannot protect any of them.
       - type: move
         prompt: Kasparov against Short, 1993. Black's king has little cover. Bring your knight into the attack.
@@ -251,7 +251,7 @@ lessons:
         explain: Without queens the extra attacker has little to attack. You are close to the endgame that is often a draw.
   - id: pp-weak-color
     title: Weak squares of one color
-    summary: When a bishop is gone, its squares are left behind.
+    summary: What to do when your opponent has lost the bishop that guarded them.
     objective: spot a weak color complex, and put your pieces on it
     minutes: 12
     rating: [1500, 2100]
@@ -298,7 +298,7 @@ lessons:
         explain: It is the only bishop that can reach the weak squares. Trade your opponent's defenders, but not this attacker.
   - id: pp-defense
     title: Defend a difficult position
-    summary: Calm moves that take the sting out of an attack.
+    summary: How to hold when you are under attack.
     objective: choose between trading attackers, moving the king and accepting small damage
     minutes: 14
     rating: [1500, 2200]
@@ -354,7 +354,7 @@ lessons:
         explain: Extra material is there to be spent. A safe extra pawn is worth more than an extra piece and a lost king.
   - id: pp-counterattack
     title: Answer a wing attack in the center
-    summary: The oldest rule of defense, and why it works.
+    summary: When a break in the center stops an attack on the wing.
     objective: recognize when an attack on the wing can be met in the center
     minutes: 12
     rating: [1500, 2200]
@@ -387,7 +387,7 @@ lessons:
         hint: Which push takes away the diagonal of the bishop on b7?
         wrong:
           Nb3: Black trades in the center, and the bishop on g7 becomes strong.
-          f4: Black takes on d4, and the bishop on g7 wakes up.
+          f4: Black takes on d4, and the bishop on g7 becomes active.
         explain: The pawn shuts out the bishop on b7 and gains space. If Black trades on d5, the e-file opens toward the king, and f5 becomes a fine square for your knight.
       - type: move
         prompt: Short against Kasparov, 1988. White's pawns are already on g7, g5 and h4. You are Black, and you could win a rook for a bishop. Is there something better?
