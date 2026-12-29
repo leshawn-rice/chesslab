@@ -41,6 +41,7 @@ import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
+import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
@@ -855,7 +856,8 @@ function secureSession(): void {
 
 const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
 /** The window buttons are drawn over the app's own background. */
-const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
+const TITLE_BARS: Record<string, { color: string; symbolColor: string }> = { dark: { color: '#16181b', symbolColor: '#f2f3f4' }, light: { color: '#f2f3f1', symbolColor: '#1c2023' }, contrast: { color: '#000000', symbolColor: '#ffffff' } }
+const titleBar = () => ({ ...(TITLE_BARS[store.settings().theme ?? ''] ?? TITLE_BARS.dark), height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
@@ -918,8 +920,7 @@ else {
     trainer = new Trainer(store, allPuzzles)
     maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
-      // Stockfish runs as its own program: this executable, acting as plain Node.
-      stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
+      stockfish: openStockfish(join(__dirname, 'stockfish-worker.js'), unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')),
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
       houseWorker: join(__dirname, 'house-worker.js'),
       maiaMove: maia.move
