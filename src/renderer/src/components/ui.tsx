@@ -33,7 +33,7 @@ export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: stri
   const px = size === 'lg' ? 40 : size === 'sm' ? 19 : 26
   const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'coach' ? GraduationCap : bot.kind === 'double' ? VenetianMask : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
   return (
-    <span className={`badge ${size} ${hue ?? (bot.kind === 'coach' ? 'gold' : bot.kind === 'double' ? 'pink' : bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
+    <span className={`badge ${size} ${piece?.startsWith('b') ? 'bright' : ''} ${hue ?? (bot.kind === 'coach' ? 'gold' : bot.kind === 'double' ? 'pink' : bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
       {piece ? PIECES[piece]({ svgStyle: { width: '84%', height: '84%' } }) : <Icon size={px} />}
     </span>
   )

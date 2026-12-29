@@ -44,12 +44,12 @@ export function Positions() {
       <div>{pos ? <Board fen={setUp(pos).fen} orientation={pos.side} /> : kind === 'mine' && own && <Board fen={START_FEN} orientation="white" />}</div>
       <aside className="side panel">
         <div className="panel-head">
-        <div><Back to="/practice" label="Practice" /><h1>Play out a position</h1></div>
-        <Segmented fill label="Kind of position" value={kind} onChange={(k) => setParams({ kind: k })} options={[['endgame', KINDS.endgame], ['middlegame', KINDS.middlegame], ['mine', KINDS.mine]]} />
+          <div><Back to="/practice" label="Practice" /><h1>Play out a position</h1></div>
+          <Segmented fill label="Kind of position" value={kind} onChange={(k) => setParams({ kind: k })} options={[['endgame', KINDS.endgame], ['middlegame', KINDS.middlegame], ['mine', KINDS.mine]]} />
         </div>
         {error && <div className="note bad" role="alert">{error}</div>}
         {pos && (
-          <div className="panel-foot" style={{ borderTop: 0, borderBottom: '1px solid var(--border)' }}>
+          <div className="panel-now">
             <h2 className="h3">{pos.title}</h2>
             <p>{pos.brief}</p>
             <p className="small muted">You play {pos.side === 'white' ? 'White' : 'Black'}. {pos.kind === 'endgame' ? 'Stockfish defends as well as it can.' : `Your opponent is ${rival.bot.name}${rival.rating ? `, about ${rival.rating}` : ''}.`}</p>

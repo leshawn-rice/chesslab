@@ -135,8 +135,8 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
             {!!node.marks?.length && <button className="btn sm quiet" onClick={() => write(annotate(tree, at, { marks: [] }))}><Eraser size={14} /> Clear drawings</button>}
           </div>
           {undo && <div className="row small" role="status"><span className="grow muted">{undo.what}.</span><button className="btn sm quiet" onClick={() => { write(undo.tree); setAt(undo.at); setTip(undo.at) }}><Undo2 size={14} /> Undo</button></div>}
-          <p className="small faint">Drag with the right mouse button to draw an arrow, or right-click a square to mark it. Hold Shift for red. From the keyboard, go to a square on the board, press M, and press M again where it ends.</p>
           <ExerciseBox tree={tree} at={at} title={title} headers={headers} chapter={chapter} onHeaders={(h) => { kept.current = h; setHeaders(h); later({ tree }) }} onOpen={(c) => navigate(`/notebooks/${book.id}/${c}`)} />
+          <p className="small faint">Drag with the right mouse button to draw an arrow, or right-click a square to mark it. Hold Shift for red. From the keyboard, go to a square on the board, press M, and press M again where it ends.</p>
           <EngineLines fen={node.fen} on={engine} onToggle={() => setEngine(!engine)} view={view} onPlay={play} onKeep={keep} />
           <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
           {message && <div className={`note ${message.kind}`} role={message.kind === 'bad' ? 'alert' : 'status'}>{message.text}</div>}

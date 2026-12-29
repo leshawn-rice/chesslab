@@ -17,7 +17,7 @@ export function OpeningResultsPage() {
   return (
     <div className="page">
       <PageHeader title="Results by opening" sub="Every finished game you played from the usual start, against bots and people." back={{ to: '/practice/openings', label: 'Opening trainer' }} />
-      {!data.results.length && <Empty title="No games yet"><p>Finish a game or bring in your games from chess.com or Lichess.</p><Link className="btn primary" to="/play">Play a game</Link></Empty>}
+      {!data.results.length && <Empty title="No games yet"><p>Finish a game or bring in your games from Chess.com or Lichess.</p><Link className="btn primary" to="/play">Play a game</Link></Empty>}
       {(['w', 'b'] as const).map((color) => {
         const list = data.results.filter((r) => r.color === color)
         if (!list.length) return null

@@ -60,7 +60,7 @@ export function DoublePage() {
       {error && <div className="note bad" role="alert">{error}</div>}
       {d.missing > 0
         ? <Empty title={`${d.missing} more ${d.missing === 1 ? 'game' : 'games'} to go`}>
-            <p>Your double needs at least {d.games + d.missing} games to learn your openings from, and there {d.games === 1 ? 'is 1' : `are ${d.games}`} so far. Import your games from chess.com or Lichess, or play some here.</p>
+            <p>Your double needs at least {d.games + d.missing} games to learn your openings from, and there {d.games === 1 ? 'is 1' : `are ${d.games}`} so far. Import your games from Chess.com or Lichess, or play some here.</p>
             <div className="row wrap" style={{ justifyContent: 'center' }}><Link className="btn primary" to="/games/import">Import games</Link><Link className="btn" to="/play">Play a game</Link></div>
           </Empty>
         : <>

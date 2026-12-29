@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { BookOpen, Scale, Crosshair, Eye, Flag, Grid3x3, ShieldAlert, Swords, Timer } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, Crosshair, Eye, Flag, GraduationCap, Grid3x3, Scale, ShieldAlert, Swords, Timer, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
 import { recommendLessons } from '@shared/content'
@@ -8,7 +8,6 @@ import type { Memory } from '@shared/scheduler'
 import { Patterns } from '../components/Patterns'
 import { myGameRating } from '@shared/game-rating'
 import { AREAS, type Area, type AreaReport } from '@shared/insights'
-import { SectionBadge } from '../components/sections'
 import { api } from '../api'
 import { useApp } from '../state'
 import { WhichPlayer } from '../components/WhichPlayer'
@@ -70,65 +69,38 @@ export function Practice() {
         {report.streak > 1 && <span className="tag gold">{report.streak} days in a row</span>}
       </PageHeader>
       {error && <div className="note bad" role="alert">{error}</div>}
-      <section className="card row" style={{ padding: 24, gap: 20 }}>
+      {first && (
+        <section className="section" aria-labelledby="work-first">
+          <h2 id="work-first">Work on this first</h2>
+          {main ? <Focus main report={main} says={first.text} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p>{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>}
+        </section>
+      )}
+      <section className="card row wrap" style={{ gap: 20 }}>
         <div className="grow">
           <h2>Today's practice</h2>
           <p className="muted">Ten positions: your own mistakes, puzzles you missed, and your weak spots.{report.today > 0 ? ` ${report.today} answered today.` : ''}</p>
-          </div>
-        <Link className="btn primary lg" to="/practice/session?mode=daily">Start</Link>
+        </div>
+        <Link className={`btn lg ${first ? '' : 'primary'}`} to="/practice/session?mode=daily">Start</Link>
       </section>
-      <div className="grid">
-        <div className="card stack">
-          <div className="row"><span className="badge sm red" aria-hidden><Crosshair size={19} /></span><h3>Fix your mistakes</h3></div>
-          <p className="muted">{report.mistakesDue ? `${report.mistakesDue} ${report.mistakesDue === 1 ? 'position' : 'positions'} from your games where you had a much better move.` : 'Nothing is due. Big mistakes from your games appear here, and come back until you know them.'}</p>
-          {report.mistakesDue > 0 && <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/session?mode=mistakes">Try them again</Link>}
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm green" aria-hidden><Scale size={19} /></span><h3>Think it through</h3></div>
-          <p className="muted">Compare a few moves, find your opponent's best answer to each, and then choose. It starts short and grows with you.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/think">Compare moves</Link>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm blue" aria-hidden><Flag size={19} /></span><h3>Play out a position</h3></div>
-          <p className="muted">Endgames to win or hold against Stockfish, middlegames against a bot near your level, and positions of your own.</p>
-          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/positions?kind=endgame">Endgames</Link><Link className="btn" to="/practice/positions?kind=middlegame">Middlegames</Link><Link className="btn" to="/practice/positions?kind=mine">My own</Link></div>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm green" aria-hidden><BookOpen size={19} /></span><h3>Opening trainer</h3></div>
-          <p className="muted">{report.openingsDue.length ? `${report.openingsDue.length} ${report.openingsDue.length === 1 ? 'line is' : 'lines are'} due for another try.` : 'Learn your first moves with either color, and why they are played.'}</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/openings">Choose an opening</Link>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm orange" aria-hidden><Timer size={19} /></span><h3>Timed puzzles</h3></div>
-          <p className="muted">Solve as many as you can before the clock or three misses stop you.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/timed">Race the clock</Link>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm pink" aria-hidden><Grid3x3 size={19} /></span><h3>Know the board</h3></div>
-          <p className="muted">Find e4 or g7 at a glance, and the quickest way for a knight or a bishop.</p>
-          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/squares">Find squares</Link><Link className="btn" to="/practice/knight">Knight routes</Link><Link className="btn" to="/practice/bishop">Bishop routes</Link></div>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm red" aria-hidden><ShieldAlert size={19} /></span><h3>Spot the threat</h3></div>
-          <p className="muted">Notice what your opponent is up to, and which of your pieces needs help.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/threats">Find threats</Link>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm blue" aria-hidden><Eye size={19} /></span><h3>See ahead</h3></div>
-          <p className="muted">Follow written moves in your head, see what a piece attacks, and rebuild a position from memory.</p>
-          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/visualize">Picture moves</Link><Link className="btn" to="/practice/attacks">Attacked squares</Link><Link className="btn" to="/practice/rebuild">Rebuild a position</Link></div>
-        </div>
-        <div className="card stack">
-          <div className="row"><SectionBadge of="coach" /><h3>Practice with the coach</h3></div>
-          <p className="muted">Pick an opening or an endgame, and play it with comments on every move.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/coach">Set up a game</Link>
-        </div>
-        <div className="card stack">
-          <div className="row"><span className="badge sm red" aria-hidden><Swords size={19} /></span><h3>Sparring</h3></div>
-          <p className="muted">Play on from just before one of your own mistakes, against a bot near your level.</p>
-          <Link className="btn" style={{ alignSelf: 'start', marginTop: 'auto' }} to="/practice/spar">Spar</Link>
-        </div>
-      </div>
+      <Goal title="Stop repeating your mistakes" about="Positions from your own games">
+        <Card title="Fix your mistakes" icon={Crosshair} color="red" links={report.mistakesDue ? [['Try them again', '/practice/session?mode=mistakes']] : []}
+          text={report.mistakesDue ? `${report.mistakesDue} ${report.mistakesDue === 1 ? 'position' : 'positions'} from your games where you had a much better move.` : 'Nothing is due. Big mistakes from your games appear here, and come back until you know them.'} />
+        <Card title="Sparring" icon={Swords} color="red" links={[['Spar', '/practice/spar']]} text="Play on from just before one of your own mistakes, against a bot near your level." />
+      </Goal>
+      <Goal title="Choose better moves" about="Tactics and careful thinking">
+        <Card title="Think it through" icon={Scale} color="green" links={[['Compare moves', '/practice/think']]} text="Compare a few moves, find your opponent's best answer to each, and then choose. It starts short and grows with you." />
+        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats']]} text="Notice what your opponent is up to, and which of your pieces needs help." />
+        <Card title="Timed puzzles" icon={Timer} color="green" links={[['Race the clock', '/practice/timed']]} text="Solve as many as you can before the clock or three misses stop you." />
+      </Goal>
+      <Goal title="Picture the board" about="Short exercises for your eyes and memory">
+        <Card title="Know the board" icon={Grid3x3} color="blue" links={[['Find squares', '/practice/squares'], ['Knight routes', '/practice/knight'], ['Bishop routes', '/practice/bishop']]} text="Find e4 or g7 at a glance, and the quickest way for a knight or a bishop." />
+        <Card title="See ahead" icon={Eye} color="blue" links={[['Picture moves', '/practice/visualize'], ['Attacked squares', '/practice/attacks'], ['Rebuild a position', '/practice/rebuild']]} text="Follow written moves in your head, see what a piece attacks, and rebuild a position from memory." />
+      </Goal>
+      <Goal title="Learn openings and endgames" about="Play them until you know the ideas">
+        <Card title="Opening trainer" icon={BookOpen} color="orange" links={[['Choose an opening', '/practice/openings']]} text={report.openingsDue.length ? `${report.openingsDue.length} ${report.openingsDue.length === 1 ? 'line is' : 'lines are'} due for another try.` : 'Learn your first moves with either color, and why they are played.'} />
+        <Card title="Play out a position" icon={Flag} color="orange" links={[['Endgames', '/practice/positions?kind=endgame'], ['Middlegames', '/practice/positions?kind=middlegame'], ['My own', '/practice/positions?kind=mine']]} text="Endgames to win or hold against Stockfish, middlegames against a bot near your level, and positions of your own." />
+        <Card title="Practice with the coach" icon={GraduationCap} color="orange" links={[['Set up a game', '/coach']]} text="Pick an opening or an endgame, and play it with comments on every move." />
+      </Goal>
 
       {Object.values(report.memory).some(Boolean) && (
         <div className="card stack" data-testid="memory">
@@ -141,9 +113,9 @@ export function Practice() {
       {checking && <div className="card stack" role="status"><p className="muted">Stockfish is checking your games. {checking.left} left. You can start practicing now.</p><Bar value={checking.done} max={checking.total} label="Game check progress" /></div>}
       {report.names.length > 0 && <WhichPlayer onDone={load} />}
 
-      <h2>What to work on</h2>
-      {!enough && <Empty title="Nothing to show yet"><p>Finish a game or solve a few puzzles, and your weak spots will show up here.</p><Link className="btn" to="/play">Play a game</Link></Empty>}
-      {first && (main ? <Focus report={main} says={first.text} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p>{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>)}
+      <h2>{first ? 'Also worth working on' : 'What to work on'}</h2>
+      {!enough && checking && <p className="muted">Your weak spots will show up here once your games are checked.</p>}
+      {!enough && !checking && <Empty title="Nothing to show yet"><p>Finish a game or solve a few puzzles, and your weak spots will show up here.</p><Link className="btn" to="/play">Play a game</Link></Empty>}
       {enough && !first && !focus.length && <div className="card"><p className="muted">No clear weak spot yet. Keep playing, and check back after a few more games.</p></div>}
       {focus.map((a) => <Focus key={a.area} report={a} due={report.dueByArea[a.area] ?? 0} rating={progress.puzzleRating} />)}
       <Patterns insights={insights} due={report.giftsDue} />
@@ -193,7 +165,22 @@ export function Practice() {
   )
 }
 
-function Focus({ report, says, due, rating }: { report: AreaReport; /** Said instead of the evidence. */ says?: string; due: number; rating: number }) {
+/** The practice cards that serve one goal. */
+const Goal = ({ title, about, children }: { title: string; about: string; children: ReactNode }) => (
+  <section className="section"><div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span></div><div className="grid">{children}</div></section>
+)
+
+function Card({ title, icon: Icon, color, text, links }: { title: string; icon: LucideIcon; color: string; text: string; links: [string, string][] }) {
+  return (
+    <div className="card stack">
+      <div className="row"><span className={`badge sm ${color}`} aria-hidden><Icon size={19} /></span><h3>{title}</h3></div>
+      <p className="muted">{text}</p>
+      {links.length > 0 && <div className="row wrap" style={{ marginTop: 'auto' }}>{links.map(([label, to]) => <Link key={to} className="btn" to={to}>{label}</Link>)}</div>}
+    </div>
+  )
+}
+
+function Focus({ main, report, says, due, rating }: { /** The one to work on first. */ main?: boolean; report: AreaReport; /** Said instead of the evidence. */ says?: string; due: number; rating: number }) {
   const { courses, progress, settings } = useApp()
   const placement = readPlacement(settings.placement)
   const { area } = report
@@ -212,7 +199,7 @@ function Focus({ report, says, due, rating }: { report: AreaReport; /** Said ins
       {weak.length > 0 && <p className="small muted">Weakest: {weak.map((t) => `${THEMES[t.theme]} (${t.right} of ${t.tried})`).join(', ')}.</p>}
       <p className="small muted">{info.about}</p>
       <div className="row wrap">
-        {info.themes.length > 0 && <Link className="btn sm primary" aria-describedby={`focus-${area}`} to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
+        {info.themes.length > 0 && <Link className={`btn sm ${main ? 'primary' : ''}`} aria-describedby={`focus-${area}`} to={`/practice/session?mode=weak&area=${area}`}>Practice this</Link>}
         {area === 'opening' && <Link className="btn sm" to="/practice/openings">Opening trainer</Link>}
         {(area === 'middlegame' || area === 'endgame') && <Link className="btn sm" to={`/practice/positions?kind=${area}`}>Play out positions</Link>}
         {due > 0 && <Link className="btn sm" aria-describedby={`focus-${area}`} to={`/practice/session?mode=mistakes&area=${area}`}>Fix your mistakes</Link>}

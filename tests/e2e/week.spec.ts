@@ -94,6 +94,8 @@ test('practice names the same thing first, and the plan fits a small light windo
   await page.evaluate(() => { location.hash = '#/practice' })
   await expect(page.getByTestId('focus').first()).toContainText('Keeping pieces safe', { timeout: 60000 })
   await expect(page.getByTestId('focus').first()).toContainText('You have the most trouble keeping pieces safe: 7 mistakes in 7 games.')
+  await expect(page.locator('main h2').first()).toHaveText('Work on this first')
+  await shot('practice-first')
   await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'theme', 'light'))
   await page.reload()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(940, 640))

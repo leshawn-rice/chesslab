@@ -13,8 +13,7 @@ import { useArrows } from '../components/useArrows'
 import { Badge, PageHeader, Segmented } from '../components/ui'
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
-  { title: 'Play and learn', about: 'A game that is also a lesson', has: (b) => b.kind === 'coach' },
-  { title: 'Doubles', about: 'Opponents that open like you, or like a player you choose', has: (b) => b.kind === 'double' },
+  { title: 'Play and learn', about: 'A coach, and opponents that open like you or a player you choose', has: (b) => b.kind === 'coach' || b.kind === 'double' },
   { title: 'Characters', about: 'Opponents with their own habits, from first steps to strong club player', has: (b) => b.kind === 'house' },
   { title: 'Adjustable engines', about: 'Set the strength yourself', has: (b) => b.kind === 'maia' || b.kind === 'stockfish' },
   { title: 'Your bots', about: 'Engines and models you added', has: (b) => b.kind === 'uci' || b.kind === 'llm' }
@@ -62,7 +61,7 @@ export function Play() {
           <div ref={opponents} {...keys} className="stack" style={{ gap: 26 }} role="group" aria-label="Opponent" aria-description="Use the arrow keys, and Enter to choose">
           {GROUPS.map(({ title, about, has }) => bots.some(has) && (
             <section key={title} className="section">
-              <div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span>{title === 'Doubles' && <Link className="btn sm quiet" style={{ marginLeft: 'auto' }} to="/double/new">Copy a player</Link>}</div>
+              <div className="section-head"><h2>{title}</h2><span className="small faint">{about}</span>{title === 'Play and learn' && <Link className="btn sm quiet" style={{ marginLeft: 'auto' }} to="/double/new">Copy a player</Link>}</div>
               <div className="grid">
                 {bots.filter(has).map((b) => (
                   <button key={b.id} className={`card row ${b.id === bot.id ? 'selected' : ''}`} style={{ alignItems: 'flex-start', padding: 14, gap: 14 }} aria-pressed={b.id === bot.id} onClick={() => setBotId(b.id)}>
