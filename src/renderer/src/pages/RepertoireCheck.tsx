@@ -92,7 +92,7 @@ function Report({ side }: { side: Side }) {
                   {g.games > 0 && `You met it in ${count(g.games, 'game')} and scored ${g.points} ${g.points === 1 ? 'point' : 'points'}.`}
                 </p>
                 {added[key] ? <p className="small" role="status">Added {added[key]} as your answer.</p>
-                  : a ? <p className="small">You could answer <b>{a.san}</b>{g.from && a.uci === g.answer ? `, as in the lines of the ${g.from}` : a.sound ? ', which Stockfish finds sound' : ', but Stockfish is not sure about it'}.</p>
+                  : a ? <p className="small">You could answer <b>{a.san}</b>{g.from && a.uci === g.answer ? `, as in the opening lines “${g.from}”` : a.sound ? ', which Stockfish finds sound' : ', but Stockfish is not sure about it'}.</p>
                   : <p className="small faint">{stopped ? 'No suggestion.' : 'Looking for an answer…'}</p>}
                 <div className="row wrap">
                   {a && !added[key] && <button className="btn sm" onClick={() => void add(g)}><Plus size={14} /> Add {a.san}</button>}
@@ -103,7 +103,7 @@ function Report({ side }: { side: Side }) {
           )
         })}
       </div>
-      {report.moreGaps > 0 && <p className="small faint">There are {report.moreGaps} more. They show up here once you have answered some of these.</p>}
+      {report.moreGaps > 0 && <p className="small faint">{count(report.moreGaps, 'more move')} will show up here once you have answered some of these.</p>}
     </section>
     <section className="section" aria-labelledby="doubts">
       <h2 id="doubts">Moves that Stockfish doubts</h2>
@@ -132,7 +132,7 @@ function Report({ side }: { side: Side }) {
           </div>
         ))}
       </div>
-      {report.moreStrays > 0 && <p className="small faint">There are {report.moreStrays} more places, where it happened less often or later in the game.</p>}
+      {report.moreStrays > 0 && <p className="small faint">Not shown: {count(report.moreStrays, 'more place')} where it happened less often or later in the game.</p>}
       {report.strays.length > 0 && <Link className="btn start" to={`/practice/repertoire/practice?side=${side}`}>Practice my repertoire</Link>}
     </section>
     <p className="small faint">How often a move is played comes from games on Lichess. A few games of your own say little about how good a line is.</p>
