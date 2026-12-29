@@ -6,7 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { flipFuses, FuseV1Options, FuseVersion, getCurrentFuseWire } from '@electron/fuses'
 
 const [exe, to] = process.argv.slice(2)
-if (!exe || !to || !existsSync(exe) || existsSync(to)) throw new Error('Give the path of ChessLab's program, and a folder that does not exist yet.')
+if (!exe || !to || !existsSync(exe) || existsSync(to)) throw new Error('Give the path of the ChessLab program, and a folder that does not exist yet.')
 const ON = 49
 const wire = await getCurrentFuseWire(exe)
 const want = { RunAsNode: true, EnableNodeOptionsEnvironmentVariable: false, EnableNodeCliInspectArguments: false, EnableEmbeddedAsarIntegrityValidation: true, OnlyLoadAppFromAsar: true, GrantFileProtocolExtraPrivileges: false }
