@@ -57,7 +57,7 @@ export class BotManager {
   }
 
   async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }): Promise<{ uci: string; note?: string }> {
-    if (bot.kind === 'coach') {
+    if (bot.kind === 'coach' || bot.kind === 'double') {
       const g = new Chess(startFen)
       for (const m of moves) g.move(m)
       const asked = plan?.opening && planMove(plan.opening, g.fen())

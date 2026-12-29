@@ -5,6 +5,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
 - **Bots**: ten of our own, from about 100 to 2150 and each with its own habits, Maia (a neural network that learned from games between people, from about 1200 to 1600), and Stockfish.
+- **Doubles**: an opponent that opens the way you do, learned from your own games, with the opening mistakes it will repeat. You can also copy another player, from their public games on Chess.com or Lichess or from a PGN file. After the opening it plays at that player's strength, not in their style.
 - **Your own bots**: any UCI chess engine, and any language model, run by ChessLab itself, by a local server, or online with your API key.
 - **Puzzles**, about 18,000 from Lichess, that follow your rating and bring back the ones you miss. Choose them by theme, opening or difficulty, see why each solution works, and keep your own collections.
 - **A plan for each week**: one thing to work on, the reason, and a few lessons, puzzles, positions and games for it. It comes from your own results, fits the time you have, and changes as you go. The Statistics page shows whether the mistakes you practiced come up less often afterward, next to ones you did not practice.
@@ -37,6 +38,8 @@ Choose the voice, its speed and the sounds under **Settings**.
 ## Import your games
 
 Open **My games** and choose **Import**. Type your username on Chess.com or Lichess, or choose PGN files, or paste the text of a game. ChessLab sends only the username, and only when you ask for the games. Imported games can be reviewed and add to your practice. You can undo an import.
+
+To copy another player, open **Play** and choose **Copy a player**. ChessLab then sends that player's username, reads their public games, and keeps the first moves of each on your computer, apart from your own games.
 
 ## Your data
 

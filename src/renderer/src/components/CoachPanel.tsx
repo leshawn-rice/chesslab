@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { GraduationCap, Send, Square, Volume2, VolumeX } from 'lucide-react'
+import { GraduationCap, Send, Volume2, VolumeX } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { isLocal, LLAMA_CPP, canUseModel } from '@shared/bots'
@@ -10,6 +10,7 @@ import type { Evaluation, Verdict } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
 import { useApp } from '../state'
+import { VoiceControls } from './VoiceControls'
 import { VerdictIcon } from './VerdictIcon'
 
 interface Line { id: number; at: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
@@ -159,9 +160,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
         ))}
       </div>
       {voiceOn && last && words && (mine || !last.writing) && (
-        <button className="btn sm quiet" style={{ alignSelf: 'start' }} aria-pressed={mine} onClick={() => (mine ? stopSpeaking() : void say(aloudParts))}>
-          {mine ? <Square size={14} aria-hidden /> : <Volume2 size={15} aria-hidden />} {mine ? 'Stop' : 'Listen'}
-        </button>
+        <VoiceControls mine={mine} onListen={() => void say(aloudParts)} />
       )}
       {speechError && words.includes(speechError.text) && <div className="note bad" role="status">{speechError.message}</div>}
       {on && shared && <p className="small muted">Your opponent is using the model, so these comments come from Stockfish. You can ask questions on your turn.</p>}

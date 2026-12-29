@@ -189,7 +189,7 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 
 /* The board takes the largest square the window allows, beside a panel of the same height.
    --chrome is the height of whatever sits above and below the board. */
-.table { --chrome: 0px; --aside: 0px; --board: min(calc(100vh - var(--titlebar-h) - 24px - var(--chrome)), calc(100vw - var(--sidebar-w) - var(--panel-w) - 72px - var(--aside))); display: grid; grid-template-columns: calc(var(--board) + var(--aside)) minmax(300px, var(--panel-w)); gap: 24px; justify-content: center; align-content: start; padding: 0 24px 24px; }
+.table { --chrome: 0px; --aside: 0px; --gap: 24px; --pad: 20px; --pad-top: 18px; --board: min(calc(100vh - var(--titlebar-h) - 24px - var(--chrome)), calc(100vw - var(--sidebar-w) - var(--panel-w) - 3 * var(--gap) - var(--aside))); display: grid; grid-template-columns: calc(var(--board) + var(--aside)) var(--panel-w); gap: var(--gap); justify-content: center; align-content: start; padding: 0 var(--gap) 24px; }
 .table.players { --chrome: 104px; }
 .table.review { --chrome: 0px; --aside: 30px; }
 .table > :first-child { min-width: 0; }
@@ -241,7 +241,7 @@ kbd { font: 600 var(--fs-xs) / 1 var(--font-ui); padding: 5px 7px; border: 1px s
 .dots::after { content: ''; animation: dots 1.2s steps(4) infinite; }
 @keyframes dots { 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 
-.moves { display: grid; grid-template-columns: 44px 1fr 1fr; overflow-y: auto; font-weight: 550; align-content: start; margin: 0 -20px; min-height: 90px; flex: 1; position: relative; }
+.moves { display: grid; grid-template-columns: 44px 1fr 1fr; overflow-y: auto; font-weight: 550; align-content: start; margin: 0 calc(-1 * var(--pad)); min-height: 90px; flex: 1; position: relative; }
 .moves > * { min-height: 32px; }
 .moves .n { color: var(--text-3); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; padding: 6px 4px 0 20px; }
 .moves .odd { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
@@ -252,8 +252,8 @@ kbd { font: 600 var(--fs-xs) / 1 var(--font-ui); padding: 5px 7px; border: 1px s
 .panel-foot .pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .panel-foot .pair .btn { padding-inline: 8px; white-space: nowrap; }
 .moves button .verdict { display: inline-block; vertical-align: -3px; margin-left: 7px; }
-.opening { display: flex; align-items: center; gap: 9px; margin: 0 -20px -14px; padding: 9px 20px; border-block: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); }
-.panel-body > .opening:first-child { margin-top: -18px; border-top: 0; }
+.opening { display: flex; align-items: center; gap: 9px; margin: 0 calc(-1 * var(--pad)) -14px; padding: 9px var(--pad); border-block: 1px solid var(--border); font-size: var(--fs-sm); color: var(--text-2); }
+.panel-body > .opening:first-child { margin-top: calc(-1 * var(--pad-top)); border-top: 0; }
 .opening + p { margin-top: 14px; }
 .opening svg { flex: none; color: var(--text-3); }
 .opening b { font-weight: 650; color: var(--text); }
@@ -309,6 +309,15 @@ a.lesson-row:hover { background: var(--surface-2); }
   .hero { grid-template-columns: minmax(0, 1fr) 170px; }
   .courses { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 }
+/* A small window with large text. The board stays beside its panel, and everything around it gives way. */
+@media (max-width: 860px) {
+  .table { --gap: 12px; --pad: 14px; --pad-top: 14px; }
+  .board-nav { flex-wrap: wrap; } .board-nav .btn { padding-inline: 8px; } .panel-foot > .row { gap: 6px; } .panel-foot > .row > .btn { padding-inline: 10px; }
+  .table.review { --aside: 22px; }
+  .with-eval { grid-template-columns: 14px minmax(0, 1fr); gap: 8px; }
+  .panel-head { padding: 14px 14px 10px; } .panel-body { padding: 14px; } .panel-foot { padding: 10px 14px; gap: 8px; }
+  .page { padding-inline: 20px; }
+}
 /* Each verdict has a shape and a color. The colors are the same in both themes, with white marks. */
 .verdict { --v: #2f8f4e; flex: none; display: block; fill: var(--v); overflow: visible; }
 .verdict.good { --v: #3a7fc4; } .verdict.inaccuracy { --v: #a97708; } .verdict.mistake { --v: #d2621a; } .verdict.blunder, .verdict.wrong { --v: #cb3a2e; }
@@ -319,6 +328,7 @@ a.lesson-row:hover { background: var(--surface-2); }
 button.lesson-row { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--border); cursor: pointer; }
 button.lesson-row:hover { background: var(--surface-2); }
 button.lesson-row[aria-pressed='true'] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+button.lesson-row[aria-pressed='true'] .faint { color: var(--text-2); }
 summary { cursor: pointer; font-weight: 600; min-height: 24px; }
 .small.start:not(.btn), .section-head > a, .row > a.link, .row.small > a, button.link:not(.back) { display: inline-flex; align-items: center; min-height: 24px; }
 details ul { margin: 8px 0 0; padding-left: 20px; }
@@ -358,3 +368,8 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
   .bar { border: 1px solid; }
   .bar > i, .ticks i, .lives i, .week i, .eval, .eval i, .wdl span, .board-wrap, .mini, .swatch i, .swatch span, .palette .btn, .verdict, .chip, .turn .king, .cursor { forced-color-adjust: none; }
 }
+
+/* The words being read aloud. */
+::highlight(spoken) { background-color: var(--accent-soft); color: var(--text); text-decoration: underline 2px var(--accent); }
+.voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; align-self: flex-start; }
+.voice .caption { flex-basis: 100%; margin: 4px 0 0; }

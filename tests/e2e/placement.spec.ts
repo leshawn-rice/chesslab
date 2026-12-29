@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
@@ -28,6 +28,8 @@ test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: tru
 
 test('a new person is placed by questions and puzzles', async () => {
   test.setTimeout(90000)
+  // Made before the clock of the first check runs, because this takes seconds on a busy computer.
+  startingAt(null)
   await page.getByRole('button', { name: /I play now and then/ }).click()
   await shot('placement-start')
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -60,7 +62,9 @@ test('the result points Home, lessons and the first game at the right place', as
   await expect(page.getByRole('heading', { name: 'Three special moves' })).toBeVisible()
   await page.getByRole('navigation').getByRole('link', { name: 'Lessons' }).click()
   await page.getByRole('link', { name: /First Moves/ }).click()
-  await expect(page.getByText('You know this')).toHaveCount(7)
+  // All of the course except the special moves.
+  const lessons = readFileSync('content/courses/first-moves.yaml', 'utf8').match(/^  - id: /gm)!.length
+  await expect(page.getByText('You know this')).toHaveCount(lessons - 1)
   await shot('placement-course')
   await page.getByRole('navigation').getByRole('link', { name: 'Puzzles' }).click()
   await expect(page.getByTestId('puzzle-rating')).toHaveText('1600')

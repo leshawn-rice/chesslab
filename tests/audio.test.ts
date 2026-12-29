@@ -2,7 +2,8 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { moveSound, SOUNDS, synthesize } from '@shared/sounds'
 import { fromEspeak, toPhonemes } from '@shared/phonemes'
-import { sentences, speakable } from '@shared/speech'
+import { loadCourses } from '../src/main/content'
+import { passages, sentences, speakable } from '@shared/speech'
 
 describe('spoken chess', () => {
   it.each([
@@ -29,6 +30,26 @@ describe('spoken chess', () => {
     const parts = sentences(text)
     expect(parts.join(' ').replace(/\s+/g, ' ')).toBe(text.replace(/\s+/g, ' ').trim())
     expect(Math.max(...parts.map((p) => p.length))).toBeLessThan(300)
+  })
+  it('knows the written words for each piece, and when squares are named', () => {
+    const [a, b] = passages('**Look first.** Your knight goes from g1 to f3, and it now eyes e5.\n\nThen 2...Nc6 defends that pawn with a rating of 1850, as good players always do.')
+    expect(a.show).toBe('Look first. Your knight goes from g1 to f3, and it now eyes e5.')
+    expect(a.squares.map((s) => s.square)).toEqual(['g1', 'f3', 'e5'])
+    expect(a.squares.every((s, i, all) => s.at > (all[i - 1]?.at ?? 0) && s.at < 1)).toBe(true)
+    expect(b.show).toBe('Then 2...Nc6 defends that pawn with a rating of 1850, as good players always do.')
+  })
+  it('gives every lesson captions that lose no word and break where the voice does', () => {
+    let pieces = 0, off = 0
+    for (const s of loadCourses('content').courses.flatMap((c) => c.lessons).flatMap((l) => l.steps)) {
+      const text = s.type === 'text' ? s.md : 'explain' in s ? s.explain : ''
+      const all = passages(text)
+      expect(all.map((p) => p.say)).toEqual(sentences(speakable(text)))
+      const flat = (t: string) => t.replace(/[^\p{L}\p{N}]/gu, '')
+      expect(flat(all.map((p) => p.show).join(''))).toBe(flat(text.replace(/\]\([^)]*\)/g, '')))
+      for (const p of all) { pieces++; if (speakable(p.show).slice(-6) !== p.say.slice(-6)) off++ }
+    }
+    expect(pieces).toBeGreaterThan(500)
+    expect(off / pieces).toBeLessThan(0.02)
   })
   it('starts a long sentence with a short piece', () => {
     const long = 'When you castle early in the game, your king gets to safety, your rook comes into play, and you are ready for whatever happens in the center.'

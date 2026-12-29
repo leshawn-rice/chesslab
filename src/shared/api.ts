@@ -9,6 +9,7 @@ import type { Days, Stats } from './stats'
 import type { SparReport, SparView } from './spar'
 import type { First, WeekChange, WeekView } from './week'
 import type { DetailKey } from './weakness'
+import type { DoubleView } from './double'
 import type { OpeningResult } from './results'
 import type { Answer, Memory } from './scheduler'
 import type { Problem, Thought, Weighed } from './calculate'
@@ -192,6 +193,15 @@ export interface ApiMap {
   'repertoire:results': [[], { ref: string; asked: number; missed: number }[]]
   /** The person's own games by opening and color. Practice from set positions does not count. */
   'openings:results': [[], OpeningResult[]]
+  /** The opponent that plays like the person: what it plays, how strong it is, and the mistakes it repeats. */
+  'double:get': [[string?], DoubleView]
+  /** Goes online for somebody else's public games and makes an opponent from them. Asking again for the same player brings it up to date. */
+  'rivals:fetch': [[{ site: Site; username: string; days: number }], RivalMade]
+  /** The players in some PGN texts, or in files the person picks when given none. Null when they picked nothing. */
+  'rivals:read': [[string[]?], { name: string; games: number }[] | null]
+  /** Makes an opponent of one of those players. */
+  'rivals:make': [[string], RivalMade]
+  'rivals:delete': [[string], Bot[]]
   /** A move people really play here that is not among the known ones, or null. */
   'openings:surprise': [[{ fen: string; known: string[]; rating: number }], Surprise | null]
   /** Stockfish's view of the last of these moves, played from the usual start, told to the person who has this color. */
@@ -237,11 +247,12 @@ export interface ApiMap {
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]
 }
+export interface RivalMade { id: string; bots: Bot[]; /** Why some games are missing. */ problem?: string }
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
   'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

@@ -31,6 +31,17 @@ test('sounds play, lessons are read aloud, and both can be turned off', async ()
     await openLesson()
     await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible({ timeout: 20000 })
     await expect.poll(async () => (await played()).voice, { timeout: 20000 }).toBeGreaterThan(0)
+    // The words being read are marked on the page, and wait while the voice is paused.
+    const marked = () => page.evaluate(() => [...(CSS.highlights.get('spoken') ?? [])].map(String).join())
+    await expect.poll(marked).not.toBe('')
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible()
+    const at = await marked(), parts = (await played()).voice
+    await page.waitForTimeout(3000)
+    expect(await marked()).toBe(at)
+    expect((await played()).voice).toBe(parts)
+    await page.getByRole('button', { name: 'Resume', exact: true }).click()
+    await expect.poll(marked, { timeout: 20000 }).not.toBe(at)
     await page.getByRole('button', { name: 'Stop', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Listen' })).toBeVisible()
 

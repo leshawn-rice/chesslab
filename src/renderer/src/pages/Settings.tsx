@@ -106,6 +106,7 @@ export function SettingsPage() {
           <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Step through the moves of a game, or go between the choices in a group</dd>
           <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Go through a list of moves or opponents, then press Enter to pick one</dd>
           <dt><kbd>Home</kbd><kbd>End</kbd></dt><dd>Go to the first or latest position</dd>
+          <dt><kbd>M</kbd></dt><dd>Start and end an arrow on a notebook board. R, Y, B and G change its color</dd>
           <dt><kbd>Esc</kbd></dt><dd>Put a piece down, or close what is open</dd>
         </dl>
       </section>

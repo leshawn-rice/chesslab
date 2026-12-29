@@ -40,7 +40,8 @@ test('a game can be started and played without a mouse', async () => {
   await press('Tab', 'Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeFocused()
   await expect(page).toHaveTitle('Play - ChessLab')
-  await press('Tab')
+  // The link for copying a player comes first, then the opponents, which are one stop.
+  await press('Tab', 'Tab')
   const pip = page.getByRole('button', { name: /^Pip/ })
   for (let i = 0; i < 20 && !(await pip.evaluate((e) => e === document.activeElement)); i++) await press('ArrowUp')
   await expect(pip).toBeFocused()
@@ -131,7 +132,7 @@ test('typing in a field does not reach the board, and less motion can be chosen'
 
 test('every screen has one heading, shows the focus, and keeps it when a button goes away', async () => {
   const go = (r: string) => page.evaluate((to) => { location.hash = to }, r)
-  for (const route of ['/', '/play', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/visualize', '/practice/think', '/week', '/stats', '/settings']) {
+  for (const route of ['/', '/play', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/visualize', '/practice/think', '/practice/spar', '/week', '/stats', '/settings']) {
     await go(route)
     await page.waitForTimeout(150)
     await expect(page.locator('main h1'), route).toHaveCount(1)
@@ -145,6 +146,24 @@ test('every screen has one heading, shows the focus, and keeps it when a button 
   await press('Enter')
   await expect(page.getByTestId('prompt')).toBeVisible()
   await expect(board()).toBeFocused()
+})
+
+test('a hint is said, and a game can be given up without losing the focus', async () => {
+  await page.evaluate(() => { location.hash = '/play' })
+  await tabTo(page.getByRole('button', { name: 'Start game' }))
+  await press('Enter')
+  await expect(board()).toHaveAccessibleName(/^White to move/)
+  await tabTo(page.getByRole('button', { name: 'Hint' }))
+  await press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: /^Arrow from [a-h][1-8] to [a-h][1-8]$/ })).toBeAttached({ timeout: 20000 })
+  await press('e', '4', 'Enter')
+  await played(2)
+  await tabTo(page.getByRole('button', { name: 'Resign' }))
+  await press('Enter')
+  await expect(page.getByRole('button', { name: 'Keep playing' })).toBeFocused()
+  await press('Tab', 'Enter')
+  await expect(page.getByRole('status').filter({ hasText: 'You lost' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Review this game' })).toBeFocused()
 })
 
 test('text can be made larger, and stays that way', async () => {
