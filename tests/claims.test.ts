@@ -59,10 +59,46 @@ describe('what a position is like', () => {
     expect(pawnFacts(start, me)).toBe('Neither side has doubled, isolated or passed pawns. I cannot judge the pawn structure beyond that.')
     expect(pawnFacts('4k3/pp6/8/8/8/2P5/2P4P/4K3 w - - 0 1', me)).toBe("Your pawns on c2 and c3 are doubled. Your pawns on c2, c3 and h2 are isolated, with no pawn on the files beside them. Your pawn on h2 is passed. Your opponent's pawn on a7 is passed. I cannot judge how much that matters here.")
   })
+  const quiet = async () => ({ cp: 0, best: null })
+  const after = (sans: string, question: string) => { const g = new Chess(); return judgment({ startFen: start, moves: sans.split(' ').map((m) => g.move(m).lan), ...me, question, earlier: [] }, quiet) }
+  const italian = 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 O-O h3 d6 g4'
+  it('does not describe an old move as if it had just been played', async () => {
+    const said = await after('e4 e5 Nf3 Nc6 Bc4 Nf6 O-O Bc5 d3 d6 Nc3 Bg4 Nd5 Nd4 g3 Nxf3+ Kg2 Nxe4 Qxf3 Bxf3+ Kxf3 Nd2+', 'did Kg2 weaken my king')
+    expect(said).toMatch(/^Kg2 (made|changed) .*\. This is how it stands now: Your king on f3 looks exposed\./)
+    expect(said).not.toContain('on g2')
+  })
+  it.each([
+    ['does ...h5 weaken their king', /^h5 makes your opponent's king less safe\./],
+    ['would h4 weaken my king', /^The move h4 is not possible right now, so this is about the position as it is\. Your king on g1/],
+    ['is my king safer than theirs', /^Neither king is clearly safer\. Your king on g1 .* Your opponent's king on g8 /],
+    ["is white's king safer than black's", /^Neither king is clearly safer\./],
+    ['is my bishop better than my knight', /^(?!.*opponent's (bishop|knight)).*Your bishop on c4 .*Your knight on f3 /],
+    ['is your bishop better than my knight', /^Your opponent's bishop on c8 .*Your knight on f3 /],
+    ['is my queen badly placed', /^I cannot judge how well a queen stands\./],
+    ['is my king active', /^I cannot judge how well a king stands\./],
+    ['is my pawn on g4 weak', 'Your pawn on g4 is not doubled, isolated or passed. I cannot judge the pawn beyond that.']
+  ])('in a game | %s', async (q, want) => (typeof want === 'string' ? expect(await after(italian, q)).toBe(want) : expect(await after(italian, q)).toMatch(want)))
+  it('knows whose weak squares are meant', () => {
+    for (const q of ['what are my weak squares', 'can their knight reach a weak square', 'can my opponent use my weak squares']) expect(openSubject(q, indian, me), q).toMatch(/^e3 and d4 are weak for you/)
+    for (const q of ['does my opponent have holes', 'what weak squares can I use', 'which weak squares can my knight use', 'is there an outpost for my knight']) expect(openSubject(q, sveshnikov, me), q).toMatch(/^[^.]*weak for your opponent/)
+  })
+  it.each([
+    ['is a4 weak', '4k2r/5ppp/1pb1p3/3pP3/rb6/8/4NPPP/R1BK3R w k - 0 18', "Yes. a4 is weak for you, because no pawn of yours can protect it anymore. Your opponent's rook already stands on a4."],
+    ['is d4 weak', '4k3/8/8/8/7p/4p3/P7/4K3 w - - 0 1', "Not at the moment. No pawn can protect d4 for you anymore, but none of your opponent's pawns, knights and bishops attacks it."],
+    ['is d4 weak', '4k3/8/8/2p5/2P5/2P5/8/4K3 w - - 0 1', 'No. Your pawns can still protect d4.'],
+    ['is e4 weak', '4k3/8/8/8/3p4/3P4/8/4K3 w - - 0 1', 'No. Your pawns can still protect e4.'],
+    ['is e4 weak', '4k3/8/8/8/8/3p4/3P4/4K3 w - - 0 1', 'It can become weak. No pawn can protect e4 for you just by moving forward, because other pawns are in the way.'],
+    ['is my bishop well placed', '4k3/8/8/8/8/4r3/4B3/4K3 w - - 0 1', /It cannot move right now, because it is pinned\.$/],
+    ['am I behind in development', '4k3/8/8/8/8/4r3/4B3/4K3 w - - 0 1', 'You have your one knight or bishop off its starting square. Your opponent has no knights or bishops left.']
+  ])('%s | %s', (q, fen, want) => (typeof want === 'string' ? expect(openSubject(q, fen, me)).toBe(want) : expect(openSubject(q, fen, me)).toMatch(want)))
+  it('names the piece that really reaches the fewest squares, and only free files', () => {
+    expect(openSubject('what is my worst piece', '2n2bk1/5p1p/p1n1NBp1/1p2P3/8/P5PP/BP3PK1/8 b - - 0 38', { color: 'b', playing: false })).toBe('None of your knights and bishops is badly placed. The knight on c8 has the least to do: it reaches 3 squares that no enemy pawn guards.')
+    expect(openSubject('is my king safe', '3r2k1/1R4R1/q3pbp1/1p6/pPr5/P1P2Q2/5PP1/B5K1 b - - 0 34', { color: 'b', playing: false })).not.toContain('looks down')
+  })
   it('tells a question about the game from one for the lessons', async () => {
     const here = (question: string) => asksHere({ startFen: start, moves: [], ...me, question, earlier: [] })
     for (const q of ['how safe is my king', 'is their king safe', 'who has a space advantage', 'do you have any weak squares', 'is my dark squared bishop bad']) expect(await here(q), q).toBe(true)
-    for (const q of ['how do I keep my king safe', 'what is a weak square', 'what is an outpost', 'when should I worry about my king', 'why is a weak king bad', 'who has the initiative', 'what should I play']) expect(await here(q), q).toBe(false)
+    for (const q of ['how do I keep my king safe', 'what is a weak square', 'what is an outpost', 'when should I worry about my king', 'why is a weak king bad', 'who has the initiative', 'what should I play', 'where should I put my king to be safe', 'how important is it that my king is safe', 'can I win if I am behind in development', 'why do we need outposts', 'can you explain weak squares to me', 'is it safe to move my king']) expect(await here(q), q).toBe(false)
   })
   it('looks at the bishop that is asked about', () => expect(openSubject('is my dark squared bishop bad', start, me)).toMatch(/^Your bishop on c1 is not in the game yet: [^.]*\.$/))
   it('puts it before what is known, instead of "I am not sure what you mean"', async () => {

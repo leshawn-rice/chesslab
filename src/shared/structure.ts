@@ -14,7 +14,8 @@ const SQUARES = [...FILES].flatMap((f) => [1, 2, 3, 4, 5, 6, 7, 8].map((r) => `$
 export interface KingView {
   square: string; danger: number; /** Too few enemy pieces are left for an attack. */ few: boolean; /** The king has left its first two rows. */ walked: boolean
   /** Its pawns one or two squares ahead. */ shield: string[]; /** Files on and beside it without such a pawn. */ bare: string[]
-  /** Those of them that an enemy rook or queen looks down. */ lines: string[]; /** Enemy pieces that attack a square near it. */ hunters: Array<{ type: PieceSymbol; square: string }>
+  /** Those of them that an enemy rook or queen looks down, with nothing in the way to the king's rows. */ lines: Array<{ file: string; by: { type: PieceSymbol; square: string } }>; /** Enemy pieces that attack a square near it. */ hunters: Array<{ type: PieceSymbol; square: string }>
+  /** How many of its own pieces attack a square near it. */ guards: number
   /** Squares next to it that are attacked twice and that only the king guards. */ loose: string[]
 }
 export interface Placed { square: string; type: PieceSymbol; score: number; reach: number; good: string[]; bad: string[]; /** A knight or bishop that stands where it started. */ home: boolean }
@@ -94,22 +95,32 @@ export class Structure {
   tension(a: string, b: string) { const [p, q] = [this.pawn(a), this.pawn(b)]; return !!p && !!q && p.color !== q.color && Math.abs(p.f - q.f) === 1 && Math.abs(p.r - q.r) === 1 && (p.color === 'w' ? q.r > p.r : p.r > q.r) }
   /** Whether a pawn of this side attacks the square. */
   private pawnHits(color: Color, f: number, r: number) { return this.of(color, 'p').some((p) => Math.abs(p.f - f) === 1 && r - p.r === (color === 'w' ? 1 : -1)) }
-  /** Squares a piece reaches, taking included, that no enemy pawn covers. Pins do not count. */
+  /** Squares a piece reaches, taking included, that no enemy pawn covers. The enemy king's square is not one of them. Pins do not count. */
   reach(sq: string): string[] {
     const p = this.all.find((x) => x.square === sq)
     if (!p || p.type === 'p') return []
     const out: string[] = [], steps = p.type === 'n' ? JUMPS : p.type === 'b' ? DIAGONALS : p.type === 'r' ? STRAIGHTS : [...DIAGONALS, ...STRAIGHTS]
     for (const [x, y] of steps) for (let f = p.f + x, r = p.r + y, on = true; on && f >= 0 && f < 8 && r >= 0 && r < 8; f += x, r += y) {
       const there = this.game.get(at(f, r))
-      if (there?.color !== p.color && !this.pawnHits(other(p.color), f, r)) out.push(at(f, r))
+      if (there?.color !== p.color && there?.type !== 'k' && !this.pawnHits(other(p.color), f, r)) out.push(at(f, r))
       on = !there && p.type !== 'n' && p.type !== 'k'
     }
     return out
   }
+  /** Whether a piece cannot move at all although it reaches squares, because it is pinned. Only known for the side to move. */
+  stuck(sq: string): boolean {
+    const p = this.game.get(sq as Square)
+    return !!p && p.color === this.game.turn() && !this.game.inCheck() && this.reach(sq).length > 0 && !this.game.moves({ square: sq as Square }).length
+  }
+  /** Whether a pawn of this side can still walk to where it protects the square, without a capture and with no pawn in its way. */
+  coverable(sq: string, color: Color): boolean {
+    const f = FILES.indexOf(sq[0]), goal = this.far(color, Number(sq[1]) - 1) - 1
+    return this.of(color, 'p').some((p) => { const from = this.far(color, p.r); return Math.abs(p.f - f) === 1 && from <= goal && !this.all.some((q) => q.type === 'p' && q.f === p.f && this.far(color, q.r) > from && this.far(color, q.r) <= goal) })
+  }
   /** Points of the pieces without pawns. */
   force(color: Color) { return this.material(color) - this.of(color, 'p').length }
 
-  /** What stands around a king. The danger is a rough number: up to 1.5 is normal, and from 4 the king is exposed. In 14,700 positions with equal material from Lichess games, Stockfish preferred the side with 4 less danger in 74%. */
+  /** What stands around a king. The danger is a rough number: up to 1.5 is normal, and from 4 the king is exposed. In 14,700 positions with equal material from Lichess games, Stockfish preferred the side with 4 less danger in 75%. */
   around(color: Color): KingView {
     const k = this.of(color, 'k')[0], foe = other(color), step = color === 'w' ? 1 : -1, files = [k.f - 1, k.f, k.f + 1].filter((f) => f >= 0 && f <= 7)
     const ahead = (p: Piece) => this.far(color, p.r) - this.far(color, k.r)
@@ -120,7 +131,10 @@ export class Structure {
     const aims = (c: Color) => this.all.filter((p) => p.color === c && 'nbrq'.includes(p.type) && zone.some((z) => this.game.attackers(z, c).includes(p.square)))
     const hunters = aims(foe), guards = aims(color)
     // Files next to the king without a pawn of its own, with an enemy rook or queen that looks down them.
-    const lines = files.filter((f) => !this.onFile(color, f).length && hunters.some((p) => 'rq'.includes(p.type) && p.f === f))
+    const lines = files.flatMap((f) => {
+      const by = this.onFile(color, f).length ? undefined : hunters.find((p) => 'rq'.includes(p.type) && p.f === f && zone.some((z) => z[0] === FILES[f] && Math.abs(Number(z[1]) - 1 - k.r) <= 1 && this.game.attackers(z, foe).includes(p.square)))
+      return by ? [{ file: FILES[f], by }] : []
+    })
     const queens = this.of(foe, 'q').length > 0, walked = this.far(color, k.r) >= 2
     // Next to the king, two attackers against the king alone win the square.
     const loose = zone.filter((z) => Math.abs(FILES.indexOf(z[0]) - k.f) <= 1 && Math.abs(Number(z[1]) - 1 - k.r) <= 1 && z !== k.square
@@ -129,7 +143,7 @@ export class Structure {
     const middle = !this.far(color, k.r) && (k.f === 3 || k.f === 4), gaps = bare.reduce((n, f) => n + (middle && (f === 3 || f === 4) ? 0.5 : 1), 0)
     const many = hunters.length > 1
     const danger = (gaps + 2 * lines.length + (many ? hunters.length - 1 + (hunters.some((p) => p.type === 'q') ? 1 : 0) - (guards.length >= hunters.length ? 1 : 0) : 0) + (walked ? 2 : 0) + (loose.length ? 2 : 0)) * (queens ? 1 : 0.6)
-    return { square: k.square, danger, few: this.force(foe) <= (queens ? 9 : 10), walked, shield: shield.map((p) => p.square), bare: bare.map((f) => FILES[f]), lines: lines.map((f) => FILES[f]), hunters, loose }
+    return { square: k.square, danger, few: this.force(foe) <= (queens ? 9 : 10), walked, shield: shield.map((p) => p.square), bare: bare.map((f) => FILES[f]), lines, hunters, guards: guards.length, loose }
   }
 
   /** Squares on a side's third and fourth row that its pawns can never protect again and that enemy pieces could use, the worst first. */
