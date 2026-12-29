@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
@@ -32,7 +32,7 @@ import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, qualityOf, type Evaluation } from '@shared/review'
-import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData, modelPath } from './backup'
+import { cleared, CustomBotSchema, isLocked, mayReturn, newServers, readBackup, saveBackup, startOf, unlockBackup, type BackupData, modelPath } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
@@ -79,12 +79,6 @@ let choices: OpeningChoice[] | null = null
 const openings = () => (choices ??= openingChoices(practiceContent()))
 const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
 
-const Base = { id: z.string().regex(/^custom-[\w-]{1,60}$/), name: z.string().trim().min(1).max(40), blurb: z.string().max(200), badge: z.string().max(2), rating: z.number().int().min(100).max(4000).optional() }
-const CustomBotSchema = z.discriminatedUnion('kind', [
-  z.object({ ...Base, kind: z.literal('uci'), command: z.string(), args: z.array(z.string()).max(40), moveTimeMs: z.number().int().min(50).max(60000), options: z.record(z.string().regex(/^[^\r\n]+$/), z.string().regex(/^[^\r\n]*$/)) }),
-  z.object({ ...Base, kind: z.literal('llm'), baseUrl: z.union([z.literal(LLAMA_CPP), z.string().url()]), model: z.string().min(1), temperature: z.number().min(0).max(2) })
-])
-
 const FIELDS: Record<string, string> = { name: 'The name', rating: 'The rating', moveTimeMs: 'The thinking time', model: 'The model', baseUrl: 'The server address', options: 'The engine options', args: 'The arguments' }
 /** A form mistake in plain words. */
 function explain(issue: z.core.$ZodIssue): string {
@@ -95,7 +89,9 @@ function explain(issue: z.core.$ZodIssue): string {
   return `${field} is not valid.`
 }
 
-const savedModels = (): Record<string, string> => JSON.parse(store.settings().llamaModels ?? '{}')
+function savedModels(): Record<string, string> {
+  try { return z.record(z.string(), z.string()).parse(JSON.parse(store.settings().llamaModels ?? '{}')) } catch { return {} }
+}
 /** Model files by name: those the person chose, and any in the project's own local-ai folder. */
 function modelFiles(): Record<string, string> {
   const dir = resource('local-ai')
@@ -238,24 +234,26 @@ function findBot(id: string): Bot {
 /** The backup waiting for the person's yes, and the data it replaced. */
 let opened: BackupData | null = null
 let replaced: BackupData | null = null
+let damagedBots = 0
 /** A protected backup that still needs its password. */
 let lockedFile: string | null = null
 /** Checks a backup, keeps it ready, and says what is in it. */
 function show(file: string): BackupSummary {
-  const { data, summary } = readBackup(file, (b) => CustomBotSchema.safeParse(b).success)
+  const { data, summary, leftOut } = readBackup(file)
   opened = data
+  damagedBots = leftOut
   lockedFile = null
   return { ...summary, servers: newServers(data, store.dump()) }
 }
 const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
 /** Saves what is there now before it is replaced or cleared. */
-function keepCopy(before: 'restore' | 'reset'): { old: BackupData; copy: string } {
+async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData; copy: string }> {
   const now = new Date()
   const old = store.dump()
   const dir = join(app.getPath('userData'), 'backups')
   mkdirSync(dir, { recursive: true })
   const copy = join(dir, `before-${before}-${now.toISOString().replace(/[:.]/g, '-')}.json`)
-  writeFileSync(copy, writeBackup(old, now))
+  await saveBackup(copy, old, now)
   return { old, copy }
 }
 /** Swaps all data for other data. Returns the engine bots left out, because a file must not decide what runs, or how. */
@@ -463,7 +461,7 @@ const handlers: Handlers = {
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
   'voice:prepare': (q) => voice.prepare(Array.isArray(q.parts) ? q.parts.slice(0, 40) : [], q.voice, q.speed),
   'games:list': () => store.ownGames(),
-  'games:unreadable': () => store.unreadableGames(),
+  'data:unreadable': () => store.unreadable(),
   'games:save': (g) => store.saveGame(g),
   'games:delete': (id) => store.deleteGame(id),
   'games:export': async (id) => {
@@ -695,9 +693,7 @@ const handlers: Handlers = {
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
     const r = await dialog.showSaveDialog(win!, { title: 'Save a backup', defaultPath: join(app.getPath('documents'), `chesslab-backup-${day}.json`), filters: JSON_FILE })
     if (r.canceled || !r.filePath) return null
-    // Written beside the old file first, so that a full disk cannot ruin a good backup.
-    const half = `${r.filePath}.part`
-    try { const plain = writeBackup(store.dump(), now); writeFileSync(half, password ? await lockBackup(plain, password) : plain); renameSync(half, r.filePath) } catch (e) { rmSync(half, { force: true }); throw e }
+    await saveBackup(r.filePath, store.dump(), now, password)
     return basename(r.filePath)
   },
   'backup:open': async () => {
@@ -714,13 +710,14 @@ const handlers: Handlers = {
     return show(await unlockBackup(lockedFile, z.string().max(200).parse(password)))
   },
   'backup:restore': () => chessSites.once(async () => {
-    if (!opened) throw new Error('Choose a backup first.')
-    const { old, copy } = keepCopy('restore')
+    const chosen = opened, lost = damagedBots
+    if (!chosen) throw new Error('Choose a backup first.')
+    const { old, copy } = await keepCopy('restore')
     // A file does not turn the internet back on.
-    const skipped = swapData(offline() ? { ...opened, settings: { ...opened.settings, offline: 'on' } } : opened)
+    const skipped = swapData(offline() ? { ...chosen, settings: { ...chosen.settings, offline: 'on' } } : chosen)
     opened = null
     replaced = old
-    return { copy, skipped }
+    return { copy, skipped: [...skipped, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])] }
   }),
   'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')
@@ -729,7 +726,7 @@ const handlers: Handlers = {
   }),
   'data:reset': (what) => chessSites.once(async () => {
     if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
-    const { old, copy } = keepCopy('reset')
+    const { old, copy } = await keepCopy('reset')
     swapData(cleared(old, what, new Date()))
     if (what === 'everything') store.forgetKeys()
     opened = null

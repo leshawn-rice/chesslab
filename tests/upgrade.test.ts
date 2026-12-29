@@ -44,7 +44,7 @@ describe('a database from an earlier version', () => {
     expect(d.attempts).toHaveLength(version >= 3 ? 1 : 0)
     expect([...s.cards().keys()]).toEqual(version >= 3 ? ['opening:own:x1'] : [])
     expect(s.bestScores()).toEqual(version >= 3 ? { 'puzzles-180': 7 } : {})
-    expect(d.lines).toHaveLength(version >= 4 ? 2 : 0)
+    expect([d.lines.length, d.damaged.map((x) => x.table)]).toEqual(version >= 4 ? [1, ['own_lines']] : [0, []])
     expect(d.sites).toHaveLength(version >= 5 ? 1 : 0)
     // The good line becomes the repertoire once. A broken one does not stop ChessLab from starting.
     if (version < 7) expect(s.repertoire().map((m) => m.san)).toEqual(version >= 4 ? ['e4', 'c5', 'Nf3'] : [])

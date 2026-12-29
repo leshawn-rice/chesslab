@@ -147,8 +147,8 @@ export interface ApiMap {
   /** Makes these passages ready, most urgent first, and forgets everything else that is waiting. */
   'voice:prepare': [[{ parts: string[]; voice: string; speed: number }], void]
   'games:list': [[], GameRecord[]]
-  /** How many games have a damaged record. */
-  'games:unreadable': [[], number]
+  /** How many records are damaged. */
+  'data:unreadable': [[], Record<'games' | 'custom_bots' | 'sites' | 'rivals' | 'reports', number>]
   'games:save': [[GameRecord], void]
   'games:delete': [[string], void]
   'games:export': [[string], string | null]
@@ -260,7 +260,7 @@ export interface RivalMade { id: string; bots: Bot[]; /** Why some games are mis
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey',
-  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'games:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
+  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'data:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
   'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {

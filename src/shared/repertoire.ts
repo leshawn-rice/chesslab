@@ -50,6 +50,9 @@ function reached(moves: RepMove[]): Set<string> {
   return seen
 }
 
+/** The positions of each side that its moves lead to, as "side key". */
+export const reachable = (all: RepMove[]): Set<string> => new Set((['white', 'black'] as const).flatMap((side) => [...reached(all.filter((m) => m.side === side)).keys()].map((k) => `${side} ${k}`)))
+
 /** Why these moves cannot be saved, or null. `all` is what the side would have afterwards. */
 export function repertoireProblem(added: RepMove[], all: RepMove[]): string | null {
   for (const side of ['white', 'black']) if (all.filter((m) => m.side === side).length > MOST_MOVES) return `A repertoire can have at most ${MOST_MOVES} moves for each color.`

@@ -5,6 +5,7 @@ import type { RivalMade } from '@shared/api'
 import { goodUsername, PERIODS, SITE_NAMES, SITES, type Site } from '@shared/sites'
 import { api } from '../api'
 import { useApp } from '../state'
+import { Unreadable } from '../components/Unreadable'
 import { PageHeader, Segmented } from '../components/ui'
 
 type Source = Site | 'file'
@@ -36,6 +37,7 @@ export function CopyPlayer() {
   return (
     <div className="page narrow">
       <PageHeader title="Copy a player" sub="Make a bot that opens the way another player does, for example someone you are about to meet. Their games do not count in your statistics." back={{ to: '/play', label: 'Play' }} />
+      <Unreadable kind="rivals" />
       {running ? (
         <section className="card stack" role="status" aria-label="Getting games">
           <div className="row"><h2 className="grow">{running.online ? 'Getting their games' : 'Reading games'}</h2>{running.online && <button className="btn sm" onClick={() => void api('sites:cancel')}>Stop</button>}</div>

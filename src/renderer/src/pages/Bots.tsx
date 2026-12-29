@@ -4,6 +4,7 @@ import { LLAMA_CPP, type CustomBot } from '@shared/bots'
 import { api } from '../api'
 import { useApp } from '../state'
 import { ModelPicker } from '../components/ModelPicker'
+import { Unreadable } from '../components/Unreadable'
 import { Badge, PageHeader } from '../components/ui'
 
 const newId = () => `custom-${crypto.randomUUID()}`
@@ -21,6 +22,7 @@ export function Bots() {
   return (
     <div className="page">
       <PageHeader title="My bots" section="bots" sub="Play against your own engines and models. ChessLab checks every move they make against the rules." />
+      <Unreadable kind="custom_bots" after={bots} />
       {mine.map((b) => (
         <div key={b.id} className="card row">
           <Badge bot={b} />

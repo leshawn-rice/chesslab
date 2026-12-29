@@ -15,7 +15,8 @@ In progress.
 - **Find weak spots** checks your opening repertoire for likely moves you have no answer to and for moves that Stockfish doubts.
 - Statistics count a mistake out of the chances there were to make it, show how sure the number is, and look back month by month.
 - The weekly plan says why it recommends something, keeps your days off free, and shows earlier weeks.
-- If your data or a single game is damaged, ChessLab leaves the file as it is and opens what it can.
+- If your data is damaged, ChessLab leaves the file as it is and opens what it can. One damaged game, bot, linked account or other entry no longer hides the rest or spoils a backup.
+- Every backup is read back right after it is written, and ChessLab tells you if it could not be restored.
 - ChessLab runs on Ubuntu 24.04, from a `.deb` package. Local models on a graphics card are untested there.
 - ChessLab is offered only under the AGPL. The separate paid license is gone.
 

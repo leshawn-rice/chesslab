@@ -29,7 +29,7 @@ const record = () => db((d) => (d.prepare("SELECT record FROM games WHERE id = '
 describe('a damaged game', () => {
   it('is left out, counted and kept as it is', () => {
     damage('{"id":"bad","moves":["e2')
-    expect([store.games().map((g) => g.id), store.ownGames().length, store.unreadableGames(), store.game('bad')]).toEqual([['good'], 1, 1, undefined])
+    expect([store.games().map((g) => g.id), store.ownGames().length, store.unreadable().games, store.game('bad')]).toEqual([['good'], 1, 1, undefined])
     expect(record()).toBe('{"id":"bad","moves":["e2')
   })
   it('never hides the good one, wherever the damage is', () => {
@@ -44,7 +44,7 @@ describe('a damaged game', () => {
       expect(record()).toBe(bad)
       // The backup can be restored, with everything in it.
       const { data } = readBackup(writeBackup(store.dump(), now), () => true)
-      expect(data.games.length + data.damagedGames.length, bad).toBe(2)
+      expect(data.games.length + data.damaged.length, bad).toBe(2)
     }
   })
   it.each([
@@ -54,7 +54,7 @@ describe('a damaged game', () => {
     const made = JSON.stringify({ ...game('bad'), ...change })
     damage(made)
     const check = () => {
-      expect([store.games().map((g) => g.id), store.unreadableGames(), record() === made]).toEqual([['good'], 1, true])
+      expect([store.games().map((g) => g.id), store.unreadable().games, record() === made]).toEqual([['good'], 1, true])
       const trainer = new Trainer(store, () => [], () => now)
       expect(() => { trainer.stats(null); trainer.report(); trainer.week([]); trainer.openingResults() }).not.toThrow()
     }
@@ -67,15 +67,15 @@ describe('a damaged game', () => {
     damage(bytes)
     db((d) => d.prepare("UPDATE games SET created_at = ? WHERE id = 'bad'").run(bytes))
     store.load(readBackup(writeBackup(store.dump(), now), () => true).data)
-    expect([store.games().map((g) => g.id), store.unreadableGames(), record()]).toEqual([['good'], 1, bytes])
+    expect([store.games().map((g) => g.id), store.unreadable().games, record()]).toEqual([['good'], 1, bytes])
   })
   it('comes back as it was from a backup, and goes when the progress is cleared', () => {
     damage('not a game')
     const { data } = readBackup(writeBackup(store.dump(), now), () => true)
     store.load(cleared(store.dump(), 'progress', now))
-    expect(store.unreadableGames()).toBe(0)
+    expect(store.unreadable().games).toBe(0)
     store.load(data)
-    expect([store.games().length, store.unreadableGames(), record()]).toEqual([1, 1, 'not a game'])
+    expect([store.games().length, store.unreadable().games, record()]).toEqual([1, 1, 'not a game'])
   })
   it('does not stop the statistics when only the saved findings are damaged', async () => {
     const trainer = new Trainer(store, () => [], () => now)

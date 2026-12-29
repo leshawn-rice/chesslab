@@ -8,6 +8,7 @@ import { useApp } from '../state'
 import { ImportOutcome } from '../components/ImportOutcome'
 import { SiteCard } from '../components/SiteCard'
 import { WhichPlayer } from '../components/WhichPlayer'
+import { Unreadable } from '../components/Unreadable'
 import { Bar, PageHeader, Segmented } from '../components/ui'
 
 type Source = Site | 'file'
@@ -94,6 +95,7 @@ export function ImportGames() {
   return (
     <div className="page narrow">
       <PageHeader title="Import games" section="games" sub="Bring in games you played elsewhere, and review them with the coach." back={{ to: '/games', label: 'My games' }} />
+      <Unreadable kind="sites" after={accounts} />
       {running ? (
         <section className="card stack" role="status" aria-label="Importing">
           <div className="row"><h2 className="grow">{running.online ? 'Getting your games' : 'Reading games'}</h2>{running.online && <button className="btn sm" onClick={() => void api('sites:cancel')}>Stop</button>}</div>

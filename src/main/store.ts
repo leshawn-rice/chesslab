@@ -10,10 +10,10 @@ import type { CustomBot } from '@shared/bots'
 import type { Rival } from '@shared/double'
 import type { Attempt, GameFindings } from '@shared/insights'
 import { cardId, lineProblem, type OwnLine } from '@shared/practice'
-import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
+import { movesOfLines, reachable, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
 import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
-import { isGame, type BackupData } from './backup'
+import { RECORDS, ROWS, TABLES, type BackupData, type Cell, type RecordTable, type Table } from './backup'
 import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type Memory } from '@shared/scheduler'
 import { fits, STEP, type Collection, type CollectionChange, type PuzzleChoice } from '@shared/puzzles'
 import { MARKER, ownPosition, type OwnPosition } from '@shared/exercise'
@@ -88,10 +88,13 @@ const sane = (n: number | undefined, most: number) => (typeof n === 'number' && 
 const LONGEST_THINK = 1800000
 
 const parsed = <T>(json: string): T | null => { try { return JSON.parse(json) as T } catch { return null } }
-interface GameRow { id: string; created_at: string; record: string }
-/** What a damaged row holds may not be text any more. Bytes are kept as they are, so that the row comes back the same from a backup. */
-const cell = (v: unknown) => (typeof v === 'string' ? v : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : String(v ?? ''))
-const uncell = (v: ReturnType<typeof cell>) => (typeof v === 'string' ? v : Buffer.from(v.base64, 'base64'))
+interface RecordRow { id: string; record: string }
+interface GameRow extends RecordRow { created_at: string }
+/** The columns with the id and the record. The id is also in the record, under the name given last. */
+const COLUMNS = { games: ['id', 'record', 'id'], custom_bots: ['id', 'config', 'id'], sites: ['site', 'record', 'site'], rivals: ['id', 'record', 'id'], reports: ['id', 'record', 'id'] } as const
+const cell = (v: unknown): Cell => (v === null || typeof v === 'string' || Number.isFinite(v) ? (v as Cell) : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : String(v))
+const uncell = (v: Cell) => (v !== null && typeof v === 'object' ? Buffer.from(v.base64, 'base64') : v)
+type Row = Record<string, unknown>
 
 export class Store {
   private readonly db: DatabaseSync
@@ -116,7 +119,7 @@ export class Store {
   }
 
   settings(): Settings {
-    return Object.fromEntries((this.db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]).map((r) => [r.key, r.value]))
+    return Object.fromEntries((this.db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]).filter((r) => typeof r.value === 'string').map((r) => [r.key, r.value]))
   }
   setSetting(key: string, value: string): Settings {
     this.db.prepare('INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value)
@@ -138,10 +141,36 @@ export class Store {
     else this.db.prepare('DELETE FROM api_keys WHERE origin = ?').run(origin)
   }
 
+  /** Records that passed the full check, with their length. The check takes longer than reading, so it is not repeated. */
+  private readonly good = new Map<string, number>()
+  /** The record in a row, or null when the row is damaged. */
+  private recordIn<T>(table: RecordTable, row: RecordRow): T | null {
+    const x = typeof row.record === 'string' ? parsed<Record<string, unknown>>(row.record) : null, key = `${table} ${row.id}`
+    if (!x || x[COLUMNS[table][2]] !== row.id) return null
+    if (this.good.get(key) !== row.record.length) {
+      if (!RECORDS[table].safeParse(x).success) return null
+      this.good.set(key, row.record.length)
+    }
+    return x as T
+  }
+  private rows(table: RecordTable): RecordRow[] {
+    const [id, record] = COLUMNS[table]
+    return this.db.prepare(`SELECT ${id} id, ${record} record FROM ${table} ORDER BY rowid`).all() as unknown as RecordRow[]
+  }
+  private records<T>(table: RecordTable): T[] {
+    return this.rows(table).flatMap((r) => this.recordIn<T>(table, r) ?? [])
+  }
+  /** How many records of each kind are damaged. They stay in the file as they are. */
+  unreadable(): Record<RecordTable, number> {
+    const count = (t: RecordTable) => this.rows(t).filter((r) => !this.recordIn(t, r)).length
+    return { games: count('games'), custom_bots: count('custom_bots'), sites: count('sites'), rivals: count('rivals'), reports: count('reports') }
+  }
+
   customBots(): CustomBot[] {
-    return (this.db.prepare('SELECT config FROM custom_bots ORDER BY rowid').all() as { config: string }[]).map((r) => JSON.parse(r.config))
+    return this.records('custom_bots')
   }
   saveBot(bot: CustomBot): void {
+    this.good.delete(`custom_bots ${bot.id}`)
     this.db.prepare('INSERT INTO custom_bots VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET config = excluded.config').run(bot.id, JSON.stringify(bot))
   }
   deleteBot(id: string): void {
@@ -150,7 +179,7 @@ export class Store {
 
   /** The newest first. */
   reports(): CoachReport[] {
-    return (this.db.prepare('SELECT record FROM reports ORDER BY rowid DESC').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+    return this.records<CoachReport>('reports').reverse()
   }
   addReport(r: CoachReport): void {
     this.db.prepare('INSERT INTO reports VALUES (?, ?)').run(r.id, JSON.stringify(r))
@@ -160,40 +189,25 @@ export class Store {
     this.db.prepare('DELETE FROM reports WHERE id = ?').run(id)
   }
   rivals(): Rival[] {
-    return (this.db.prepare('SELECT record FROM rivals ORDER BY rowid').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+    return this.records('rivals')
   }
   rival(id: string): Rival | undefined {
-    const r = this.db.prepare('SELECT record FROM rivals WHERE id = ?').get(id) as { record: string } | undefined
-    return r && JSON.parse(r.record)
+    const r = this.db.prepare('SELECT id, record FROM rivals WHERE id = ?').get(id) as unknown as RecordRow | undefined
+    return (r && this.recordIn<Rival>('rivals', r)) ?? undefined
   }
   saveRival(r: Rival): void {
+    this.good.delete(`rivals ${r.id}`)
     this.db.prepare('INSERT INTO rivals VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET record = excluded.record').run(r.id, JSON.stringify(r))
   }
   deleteRival(id: string): void {
     this.db.prepare('DELETE FROM rivals WHERE id = ?').run(id)
   }
 
-  /** Games that passed the full check, with the length of their record. The check takes longer than reading, so it is not repeated. */
-  private readonly good = new Map<string, number>()
-  /** The game in a row, or null when the row is damaged. */
-  private gameIn(row: GameRow): GameRecord | null {
-    const g = typeof row.record === 'string' ? parsed<GameRecord>(row.record) : null
-    if (!g || g.id !== row.id) return null
-    if (this.good.get(row.id) !== row.record.length) {
-      if (!isGame(g)) return null
-      this.good.set(row.id, row.record.length)
-    }
-    return g
-  }
   games(): GameRecord[] {
-    return this.gameRows().flatMap((r) => this.gameIn(r) ?? [])
+    return this.gameRows().flatMap((r) => this.recordIn<GameRecord>('games', r) ?? [])
   }
   private gameRows(): GameRow[] {
     return this.db.prepare('SELECT id, created_at, record FROM games ORDER BY created_at DESC').all() as unknown as GameRow[]
-  }
-  /** Games whose record is damaged. They stay in the file as they are. */
-  unreadableGames(): number {
-    return this.gameRows().filter((r) => !this.gameIn(r)).length
   }
   /** What the person is called in games from elsewhere. */
   names(games = this.games()): Names {
@@ -206,9 +220,10 @@ export class Store {
     return games.map((g) => withSide(g, names))
   }
   accounts(): SiteAccount[] {
-    return (this.db.prepare('SELECT record FROM sites ORDER BY site').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+    return this.records<SiteAccount>('sites').sort((a, b) => (a.site < b.site ? -1 : 1))
   }
   saveAccount(a: SiteAccount): void {
+    this.good.delete(`sites ${a.site}`)
     this.db.prepare('INSERT INTO sites VALUES (?, ?) ON CONFLICT(site) DO UPDATE SET record = excluded.record').run(a.site, JSON.stringify(a))
   }
   forgetAccount(site: Site): void {
@@ -216,10 +231,10 @@ export class Store {
   }
   game(id: string): GameRecord | undefined {
     const r = this.db.prepare('SELECT id, created_at, record FROM games WHERE id = ?').get(id) as unknown as GameRow | undefined
-    return (r && this.gameIn(r)) ?? undefined
+    return (r && this.recordIn<GameRecord>('games', r)) ?? undefined
   }
   saveGame(g: GameRecord): void {
-    this.good.delete(g.id)
+    this.good.delete(`games ${g.id}`)
     this.db.prepare('INSERT INTO games VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET record = excluded.record').run(g.id, g.createdAt, JSON.stringify(g))
   }
   deleteGame(id: string): void {
@@ -481,13 +496,39 @@ export class Store {
     }
   }
 
-  /** Everything but API keys. */
+  /** Rows that a backup could not hold in the usual way, because they are damaged or belong to something that is. */
+  private damagedRows(): { table: Table; at: number; row: Row }[] {
+    const out: { table: Table; at: number; row: Row }[] = [], good = {} as Record<Table, Row[]>
+    for (const table of TABLES) {
+      const inside = (parent: Table, id: unknown) => good[parent].some((p) => p.id === id)
+      const fits = (r: Row) => {
+        if (table in COLUMNS) { const t = table as RecordTable, [id, record] = COLUMNS[t]; return !!this.recordIn(t, { id: r[id], record: r[record] } as RecordRow) }
+        return ROWS[table as keyof typeof ROWS].safeParse(r).success && (table !== 'collection_puzzles' || inside('collections', r.collection_id)) && (table !== 'chapters' || inside('notebooks', r.notebook_id))
+      }
+      const rows = this.db.prepare(`SELECT rowid at_row, * FROM ${table}`).all() as Row[]
+      let ok = rows.filter(fits)
+      if (table === 'repertoire') { const seen = reachable(ok.map((r) => ({ ...r, to: r.next })) as unknown as RepMove[]); ok = ok.filter((r) => seen.has(`${r.side} ${r.key}`)) }
+      good[table] = ok
+      const fine = new Set(ok)
+      for (const r of rows) if (!fine.has(r)) { const { at_row, ...row } = r; out.push({ table, at: at_row as number, row }) }
+    }
+    return out
+  }
+  /** Everything but API keys. One damaged row would make the whole backup useless, so those go in apart from the others, as they are. */
   dump(): BackupData {
+    const bad = this.damagedRows()
+    if (!bad.length) return this.contents()
+    // Taken out only while the rest is read.
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const x of bad) this.db.prepare(`DELETE FROM ${x.table} WHERE rowid = ?`).run(x.at)
+      return { ...this.contents(), damaged: bad.map(({ table, row }) => ({ table, cells: Object.fromEntries(Object.entries(row).map(([k, v]) => [k, cell(v)])) })) }
+    } finally { this.db.exec('ROLLBACK') }
+  }
+  private contents(): BackupData {
     const all = (sql: string) => this.db.prepare(sql).all() as never[]
-    // One damaged game would make the whole backup useless, so it goes in apart from the others, as it is.
-    const rows = this.gameRows().map((r) => ({ r, g: this.gameIn(r) }))
     return {
-      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: rows.flatMap((x) => x.g ?? []), damagedGames: rows.flatMap((x) => (x.g ? [] : [{ id: cell(x.r.id), created_at: cell(x.r.created_at), record: cell(x.r.record) }])),
+      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(), damaged: [],
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
       repertoire: this.repertoire(),
@@ -514,7 +555,6 @@ export class Store {
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
-      put('INSERT OR IGNORE INTO games VALUES (?, ?, ?)', d.damagedGames.map((r) => [uncell(r.id), uncell(r.created_at), uncell(r.record)]))
       put('INSERT INTO reviews VALUES (?, ?)', d.reviews.map((r) => [r.game_id, r.at]))
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
@@ -533,7 +573,22 @@ export class Store {
       put(`INSERT INTO attempts (${ANSWER}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, d.attempts.map((a) => [a.at, a.kind, a.ref, a.themes, a.ok, a.rating, a.mine, a.ms, a.hints, a.idea, a.tries, a.shown, a.gap]))
       put(`INSERT INTO cards (id, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, d.cards.map((c) => [c.id, ...card(c)]))
       put('INSERT INTO scores VALUES (?, ?)', d.scores.map((s) => [s.mode, s.best]))
+      this.putDamaged(d.damaged)
     })
+  }
+
+  /** Puts damaged rows back. One that can be read after all goes again: a made-up backup could bring in an engine that way without the checks for bots. */
+  private putDamaged(rows: BackupData['damaged']): void {
+    const added: { table: Table; at: number }[] = []
+    for (const { table, cells } of rows) {
+      const columns = (this.db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name).filter((c) => Object.hasOwn(cells, c) && !(table === 'attempts' && c === 'id'))
+      if (!columns.length) continue
+      const r = this.db.prepare(`INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`).run(...columns.map((c) => uncell(cells[c])))
+      if (r.changes) added.push({ table, at: Number(r.lastInsertRowid) })
+    }
+    if (!added.length) return
+    const bad = new Set(this.damagedRows().map((x) => `${x.table} ${x.at}`))
+    for (const x of added) if (!bad.has(`${x.table} ${x.at}`)) this.db.prepare(`DELETE FROM ${x.table} WHERE rowid = ?`).run(x.at)
   }
 
   close(): void {
