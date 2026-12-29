@@ -2,6 +2,13 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.10.0
+
+In progress.
+
+- The coach checks which piece does what to which, so it no longer shows an explanation such as "your bishop took a pawn" when it took a knight.
+- The coach never says that a move was better than itself, which could happen on a busy computer.
+
 ## 0.9.0
 
 The coach is easier to set up and shows what its explanations rest on, there are more lessons and puzzles, and ChessLab now also runs on Linux.

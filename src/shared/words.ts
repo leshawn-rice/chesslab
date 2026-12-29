@@ -23,7 +23,7 @@ const SAME = [
   'check checks checking', 'center central centre', 'space room', 'pin pins pinned pinning',
   'return trade trades traded trading exchange exchanges recapture recaptures recaptured recapturing swap swaps',
   'free undefended unprotected unguarded hanging', 'checkmate mate mates mated mating forced force forces', 'better improve improves improved',
-  'early opening beginning', 'draw draws drawn repetition repeat repeats', 'shielding blocking blocked block blocks', 'equal even balanced'
+  'early opening beginning', 'new promote promotes promoted promoting become becomes became turn turns turned turning', 'draw draws drawn repetition repeat repeats', 'shielding blocking blocked block blocks', 'equal even balanced'
 ].map((s) => s.split(' '))
 const stem = (w: string) => w.replace(/(?:ing|ed|es|s|e)$/, '')
 const groups = (w: string) => SAME.flatMap((g, i) => (g.some((x) => stem(x) === stem(w)) ? [i] : []))
@@ -37,5 +37,7 @@ export function newWords(text: string, facts: string[]): string[] {
 }
 
 /** Words that make a claim about every case, deny something, or say that something has to be so. Each is fine when the facts use it. */
-const SWEEPING = [/\b(?:not|no|nor|none|nobody|neither|hardly|barely)\b|n['’]t\b/, /\balways\b/, /\bnever\b/, /(?<!\bnot )\bonly\b/, /(?<!\b(?:at|after) )\ball\b/, /\bevery\w*\b/, /\bany(?:more|way|thing|where)?\b/, /\b(?:cannot|can not|can't|can’t|unable)\b/, /\b(?:has|have|had) to\b/, /\bmust\b/, /\bforever\b|\bfor good\b/, /\bworth\b/, /\bnothing\b/, /\btoo\s+(?!\W|$)\w+/, /\balready\b/, /\b(?:one|two|three|a) (?:piece|pawn|rook|queen|knight|bishop|exchange)s? (?:up|down|more|less)\b|\bup (?:a|an|one|two) \w+\b/, /\bby force\b/, /\bat once\b/, /\bstrongest\b/, /\bfirst\b/, /\bwithout\b/, /\bright away\b/, /\bagain\b/]
+const SWEEPING = [/\b(?:not|no|nor|none|nobody|neither|hardly|barely)\b|n['’]t\b/, /\balways\b/, /\bnever\b/, /(?<!\bnot )\bonly\b/, /(?<!\b(?:at|after) )\ball\b/, /\bevery\w*\b/, /\bany(?:more|way|thing|where)?\b/, /\b(?:cannot|can not|can't|can’t|unable)\b/, /\b(?:has|have|had) to\b/, /\bmust\b/, /\bforever\b|\bfor good\b/, /\bworth\b/, /\bnothing\b/, /\btoo\s+(?!\W|$)\w+/, /\balready\b/, /\b(?:one|two|three|a) (?:piece|pawn|rook|queen|knight|bishop|exchange)s? (?:up|down|more|less)\b|\bup (?:a|an|one|two) \w+\b/, /\bby force\b/, /\bat once\b/, /\bstrongest\b/, /\bfirst\b/, /\bwithout\b/, /\bright away\b/, /\bagain\b/,
+  // What one thing is worth against another, and taking the center or space away from somebody.
+  /\b(?:make|makes|made|making) up for\b/, /\bas (?!well\b|soon\b)\w+ as\b/, /\b(?:is|are|was|be) fine\b/, /\b(?:center|space|squares?)\b.*\bfrom (?:black|white|your opponent|the opponent|them|you)\b/, /\bdanger to\b/, /\binto danger\b/, /\bout of check\b/]
 export const sweeping = (text: string, facts: string[]): boolean => { const t = text.toLowerCase(), f = facts.join(' ').toLowerCase(); return SWEEPING.some((s) => s.test(t) && !s.test(f)) }
