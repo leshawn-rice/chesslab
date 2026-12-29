@@ -25,7 +25,8 @@ export function Prose({ md }: { md: string }) {
 }
 const PORTRAITS: Record<string, [piece: string, hue: string]> = {
   pip: ['wP', 'green'], greta: ['wN', 'orange'], milo: ['wB', 'blue'], nadia: ['wR', 'pink'], otto: ['wQ', 'gold'], maia: ['wK', 'red'],
-  tilda: ['bQ', 'pink'], hugo: ['bN', 'green'], vera: ['bR', 'blue'], soren: ['bB', 'gold'], iris: ['bK', 'orange']
+  tilda: ['bQ', 'pink'], hugo: ['bN', 'green'], vera: ['bR', 'blue'], soren: ['bB', 'gold'], iris: ['bK', 'orange'],
+  rosa: ['bP', 'red'], felix: ['wP', 'blue'], dana: ['wR', 'green']
 }
 /** An opponent's portrait. */
 export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: string }; size?: '' | 'sm' | 'lg' }) {
