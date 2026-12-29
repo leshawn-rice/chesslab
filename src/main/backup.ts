@@ -74,7 +74,7 @@ export const ROWS = {
 export const TABLES = ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals', 'reports'] as const
 export type Table = (typeof TABLES)[number]
 /** What a damaged row holds can be anything. Bytes are kept as they are, so that the row comes back the same. */
-const Cell = z.union([z.string(), z.number(), z.null(), z.object({ base64: z.base64() })])
+const Cell = z.union([z.string(), z.number(), z.null(), z.object({ base64: z.base64() }), z.object({ integer: z.string().regex(/^-?\d{16,19}$/) })])
 export type Cell = z.infer<typeof Cell>
 
 /** Rows as they are in the database, apart from games and bots, which are whole records. */

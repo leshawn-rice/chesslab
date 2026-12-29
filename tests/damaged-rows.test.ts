@@ -40,7 +40,8 @@ beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'chesslab-rows-')); file = j
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
 /** Everything in the tables, apart from what a restore makes again: row numbers, times that only keep an order, the date of a game, which is also in its record, and a flag that is not 0 or 1. */
-const everything = () => sql((d) => TABLES.map((t) => [t, (d.prepare(`SELECT * FROM ${t}`).all() as Record<string, unknown>[]).map((r) => JSON.stringify({ ...r, ...(t === 'attempts' ? { id: 0 } : {}), ...(t.startsWith('collection') ? { created_at: 0, added_at: 0 } : {}), ...(t === 'games' ? { created_at: 0 } : {}), ...(t === 'chapters' ? { ord: 0, flipped: 0 } : {}) })).sort()]))
+const rowsOf = (d: DatabaseSync, t: string) => { const s = d.prepare(`SELECT * FROM ${t}`); s.setReadBigInts(true); return (s.all() as Record<string, unknown>[]).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'bigint' ? String(v) : v]))) }
+const everything = () => sql((d) => TABLES.map((t) => [t, rowsOf(d, t).map((r) => JSON.stringify({ ...r, ...(t === 'attempts' ? { id: 0 } : {}), ...(t.startsWith('collection') ? { created_at: 0, added_at: 0 } : {}), ...(t === 'games' ? { created_at: 0 } : {}), ...(t === 'chapters' ? { ord: 0, flipped: 0 } : {}) })).sort()]))
 
 describe('a damaged row', () => {
   it('is nowhere in good data', () => {
@@ -48,7 +49,7 @@ describe('a damaged row', () => {
     expect(d).toEqual(full())
     expect(open((s) => s.unreadable())).toEqual({ games: 0, custom_bots: 0, sites: 0, rivals: 0, reports: 0 })
   })
-  const bad: SQLInputValue[] = ['\u0001\ufffdx{', '', new Uint8Array([255, 0, 1]), -1, 1.5, null]
+  const bad: SQLInputValue[] = ['\u0001\ufffdx{', '', new Uint8Array([255, 0, 1]), -1, 1.5, null, 9223372036854775807n]
   it.each(TABLES)('in %s leaves a backup that works, and comes back as it was', (table) => {
     const columns = sql((d) => (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)), good = open((s) => s.dump())
     let tried = 0
@@ -80,6 +81,12 @@ describe('a damaged row', () => {
         expect({ custom_bots: s.customBots(), sites: s.accounts(), rivals: s.rivals(), reports: s.reports() }[table], key).toHaveLength(1)
         expect(() => readBackup(writeBackup(s.dump(), now)), key).not.toThrow()
       })
+    }
+  })
+  it('gives way to the next score', () => {
+    for (const value of ['x', 9223372036854775807n]) {
+      sql((d) => d.prepare("UPDATE scores SET best = ? WHERE mode = 'rush'").run(value))
+      open((s) => { expect(s.saveScore('rush', 3)).toEqual({ best: 3, record: true }); expect(s.bestScores()).toEqual({ rush: 3, rush5: 7 }) })
     }
   })
   it('stays with the bots when the progress is cleared', () => {

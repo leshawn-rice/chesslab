@@ -92,8 +92,8 @@ interface RecordRow { id: string; record: string }
 interface GameRow extends RecordRow { created_at: string }
 /** The columns with the id and the record. The id is also in the record, under the name given last. */
 const COLUMNS = { games: ['id', 'record', 'id'], custom_bots: ['id', 'config', 'id'], sites: ['site', 'record', 'site'], rivals: ['id', 'record', 'id'], reports: ['id', 'record', 'id'] } as const
-const cell = (v: unknown): Cell => (v === null || typeof v === 'string' || Number.isFinite(v) ? (v as Cell) : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : String(v))
-const uncell = (v: Cell) => (v !== null && typeof v === 'object' ? Buffer.from(v.base64, 'base64') : v)
+const cell = (v: unknown): Cell => (v === null || typeof v === 'string' || Number.isFinite(v) ? (v as Cell) : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : typeof v === 'bigint' ? { integer: String(v) } : String(v))
+const uncell = (v: Cell) => (v === null || typeof v !== 'object' ? v : 'integer' in v ? BigInt.asIntN(64, BigInt(v.integer)) : Buffer.from(v.base64, 'base64'))
 type Row = Record<string, unknown>
 
 export class Store {
@@ -475,8 +475,9 @@ export class Store {
     return this.repertoire()
   }
 
+  /** Without damaged ones, so that the next score takes their place. */
   bestScores(): Record<string, number> {
-    return Object.fromEntries((this.db.prepare('SELECT mode, best FROM scores').all() as { mode: string; best: number }[]).map((r) => [r.mode, r.best]))
+    return Object.fromEntries((this.db.prepare('SELECT mode, best FROM scores WHERE best BETWEEN 0 AND 1e9').all() as { mode: string; best: number }[]).map((r) => [r.mode, r.best]))
   }
   saveScore(mode: string, score: number): { best: number; record: boolean } {
     const old = this.bestScores()[mode] ?? 0
@@ -502,10 +503,14 @@ export class Store {
     for (const table of TABLES) {
       const inside = (parent: Table, id: unknown) => good[parent].some((p) => p.id === id)
       const fits = (r: Row) => {
+        if (Object.entries(r).some(([k, v]) => k !== 'at_row' && typeof v === 'bigint')) return false
         if (table in COLUMNS) { const t = table as RecordTable, [id, record] = COLUMNS[t]; return !!this.recordIn(t, { id: r[id], record: r[record] } as RecordRow) }
         return ROWS[table as keyof typeof ROWS].safeParse(r).success && (table !== 'collection_puzzles' || inside('collections', r.collection_id)) && (table !== 'chapters' || inside('notebooks', r.notebook_id))
       }
-      const rows = this.db.prepare(`SELECT rowid at_row, * FROM ${table}`).all() as Row[]
+      // The id of an answer is only a row number, and a restore gives it a new one. A damaged number can be too large for JavaScript, and reading it the usual way would throw.
+      const s = this.db.prepare(`SELECT rowid at_row, ${table === 'attempts' ? ANSWER : '*'} FROM ${table}`)
+      s.setReadBigInts(true)
+      const rows = (s.all() as Row[]).map((r) => { for (const k in r) if (typeof r[k] === 'bigint' && Number.isSafeInteger(Number(r[k]))) r[k] = Number(r[k]); return r })
       let ok = rows.filter(fits)
       if (table === 'repertoire') { const seen = reachable(ok.map((r) => ({ ...r, to: r.next })) as unknown as RepMove[]); ok = ok.filter((r) => seen.has(`${r.side} ${r.key}`)) }
       good[table] = ok
