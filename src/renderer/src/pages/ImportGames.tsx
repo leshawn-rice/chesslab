@@ -123,7 +123,7 @@ export function ImportGames() {
                 {problem}
                 <div className="field"><span aria-hidden>How far back</span><Segmented fill label="How far back" value={days} onChange={setDays} options={PERIODS} /></div>
                 <button className="btn primary start" disabled={!names[source].trim()}>{error ? 'Try again' : 'Get my games'}</button>
-                <p className="small faint">This is the only time ChessLab goes online for games. It sends your username to {SITE_NAMES[source]} and reads your public games and ratings.</p>
+                <p className="small faint">ChessLab goes online for games only when you ask. It sends your username to {SITE_NAMES[source]} and reads your public games and ratings.</p>
               </>
             )}
           </form>

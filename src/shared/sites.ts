@@ -78,7 +78,8 @@ export function mainRating(a: SiteAccount): SiteRating | null {
 /** The pace of a PGN time control such as "900+10", as the sites count it: the time for a 40-move game. */
 export function paceOf(control: string | undefined, site: Site | 'pgn'): Pace | undefined {
   if (!control) return undefined
-  if (/^1\/\d+$/.test(control) || (control === '-' && site === 'lichess')) return 'Daily'
+  // Lichess writes "14 days per move", and "-" in older files.
+  if (/^1\/\d+$/.test(control) || /^\d+ days? per move$/i.test(control) || (control === '-' && site === 'lichess')) return 'Daily'
   const m = /^(\d+)(?:\+(\d+))?$/.exec(control)
   if (!m) return undefined
   const total = Number(m[1]) + 40 * Number(m[2] ?? 0)

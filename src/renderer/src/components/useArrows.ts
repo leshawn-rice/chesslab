@@ -20,7 +20,8 @@ export function useArrows(box: RefObject<HTMLElement | null>, { buttons = 'butto
     stopAt(now.find((b) => b === document.activeElement) ?? picked ?? now[0])
   })
   return {
-    onFocus: () => stopAt(all().find((b) => b === document.activeElement)),
+    // A link inside the group can have the focus too. Then the stop stays where it was, or Tab would skip the whole group.
+    onFocus: () => { const at = all().find((b) => b === document.activeElement); if (at) stopAt(at) },
     onKeyDown: (e: KeyboardEvent) => {
       const at = all().indexOf(e.target as HTMLButtonElement)
       // After a click, the arrow keys belong to the board again.

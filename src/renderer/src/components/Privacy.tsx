@@ -40,7 +40,7 @@ export function PrivacySettings() {
           <div><b>An online model as your coach</b><ul>{SENT.coach.map((s) => <li key={s}>{s}</li>)}</ul></div>
           <div><b>An online model as a bot</b><ul>{SENT.bot.map((s) => <li key={s}>{s}</li>)}</ul></div>
           <p>Your API key goes with each request to its own service and nowhere else. {NEVER}</p>
-          <p><b>Importing your games:</b> the username you typed goes to Chess.com or Lichess.</p>
+          <p><b>Importing your games:</b> the username you typed goes to Chess.com or Lichess. The same goes for another player’s username when you copy them.</p>
           <p><b>Videos:</b> the player comes from YouTube when you open a video lesson, and YouTube can see that you watch.</p>
           <p><b>Endgame tables:</b> the files are fetched from Lichess when you choose Download.</p>
         </div>

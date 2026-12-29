@@ -1,6 +1,6 @@
 import { SectionBadge, type Section } from './sections'
 import { Fragment, useRef, type ReactNode } from 'react'
-import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, Waves } from 'lucide-react'
+import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, VenetianMask, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import type { Bot } from '@shared/bots'
@@ -31,9 +31,9 @@ const PORTRAITS: Record<string, [piece: string, hue: string]> = {
 export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: string }; size?: '' | 'sm' | 'lg' }) {
   const [piece, hue] = PORTRAITS[bot.id ?? ''] ?? []
   const px = size === 'lg' ? 40 : size === 'sm' ? 19 : 26
-  const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'coach' ? GraduationCap : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
+  const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'coach' ? GraduationCap : bot.kind === 'double' ? VenetianMask : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
   return (
-    <span className={`badge ${size} ${hue ?? (bot.kind === 'coach' ? 'gold' : bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
+    <span className={`badge ${size} ${hue ?? (bot.kind === 'coach' ? 'gold' : bot.kind === 'double' ? 'pink' : bot.kind === 'stockfish' ? 'blue' : bot.kind === 'llm' ? 'pink' : '')}`} aria-hidden>
       {piece ? PIECES[piece]({ svgStyle: { width: '84%', height: '84%' } }) : <Icon size={px} />}
     </span>
   )
@@ -59,7 +59,7 @@ export function PageHeader({ title, section, sub, back, children }: { title: str
 export const Back = ({ to, label }: { to: string; label: string }) => <Link className="back" to={to}><ChevronLeft size={16} aria-hidden />{label}</Link>
 
 /** What a game is called at the top of its screen. */
-export const gameTitle = (g: Pick<GameRecord, 'botId' | 'botName' | 'drill'>) => g.drill?.title ?? `Game with ${g.botId === 'coach' ? 'the coach' : g.botName}`
+export const gameTitle = (g: Pick<GameRecord, 'botId' | 'botName' | 'drill'>) => g.drill?.title ?? `Game with ${g.botId === 'coach' ? 'the coach' : g.botId === 'double' ? 'your double' : g.botName}`
 
 /** One choice out of a few, always visible. */
 export function Segmented<T extends string | number>({ label, value, options, onChange, fill }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; fill?: boolean }) {

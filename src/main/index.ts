@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { TableDownload } from './table-download'
 import { Tablebase } from './tablebase'
 import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
-import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type Puzzle } from '@shared/api'
+import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
@@ -26,6 +26,8 @@ import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
 import { ideasOf, list } from '@shared/facts'
+import { rivalBot, timesOf, type Rival } from '@shared/double'
+import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, qualityOf, type Evaluation } from '@shared/review'
 import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData } from './backup'
@@ -216,7 +218,13 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
 /** Raised whenever the list of comments to prepare changes. */
 let aim = 0
 
-const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.customBots()]
+const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.rivals().map(rivalBot), ...store.customBots()]
+/** Games from a file, until the person has said whom to copy. */
+let unpicked: GameRecord[] = []
+function addRival(rival: Rival, problem?: string): RivalMade {
+  store.saveRival(rival)
+  return { id: rival.id, bots: listBots(), ...(problem ? { problem } : {}) }
+}
 function findBot(id: string): Bot {
   const bot = listBots().find((b) => b.id === id)
   if (!bot) throw new Error('That bot no longer exists.')
@@ -269,6 +277,19 @@ const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, ini
 const tableFolder = () => join(app.getPath('userData'), 'tablebases')
 const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
 const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
+const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
+/** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
+async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
+  if (!texts) {
+    const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess games', extensions: ['pgn', 'txt'] }], properties: ['openFile', 'multiSelections'] })
+    if (r.canceled || !r.filePaths.length) return null
+    if (r.filePaths.reduce((n, f) => n + statSync(f).size, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
+    texts = r.filePaths.map((f) => readText(readFileSync(f)))
+  }
+  const list = z.array(z.string()).min(1).max(200).parse(texts)
+  if (list.reduce((n, t) => n + t.length, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
+  return list.flatMap(splitPgn)
+}
 const onImport = (done: number, total: number | null) => win?.webContents.send('import-progress', done, total)
 
 const content = lazy(() => loadCourses(resource('content')))
@@ -321,7 +342,12 @@ const handlers: Handlers = {
     }
     return aiStatus()
   },
-  'bots:move': ({ botId, rating, startFen, moves, plan }) => bots.move(findBot(botId), rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }),
+  'bots:move': async ({ botId, rating, startFen, moves, plan }) => {
+    const bot = findBot(botId)
+    const own = bot.kind === 'double' && startFen === START_FEN ? trainer.doubleMove(botId, moves) : null
+    if (own) return { uci: own.uci, note: botId === 'double' ? `From your games: you played this ${timesOf(own)} you were here.` : `From their games: ${bot.name} played this ${timesOf(own)} they were here.` }
+    return bots.move(bot, rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) })
+  },
   'engine:hint': (fen) => bots.hint(fen),
   'engine:review': async (id, how) => {
     const g = store.game(id)
@@ -438,16 +464,28 @@ const handlers: Handlers = {
     return basename(r.filePath)
   },
   'games:import': async (texts) => {
-    if (!texts) {
-      const r = await dialog.showOpenDialog(win!, { filters: [{ name: 'PGN chess games', extensions: ['pgn', 'txt'] }], properties: ['openFile', 'multiSelections'] })
-      if (r.canceled || !r.filePaths.length) return null
-      if (r.filePaths.reduce((n, f) => n + statSync(f).size, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
-      texts = r.filePaths.map((f) => readText(readFileSync(f)))
-    }
-    const list = z.array(z.string()).min(1).max(200).parse(texts)
-    if (list.reduce((n, t) => n + t.length, 0) > LARGEST_IMPORT) throw new Error('That is too much at once. Import at most 50 MB at a time.')
-    return chessSites.once(() => importGames(store, list.flatMap(splitPgn), onImport))
+    const pgns = await pgnsFrom(texts)
+    return pgns && chessSites.once(() => importGames(store, pgns, onImport))
   },
+  'rivals:fetch': (want) => {
+    if (offline()) throw new Error(OFFLINE)
+    const { site, username, days } = SiteWant.parse(want)
+    return chessSites.once(async (signal) => { const { rival, problem } = await fetchRival(chessSites, store, site, username.trim(), days, onImport, signal); return addRival(rival, problem) })
+  },
+  'rivals:read': async (texts) => {
+    const pgns = await pgnsFrom(texts)
+    if (!pgns) return null
+    unpicked = await chessSites.once(() => readApart(pgns, onImport))
+    const players = playersIn(unpicked)
+    if (!players.length) throw new Error('No game in that has a player name and the usual starting position.')
+    return players
+  },
+  'rivals:make': (name) => {
+    const made = addRival(makeRival(z.string().min(1).max(100).parse(name), 'pgn', unpicked, store.rivals(), new Date()))
+    unpicked = []
+    return made
+  },
+  'rivals:delete': (id) => { store.deleteRival(id); return listBots() },
   'games:undoImport': (ids) => chessSites.once(async () => undoImport(store, z.array(z.string()).max(100_000).parse(ids))),
   'games:reviewed': (id) => store.addReview(id),
   'games:side': (id, side) => {
@@ -463,7 +501,7 @@ const handlers: Handlers = {
   'sites:list': () => store.accounts(),
   'sites:fetch': (want) => {
     if (offline()) throw new Error(OFFLINE)
-    const { site, username, days } = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) }).parse(want)
+    const { site, username, days } = SiteWant.parse(want)
     return chessSites.once((signal) => chessSites.fetch(site, username.trim(), days, onImport, signal))
   },
   'sites:cancel': () => chessSites.cancel(),
@@ -569,6 +607,7 @@ const handlers: Handlers = {
   'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
   'repertoire:results': () => store.repertoireResults(),
   'openings:results': async () => { await trainer.ready(); return trainer.openingResults() },
+  'double:get': async (id) => { if (id && id !== 'double') return trainer.rival(id); await trainer.ready(); return trainer.double() },
   'openings:surprise': async (q) => {
     const { fen, known, rating } = z.object({ rating: z.number(), fen: z.string().max(100), known: z.array(z.string()).max(200) }).parse(q)
     const san = (uci: string) => new Chess(fen).move(uci).san
@@ -771,6 +810,8 @@ else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
     store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
+    // Answers from the chess sites that older versions left in the browser's cache.
+    void session.defaultSession.clearCache().catch(() => {})
     trainer = new Trainer(store, allPuzzles)
     maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
