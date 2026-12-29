@@ -241,7 +241,8 @@ jobs:
           (cd "$RUNNER_TEMP" && "$image" --appimage-extract > /dev/null)
           cd "$RUNNER_TEMP/squashfs-root"
           # Only the start script, the icons and a few libraries are added.
-          diff -r "$GITHUB_WORKSPACE/release/linux-unpacked" . | tee "$RUNNER_TEMP/diff" || true
+          # The profile for Ubuntu's sandbox only works for an installed program, so it is just in the package.
+          diff -r -x apparmor-profile "$GITHUB_WORKSPACE/release/linux-unpacked" . | tee "$RUNNER_TEMP/diff" || true
           test "$(sort "$RUNNER_TEMP/diff")" = "$(printf 'Only in .: %s\n' .DirIcon AppRun chesslab.desktop chesslab.png usr | sort)"
           find usr -not -type d -exec sha256sum {} +
       # Ubuntu allows a sandbox only to installed programs. There the AppImage has to stop with a message, and not run without one.
