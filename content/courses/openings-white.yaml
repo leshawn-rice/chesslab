@@ -467,6 +467,79 @@ lessons:
         options: ["That you overextend and the center becomes a target", "That you never castle", "That the center closes at once"]
         answer: 0
         explain: Pawns that rush ahead without pieces behind them fall later. Develop before you push further.
+  - id: ow-more
+    title: "Evans Gambit, Four Knights and Catalan"
+    summary: Three more openings, from a sharp gambit to quiet pressure.
+    minutes: 14
+    rating: [900, 1900]
+    practice: fork
+    steps:
+      - type: text
+        title: "The Evans Gambit"
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4
+        view: white
+        md: |
+          White offers the b-pawn. If Black takes it, the bishop loses time, because **c3** attacks it at once and **d4** follows.
+
+          For one pawn, White gets a big center and quick play against f7. Black can also refuse and step back to b6.
+      - type: move
+        prompt: "Play the main idea of the Evans Gambit."
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4
+        line: [c3, Ba5, d4]
+        notes: ["The bishop has moved three times. Use the time."]
+        hint: "Chase the bishop with a pawn, and then use the center."
+        explain: "White has a broad center and open lines. The computer calls it about level, and Black has to be careful."
+      - type: move
+        prompt: "Black gave the bishop back to e7 and traded on e5. Win your pawn back."
+        after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Be7 6. d4 d6 7. dxe5 Nxe5 8. Nxe5 dxe5
+        line: [Qh5, g6, Qxe5]
+        good: [Qb3]
+        notes: ["The mate is stopped. What else did the queen look at?"]
+        hint: "Your bishop looks at f7. Which queen move threatens mate there, and attacks something else?"
+        wrong:
+          Qxd8+: "Trading queens ends your attack, and you are still a pawn behind."
+        explain: "The threat on f7 came first, and the pawn on e5 fell. You also attack the rook on h8."
+      - type: text
+        title: "The Four Knights"
+        after: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6
+        view: white
+        md: |
+          Both sides bring out their knights first. White can go on quietly with **Bb5**, or open the center with **d4**.
+
+          It is easy to learn, because every move follows the opening rules: develop, protect the center, castle.
+      - type: move
+        prompt: "Black brought out the bishop and not the second knight. Use a trick with a pawn fork."
+        after: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Bc5
+        line: [Nxe5, Nxe5, d4]
+        good: [Bc4, Bb5, Be2]
+        notes: ["The knight took back. Now attack the knight and the bishop with one pawn."]
+        hint: "Give a knight for a moment, and get a piece back with a pawn."
+        explain: "The pawn attacks the bishop and the knight. This is called the fork trick, and Black can use it as well."
+      - type: move
+        prompt: "Black has copied all your moves, and has just copied you again by taking on f3. Show why that does not work forever."
+        after: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bb4 5. O-O O-O 6. d3 d6 7. Bg5 Bg4 8. Nd5 Nd4 9. Nxb4 Nxb5 10. Nd5 Nd4 11. Qd2 Qd7 12. Bxf6 Bxf3
+        line: [Ne7+, Kh8, Bxg7+, Kxg7, Qg5+, Kh8, "Qf6#"]
+        only: true
+        notes: ["Open the king up.", "The queen joins with check.", "Finish it."]
+        hint: "Do not take the bishop on f3. Which of your pieces can give check?"
+        explain: "White moves first, so White's attack comes first. A check has to be answered, and cannot be copied."
+      - type: text
+        title: "The Catalan"
+        after: 1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2
+        view: white
+        md: |
+          The Catalan is a Queen's Gambit with the bishop on **g2**. From there it presses on d5 and on the queenside behind it.
+
+          Black can take on c4, but keeping the pawn costs time. White usually wins it back and keeps the pressure.
+      - type: move
+        prompt: "Black tried to keep the pawn on c4. Find the move with two threats."
+        after: 1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O dxc4 7. Qc2 b5 8. a4 c6 9. axb5 cxb5
+        line: [Ng5]
+        only: true
+        hint: "Open the long diagonal for your bishop. What does your queen look at?"
+        wrong:
+          Ne5: "The diagonal is open, but there is no threat against the king, so Black can block with the knight on d5."
+        explain: "The bishop attacks the rook on a8, and the queen threatens mate on h7. Black cannot stop both. This is why b5 is risky while the bishop stands on g2."
   - id: ow-review
     title: "Review: openings for White"
     summary: You know the ideas. Now find them without help.

@@ -289,3 +289,102 @@
     - name: White plays c4
       pgn: >-
         Nf3 d5 c4 e6 {Holds the center. You can also push to d4.} g3 Nf6 {Develops.} Bg2 Be7 {Prepares to castle.} O-O O-O {The king is safe.} b3 c5 {Take your share of the space.} Bb2 Nc6 {Every piece has a natural square, and d4 is now a real idea.}
+- id: evans-gambit
+  name: Evans Gambit
+  side: white
+  level: 1000
+  idea: "Give the b-pawn to win time, then build a big center and attack f7."
+  lines:
+    - name: "Bishop to a5"
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bc4 Bc5 b4 {Offers a pawn to pull the bishop off its square.} Bxb4 c3 {Attacks the bishop and prepares d4.} Ba5 d4 {This is what the pawn was for.} d6 Qb3 {Queen and bishop both look at f7.} Qd7 O-O {The king is safe, and the rook can join on the e-file.} Bb6 Nbd2 {Your last knight comes out.}
+    - name: "Bishop to e7"
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Be7 d4 {Take the center at once.} Na5 {Black goes after your bishop.} Be2 {Keep the bishop. The pawn on e5 is hard for Black to hold.} d6 Qa4+ {Checks, and attacks the knight on a5.} c6 dxe5 {Opens the center while Black's king is still there.} dxe5 Nxe5 {You have your pawn back.}
+    - name: "Declined, with Bb6"
+      pgn: >-
+        e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bb6 a4 {Threatens to trap the bishop with a5.} a6 c3 {Protects b4 and prepares d4.} Nf6 d3 d6 O-O {You have more space on the queenside, and it cost nothing.}
+- id: four-knights
+  name: Four Knights Game
+  side: white
+  level: 800
+  idea: "Bring out both knights first, and choose between a calm game and an open center."
+  lines:
+    - name: "Spanish, with Bb5"
+      pgn: >-
+        e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 {Puts pressure on the knight that protects e5.} Bb4 {Black copies you.} O-O O-O d3 {Protects e4.} d6 Bg5 {Pins the knight. It is hard for Black to copy you forever.} Bxc3 bxc3 {You have the pair of bishops and a new pawn for the center.} Qe7 Re1 {Prepares d4.}
+    - name: "Scotch, with d4"
+      pgn: >-
+        e4 e5 Nf3 Nc6 Nc3 Nf6 d4 {Opens the center.} exd4 Nxd4 Bb4 Nxc6 {Trades first, so that e4 is easy to protect.} bxc6 Bd3 {Protects e4 and prepares to castle.} d5 exd5 cxd5 O-O O-O Bg5 {Pins the knight.}
+    - name: "Black jumps to d4"
+      pgn: >-
+        e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Nd4 {Black offers a pawn for quick play.} Nxd4 {The simple answer.} exd4 e5 {Attacks the knight, just as Black attacks yours.} dxc3 exf6 Qxf6 dxc3 {Everything has been traded evenly, and your bishops are free.}
+- id: catalan
+  name: Catalan Opening
+  side: white
+  level: 1500
+  idea: "Play the Queen's Gambit with the bishop on g2, where it presses along the long diagonal."
+  lines:
+    - name: "Open, with dxc4"
+      pgn: >-
+        d4 Nf6 c4 e6 g3 {The bishop will go to g2.} d5 Bg2 Be7 Nf3 O-O O-O dxc4 {Black takes the pawn.} Qc2 {You will get it back. The queen attacks c4.} a6 Qxc4 b5 Qc2 {The queen steps back and looks down the c-file.} Bb7 Bd2 {Prepares to bring the bishop to a5, against c7.}
+    - name: "Closed"
+      pgn: >-
+        d4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O Nbd7 Qc2 {Protects c4 and supports e4.} c6 Nbd2 {Now e4 can follow.} b6 e4 {Opens the center for the bishop on g2.}
+    - name: "Black takes at once"
+      pgn: >-
+        d4 Nf6 c4 e6 g3 d5 Bg2 dxc4 Nf3 {Develop. The pawn on c4 cannot run away.} c5 O-O {The king is safe before the center opens.} Nc6 dxc5 {Trades into a game where your bishop has an open diagonal.} Qxd1 Rxd1 Bxc5 Nbd2 {Goes after the pawn on c4.}
+    - name: "Check on b4"
+      pgn: >-
+        d4 Nf6 c4 e6 g3 d5 Bg2 Bb4+ Bd2 {Offers a trade.} Be7 Nf3 O-O O-O c6 Qc2 {Protects c4.}
+- id: dutch
+  name: Dutch Defense
+  side: black
+  level: 1400
+  idea: "Control e4 with a pawn from the side, and play for an attack on the king."
+  lines:
+    - name: "Classical"
+      pgn: >-
+        d4 f5 {Controls e4.} g3 Nf6 Bg2 e6 Nf3 Be7 {Get ready to castle. Your king needs it more than usual.} O-O O-O c4 d6 {Prepares e5.} Nc3 a5 {Stops b4 and gains space.}
+    - name: "Stonewall"
+      pgn: >-
+        d4 f5 g3 Nf6 Bg2 e6 Nf3 d5 {A wall on light squares. The square e4 is yours.} O-O Bd6 {The active bishop.} c4 c6 {Supports d5.} b3 Qe7 {Stops White from trading bishops with Ba3.} Ne5 O-O
+    - name: "Leningrad"
+      pgn: >-
+        d4 f5 g3 Nf6 Bg2 g6 {The bishop goes to g7, as in the King's Indian.} Nf3 Bg7 O-O O-O c4 d6 Nc3 Qe8 {Supports the push e5.}
+    - name: "Staunton Gambit"
+      pgn: >-
+        d4 f5 e4 {White gives a pawn for quick play.} fxe4 Nc3 Nf6 Bg5 Nc6 {Develops, and attacks d4.} d5 Ne5 {The knight stands well in the center.} Qe2 Nf7 {Chases the bishop. The traditional move for White was Qd4, and Nf7 is a good answer to that too.}
+- id: grunfeld
+  name: Grünfeld Defense
+  side: black
+  level: 1600
+  idea: "Let White build a center of pawns, and attack it with pieces and the push c5."
+  lines:
+    - name: "Exchange, with Bc4"
+      pgn: >-
+        d4 Nf6 c4 g6 Nc3 d5 {Hits the center at once.} cxd5 Nxd5 e4 Nxc3 {Trade, or the knight would lose time.} bxc3 Bg7 {The bishop looks at d4.} Bc4 c5 {Attacks d4 with a pawn as well.} Ne2 Nc6 Be3 O-O O-O b6 {Protects c5 and makes room for the other bishop.}
+    - name: "Exchange, with Nf3"
+      pgn: >-
+        d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Nf3 c5 Rb1 {White steps out of the bishop's line.} O-O Be2 cxd4 cxd4 Qa5+ {A useful check.} Bd2 Qxa2 {You win a pawn, and White gets quick play for it.} O-O b6 {Prepares to develop the bishop.}
+    - name: "Russian, with Qb3"
+      pgn: >-
+        d4 Nf6 c4 g6 Nc3 d5 Nf3 Bg7 Qb3 {White protects c4 and attacks d5.} dxc4 {Draws the queen out.} Qxc4 O-O e4 a6 {Prepares b5, which chases the queen.}
+    - name: "Bishop to f4"
+      pgn: >-
+        d4 Nf6 c4 g6 Nc3 d5 Bf4 Bg7 e3 O-O {Castle first. You do not have to fear for c7.} Nf3 c5 {Attacks d4.} dxc5 Qa5 {Pins the knight and looks at c5.}
+- id: benoni
+  name: Modern Benoni
+  side: black
+  level: 1600
+  idea: "Accept less space, and get a strong bishop on g7 and a pawn majority on the queenside."
+  lines:
+    - name: "Classical"
+      pgn: >-
+        d4 Nf6 c4 c5 {Attacks d4 at once.} d5 e6 {Breaks up White's chain.} Nc3 exd5 cxd5 d6 e4 g6 {The bishop belongs on g7.} Nf3 Bg7 Be2 O-O O-O Re8 {Attacks e4.} Nd2 Na6 {Heads for c7, where the knight supports b5.}
+    - name: "Modern, with h3"
+      pgn: >-
+        d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 h3 {Keeps your bishop off g4.} O-O Bd3 b5 {A pawn sacrifice for quick play.} Bxb5 Nxe4 {The point: you take back in the center.} Nxe4 Qa5+ {Check, and the bishop on b5 falls.} Nfd2 Qxb5
+    - name: "Fianchetto, with g3"
+      pgn: >-
+        d4 Nf6 c4 e6 Nf3 c5 {White's knight now stands in front of the f-pawn, so the dangerous plan with f4 is gone.} d5 exd5 cxd5 d6 Nc3 g6 g3 {White's bishop will look at the center from g2.} Bg7 Bg2 O-O O-O a6 {Prepares b5.} a4 {White stops it for now.} Nbd7 {Heads for e5.}

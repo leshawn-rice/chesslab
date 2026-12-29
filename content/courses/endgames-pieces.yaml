@@ -32,6 +32,14 @@ lessons:
         accept: [Kh8]
         hint: Stay next to h8.
         explain: Shuffle between g8, g7 and h8. White can only stalemate you.
+      - type: text
+        title: This is a fortress
+        fen: 7k/8/8/6KP/4B3/8/8/8 w - - 0 1
+        view: white
+        md: |
+          A **fortress** is a position that the weaker side can hold forever, because the stronger side has no way in. White is a bishop and a pawn ahead and cannot make progress.
+
+          When you are losing, ask whether you can build one. Give up material if you have to, but keep the squares that your opponent needs. An engine may still show a big number for the stronger side, because it counts the pieces.
       - type: choice
         prompt: White has a pawn on the a-file, which promotes on a8. Which bishop does White need to win?
         options: ["A light-squared bishop, because a8 is light", "A dark-squared bishop, because a8 is dark", Either one]
@@ -267,3 +275,117 @@ lessons:
         notes: ["The corner. Now the other bishop."]
         hint: Your light-squared bishop already guards c8. Check with the other one.
         explain: Your king covers a7 and b7, and the bishops do the rest.
+  - id: em-bishop-knight
+    title: Mate with bishop and knight
+    summary: The hardest of the basic mates, in three stages.
+    minutes: 12
+    rating: [1500, 2000]
+    practice: mateIn3
+    themes: [checkmate]
+    playOut: bishop-knight
+    steps:
+      - type: text
+        title: Only two corners will do
+        fen: 8/8/8/3k4/8/8/8/3BKN2 w - - 0 1
+        highlight: [a8, h1]
+        md: |
+          A bishop and a knight can force checkmate, but only in a corner **of the bishop's color**. This bishop moves on light squares, so the king has to end up in the corner a8 or h1, or on a square right next to it.
+
+          It seldom comes up, and it is hard. With best play it takes 33 moves at most, and the 50-move rule gives you 50. If you know the way, that is enough.
+      - type: choice
+        prompt: Your bishop moves on dark squares. Where can you force checkmate?
+        options: [In any corner, "At a1 or h8", "At a8 or h1"]
+        answer: 1
+        explain: The corners a1 and h8 are dark. In a light corner the king is safe, because your bishop cannot attack the corner square. Mate is possible there only if the other side helps.
+      - type: text
+        title: Three stages
+        fen: 8/8/8/3k4/8/8/8/3BKN2 w - - 0 1
+        md: |
+          1. **To the edge.** Bring your king and both pieces to the center. Together they push the enemy king to the side of the board.
+          2. **Along the edge.** The king will run to a corner of the wrong color, where it is safe. Drive it from there to the right one.
+          3. **The mate** itself.
+
+          The second stage is the one that people forget. We start with the end, so that you know where you are going.
+      - type: move
+        prompt: This is the third stage. The king is in the right corner. Finish the job.
+        fen: 2B5/k2K4/8/8/1N6/8/8/8 w - - 0 1
+        line: [Kc7, Ka8, Bb7+, Ka7, "Nc6#"]
+        notes: ["Your king takes b8 and b6 away. The corner is all that is left.", "Now a7 is the only square, and your knight can reach a check there."]
+        hint: Your king guards b6 and b8 from one square.
+        explain: Bishop, knight and king each guard something, and nothing is left over. Every mate with these pieces needs all three.
+      - type: text
+        title: The knight draws a W
+        fen: 5k2/5N2/5K2/5B2/8/8/8/8 w - - 0 1
+        arrows: [f7e5, e5d7, d7c5, c5b7]
+        md: |
+          Here is the second stage. The black king sits near h8, a dark corner, and has to get to a8.
+
+          The knight goes **f7, e5, d7, c5, b7**, which looks like the letter **W**. On f7, d7 and b7 it guards dark squares, which the bishop cannot. Your king walks along on the sixth row and keeps the black king at the edge.
+      - type: move
+        prompt: Take the corner away from the king, and then start the W.
+        fen: 5k2/5N2/5K2/5B2/8/8/8/8 w - - 0 1
+        line: [Bh7, Ke8, Ne5, Kd8, Ke6]
+        notes: ["The king can no longer step to g8. It has to leave.", "Black tries to run away. Your king keeps up on the sixth row."]
+        hint: The king would like to go to g8. Which of your pieces can guard that square from a distance?
+        explain: Black is on the way to the other side, and your pieces go along. If the king had turned back to f8, the mate would only have come sooner.
+      - type: move
+        prompt: The king has left the edge and wants to escape by way of b6 or c6. Build a cage.
+        fen: 8/2k4B/4K3/4N3/8/8/8/8 w - - 0 1
+        line: [Nd7, Kb7, Bd3]
+        notes: ["The next point of the W. The knight guards b6, and also b8 and c5."]
+        hint: Continue the W with the knight first. Then put the bishop where it guards a6, b5 and c4.
+        explain: This is the moment that decides it. The king looks free, but your three pieces hold every way out. It has to go back to the edge, and then to a8.
+      - type: text
+        title: How to learn it
+        md: |
+          Do not learn 33 moves by heart. Remember these points:
+
+          - The mate is in a corner of the **bishop's color**.
+          - The knight draws a **W** along the edge.
+          - Your king stays close, two rows from the edge.
+          - Quiet moves are fine. You have 50 of them, and a check often only helps the king to run.
+
+          Then play it out against Stockfish until it works twice in a row.
+  - id: em-two-knights
+    title: Two knights are not enough
+    summary: Why the last mate cannot be forced, and how to hold the draw.
+    minutes: 5
+    rating: [1200, 2000]
+    practice: knightEndgame
+    themes: [defense]
+    steps:
+      - type: text
+        title: Mate exists, but you cannot force it
+        fen: 7k/4NN2/6K1/8/8/8/8/8 b - - 0 1
+        view: white
+        shows: [checkmate]
+        md: |
+          Two knights and a king can give checkmate, as you see on the board. But they **cannot force it**. The other side has to make a mistake.
+
+          The endgame tables hold the exact result of every position with these pieces. Unless mate is there on the very next move, the lone king can always hold the draw.
+
+          The reason is stalemate. To set up the last check, White needs one more quiet move, and by then the black king has no move left.
+      - type: move
+        prompt: You are Black and in check. One move draws, and the other one loses at once.
+        fen: 6k1/4N3/6K1/4N3/8/8/8/8 b - - 0 1
+        view: white
+        line: [Kf8]
+        only: true
+        hint: Where can the other knight give checkmate?
+        wrong:
+          Kh8: White plays the knight to f7, and it is checkmate.
+        explain: Out of the corner, and the danger is over. Whenever you have the choice, step away from the corner.
+      - type: text
+        title: When a pawn hurts
+        md: |
+          There is a strange exception. If the defender **still has a pawn**, stalemate may be gone, because the pawn can move. Then two knights can sometimes win, though it can take very long.
+
+          For real games, two rules are enough:
+
+          - If you are losing to two knights, trade off the last pawns. Against your bare king they can only draw.
+          - If you have the two knights, keep a pawn of your own. It wins much more often than the knights do.
+      - type: choice
+        prompt: You have a king against a king, two knights and one last pawn. What is worth the most to you?
+        options: [Giving a check, Taking the pawn, Going to a corner]
+        answer: 1
+        explain: Without the pawn, White cannot force anything. Just stay out of one-move mates, and it is a draw.

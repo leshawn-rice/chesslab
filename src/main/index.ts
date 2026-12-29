@@ -528,6 +528,7 @@ const handlers: Handlers = {
   'notebooks:list': () => store.notebooks(),
   'notebooks:get': (id) => store.notebook(id),
   'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:exercises': () => store.exercises(),
   'notebooks:change': (c) => {
     const id = z.string().min(1).max(60), name = z.string().trim().min(1, 'Give it a name.').max(LONGEST_NAME)
     const pgn = z.string().max(LONGEST_PGN, 'This chapter is too long. Split it into two.')

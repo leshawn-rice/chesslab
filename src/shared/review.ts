@@ -48,7 +48,8 @@ export interface ReviewedMove {
   unsure?: boolean
 }
 
-const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
+/** A score in hundredths of a pawn, with a forced mate as a very large one. */
+export const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
 /** Lichess's published conversion from engine score to winning chances. */
 export const winChance = (e: Evaluation) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, value(e))))) - 1)
 /** Whether a move that led to `after` was about as good as the best one, for a lesson that hoped for another. Missing a forced mate or a clear win of material is not. */

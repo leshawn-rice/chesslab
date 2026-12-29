@@ -90,8 +90,8 @@ export function Practice() {
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm blue" aria-hidden><Flag size={19} /></span><h3>Play out a position</h3></div>
-          <p className="muted">Endgames to win or hold against Stockfish, and middlegames to play against a bot near your level.</p>
-          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/positions?kind=endgame">Endgames</Link><Link className="btn" to="/practice/positions?kind=middlegame">Middlegames</Link></div>
+          <p className="muted">Endgames to win or hold against Stockfish, middlegames against a bot near your level, and positions of your own.</p>
+          <div className="row wrap" style={{ marginTop: 'auto' }}><Link className="btn" to="/practice/positions?kind=endgame">Endgames</Link><Link className="btn" to="/practice/positions?kind=middlegame">Middlegames</Link><Link className="btn" to="/practice/positions?kind=mine">My own</Link></div>
         </div>
         <div className="card stack">
           <div className="row"><span className="badge sm green" aria-hidden><BookOpen size={19} /></span><h3>Opening trainer</h3></div>

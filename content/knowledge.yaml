@@ -742,7 +742,7 @@
 - id: patience
   kind: endgame
   title: "Do not hurry"
-  asks: [patience, do not hurry, hurry, rush, improve endgame, play the endgame, endgame principle, endgame rule, endgame tip]
+  asks: [patience, do not hurry, hurry, rush, play the endgame, endgame principle, endgame rule, endgame tip]
   lesson: pe-patience
   says: "When your opponent cannot do anything, you have time. Bring your king to its best square, improve your worst piece, and stop what your opponent wants to do. Then push the pawn, because a pawn cannot go back."
 - id: active-king
@@ -1023,3 +1023,172 @@
   asks: [offer draw, draw offer, agree draw, accept draw, ask for a draw]
   lesson: fm-draws
   says: "You can offer a draw, and the game ends if your opponent accepts. At a tournament you make your move first, then offer, and then press the clock. Against a bot in ChessLab, use the Draw button when it is your turn. After a refusal you have to wait 10 moves before you can offer again."
+- id: set-up-board
+  kind: rule
+  title: "Setting up the board"
+  asks: [set up board, setup board, set up a chess board, set up the pieces, place the pieces, starting position, light corner, where queen start, which way board]
+  lesson: fm-table
+  says: "Each player has a light square in the corner at the right hand. The rooks go in the corners, then the knights, then the bishops. The queen goes on the square of her own color, the king beside her, and the pawns in front."
+- id: touch-move
+  kind: rule
+  title: "Touch-move"
+  asks: [touch move, touch piece, touch a piece, touched, take back move, jadoube, adoube]
+  lesson: fm-table
+  says: "At a tournament, a piece you touch to move it must move, and an enemy piece you touch to take it must be taken, if that is legal. To straighten a piece, say \"I adjust\" first, and only when it is your turn. Friends at home can agree on what they like."
+- id: time-controls
+  kind: rule
+  title: "Time controls"
+  asks: [time control, blitz, rapid, classical game, increment, how long game take, what 10+5]
+  lesson: fm-table
+  says: "A time control of 10+5 means 10 minutes for the whole game and 5 more seconds for every move. FIDE counts the extra seconds of 60 moves. Up to 10 minutes for each player is blitz, less than 60 is rapid, and 60 minutes or more is classical. Websites may draw the lines a little differently."
+- id: out-of-time
+  kind: rule
+  title: "Running out of time"
+  asks: [run out of time, time run out, out of time, lose on time, flag fall, clock run out]
+  lesson: fm-table
+  says: "If your time runs out, you lose, unless your opponent has no way to give checkmate, such as with only a king. Then it is a draw."
+- id: manage-time
+  kind: habit
+  title: "Using your time well"
+  asks: [stop running out of time, avoid running out of time, keep running out of time, always run out of time, manage time, time management, time trouble, use my time, play too fast, play too slow, spend time, think per move, how long think]
+  lesson: fm-table
+  says: "Many coaches advise playing the opening moves you know quickly, and taking more time when pieces can be taken, when you are in danger, and when you choose a plan. Keep some time for the end of the game."
+- id: rating
+  kind: concept
+  title: "What a rating is"
+  asks: [rating, elo, rating mean, rating work, rating difference]
+  lesson: fm-improve
+  says: "A rating is an estimate of how well you play, made from your results. Only the difference between two players means something: someone 200 points higher can expect about 76 percent of the points. Ratings from different places cannot be compared."
+- id: rating-drop
+  kind: concept
+  title: "When your rating drops"
+  asks: [rating drop, rating go down, lose rating, rating down, rating fall, losing streak]
+  lesson: fm-improve
+  says: "Ratings jump around. In ChessLab, a loss against a bot at your level usually costs about 20 points, and three losses in a row can happen to anybody. Look at where the number goes over many games, and not at the last one."
+- id: improve
+  kind: habit
+  title: "How to get better at chess"
+  asks: [better at endgames, improve my endgame, improve at chess, improve my chess, improve my game, how do i improve, how can i improve, how should i practice, get better, better chess, better player, stronger player, how to practice, how to study, study chess, get good at chess]
+  not: [improve my position, improve the position, improve my piece, improve a piece, improve my worst piece, better at calculation, improve my calculation, improve calculation, better at tactics, improve my tactics, better at openings, better at attacking, better at defending, better at puzzles]
+  lesson: fm-improve
+  says: "Coaches often advise doing a few puzzles on most days, playing games with enough time to think, and going over them afterward. A 2005 study did not test that advice. It found that among tournament players, hours of serious study alone predicted ratings best, which does not prove they were the cause."
+- id: how-many-puzzles
+  kind: habit
+  title: "How many puzzles to do"
+  asks: [how many puzzle, how often puzzle, puzzle a day, puzzle every day, puzzle per day, do puzzle]
+  lesson: fm-improve
+  says: "Nobody knows the best number. Research on learning, mostly with other subjects, found that spreading practice out works better than doing it all at once. Ten or fifteen minutes on most days is a common suggestion. See the whole answer before you move."
+- id: go-over-games
+  kind: habit
+  title: "Going over your own games"
+  asks: [go over game, analyze my game, analyse my game, review my game, learn from my game, learn from loss, study my game, computer to review games, computer to analyze games]
+  lesson: fm-improve
+  says: "Coaches often suggest going through the game without a computer first. Then look at the review, find the one or two moves that changed the game most, and find out why you played them. Try those positions again. Many coaches would start with your losses."
+- id: how-many-openings
+  kind: habit
+  title: "How many openings to learn"
+  asks: [how many opening, how many openings, opening should i learn, number of opening, study opening, learn opening]
+  lesson: fm-improve
+  says: "Many teachers recommend three at the start: one first move as White, one answer when White plays e4, and one when White plays d4. That is advice, and not a law. You get the same kinds of positions again and again, and learn more from each game."
+- id: bishop-knight-mate
+  kind: endgame
+  title: "Mate with bishop and knight"
+  asks: [bishop knight mate, checkmate bishop and knight, mate knight and bishop, bishop and knight against king]
+  lesson: em-bishop-knight
+  says: "A bishop and a knight can force checkmate, but only in a corner of the bishop's color. Push the king to the edge first. When it runs to the wrong corner, drive it to the right one, with the knight moving in the shape of a W. With best play it takes 33 moves at most."
+- id: two-knights
+  kind: endgame
+  title: "Two knights against a king"
+  asks: [two knights endgame, two knights against king, two knights checkmate, two knights mate, two knights win]
+  lesson: em-two-knights
+  says: "Two knights and a king can give checkmate, but they cannot force it. Unless mate is there on the very next move, the lone king can always hold the draw. If the defender still has a pawn, two knights can sometimes win, though it can take very long."
+- id: battery
+  kind: tactic
+  title: "Battery"
+  asks: [battery, queen and bishop on diagonal, queen and rook on file]
+  lesson: mg-attack
+  says: "Two pieces that attack along the same line, one behind the other, are called a battery, such as a queen and a bishop on a diagonal. Put the piece in front that should do the taking. To give mate, that is usually the queen, with the bishop protecting her from behind."
+- id: desperado
+  kind: tactic
+  title: "Desperado"
+  asks: [desperado, piece is lost anyway, cannot save piece]
+  lesson: tp-between
+  says: "A desperado is a piece that is lost anyway and takes as much with it as it can. It also happens when both sides have a piece under attack. Before you move yours away, see whether it can take something first."
+- id: windmill
+  kind: tactic
+  title: "Windmill"
+  asks: [windmill, seesaw]
+  lesson: tp-discovered
+  says: "In a windmill, a rook and a bishop repeat a discovered check. The rook gives check, the king steps away, and the rook takes something while the bishop gives check. Then the rook comes back and does it again. The most famous one is Torre against Lasker, Moscow 1925."
+- id: compensation
+  kind: concept
+  title: "Compensation"
+  asks: [compensation, enough for the pawn, what get for sacrifice]
+  lesson: st-exchange
+  says: "Compensation is what you get in return for lost material. It can be open lines, a safer king than your opponent's, a lead in development or a strong square. Ask whether it lasts, because a short attack may run out."
+- id: overextension
+  kind: concept
+  title: "Overextension"
+  asks: [overextension, overextend, overextended, pawns too far]
+  lesson: st-space
+  says: "Pawns that run ahead of their pieces can become overextended. They leave squares behind them that no pawn can guard anymore, and pieces have to stay home to protect them. Before you push a pawn, ask, \"Can my pieces still protect it there?\""
+- id: pawn-islands
+  kind: concept
+  title: "Pawn islands"
+  asks: [pawn island, island]
+  lesson: st-weak-pawns
+  says: "A pawn island is a group of pawns with no friendly pawn on the files beside it. Fewer islands are usually easier to protect, because pawns on neighboring files can guard each other."
+- id: fortress
+  kind: endgame
+  title: "Fortress"
+  asks: [fortress]
+  lesson: em-wrong-bishop
+  says: "A fortress is a position that the weaker side can hold forever, because the stronger side has no way in. One example is a king in the corner against a rook pawn and the wrong bishop. An engine may still show a big number for the stronger side, because it counts the pieces."
+- id: take-initiative
+  kind: concept
+  title: "The initiative"
+  asks: [initiative]
+  lesson: op-king
+  says: "You have the initiative when you make threats and your opponent has to answer them. It often comes from a lead in development, and it does not last by itself. Keep it by bringing in new pieces with moves that also threaten something."
+- id: evans-gambit
+  kind: opening
+  title: "The Evans Gambit"
+  asks: [evans, evans gambit]
+  lesson: ow-more
+  moves: e4 e5 Nf3 Nc6 Bc4 Bc5 b4
+  says: "In the Evans Gambit, White offers the b-pawn to pull Black's bishop away. Then c3 attacks the bishop, and d4 builds a big center with quick play against f7. Black can take the pawn or step back to b6. The computer calls it about level."
+- id: four-knights
+  kind: opening
+  title: "The Four Knights Game"
+  asks: [four knights, four knight]
+  lesson: ow-more
+  moves: e4 e5 Nf3 Nc6 Nc3 Nf6
+  says: "In the Four Knights, both sides bring out their knights first. White then goes on quietly with Bb5 or opens the center with d4. It is easy to learn, because every move follows the opening rules: develop, protect the center, castle."
+- id: catalan
+  kind: opening
+  title: "The Catalan"
+  asks: [catalan]
+  lesson: ow-more
+  moves: d4 Nf6 c4 e6 g3 d5 Bg2
+  says: "The Catalan is a Queen's Gambit with White's bishop on g2, where it presses along the long diagonal. Black can take on c4, but keeping that pawn costs time. White usually wins it back and keeps the pressure."
+- id: dutch
+  kind: opening
+  title: "The Dutch Defense"
+  asks: [dutch, stonewall, leningrad]
+  lesson: ob-more
+  moves: d4 f5
+  says: "In the Dutch, Black controls e4 with the f-pawn and often plays for an attack on the king. The setups are the Classical, the Stonewall and the Leningrad. The price is a weaker king, so Black should castle early."
+- id: grunfeld
+  kind: opening
+  title: "The Grünfeld Defense"
+  asks: [grunfeld, gruenfeld]
+  lesson: ob-more
+  moves: d4 Nf6 c4 g6 Nc3 d5
+  says: "In the Grünfeld, Black lets White build a center of pawns on purpose, and then attacks d4 with the bishop on g7, the pawn on c5 and a knight on c6. If the center holds, White is better. If it falls, Black's pieces take over."
+- id: benoni
+  kind: opening
+  title: "The Modern Benoni"
+  asks: [benoni]
+  lesson: ob-more
+  moves: d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6
+  says: "In the Modern Benoni, White has more space, and Black has more pawns on the queenside and an open diagonal for the bishop on g7. Black plays for b5 and against e4, and White for e5. It is sharp, and the computer prefers White."

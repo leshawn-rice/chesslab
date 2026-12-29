@@ -3,6 +3,7 @@ import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode 
 import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
+import { OWN } from '@shared/exercise'
 import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
 import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
 import { cardId, type PracticePosition } from '@shared/practice'
@@ -164,7 +165,7 @@ export class Trainer {
     start.setHours(0, 0, 0, 0)
     return {
       first: firstOf(this.stats(30), () => this.stats(null)),
-      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill), everything.filter((x) => hasLines(x.game.evals!)).slice(0, PATTERNS)),
+      insights: buildInsights(studied, this.store.attempts(), all.filter((g) => g.drill && !g.drill.id.startsWith(OWN)), everything.filter((x) => hasLines(x.game.evals!)).slice(0, PATTERNS)),
       unstudied: recent.filter((x) => !x.game.evals && !x.game.drill).map((x) => x.game.id),
       unlined: recent.filter((x) => x.game.evals && !x.game.drill && x.game.evals.length === x.game.moves.length + 1 && !hasLines(x.game.evals)).map((x) => x.game.id),
       giftsDue: this.mistakes(everything, 10).filter((m) => m.slip.gift).length,

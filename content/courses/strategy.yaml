@@ -130,7 +130,16 @@ lessons:
           - **Doubled:** two on one file, so they cannot protect each other.
           - **Backward:** its neighbors have moved ahead, and it cannot follow safely.
 
-          The method is always the same. **Stop** it, **attack** it, and add attackers until there are more of them than defenders.
+          Also count the **pawn islands**. An island is a group of pawns with no friendly pawn on the files beside it. Fewer islands are usually easier to protect, because pawns on neighboring files can guard each other.
+
+          The method against a weak pawn is always the same. **Stop** it, **attack** it, and add attackers until there are more of them than defenders.
+      - type: choice
+        prompt: How many pawn islands does Black have?
+        fen: 4k3/p1p2p1p/8/8/8/8/PPP2PPP/4K3 w - - 0 1
+        options: [Two, Three, Four]
+        answer: 2
+        shows: [isolated a7, isolated c7, isolated f7, isolated h7]
+        explain: The pawns on a7, c7, f7 and h7 all stand alone. White has two pawns more, but only two islands, so they are easier to protect.
       - type: choice
         prompt: What is the first step against an isolated pawn?
         options: [Put a piece on the square in front of it, Attack it with your king, Trade your rooks]
@@ -238,7 +247,9 @@ lessons:
       - type: text
         title: What you get for it
         md: |
-          Giving a rook for a knight or bishop costs about two points on paper. It can be right when you get **lasting** benefits:
+          What you get in return for lost material is called **compensation**. It can be open lines, a safer king than your opponent's, a lead in development or a strong square. Every gambit asks the same question: is it worth the pawn?
+
+          Giving a rook for a knight or bishop costs about two points on paper. It can be right when the compensation **lasts**:
 
           - The enemy king loses its cover.
           - You win an important square or pawn.
@@ -375,6 +386,16 @@ lessons:
         good: [Nh2, h4, Rb1]
         hint: One rook stands on a2 already.
         explain: White can open the file at any moment by moving the bishop, and Black must always be ready for it. White then switched to the kingside, and Black's pieces could not get across.
+      - type: text
+        title: Too much of a good thing
+        fen: r1bqkb1r/ppp1pppp/1nn5/4P3/2PP4/8/PP4PP/RNBQKBNR w KQkq - 1 7
+        highlight: [c4, d4, e5]
+        md: |
+          Pawns that run ahead of their pieces can become **overextended**. They leave squares behind them that no pawn can guard anymore, and pieces have to stay home to protect them.
+
+          This is the Four Pawns Attack against the Alekhine Defense. White has a lot of space, and it is a real opening for both sides. But Black already attacks d4, and White has not developed a single piece. If the center holds, the space is worth a lot. If it does not, the pawns fall.
+
+          Before you push a pawn, ask, "Can my pieces still protect it there?"
       - type: choice
         prompt: You are the cramped side. Which of these helps the most?
         options: ["Trading a pair of minor pieces", "Pushing pawns in front of your king", "Waiting without a plan"]

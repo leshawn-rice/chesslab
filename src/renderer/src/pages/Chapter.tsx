@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Check, Copy, CornerLeftUp, Download, Eraser, Trash2, Undo2 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { chapterToPgn, headersOf, LONGEST_NAME, LONGEST_PGN, type Chapter, type Notebook } from '@shared/notebook'
 import { addMove, annotate, cleanNote, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, SIGNS, treeToPgn, type Tree } from '@shared/tree'
 import { useEngine } from '../analysis'
@@ -9,6 +9,7 @@ import { api } from '../api'
 import { Board } from '../components/Board'
 import { BoardNav } from '../components/BoardNav'
 import { EngineLines } from '../components/EngineLines'
+import { ExerciseBox } from '../components/ExerciseBox'
 import { MoveTree } from '../components/MoveTree'
 import { OpeningLine } from '../components/OpeningLine'
 import { PlayHere } from '../components/PlayHere'
@@ -48,7 +49,10 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
   const [undo, setUndo] = useState<{ tree: Tree; at: number; what: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [message, setMessage] = useState<{ kind: string; text: string } | null>(null)
-  const headers = useMemo(() => headersOf(chapter.pgn), [chapter])
+  const navigate = useNavigate()
+  const [headers, setHeaders] = useState(() => headersOf(chapter.pgn))
+  /** For saving, which may run in an older render. */
+  const kept = useRef(headers)
 
   // Everything is saved by itself, a moment after the last change and when the screen closes.
   const waiting = useRef<{ tree?: Tree; title?: string; flipped?: boolean }>({})
@@ -57,7 +61,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     clearTimeout(timer.current)
     const { tree, title, flipped } = waiting.current
     waiting.current = {}
-    const pgn = tree && treeToPgn(tree, headers)
+    const pgn = tree && treeToPgn(tree, kept.current)
     if (pgn === undefined && title === undefined && flipped === undefined) return
     try {
       if (pgn && pgn.length > LONGEST_PGN) throw new Error('This chapter is too long to save. Delete a line, or go on in a new chapter.')
@@ -132,6 +136,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
           </div>
           {undo && <div className="row small" role="status"><span className="grow muted">{undo.what}.</span><button className="btn sm quiet" onClick={() => { write(undo.tree); setAt(undo.at); setTip(undo.at) }}><Undo2 size={14} /> Undo</button></div>}
           <p className="small faint">Drag with the right mouse button to draw an arrow, or right-click a square to mark it. Hold Shift for red. From the keyboard, go to a square on the board, press M, and press M again where it ends.</p>
+          <ExerciseBox tree={tree} at={at} title={title} headers={headers} chapter={chapter} onHeaders={(h) => { kept.current = h; setHeaders(h); later({ tree }) }} onOpen={(c) => navigate(`/notebooks/${book.id}/${c}`)} />
           <EngineLines fen={node.fen} on={engine} onToggle={() => setEngine(!engine)} view={view} onPlay={play} onKeep={keep} />
           <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
           {message && <div className={`note ${message.kind}`} role={message.kind === 'bad' ? 'alert' : 'status'}>{message.text}</div>}

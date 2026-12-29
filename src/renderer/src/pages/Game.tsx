@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { LLAMA_CPP } from '@shared/bots'
 import { OFFER_AGAIN, takesDraw } from '@shared/draw'
+import { OWN } from '@shared/exercise'
 import { reachedGoal } from '@shared/insights'
 import { readPlacement } from '@shared/placement'
 import { neverRated, ratingHistory } from '@shared/rating'
@@ -277,7 +278,7 @@ function Table({ saved }: { saved: GameRecord }) {
           {problem && <div className="note bad" role="alert">{problem}</div>}
           {note && <div className="note info" role="status">{note}</div>}
           {slipNote && <div className="note bad" role="status"><b>That was the moment</b>{slipNote.text} {canTakeBack && slipNote.at >= game.moves.length - 1 ? 'Take it back and try another move.' : 'You can start over to try again.'}</div>}
-          {drill && live && drill.plan.length > 0 && <details className="note"><summary>What to aim for</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
+          {drill && live && drill.plan.length > 0 && <details className="note"><summary>{drill.id.startsWith(OWN) ? 'Your hints' : 'What to aim for'}</summary><ul>{drill.plan.map((p) => <li key={p}>{p}</li>)}</ul></details>}
           {coached && <CoachPanel startFen={game.startFen} moves={game.moves} from={from} color={me} playing={game.botId === 'coach'} shared={bot?.kind === 'llm' && bot.baseUrl === LLAMA_CPP} myTurn={myTurn || !live} opening={game.plan?.opening} hello={game.plan?.says} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from, names: game.botId === 'coach' ? undefined : sides(game) }} live />}
           <OpeningLine startFen={game.startFen} moves={game.moves.slice(0, ply)} />
           <MoveList sans={chess.history()} ply={ply} onSelect={setPly} blackFirst={!whiteFirst} />
@@ -301,7 +302,7 @@ function Table({ saved }: { saved: GameRecord }) {
               {sparOf(game) && game.moves.length > from && <Link className="btn primary" to={`/practice/spar?game=${game.id}`}>See how you did</Link>}
               {game.moves.length > 0 && <Link className={`btn ${sparOf(game) ? '' : 'primary'}`} to={`/review/${game.id}`}>Review this game</Link>}
               {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : `/play?bot=${game.botId}`}>Play again</Link>}
-              {sparOf(game) ? <Link className="btn quiet" to="/practice/spar">More sparring</Link> : drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id.startsWith('double:') ? <Link className="btn quiet" to="/double">More about your double</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
+              {sparOf(game) ? <Link className="btn quiet" to="/practice/spar">More sparring</Link> : drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id.startsWith('double:') ? <Link className="btn quiet" to="/double">More about your double</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.id.startsWith(OWN) ? '/practice/positions?kind=mine' : drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}
         </div>
