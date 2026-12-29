@@ -12,6 +12,7 @@ import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel,
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
+import { NewReportSchema, type SaidBy } from '@shared/reports'
 import { openSubject } from '@shared/open-subjects'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
@@ -418,10 +419,10 @@ const handlers: Handlers = {
     const asked = { ...q, question: q.question.slice(0, 500) }
     // Most questions are answered from the board and Stockfish alone.
     const checked = fromLessons(asked.question, knowledge())
-    const lesson = async () => ({ text: await withVoice(checked!.text), lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
+    const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
     if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
     const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
-    if (own) return { text: await withVoice(own) }
+    if (own) return { text: await withVoice(own), by: 'checked' }
     if (checked && !tied(asked.question)) return lesson()
     const now = await look(g.fen())
     const n = askedAbout(asked)
@@ -430,17 +431,23 @@ const handlers: Handlers = {
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string) => ({ text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
+    const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     // The model would only guess about these.
     const open = a.general ? null : openSubject(asked.question, g.fen(), q)
     if (open) return say(`${open} ${plainAnswer(a)}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return say(a.general ? `${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}` : whole(a, text))
+      if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
     }
     return say(plainAnswer(a))
   },
+  'reports:list': () => store.reports(),
+  'reports:add': (r) => {
+    const report = NewReportSchema.parse(r)
+    store.addReport({ ...report, id: randomUUID(), at: new Date().toISOString(), ...(report.by !== 'checked' && store.settings().coachModel ? { model: store.settings().coachModel!.slice(0, 300) } : {}) })
+  },
+  'reports:delete': (id) => { store.deleteReport(z.string().max(60).parse(id)); return store.reports() },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()
     return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practiceContent()), 0, 90000), request, openings(), practiceContent())
