@@ -1,5 +1,5 @@
 // One damaged row, in any table, must not spoil a backup or take good data with it.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
@@ -50,23 +50,29 @@ describe('a damaged row', () => {
     expect(open((s) => s.unreadable())).toEqual({ games: 0, custom_bots: 0, sites: 0, rivals: 0, reports: 0 })
   })
   const bad: SQLInputValue[] = ['\u0001\ufffdx{', '', new Uint8Array([255, 0, 1]), -1, 1.5, null, 9223372036854775807n]
-  it.each(TABLES)('in %s leaves a backup that works, and comes back as it was', (table) => {
-    const columns = sql((d) => (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)), good = open((s) => s.dump())
+  it.each(TABLES)('in %s leaves a backup that works, and comes back as it was', async (table) => {
+    const columns = sql((d) => (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)), whole = join(dir, 'whole.sqlite')
+    copyFileSync(file, whole)
     let tried = 0
     for (const column of columns) for (const value of bad) {
-      open((s) => s.load(good))
+      copyFileSync(whole, file)
+      // The test runner needs an answer now and then.
+      await new Promise((done) => setImmediate(done))
       try { sql((d) => d.prepare(`UPDATE ${table} SET ${column} = ? WHERE rowid = (SELECT MIN(rowid) FROM ${table})`).run(value)) } catch { continue }
       tried++
       const what = `${table}.${column} = ${String(value)}`, before = everything()
-      const dump = open((s) => s.dump())
-      expect(everything(), what).toEqual(before)
-      const { data } = readBackup(writeBackup(dump, now))
-      expect(Object.keys(data).filter((k) => k !== 'damaged').every((k) => Object.keys(data[k as keyof BackupData] as object).length > 0), what).toBe(true)
-      // Undo and clearing use the data as it was read, not a file.
-      open((s) => s.load(dump))
-      expect(everything(), what).toEqual(before)
-      open((s) => s.load(data))
-      expect(() => open((s) => [s.customBots(), s.accounts(), s.rivals(), s.reports(), s.ownGames(), s.settings()]), what).not.toThrow()
+      const store = new Store(file, () => now)
+      try {
+        const dump = store.dump()
+        expect(everything(), what).toEqual(before)
+        const { data } = readBackup(writeBackup(dump, now))
+        expect(Object.keys(data).filter((k) => k !== 'damaged').every((k) => Object.keys(data[k as keyof BackupData] as object).length > 0), what).toBe(true)
+        // Undo and clearing use the data as it was read, not a file.
+        store.load(dump)
+        expect(everything(), what).toEqual(before)
+        store.load(data)
+        expect(() => [store.customBots(), store.accounts(), store.rivals(), store.reports(), store.ownGames(), store.settings()], what).not.toThrow()
+      } finally { store.close() }
     }
     expect(tried).toBeGreaterThan(3)
   }, 60_000)
