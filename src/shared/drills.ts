@@ -103,21 +103,28 @@ export function pinsOf(fen: string, color: Color): Pin[] {
 export interface Discovery { /** The piece in the way. */ square: Square; type: PieceSymbol; /** The piece behind it. */ by: Square; target: Square }
 /**
  * What the side to move could attack by moving another piece out of the way: the king, or a piece worth more than the attacker.
- * Nothing attacks the target yet, and exactly one piece would.
+ * Nothing attacks the target yet, and only one piece can open an attack on it, however weak the attack would be.
  */
 export function discoveriesOf(fen: string): Discovery[] {
   const c = new Chess(fen), me = c.turn(), out: Discovery[] = []
   const leaving = c.moves({ verbose: true })
   const targets = pieces(c, other(me)).filter((p) => WORTH[p.type] >= 5 && !c.attackers(p.square, me).length)
-  for (const p of pieces(c, me)) {
-    c.remove(p.square)
-    const opened = targets.map((t) => ({ target: t, by: c.attackers(t.square, me) }))
-    c.put(p, p.square)
-    for (const { target, by } of opened) {
-      if (by.length !== 1 || WORTH[c.get(by[0])!.type] >= WORTH[target.type] || pinnedBy(c, by[0])) continue
-      // The piece has to be able to leave the line, not only to move along it.
-      if (leaving.some((m) => m.from === p.square && m.to !== target.square && new Chess(m.after).attackers(target.square, me).includes(by[0]))) out.push({ square: p.square, type: p.type, by: by[0], target: target.square })
+  for (const target of targets) {
+    // By the piece that opens it: what would attack the target. Pieces in the way that cannot leave count too, and so does castling.
+    const opened = new Map<Square, Set<Square>>()
+    const add = (from: Square, by: Square[]) => { if (by.length) opened.set(from, new Set([...(opened.get(from) ?? []), ...by])) }
+    for (const p of pieces(c, me)) {
+      c.remove(p.square)
+      add(p.square, c.attackers(target.square, me))
+      c.put(p, p.square)
     }
+    const after = leaving.filter((m) => m.to !== target.square).map((m) => ({ m, by: new Chess(m.after).attackers(target.square, me).filter((s) => s !== m.to) }))
+    for (const { m, by } of after) add(m.from, by)
+    const [only, ...rest] = opened
+    if (!only || rest.length || only[1].size !== 1) continue
+    const [square, [by]] = [only[0], [...only[1]]], behind = c.get(by)
+    // The piece has to be able to leave the line, not only to move along it.
+    if (behind && WORTH[behind.type] < WORTH[target.type] && !pinnedBy(c, by) && after.some((x) => x.m.from === square && x.by.includes(by))) out.push({ square, type: c.get(square)!.type, by, target: target.square })
   }
   return out
 }
@@ -134,9 +141,7 @@ export function pinQuestion(p: Source, discovery: boolean, random: () => number)
   const pin = choose(pins, random)
   const pinSays = pin && `The ${at(pin.by)} pins the ${at(pin.square)} to the king on ${pin.king}.`
   const pinArrow = pin ? [{ from: pin.by, to: pin.king }] : []
-  // Two pieces that could open the same attack would make two right answers.
-  const all = discoveriesOf(fen)
-  const found = choose(all.filter((d) => d.type !== 'k' && all.filter((x) => x.target === d.target).length === 1), random)
+  const found = choose(discoveriesOf(fen).filter((d) => d.type !== 'k'), random)
   const foundSays = found && `When the ${at(found.square)} moves away, the ${at(found.by)} attacks the ${at(found.target)}.`
   const foundArrow = found ? [{ from: found.by, to: found.target }] : []
   const pinMakers: Array<() => DrillQuestion | null> = [
@@ -147,7 +152,7 @@ export function pinQuestion(p: Source, discovery: boolean, random: () => number)
       if (!mine) return null
       const moves = c.moves({ square: mine.square, verbose: true })
       return { ...base, prompt: `You are ${SIDE[you]}. Your ${at(mine.square)} is pinned to your king. Does it have any legal move?`, answer: { kind: 'choice', options: ['Yes', 'No'], right: moves.length ? 0 : 1 },
-        after: { fen, arrows: [{ from: mine.by, to: mine.king }], says: moves.length ? `It can still move along the line of the pin, for example ${moves[0].san}.` : 'Every move it has would leave your king in check.' } }
+        after: { fen, arrows: [{ from: mine.by, to: mine.king }], says: moves.length ? `It can still move along the line of the pin, for example ${moves[0].san}.` : 'It has no legal move.' } }
     }
   ]
   const discoveryMakers: Array<() => DrillQuestion | null> = [

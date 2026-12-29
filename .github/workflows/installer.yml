@@ -105,7 +105,7 @@ jobs:
           if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $env:OLD_EXE) { throw 'The older installer is not the one that was published.' }
           $p = Start-Process $setup '/S' -Wait -PassThru
           if ($p.ExitCode) { throw "The older installer ended with code $($p.ExitCode)." }
-          node scripts/testable-copy.mjs "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe" $env:RUNNER_TEMP/old
+          node scripts/testable-copy.mjs "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe" $env:RUNNER_TEMP/old --old
           $env:CHESSLAB_EXE = "$env:RUNNER_TEMP\old\ChessLab.exe"
           $env:CHESSLAB_UPDATE = 'before'
           npx --no-install playwright test older --workers 1 --trace off
@@ -190,7 +190,7 @@ jobs:
           echo "$OLD_DEB  $old" | sha256sum --check
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "$old" xvfb xdotool dbus-x11 gnome-keyring
-          node scripts/testable-copy.mjs /opt/ChessLab/chesslab "$RUNNER_TEMP/old"
+          node scripts/testable-copy.mjs /opt/ChessLab/chesslab "$RUNNER_TEMP/old" --old
           sudo cp "$RUNNER_TEMP/old/chesslab" /opt/ChessLab/chesslab
           xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -c '
             echo -n test | gnome-keyring-daemon --unlock --components=secrets

@@ -1,70 +1,121 @@
 // Updating: an older version saves things in the usual place, a newer one is installed over it, and finds them again.
 // The installer workflow runs this twice, with CHESSLAB_UPDATE=before and =after. It uses the real profile, so it never runs anywhere else.
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { DatabaseSync } from 'node:sqlite'
+import { expect, test, type Page } from '@playwright/test'
 import { launchApp } from './launch'
-import { boardFen, finished, go, invoke, playOne, someMoves, startGame } from './play'
+import { boardFen, finished, go, invoke, playOne, someMoves, START, startGame } from './play'
 
 const part = process.env.CHESSLAB_UPDATE
-const KEY_FOR = 'https://models.example/v1'
+/** Keys belong to an address, so the made-up model has the same one before and after. */
+const PORT = 47311, MODELS = `http://127.0.0.1:${PORT}/v1`, KEY = 'made-up-key'
+const at = '2026-12-01T10:00:00.000Z'
 const notes = () => join(process.env.RUNNER_TEMP!, 'before-the-update.json')
+
+type Rows = Record<string, Record<string, unknown>[]>
+/** Every row of every table, straight from the file. */
+function rowsOf(file: string): Rows {
+  const db = new DatabaseSync(file)
+  try {
+    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]).map((t) => t.name)
+    return Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all().map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v instanceof Uint8Array ? Buffer.from(v).toString('hex') : v])))]))
+  } finally { db.close() }
+}
 
 test('what an older version saved is still there after an update', async () => {
   test.skip(!process.env.CI || !process.env.RUNNER_TEMP || (part !== 'before' && part !== 'after'), 'only in the installer workflow')
-  test.setTimeout(180000)
+  test.setTimeout(300000)
   const env = { ...process.env } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
   delete env.CHESSLAB_USER_DATA
-  const app = await launchApp(env), problems: string[] = []
+  const sent: (string | undefined)[] = [], problems: string[] = []
+  const server = createServer((req, res) => { sent.push(req.headers.authorization); res.setHeader('Content-Type', 'application/json'); res.end('{"data":[{"id":"tiny-model"}]}') })
+  await new Promise<void>((r) => server.listen(PORT, '127.0.0.1', r))
+  /** Opens the app, does something in it and closes it. Returns its version and the folder with its data. */
+  const open = async (work: (page: Page) => Promise<void>) => {
+    const app = await launchApp(env)
+    try {
+      const page = await app.firstWindow()
+      page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
+      page.on('pageerror', (e) => problems.push(e.message))
+      await expect(page.getByRole('navigation').or(page.getByRole('button', { name: 'Skip for now' })).first()).toBeVisible({ timeout: 30000 })
+      await work(page)
+      return await app.evaluate(({ app: a }) => ({ version: a.getVersion(), folder: a.getPath('userData') }))
+    } finally { await app.close() }
+  }
+  /** The model gets the key only if the app can still decrypt it. */
+  const keyWorks = async (page: Page) => { expect(await invoke(page, 'bots:localModels', MODELS)).toEqual(['tiny-model']); expect(sent.at(-1)).toBe(`Bearer ${KEY}`) }
+
   try {
-    const page = await app.firstWindow()
-    page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
-    page.on('pageerror', (e) => problems.push(e.message))
-    const version = await app.evaluate(({ app: a }) => a.getVersion())
-    const look = async () => ({
-      settings: await invoke(page, 'settings:get'), games: await invoke<Array<{ id: string }>>(page, 'games:list'), progress: await invoke(page, 'progress:get'),
-      best: (await invoke(page, 'practice:report')).best, keys: (await invoke(page, 'ai:status')).keyOrigins, folder: await app.evaluate(({ app: a }) => a.getPath('userData'))
-    })
     if (part === 'before') {
-      await page.getByRole('button', { name: 'Skip for now' }).click()
-      const moves = someMoves(3, 24)
-      await invoke(page, 'games:save', finished('old-game', moves))
-      await invoke(page, 'engine:review', 'old-game')
-      await invoke(page, 'settings:set', 'theme', 'light')
-      await invoke(page, 'settings:set', 'playerName', 'Robin')
-      await invoke(page, 'lesson:save', { id: 'some-lesson', step: 3, done: true })
-      await invoke(page, 'practice:score', { mode: 'threats', score: 7 })
-      await invoke(page, 'practice:record', { kind: 'mistake', ref: 'game:old-game:3', themes: ['fork'], ok: false })
-      await invoke(page, 'ai:setKey', { url: KEY_FOR, key: 'made-up-key' })
-      await page.reload()
-      await startGame(page, 'Pip')
-      expect(await playOne(page)).not.toBeNull()
-      const now = await look()
-      expect(now.keys).toEqual(['https://models.example'])
-      writeFileSync(notes(), JSON.stringify({ version, ...now, open: page.url().split('#')[1], fen: await boardFen(page) }))
+      let going = '', fen = ''
+      const { version, folder } = await open(async (page) => {
+        await page.getByRole('button', { name: 'Skip for now' }).click()
+        await invoke(page, 'games:save', finished('old-game', someMoves(3, 24)))
+        await invoke(page, 'engine:review', 'old-game')
+        await invoke(page, 'games:reviewed', 'old-game')
+        await invoke(page, 'settings:set', 'theme', 'light')
+        await invoke(page, 'settings:set', 'playerName', 'Robin')
+        await invoke(page, 'lesson:save', { id: 'some-lesson', step: 3, done: true })
+        await invoke(page, 'practice:score', { mode: 'threats', score: 7 })
+        await invoke(page, 'practice:record', { kind: 'mistake', ref: 'game:old-game:3', themes: ['fork'], ok: false })
+        const puzzle = await invoke(page, 'puzzles:next', {})
+        await invoke(page, 'puzzles:record', { id: puzzle.id, solved: false })
+        await invoke(page, 'collections:change', { do: 'create', id: 'mine', name: 'Mine', puzzle: puzzle.id })
+        await invoke(page, 'notebooks:change', { do: 'create', id: 'n', name: 'My notebook' })
+        await invoke(page, 'notebooks:change', { do: 'add', notebook: 'n', id: 'c', draft: { title: 'A chapter', pgn: '1. e4 {Good} e5 *', flipped: false } })
+        await invoke(page, 'bots:save', { id: 'custom-1', kind: 'llm', name: 'Tiny', badge: 'T', blurb: '', baseUrl: MODELS, model: 'tiny-model', temperature: 0.5 })
+        await invoke(page, 'reports:add', { said: 'Your bishop took a pawn.', by: 'worded', facts: [], startFen: START, moves: ['e2e4'], note: 'It was a knight.' })
+        await invoke(page, 'ai:setKey', { url: MODELS, key: KEY })
+        await keyWorks(page)
+        await page.reload()
+        await startGame(page, 'Pip')
+        expect(await playOne(page)).not.toBeNull()
+        going = page.url().split('#')[1]
+        fen = await boardFen(page)
+      })
+      // What would take a chess site or a file dialog goes into the file itself.
+      const file = join(folder, 'chesslab.sqlite'), db = new DatabaseSync(file)
+      const key = START.split(' ').slice(0, 4).join(' ')
+      db.prepare('INSERT INTO own_lines VALUES (?, ?, ?, ?, ?)').run('x1', 'Mine', 'white', 'Main line', 'e4 {Go} c5 Nf3')
+      db.prepare('INSERT INTO repertoire VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run('white', key, 'e2e4', 'e4', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -', 'Go', 0, 0)
+      db.prepare('INSERT INTO sites VALUES (?, ?)').run('lichess', JSON.stringify({ site: 'lichess', username: 'QuietKnight', from: 1, through: 2, checkedAt: at, ratings: [], history: [] }))
+      db.prepare('INSERT INTO rivals VALUES (?, ?)').run('rival:a', JSON.stringify({ id: 'rival:a', name: 'A', site: 'pgn', at, games: [{ color: 'w', moves: ['e2e4'], result: '1-0', at, rating: null }] }))
+      db.close()
+      const rows = rowsOf(file)
+      // Findings are worked out again from the games, so they may be missing. Everything else has to have something to lose.
+      expect(Object.keys(rows).filter((t) => !rows[t].length && t !== 'findings')).toEqual([])
+      writeFileSync(notes(), JSON.stringify({ version, folder, rows, going, fen }))
     } else {
-      const old = JSON.parse(readFileSync(notes(), 'utf8'))
+      const old = JSON.parse(readFileSync(notes(), 'utf8')) as { version: string; folder: string; rows: Rows; going: string; fen: string }
+      const { version, folder } = await open(async (page) => { await expect(page.getByRole('navigation')).toBeVisible(); await page.waitForTimeout(3000) })
       expect(version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version)
       expect(version).not.toBe(old.version)
-      const now = await look()
-      expect(now.folder).toBe(old.folder)
-      // A newer version may add things, but keeps what was there.
-      expect(now.settings).toMatchObject(old.settings)
-      expect(now.progress).toMatchObject(old.progress)
-      expect(now.best).toMatchObject(old.best)
-      expect(now.keys).toEqual(old.keys)
-      expect(now.games.map((g) => g.id).sort()).toEqual(old.games.map((g: { id: string }) => g.id).sort())
-      for (const g of old.games) expect(now.games.find((x) => x.id === g.id)).toMatchObject(g)
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-      // The game that was going on goes on, and the old review opens.
-      await go(page, old.open)
-      await expect.poll(() => boardFen(page)).toBe(old.fen)
-      expect(await playOne(page)).not.toBeNull()
-      await go(page, '/review/old-game')
-      await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(24)
+      expect(folder).toBe(old.folder)
+      // Every row is still there, with everything it had. A newer version may add columns, rows and tables.
+      const rows = rowsOf(join(folder, 'chesslab.sqlite'))
+      for (const [table, before] of Object.entries(old.rows)) {
+        if (table === 'findings') continue
+        for (const row of before) expect(rows[table], table).toContainEqual(expect.objectContaining(row))
+      }
+      // And it can be used: nothing is unreadable, the key works, the game that was going on goes on, and the old review opens.
+      await open(async (page) => {
+        expect(Object.values(await invoke<Record<string, number>>(page, 'data:unreadable')).every((n) => n === 0)).toBe(true)
+        expect((await invoke<Array<{ id: string }>>(page, 'bots:list')).map((b) => b.id)).toEqual(expect.arrayContaining(['custom-1', 'rival:a']))
+        await keyWorks(page)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+        await go(page, old.going)
+        await expect.poll(() => boardFen(page)).toBe(old.fen)
+        expect(await playOne(page)).not.toBeNull()
+        await go(page, '/review/old-game')
+        await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(24)
+        await go(page, '/notebooks/n/c')
+        await expect(page.getByText('A chapter').first()).toBeVisible()
+      })
       console.log(`${old.version} was updated to ${version}`)
     }
     expect(problems).toEqual([])
-  } finally { await app.close() }
+  } finally { server.close() }
 })

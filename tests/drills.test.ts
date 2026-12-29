@@ -43,6 +43,12 @@ describe('drills', () => {
     // A pawn that can only go straight on stays in the way, and a rook opens nothing worthwhile against a rook.
     expect(discoveriesOf('3q2k1/8/8/8/3P4/8/8/3RK3 w - - 0 1')).toEqual([])
     expect(discoveriesOf('3r2k1/8/8/8/3N4/8/8/3RK3 w - - 0 1')).toEqual([])
+    // Another piece also opens an attack on the rook, by a rook worth as much. On the king, there is only one.
+    expect(discoveriesOf('k2r4/8/5N2/8/3N3B/8/8/3RK3 w - - 0 1')).toEqual([])
+    // Castling would open one on this king too.
+    const onF8 = (rights: string) => discoveriesOf(`5k2/8/3N4/8/8/B7/8/4K2R w ${rights} - 0 1`).filter((d) => d.target === 'f8')
+    expect(onF8('-')).toEqual([{ square: 'd6', type: 'n', by: 'a3', target: 'f8' }])
+    expect(onF8('K')).toEqual([])
     // The rook is pinned itself, so what it attacks is open to argument.
     expect(discoveriesOf('3q2k1/8/8/8/3N4/8/8/r2RK3 w - - 0 1')).toEqual([])
   })
@@ -71,7 +77,9 @@ describe('drills', () => {
         expect(c.get(target)?.color).toBe(them)
         const open = c.moves({ verbose: true }).filter((m) => { const by = new Chess(m.after).attackers(target, you); return by.some((s) => s !== m.to) })
         const mover = kind === 'opens' ? q.answer.square : /your \w+ on ([a-h][1-8]) moves/.exec(q.prompt)![1]
-        expect(open.map((m) => m.from)).toContain(mover)
+        // Nothing else opens an attack on it, by moving or by being gone.
+        expect([...new Set(open.map((m) => m.from))]).toEqual([mover])
+        expect(c.board().flat().filter((p) => p?.color === you && without(p.square).attackers(target, you).length).map((p) => p!.square)).toEqual([mover])
         if (kind === 'behind') expect(without(mover).attackers(target, you)).toEqual([q.answer.square])
       }
     }

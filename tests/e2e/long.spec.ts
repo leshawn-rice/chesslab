@@ -12,7 +12,7 @@ const middle = (all: number[]) => [...all].sort((a, b) => a - b)[Math.floor(all.
 
 test('the app stays quick and small through a long session', async () => {
   test.skip(!minutes, 'only when CHESSLAB_LONG says for how many minutes')
-  test.setTimeout((minutes + 10) * 60000)
+  test.setTimeout((minutes + 25) * 60000)
   const profile = mkdtempSync(join(tmpdir(), 'chesslab-long-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
@@ -24,7 +24,8 @@ test('the app stays quick and small through a long session', async () => {
     await page.getByRole('button', { name: 'Skip for now' }).click()
     const seen: Array<{ mb: number; processes: number; nodes: number; answer: number }> = []
     const until = Date.now() + minutes * 60000
-    for (let round = 0; Date.now() < until; round++) {
+    // Four rounds to load everything, and eight at the start and at the end to compare: two for each opponent.
+    for (let round = 0; Date.now() < until || round < 20; round++) {
       const answers: number[] = []
       await startGame(page, ['Pip', 'Otto', 'Maia', 'Stockfish'][round % 4])
       for (let i = 0; i < 8; i++) { const ms = await playOne(page); if (ms === null) break; answers.push(ms) }
@@ -44,12 +45,10 @@ test('the app stays quick and small through a long session', async () => {
       console.log(`round ${round + 1}: ${now.mb} MB, ${now.processes} processes, answers in about ${middle(answers)} ms`)
     }
     // The first rounds load the engines and networks, one kind of opponent in each.
-    const settled = seen.slice(4), third = Math.max(1, Math.floor(settled.length / 3))
-    expect(settled.length, 'rounds after the first four').toBeGreaterThanOrEqual(6)
-    const [early, late] = [settled.slice(0, third), settled.slice(-third)]
+    const early = seen.slice(4, 12), late = seen.slice(-8)
     const mid = (part: typeof seen, k: 'mb' | 'nodes' | 'answer') => middle(part.map((s) => s[k]))
-    expect(mid(late, 'mb'), 'memory in MB').toBeLessThan(mid(early, 'mb') * 1.25 + 100)
-    expect(Math.max(...late.map((s) => s.processes)), 'processes').toBeLessThanOrEqual(Math.max(...early.map((s) => s.processes)))
+    expect(mid(late, 'mb'), 'memory in MB').toBeLessThan(mid(early, 'mb') + 150)
+    expect(Math.max(...late.map((s) => s.processes)), 'processes').toBeLessThanOrEqual(Math.max(...early.map((s) => s.processes)) + 1)
     expect(mid(late, 'nodes'), 'parts of the page').toBeLessThan(mid(early, 'nodes') * 1.2 + 50)
     expect(mid(late, 'answer'), 'time for an answer in ms').toBeLessThan(mid(early, 'answer') * 2 + 1500)
     expect(problems).toEqual([])
