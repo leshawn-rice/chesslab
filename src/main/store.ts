@@ -36,7 +36,7 @@ export const MIGRATIONS = [
     seen_at TEXT NOT NULL
   );
   `,
-  // Encrypted by Windows for this user before they get here.
+  // Encrypted by the system for this user before they get here.
   `CREATE TABLE api_keys (origin TEXT PRIMARY KEY, secret BLOB NOT NULL);`,
   // Practice: every answer given, spaced repetition for mistakes and opening lines, and best scores.
   `

@@ -10,7 +10,7 @@ export function ReportSettings() {
   useEffect(() => { api('reports:list').then(setReports).catch((e) => setMessage((e as Error).message)) }, [])
   if (!reports.length && !message) return null
   const copy = async () => {
-    try { await navigator.clipboard.writeText(reports.map(reportText).join('\n\n')); setMessage('Copied.') } catch { setMessage('Windows did not allow copying.') }
+    try { await navigator.clipboard.writeText(reports.map(reportText).join('\n\n')); setMessage('Copied.') } catch { setMessage('Your system did not allow copying.') }
   }
   const remove = (id: string) => { api('reports:delete', id).then(setReports).catch((e) => setMessage((e as Error).message)) }
   return (

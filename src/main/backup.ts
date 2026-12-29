@@ -1,5 +1,6 @@
 // A backup is one JSON file with everything the person has done in ChessLab. API keys are never part of it.
 import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto'
+import { isAbsolute } from 'node:path'
 import { z } from 'zod'
 import type { BackupSummary, GameRecord, Settings } from '@shared/api'
 import { goodUsername, PACES } from '@shared/sites'
@@ -111,6 +112,9 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
   // Without a name and password, which could make one server look like another.
   return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
 }
+
+/** Whether a backup may name this model file. Not on another computer: looking there would already tell it who is asking. */
+export const modelPath = (file: string): boolean => isAbsolute(file) && !/^[\\/]{2}/.test(file) && /\.gguf$/i.test(file)
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {

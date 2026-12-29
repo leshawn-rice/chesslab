@@ -71,7 +71,7 @@ export function SettingsPage() {
         </div>
         <div className="setting">
           <div><b>Motion</b><p className="small muted">Less motion turns off sliding pieces and other animations.</p></div>
-          <Segmented label="Motion" value={settings.motion ?? 'system'} onChange={(v) => void setSetting('motion', v)} options={[['system', 'Same as Windows'], ['less', 'Less']]} />
+          <Segmented label="Motion" value={settings.motion ?? 'system'} onChange={(v) => void setSetting('motion', v)} options={[['system', 'Same as system'], ['less', 'Less']]} />
         </div>
       </section>
       <section className="card">
