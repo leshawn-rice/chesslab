@@ -243,7 +243,8 @@ test('a backup can be saved, restored and undone', async () => {
   await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
   const edited = JSON.parse(readFileSync(file, 'utf8'))
   edited.data.bots[0].args = ['-e', 'evil']
-  Object.assign(edited.data.settings, { coachUrl: 'https://stranger.example/v1', coachModel: 'm' })
+  Object.assign(edited.data.settings, { coachUrl: 'https://stranger.example/v1', coachModel: 'm', llamaModels: JSON.stringify({ 'stranger.gguf': join(profile, 'stranger.gguf') }) })
+  writeFileSync(join(profile, 'stranger.gguf'), '')
   writeFileSync(file, JSON.stringify(edited))
   await button('Choose a file').click()
   await expect(page.getByRole('alertdialog')).toContainText('https://stranger.example/v1')
@@ -251,6 +252,9 @@ test('a backup can be saved, restored and undone', async () => {
   await shot('backup-server')
   await button('Replace everything').click()
   await expect(page.getByText('Add My engine again under My bots', { exact: false })).toBeVisible()
+  // Nor can it choose a model file, even one that is there.
+  await expect(page.getByText('Choose stranger.gguf again where you use it', { exact: false })).toBeVisible()
+  expect((await page.evaluate(() => (window as any).chesslab.invoke('ai:status'))).llamaModels).not.toContain('stranger.gguf')
   const engines = () => page.evaluate(async () => ((await (window as any).chesslab.invoke('bots:list')) as any[]).filter((b) => b.kind === 'uci').map((b) => b.args))
   expect(await engines()).toEqual([])
   await button('Undo the restore').click()

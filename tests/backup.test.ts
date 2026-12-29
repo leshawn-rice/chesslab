@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, modelPath } from '../src/main/backup'
+import { cleared, isLocked, lockBackup, mayReturn, modelsToChoose, newServers, readBackup, settingsFrom, startOf, unlockBackup, writeBackup } from '../src/main/backup'
 import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
 
@@ -169,8 +169,15 @@ describe('backup', () => {
   })
 })
 
-it('lets a backup name only model files on this computer', () => {
-  const here = process.platform === 'win32' ? 'C:\\models\\' : '/home/me/models/'
-  expect(modelPath(`${here}small.gguf`)).toBe(true)
-  for (const f of [`${here}small.exe`, 'small.gguf', '..\\small.gguf', '\\\\server\\share\\small.gguf', '//server/share/small.gguf', '\\/server/share/small.gguf', '\\\\?\\UNC\\server\\share\\small.gguf']) expect(modelPath(f), f).toBe(false)
+describe('model files in a backup', () => {
+  const models = (m: object) => JSON.stringify(m)
+  it('are never taken from it, and those chosen here stay', () => {
+    const saved = { theme: 'light', coachModel: 'other.gguf', llamaModels: models({ 'mine.gguf': '/elsewhere/mine.gguf', 'other.gguf': '/net/server/other.gguf' }), coachAlone: 'on' }
+    expect(settingsFrom(saved, { theme: 'dark', llamaModels: models({ 'mine.gguf': '/home/me/mine.gguf' }) })).toEqual({ theme: 'light', coachModel: 'other.gguf', llamaModels: models({ 'mine.gguf': '/home/me/mine.gguf' }) })
+    expect(settingsFrom(saved, { coachAlone: 'off' })).toEqual({ theme: 'light', coachModel: 'other.gguf', coachAlone: 'off' })
+  })
+  it('are named when they have to be chosen again', () => {
+    expect(modelsToChoose({ llamaModels: models({ 'mine.gguf': '/x/mine.gguf', 'other.gguf': '/x/other.gguf' }) }, ['mine.gguf'])).toEqual(['other.gguf'])
+    for (const llamaModels of [undefined, '', '[]', 'null', '{', '"x"']) expect(modelsToChoose({ llamaModels }, [])).toEqual([])
+  })
 })

@@ -36,10 +36,10 @@ export function BackupSettings() {
   const unlock = () => run(async () => { setFound(await api('backup:unlock', locked!)); setLocked(null) })
   const ready = !protect || (password[0].length >= 8 && password[0] === password[1])
   const restore = () => run(async () => {
-    const { copy, skipped } = await api('backup:restore')
+    const { copy, skipped, models } = await api('backup:restore')
     setFound(null)
     await reload()
-    setMessage({ kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''} What you had before is saved in ${copy}.` })
+    setMessage({ kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''}${models.length ? ` Choose ${models.join(' and ')} again where you use ${models.length === 1 ? 'it' : 'them'}, because a backup cannot choose model files.` : ''} What you had before is saved in ${copy}.` })
   })
   const undo = () => run(async () => { await api('backup:undo'); await reload(); setMessage({ kind: 'good', text: 'Everything is back to how it was.' }) })
   return (
