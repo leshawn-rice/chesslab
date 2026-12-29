@@ -159,7 +159,7 @@ lessons:
       - type: choice
         prompt: White is in check from the knight. Which kind of answer is impossible?
         fen: 4k3/8/8/8/8/3n4/8/4K3 w - - 0 1
-        options: [Moving the king, Blocking the check, Capturing the knight, if a piece could reach it]
+        options: [Moving the king, Blocking the check, "Capturing the knight, if a piece could reach it"]
         answer: 1
         explain: A knight's check cannot be blocked. There is no line to stand in.
   - id: fm-mate

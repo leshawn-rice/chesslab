@@ -266,6 +266,8 @@ export function checkCourse(course: Course): string[] {
         s.line.forEach((m) => g.move(m))
         for (const claim of s.leads) if (!holds(g.fen(), claim)) throw new Error(`the line does not end with "${claim}"`)
       })
+      // [Trade it, even for a bishop] without quotes is two answers in YAML.
+      if (s.type === 'choice' && /^["'(]*[A-Z]/.test(s.options[0])) for (const o of s.options) if (/^[a-z]/.test(o) && !/^[a-h][1-8x]/.test(o)) errors.push(`${at}: "${o}" looks like the rest of the answer before it. Put answers with a comma in quotes`)
       if (s.type === 'choice' && s.answer >= s.options.length) errors.push(`${at}: answer is out of range`)
       if (s.type === 'move') {
         if (s.notes.length > (s.line.length - 1) / 2) errors.push(`${at}: more notes than moves`)

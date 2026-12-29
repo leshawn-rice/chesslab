@@ -117,7 +117,7 @@ lessons:
         hint: Knights first, then the bishop goes outside the pawns.
         wrong:
           e5: It opens the game for White's better developed pieces.
-          Bg4: White just plays f3 or a queen move, and the bishop has to go back.
+          Bg4: White's queen sees g4 and simply takes the bishop. Bring out the knights first.
         explain: All your minor pieces have good squares. Next come Qd7 to guard b7, e6 and Bd6.
       - type: move
         prompt: White attacks d5 with the c-pawn, in the Panov Attack. Add a defender that develops.

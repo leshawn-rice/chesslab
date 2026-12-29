@@ -51,3 +51,10 @@ describe('a lesson that speaks of a checkmate on the board', () => {
     expect(errors({ ...text, fen: '7k/5N2/6K1/4N3/8/8/8/8 b - - 0 1' })).toMatch(/needs shows/)
   })
 })
+
+it('an answer that a comma has split in two is reported', () => {
+  const errors = (options: string[]) => checkCourse(CourseSchema.parse({ id: 'c', title: 't', kind: 'interactive', order: 1, level: 'l', area: 'middlegame', rating: [1, 2], summary: 's', lessons: [{ id: 'l', title: 't', summary: 's', minutes: 1, steps: [{ type: 'choice', prompt: 'What now?', options, answer: 0, explain: 'e' }] }] })).join()
+  expect(errors(['Trade it', 'even for a bishop', 'Ignore it'])).toMatch(/"even for a bishop" looks like/)
+  expect(errors(['Trade it, even for a bishop', 'Ignore it'])).toBe('')
+  expect(errors(['Bc4', 'e4', 'exd5'])).toBe('')
+})
