@@ -222,6 +222,8 @@ test('a review sums up the game, and a mistake can be tried again', async () => 
   await move(best.slice(0, 2), best.slice(2, 4))
   await expect(page.getByText('Correct.')).toBeVisible({ timeout: 15000 })
   await page.evaluate(() => { location.hash = '/practice' })
+  // Two changes of screen at once would leave the retry open.
+  await expect(page.getByRole('heading', { name: 'Practice', level: 1 })).toBeVisible()
 })
 
 test('a reviewed game can be played on from any position', async () => {
