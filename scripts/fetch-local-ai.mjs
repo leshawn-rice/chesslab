@@ -31,7 +31,7 @@ async function download({ url, sha256 }, file) {
   if (!size) throw new Error(`${head.status} from ${url}`)
   const step = Math.ceil(size / PARTS)
   const parts = Array.from({ length: PARTS }, (_, i) => `${file}.part${i || ''}`)
-  await Promise.all(parts.map((part, i) => curl(['-fsSL', '--retry', '5', '-r', `${i * step}-${Math.min(size, (i + 1) * step) - 1}`, '-o', part, url])))
+  await Promise.all(parts.map((part, i) => curl(['-fsSL', '--retry', '5', '--retry-all-errors', '-r', `${i * step}-${Math.min(size, (i + 1) * step) - 1}`, '-o', part, url])))
   for (const part of parts.slice(1)) {
     await pipeline(createReadStream(part), createWriteStream(parts[0], { flags: 'a' }))
     rmSync(part)

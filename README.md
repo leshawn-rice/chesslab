@@ -29,6 +29,7 @@ Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releas
 
 - **Windows 10 or 11, 64-bit:** download `ChessLab-Setup-<version>.exe` and run it. The installer is not signed, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
 - **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
+- **Other Linux systems, 64-bit:** download `ChessLab-<version>-linux-x64.AppImage`, make it executable with `chmod +x` and start it. Nothing is installed. It is tested on GitHub's computers only, not on other Linux systems. It needs `fusermount3`, from the package `fuse3`. ChessLab shows web pages only in a sandbox, so it does not start where the system forbids that. On Ubuntu, use the `.deb`.
 
 To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
 
@@ -77,7 +78,7 @@ The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
-`npm run package` makes an installer in `release`: a setup program on Windows, a `.deb` on Linux.
+`npm run package` makes an installer in `release`: a setup program on Windows, a `.deb` and an AppImage on Linux.
 
 ## Add your own bots
 
@@ -117,8 +118,8 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 | --- | --- | --- |
 | Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
-| Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos |
-| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes both files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
+| Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos. It also builds and tries the AppImage |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the three files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
 
 Dependabot opens pull requests with package updates into `development` every week. Stockfish, llama.cpp and the models are updated by hand.
 
