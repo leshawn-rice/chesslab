@@ -1,8 +1,10 @@
 // The talk with chess engines: who goes first, what happens to work that is broken off, and engines that crash.
+import { fork } from 'node:child_process'
+import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { reviewGame, type Evaluation } from '@shared/review'
-import { RANK, UciEngine, type Rank } from '../src/main/uci'
+import { RANK, UciEngine, type OpenEngine, type Rank } from '../src/main/uci'
 
 const START = new Chess().fen()
 let engine: UciEngine
@@ -66,6 +68,38 @@ describe('an engine with several things to do', () => {
     await first
     await engine.search(START, [], 'go movetime 5')
     expect(Date.now() - t).toBeLessThan(1500)
+  })
+})
+describe('Stockfish in a process of its own', () => {
+  // The app's own script for it, with Node in place of Electron.
+  const openWorker: OpenEngine = (onLine, onClose) => {
+    const p = fork('src/main/stockfish-worker.ts', [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')], { execArgv: ['--import', './tests/fixtures/parent-port.mjs'], stdio: 'ignore' })
+    p.on('message', (line) => onLine(String(line)))
+    p.on('close', () => onClose())
+    return { pid: () => p.pid, send: (line) => { p.send(line) }, kill: () => { p.kill() } }
+  }
+  it('gives the same answers as the program, one search after another', async () => {
+    engine = new UciEngine(openWorker, true)
+    const program = new UciEngine({ command: process.execPath, args: ['node_modules/stockfish/bin/stockfish-19-lite-single.js'], cwd: process.cwd() })
+    try {
+      for (const moves of [[], ['e2e4'], ['e2e4', 'e7e5']]) expect(await engine.search(START, moves, 'go depth 8', {}, 60000, true)).toEqual(await program.search(START, moves, 'go depth 8', {}, 60000, true))
+      expect(engine.name).toMatch(/Stockfish/)
+      expect(engine.name).toBe(program.name)
+    } finally { program.stop() }
+  })
+  it('stops a long search when asked', async () => {
+    engine = new UciEngine(openWorker)
+    const stop = new AbortController()
+    let depth = 0
+    const long = engine.analyze(START, 2, 'go infinite', (a) => { depth = a.depth; if (depth >= 5) stop.abort() }, stop.signal)
+    await long
+    expect(depth).toBeGreaterThanOrEqual(5)
+    expect((await engine.search(START, [], 'go depth 4')).best).toMatch(/^[a-h][1-8][a-h][1-8]$/)
+  })
+  it('says so when a position makes it crash, and starts again', async () => {
+    engine = new UciEngine(openWorker)
+    await expect(engine.search('4k3/8/8/8/8/8/8/8 w - - 0 1', [], 'go depth 5')).rejects.toThrow(/stopped unexpectedly/)
+    expect((await engine.search(START, [], 'go depth 4')).best).toMatch(/^[a-h][1-8][a-h][1-8]$/)
   })
 })
 describe('a score that has not settled', () => {

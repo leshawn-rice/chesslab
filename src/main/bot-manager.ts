@@ -5,7 +5,7 @@ import { positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } from '@shared/review'
-import { RANK, UciEngine, type Rank, type UciCommand } from './uci'
+import { RANK, UciEngine, type OpenEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
 import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
@@ -30,7 +30,7 @@ export class BotManager {
   private nextId = 1
   private closed = false
 
-  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
+  constructor(private readonly paths: { stockfish: UciCommand | OpenEngine; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)

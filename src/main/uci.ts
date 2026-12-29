@@ -1,10 +1,26 @@
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { constants, setPriority } from 'node:os'
 import { dirname } from 'node:path'
 import { LINE, winChance, type Analysis, type Evaluation } from '@shared/review'
 
-export interface UciCommand { command: string; args: string[]; env?: Record<string, string>; cwd?: string }
+export interface UciCommand { command: string; args: string[]; cwd?: string }
+/** A running engine. */
+export interface EngineProcess { pid: () => number | undefined; send: (line: string) => void; kill: () => void }
+/** Starts an engine. `onClose` is called once when it has ended, with the reason if it could not be started. */
+export type OpenEngine = (onLine: (line: string) => void, onClose: (failure?: Error) => void) => EngineProcess
+
+/** An engine that is a program of its own. */
+const openProgram = (cmd: UciCommand): OpenEngine => (onLine, onClose) => {
+  let failure: Error | undefined
+  const proc = spawn(cmd.command, cmd.args, { cwd: cmd.cwd ?? dirname(cmd.command), windowsHide: true })
+  proc.on('error', (e) => { failure = new Error(`Could not start the engine: ${e.message}`) })
+  proc.stdin.on('error', () => {})
+  proc.stderr.resume()
+  proc.on('close', () => onClose(failure))
+  createInterface({ input: proc.stdout }).on('line', onLine)
+  return { pid: () => proc.pid, send: (line) => { proc.stdin.write(line + '\n') }, kill: () => { proc.kill() } }
+}
 
 /**
  * Winning chances that move this much in the last four steps of a search count as unsettled. On 400 sharp positions such scores
@@ -18,7 +34,8 @@ interface Job { run: () => Promise<unknown>; rank: () => Rank; /** Whether it ma
 
 /** Talks to one chess engine over the UCI protocol. Requests run one at a time, the most urgent first. */
 export class UciEngine {
-  private proc: ChildProcessWithoutNullStreams | null = null
+  private proc: (EngineProcess & { /** What to do when it ends. */ closing: Set<() => void> }) | null = null
+  private readonly open: OpenEngine
   private listeners = new Set<(line: string) => void>()
   private jobs: Job[] = []
   private doing: Job | null = null
@@ -28,7 +45,9 @@ export class UciEngine {
   name = ''
 
   /** `quiet` engines run at low priority unless someone waits for them. */
-  constructor(private readonly cmd: UciCommand, private readonly quiet = false) {}
+  constructor(engine: UciCommand | OpenEngine, private readonly quiet = false) {
+    this.open = typeof engine === 'function' ? engine : openProgram(engine)
+  }
 
   private enqueue<T>(run: () => Promise<T>, rank: () => Rank = () => RANK.now, again = false): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -53,13 +72,14 @@ export class UciEngine {
   }
   /** Lets the computer put this engine behind the voice, the window and other programs. */
   private yieldTo(low: boolean): void {
-    if (!this.quiet || !this.proc?.pid || this.low === low) return
+    const pid = this.proc?.pid()
+    if (!this.quiet || !pid || this.low === low) return
     this.low = low
-    try { setPriority(this.proc.pid, low ? constants.priority.PRIORITY_BELOW_NORMAL : constants.priority.PRIORITY_NORMAL) } catch { /* Without the lower priority it still works. */ }
+    try { setPriority(pid, low ? constants.priority.PRIORITY_BELOW_NORMAL : constants.priority.PRIORITY_NORMAL) } catch { /* Without the lower priority it still works. */ }
   }
 
   private send(line: string): void {
-    this.proc?.stdin.write(line + '\n')
+    this.proc?.send(line)
   }
 
   /** Resolves with the first line that matches, or rejects if the engine stops or stays silent. */
@@ -69,7 +89,7 @@ export class UciEngine {
       const finish = (fn: () => void) => {
         clearTimeout(timer)
         this.listeners.delete(onLine)
-        proc?.off('close', onClose)
+        proc?.closing.delete(onClose)
         fn()
       }
       const onLine = (line: string) => { if (match(line)) finish(() => resolve(line)) }
@@ -77,7 +97,7 @@ export class UciEngine {
       const timer = setTimeout(() => finish(() => { this.stop(); reject(new Error('The engine did not answer in time.')) }), timeoutMs)
       if (!proc || this.failure) return onClose()
       this.listeners.add(onLine)
-      proc.on('close', onClose)
+      proc.closing.add(onClose)
     })
   }
 
@@ -86,18 +106,17 @@ export class UciEngine {
     this.failure = null
     this.current.clear()
     this.low = null
-    const proc = spawn(this.cmd.command, this.cmd.args, { env: { ...process.env, ...this.cmd.env }, cwd: this.cmd.cwd ?? dirname(this.cmd.command), windowsHide: true })
-    this.proc = proc
-    proc.on('error', (e) => { this.failure = new Error(`Could not start the engine: ${e.message}`) })
-    proc.stdin.on('error', () => {})
-    proc.stderr.resume()
-    proc.on('close', () => { if (this.proc === proc) this.proc = null })
-    createInterface({ input: proc.stdout }).on('line', (line) => {
+    const closing = new Set<() => void>()
+    const proc = this.open((line) => {
       // Output of the search that was stopped can still arrive, and it must not count for the next one.
-      if (this.proc !== proc) return
+      if (this.proc?.closing !== closing) return
       if (line.startsWith('id name ')) this.name = line.slice(8).trim()
       for (const l of [...this.listeners]) l(line)
+    }, (failure) => {
+      if (this.proc?.closing === closing) { this.proc = null; this.failure = failure ?? null }
+      for (const done of [...closing]) done()
     })
+    this.proc = { ...proc, closing }
     const ready = this.until((l) => l.trim() === 'uciok', 30000)
     this.send('uci')
     await ready

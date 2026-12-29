@@ -12,7 +12,7 @@ export default defineConfig({
     build: {
       rollupOptions: {
         external: ['node:sqlite'],
-        input: { index: resolve(__dirname, 'src/main/index.ts'), 'house-worker': resolve(__dirname, 'src/main/house-worker.ts'), 'voice-worker': resolve(__dirname, 'src/main/voice-worker.ts'), 'maia-worker': resolve(__dirname, 'src/main/maia-worker.ts') }
+        input: { index: resolve(__dirname, 'src/main/index.ts'), 'house-worker': resolve(__dirname, 'src/main/house-worker.ts'), 'voice-worker': resolve(__dirname, 'src/main/voice-worker.ts'), 'maia-worker': resolve(__dirname, 'src/main/maia-worker.ts'), 'stockfish-worker': resolve(__dirname, 'src/main/stockfish-worker.ts') }
       }
     }
   },
