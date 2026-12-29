@@ -35,6 +35,8 @@ for (const name of readdirSync(DIR).filter((f) => f.endsWith('.yaml')).sort()) {
   const path = `${DIR}/${name}`
   let raw = readFileSync(path, 'utf8')
   const before = raw
+  /** Where to look for the next link, so that a video linked twice gets both dates. */
+  let from = 0
   for (const lesson of parse(raw).lessons ?? []) for (const step of lesson.steps ?? []) {
     if (step.type !== 'video') continue
     links++
@@ -53,10 +55,11 @@ for (const name of readdirSync(DIR).filter((f) => f.endsWith('.yaml')).sort()) {
       continue
     }
     if (update) {
-      const i = raw.indexOf(step.url), rest = raw.slice(i)
+      const i = raw.indexOf(step.url, from), rest = raw.slice(i)
       // Only the date of this step: it must come before the next step or lesson starts.
       const own = rest.slice(0, (/\n\s*- (type|id): /.exec(rest)?.index ?? rest.length))
       raw = raw.slice(0, i) + own.replace(/verified: "[^"]*"/, `verified: "${today}"`) + rest.slice(own.length)
+      from = i + step.url.length
     }
   }
   if (raw !== before) writeFileSync(path, raw)

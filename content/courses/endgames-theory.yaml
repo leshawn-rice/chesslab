@@ -281,7 +281,7 @@ lessons:
         hint: Which corner can your bishop not reach?
         wrong:
           Ke8: This leads toward a8, a light corner. White drives you there and wins.
-        explain: The corner on h8 is dark, so it is safe with a light-squared bishop. If White gives a check on a8, your bishop steps in.
+        explain: The corner on h8 is dark, so it is safe with a light-squared bishop. If White gives a check on a8, your king steps up to h7.
       - type: choice
         prompt: You have a light-squared bishop against a rook. Which corners are safe for your king?
         options: ["a1 and h8", "a8 and h1", "All four"]

@@ -45,7 +45,7 @@ lessons:
         leads: [ahead white 1]
         hint: Compare your piece with the one it takes.
         wrong:
-          Rxd7: Black's rook takes back. You gave a rook for a knight, and the other rook got away from your bishop.
+          Rxd7: Black's rook takes back. You can still win that rook by pinning it with Bc6, but then the trades come out about even. Another capture wins more.
         explain: You gave a bishop (3) for a rook (5). A protected piece can still be worth taking, if it is worth more than yours.
       - type: choice
         prompt: Should White play rook takes knight on d5?

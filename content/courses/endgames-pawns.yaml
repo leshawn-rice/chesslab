@@ -235,7 +235,7 @@ lessons:
         good: [Kd4]
         notes: ["Black has to go toward the pawn. Follow, but aim for the center.", "Black heads for the pawn. Go the other way.", "Now the pawns on the kingside.", "Take."]
         shows: [passed a4]
-        leads: [opposite-castling, not passed a4]
+        leads: [not passed a5, piece k g6 white]
         hint: Start running with the pawn.
         wrong:
           g4: You open lines for Black's pawns. Let the a-pawn do the work.
@@ -413,7 +413,7 @@ lessons:
         hint: Find the step that comes closer to both pawns.
         wrong:
           g7: Black's king takes the pawn, and yours is too far from the e-pawn.
-          Kd7: You come closer to your own pawn only. Black's pawn runs and gets there first.
+          Kd7: You come closer to your own pawn only. Black's king takes it, and yours is too late to stop the e-pawn.
         explain: Both pawns promote, and the game is a draw. If Black had taken on g6, your king would have taken on e5.
       - type: choice
         prompt: What is the lesson for your own games?
