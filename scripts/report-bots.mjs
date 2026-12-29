@@ -49,7 +49,7 @@ const row = (cells) => `| ${cells.join(' | ')} |`
 const table = (head, rows) => [row(head), row(head.map((_, i) => (i ? '---:' : '---'))), ...rows.map(row)].join('\n')
 const none = 'not measured'
 const main = (list) => table(['Bot', 'Rating in the app', 'Rating from games', 'Games', 'Moves like people rated'], list.map((b) => [b.name, b.shown, b.kind === 'stockfish' ? 'fixed' : b.strength === null ? 'too few games' : `${b.strength} ± ${b.off}`, b.games, b.play ? about(b.play.like) + span(b.play.range) : none]))
-const detail = (list) => table(['Bot', 'Winning chances lost per move', 'Stockfish\'s first choice', 'Blunders', 'Same move as the person', 'Opening', 'Middlegame', 'Endgame', 'Time per move'], list.filter((b) => b.play).map((b) => [b.name, `${b.play.loss}%`, `${b.play.best}%`, `${b.play.blunders}%`, `${b.play.same}%`, ...['early', 'middle', 'endings'].map((k) => about(b.play.parts[k])), b.ms === undefined ? '' : b.ms < 10 ? 'under 0.01 s' : `${(b.ms / 1000).toFixed(2)} s`]))
+const detail = (list) => table(['Bot', 'Winning chances lost per move', 'Stockfish\'s first choice', 'Blunders', 'Same move as the person', 'Opening', 'Middlegame', 'Endgame', 'Time per move while measuring'], list.filter((b) => b.play).map((b) => [b.name, `${b.play.loss}%`, `${b.play.best}%`, `${b.play.blunders}%`, `${b.play.same}%`, ...['early', 'middle', 'endings'].map((k) => about(b.play.parts[k])), b.ms === undefined ? '' : b.ms < 10 ? 'under 0.01 s' : `${(b.ms / 1000).toFixed(2)} s`]))
 
 const before = existsSync(SAVED) ? read(SAVED) : null
 const changes = before ? bots.flatMap((b) => {
@@ -62,13 +62,21 @@ const changes = before ? bots.flatMap((b) => {
   return out.length ? [`${b.name} ${out.join(', and ')}.`] : []
 }) : null
 const house = bots.filter((b) => b.kind === 'house'), wanted = 20
-const open = [...(house.some((b) => b.off === null || b.off > wanted) ? [`Games between the bots: the aim is ± ${wanted} points for each.`] : []), ...(places.length < 4000 ? [`Positions: ${places.length} of about 4,400.`] : [])]
+const short = house.filter((b) => b.off === null || b.off > wanted), rated = short.filter((b) => b.off !== null)
+// Chance shrinks with the square root of the number of games.
+const need = (b) => Math.round((b.games * (b.off / wanted) ** 2) / 100) * 100
+const open = [
+  ...(short.length ? [`The aim is ± ${wanted} points for each bot in games between them. ${short.length === house.length ? 'No bot is there yet' : `Not there yet: ${short.map((b) => b.name).join(', ')}`}, after ${games.length.toLocaleString('en-US')} games.${arg('note', '') && ` ${arg('note', '')}`}`] : []),
+  ...(rated.length ? [`With the opponents they have now, they would need this many games each: ${rated.map((b) => `${b.name} about ${need(b).toLocaleString('en-US')}`).join(', ')}.`] : []),
+  ...(rated.some((b) => b.off > 2 * wanted) ? ['The widest ranges come from bots without an opponent close to them. A game that one side almost always wins says little about how far apart the two are.'] : []),
+  ...(places.length < 4000 ? [`Positions: ${places.length} of about 4,400.`] : [])
+]
 const twenty = human.check.at(-1), date = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
 
 writeFileSync('docs/bot-benchmark.md', `# Bot benchmark
 
 How strong ChessLab's bots are and how they play. Made on ${date} by \`scripts/report-bots.mjs\` for version ${read('package.json').version}.
-${open.length ? `\n**Still being measured:**\n${open.map((o) => `- ${o}`).join('\n')}\n` : ''}
+${open.length ? `\n**What is missing:**\n${open.map((o) => `- ${o}`).join('\n')}\n` : ''}
 ## Results
 
 ${main(house)}
@@ -99,6 +107,8 @@ ${table(['People rated', 'Average rating', 'Estimate from their moves', 'Winning
 **Games between bots.** ${paired ? `The openings are ${new Set(games.filter((g) => g[3]).map((g) => g[3])).size.toLocaleString('en-US')} different positions after four moves each, drawn at random from games between people. The same two bots play each one twice with colors swapped, and the ± treats such a pair as one result. The bots leave out their own favorite openings this way. Each game's seed is saved, so it can be repeated, except for Stockfish at limited strength and searches that run out of time.` : 'These games start from the first move with the bots\' own openings, and the bots play both colors in turn. No seeds were saved.'}
 
 **Thinking time.** ${paired ? 'Bots that think for a set time get more of it when many games run at once, so that they search as deeply as in the app.' : 'These games ran several at a time on one computer, which may have cost the bots that think longest a little strength.'}
+
+Otto needs far more time than he gets to search to his full depth, so his strength depends on the computer. His numbers hold for a computer as fast as the one used here (Intel Core i7-11700K) with nothing else running. He is weaker on a slower one.
 
 **What the ± leaves out.** It covers chance only. Stockfish's strength levels may be off themselves, and one number cannot say that a bot does better against some opponents than against others.
 
@@ -135,4 +145,4 @@ The tables for people are in \`scripts/human-play.json\`, made by \`scripts/rate
 ${table(['File', 'SHA-256', 'Read from the start'], read('scripts/human-games-sources.json').map((s) => [s.file, `\`${s.sha256}\``, `${s.gigabytes} GB`]))}
 `)
 if (!process.argv.includes('--draft')) writeFileSync(SAVED, JSON.stringify({ made: date, bots, people }, null, 1) + '\n')
-console.log(open.length ? `Written, with parts still being measured: ${open.join(' ')}` : 'Written')
+console.log(open.length ? `Written. Missing: ${open.join(' ')}` : 'Written')
