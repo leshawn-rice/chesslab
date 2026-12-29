@@ -2,7 +2,7 @@
 
 Bug reports and ideas are welcome as issues.
 
-ChessLab is published under the [AGPL, version 3 or later](LICENSE), and so are the contributions in it. By contributing you also accept the [Contributor License Agreement](CLA.md). You keep the rights to your work, and the repository owner gets the right to use it and to license it under other terms too. The pull request form has a box to check for this.
+ChessLab is published under the [AGPL, version 3 or later](LICENSE), and so are the contributions in it. By contributing you also accept the [Contributor License Agreement](CLA.md). You keep the rights to your work, and the repository owner gets the right to use it and to license it under other terms too. What is accepted always stays available under an open-source license. The pull request form has a box to check for this.
 
 For a bigger change, open an issue first, so that you do not put time into something that does not fit.
 
