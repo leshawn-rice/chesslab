@@ -94,15 +94,17 @@ export function rolesHold(text: string, facts: string[], about: { moves: Mover[]
   const known: Deed[] = facts.flatMap((f) => deedsIn(f, whose, pawnMoves).map((d) => complete(!d.by && played && /^the move\b/i.test(f) ? { ...d, by: { who: played.by, piece: played.piece, san: plain(played.san) } } : d)))
   for (const c of about.captures) known.push({ kind: 'take', by: { who: c.by, piece: c.with, san: c.san && plain(c.san) }, of: { who: flip(c.by), piece: c.piece, square: c.on } })
   // "Removes the attacker of your knight": something of the other side attacked it, and now it is safe.
-  const freed = facts.flatMap((f) => [...f.matchAll(new RegExp(`\\battacker of ${THING}`, 'gi'))].map((m) => thing(m, whose)))
-  for (const of of freed) known.push({ kind: 'attack', by: of.who === 'either' ? null : { who: flip(of.who) }, of })
-  if ([...tidy(text).matchAll(new RegExp(`\\battacker of ${THING}`, 'gi'))].some((m) => !freed.some((f) => fits(thing(m, whose), f)))) return false
+  // With "an attacker", others are left.
+  const removed = (t: string) => [...tidy(t).matchAll(new RegExp(`\\b(?:(the|an) )?attacker of ${THING}`, 'gi'))].map((m) => ({ only: m[1]?.toLowerCase() !== 'an', of: thing(m, whose, 2) }))
+  const gone = facts.flatMap(removed), freed = gone.filter((x) => x.only).map((x) => x.of)
+  for (const { of } of gone) known.push({ kind: 'attack', by: of.who === 'either' ? null : { who: flip(of.who) }, of })
+  if (removed(text).some((x) => !gone.some((f) => (f.only || !x.only) && fits(x.of, f.of)))) return false
   // Whose pawn became a queen.
-  const makers = about.moves.filter((m) => m.san.includes('=')).map((m) => m.by)
+  const makers = about.moves.filter((m) => m.san.includes('=')).map((m) => ({ by: m.by, piece: LETTER[m.san[m.san.indexOf('=') + 1]] }))
   const NEW = '(?:makes?|made|gets?|got|has|promot\\w+|becomes?|became|turn(?:s|ed)?)'
-  for (const m of tidy(text).matchAll(new RegExp(`\\b(?:(${OWNER}) pawn|(${SIDE}))(?: on [a-h][1-8])? ${FILLER}${NEW} (?:[a-z]+ ){0,3}?(?:queen|rook|bishop|knight)\\b`, 'gi'))) {
+  for (const m of tidy(text).matchAll(new RegExp(`\\b(?:(${OWNER}) pawn|(${SIDE}))(?: on [a-h][1-8])? ${FILLER}${NEW} (?:[a-z]+ ){0,3}?(queen|rook|bishop|knight)\\b`, 'gi'))) {
     const promotes = /\bnew\b|promot|bec[ao]me|turn/i.test(m[0]), who = whose(m[1] ?? m[2])
-    if (promotes && !makers.some((c) => who === 'either' || c === who)) return false
+    if (promotes && !makers.some((c) => (who === 'either' || c.by === who) && c.piece === m[3].toLowerCase())) return false
   }
   const same = (a: Doer | null, b: Doer | null) => !a || !b || ((a.who === 'either' || b.who === 'either' || a.who === b.who) && (!a.piece || !b.piece || a.piece === b.piece) && (!a.san || !b.san || a.san === b.san))
   // What can be taken next is attacked now.

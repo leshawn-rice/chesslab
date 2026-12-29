@@ -56,11 +56,19 @@ it('does not call it protecting when the attacker was taken', () => {
     [true, "You took your opponent's pawn and got rid of the piece that was attacking your knight on g5."], [false, "You removed the piece attacking your rook."], [false, "You removed the attacker of your opponent's king."]])
   expect(facts).toContain('removes the attacker of your knight on g5')
 })
+it('says "an attacker" when others are left', () => {
+  const fen = 'r1b2rk1/pp1nq2p/2p1p3/3p1p2/2PPn1p1/3BPP2/PPQN2PP/R3NRK1 b - - 0 13'
+  expect(judge(fen, 'gxf3', 'b', [{ cp: 0, best: 'g4f3' }, { cp: 0, best: 'd2f3' }], [
+    [true, 'You removed an attacker of your knight on e4.'], [true, 'You removed a piece attacking your knight on e4.'],
+    [false, 'You removed the attacker of your knight on e4.'], [false, 'You got rid of the piece that was attacking your knight on e4.'], [false, 'Your knight on e4 is safe now.']
+  ])).toContain('removes an attacker of your knight on e4')
+})
 it('knows whose pawn became a queen', () => {
-  judge('8/2P3k1/8/8/8/8/8/4K3 w - - 0 1', 'c8=Q', 'w', [{ cp: 900, best: 'c7c8q' }, { cp: 900, best: 'g7f6' }], [[true, 'You made a new queen.'], [true, 'Your pawn became a queen on c8.'], [true, 'The pawn moved from c7 to c8 and turned into a queen.'], [false, 'Your opponent makes a new queen.'], [false, "Your opponent's pawn became a queen."]])
+  judge('8/2P3k1/8/8/8/8/8/4K3 w - - 0 1', 'c8=Q', 'w', [{ cp: 900, best: 'c7c8q' }, { cp: 900, best: 'g7f6' }], [[true, 'You made a new queen.'], [true, 'Your pawn became a queen on c8.'], [true, 'The pawn moved from c7 to c8 and turned into a queen.'], [false, 'Your opponent makes a new queen.'], [false, "Your opponent's pawn became a queen."], [false, 'Your pawn became a rook.']])
 })
 it('takes other words for the same thing', () => {
   judge(START, 'e4', 'w', [{ cp: 26, best: 'e2e4' }, { cp: 25, best: 'e7e5' }], [[true, 'You took space in the center.'], [true, 'You gained space in the middle of the board.'], [false, 'You gained a pawn in the center.']])
   judge(START, 'e4 e5 Qh5 Nc6 Bc4 Nf6', 'b', [{ cp: 0, best: 'g7g6' }, { cp: 0, mate: 1, best: 'h5f7' } as Evaluation], [[true, 'That lets your opponent play Qxf7#, which is checkmate. You should have played g6 instead to prevent that checkmate.']])
+  judge(START, 'e4 e5 Qh5 Nc6 Bc4 Nf6 Nf3', 'w', [{ cp: 0, mate: 1, best: 'h5f7' } as Evaluation, { cp: 0, best: 'f6h5' }], [[false, 'You should have played Qxf7# instead to prevent that checkmate.']])
   judge(START, 'e4 d5 Nf3 dxe4', 'b', [{ cp: 0, best: 'd5e4' }, { cp: 0, best: 'f3g5' }], [[true, "You took your opponent's pawn on e4 for nothing."], [true, "You took your opponent's pawn on e4 for no cost."]])
 })

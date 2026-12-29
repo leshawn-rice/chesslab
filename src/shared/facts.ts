@@ -96,7 +96,7 @@ export function ideasOf(fen: string, san: string, v: Company, after?: Move | nul
   if (saved) {
     // Taking the attacker helps, too, but the piece that took does not have to protect anything from there.
     const removed = m.captured && new Chess(fen).attackers(saved.square, foe).includes(m.to) && !g.attackers(saved.square, m.color).includes(m.to)
-    out.push(`${removed ? 'removes the attacker of' : 'protects'} ${mine} ${NAMES[saved.type]} on ${saved.square}`)
+    out.push(`${!removed ? 'protects' : g.attackers(saved.square, foe).length ? 'removes an attacker of' : 'removes the attacker of'} ${mine} ${NAMES[saved.type]} on ${saved.square}`)
   }
   // After the opening, "brings a piece into the game" no longer fits.
   if (Number(fen.split(' ')[5] ?? 1) <= 20 && (m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings ${mine} ${NAMES[m.piece]} into the game`)
@@ -287,9 +287,9 @@ function ownReasons(text: string, facts: string[], about: { moves: Known[]; capt
 /** Other ways to say what the facts say, put the way the facts put it. */
 const usual = (text: string, facts: string) => text
   .replace(/\b(?:took|gain(?:s|ed|ing)?) ((?:some |more |central )?space)\b/gi, 'takes $1')
-  .replace(/\b(?:remov(?:e|es|ed|ing)|g[eo]t(?:s|ting)? rid of|t(?:ake|akes|ook|aking) away) the piece (?:(?:that|which) (?:was|is) )?attacking\b/gi, 'removes the attacker of').replace(/\bin the middle of the board\b/gi, 'in the center')
+  .replace(/\b(?:remov(?:e|es|ed|ing)|g[eo]t(?:s|ting)? rid of|t(?:ake|akes|ook|aking) away) (the|a) piece (?:(?:that|which) (?:was|is) )?attacking\b/gi, (_, which: string) => `removes ${/the/i.test(which) ? 'the' : 'an'} attacker of`).replace(/\bin the middle of the board\b/gi, 'in the center')
   .replace(/\bfor (?:nothing|no cost)\b/gi, 'for free').replace(/\benter(?:s|ed|ing)? (?=the [A-Z])/g, 'go into ')
-  .replace(/(should have [^.!?]*?) to (?:prevent|stop|avoid) (?:that|the|this) checkmate\b/gi, /checkmate/.test(facts) && /should have played/.test(facts) ? '$1' : '$&')
+  .replace(/(should have [^.!?]*?) to (?:prevent|stop|avoid) (?:that|the|this) checkmate\b/gi, /That lets [^.]*checkmate/.test(facts) && /should have played/.test(facts) ? '$1' : '$&')
 
 /** Whether a comment says only what the facts say: the moves, whose pieces, who takes what. Who stands better is not for the model to say. */
 export function staysTrue(said: string, given: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
@@ -302,7 +302,7 @@ export function staysTrue(said: string, given: string[], v: Company, about: { ve
   const played = about.moves.find((m) => m.when === 'played'), moved = played && `${capital(nameFor(played.by, v).has)} ${played.piece}`
   // What can be taken next is under attack, and what moved out of danger is safe.
   const facts = [...whole, ...(played && whole.some((f) => /^The move\b.*\bout of danger/.test(f)) ? [`${moved} on ${played.from} was under attack.`, `${moved} on ${played.to} is now safe.`] : []),
-    ...whole.flatMap((f) => (/^The move\b/.test(f) ? [...f.matchAll(/attacker of (.+? on [a-h][1-8])/g)].map((m) => `${capital(m[1])} is now safe.`) : [])), ...about.captures.flatMap((c) => (c.when === 'next' && c.on && c.san ? [`${c.san} is possible because ${nameFor(other(c.by), v).has} ${c.piece} on ${c.on} is under attack.`] : []))]
+    ...whole.flatMap((f) => (/^The move\b/.test(f) ? [...f.matchAll(/the attacker of (.+? on [a-h][1-8])/g)].map((m) => `${capital(m[1])} is now safe.`) : [])), ...about.captures.flatMap((c) => (c.when === 'next' && c.on && c.san ? [`${c.san} is possible because ${nameFor(other(c.by), v).has} ${c.piece} on ${c.on} is under attack.`] : []))]
   const known = facts.join(' ')
   const plain = (s: string) => s.replace(/[+#]/g, '')
   if (sansIn(text).some((s) => !sansIn(known).map(plain).includes(plain(s)))) return false
