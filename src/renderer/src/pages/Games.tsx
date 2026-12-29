@@ -32,7 +32,7 @@ export function Games() {
   const run = async (fn: () => Promise<void>) => { setMessage(null); try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } }
   return (
     <div className="page">
-      <PageHeader title="My games" section="games" sub="Every game you play is saved here. Review one to see where it turned.">
+      <PageHeader title="My games" section="games" sub="Your finished games are saved here, ready to review.">
         <Link className="btn" to="/games/import"><Upload size={17} /> Import games</Link>
       </PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}

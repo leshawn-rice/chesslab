@@ -109,9 +109,9 @@ export function Calculate() {
         </div>
         <div className="panel-body">
           {error && <div className="note bad" role="alert">{error}</div>}
-          {!p && round > 0 && <div className="note good" role="status"><b>{right} of {total} good choices</b>{level.level > 1 ? `You are at level ${level.level} now.` : 'Take your time with the opponent\'s answer. That is where most mistakes hide.'}</div>}
+          {!p && round > 0 && <div className="note good" role="status"><b>{right} of {total} good choices</b>{level.level > 1 ? `You are at level ${level.level} now.` : 'Take your time with the opponent\'s answer. It is the part people get wrong most often.'}</div>}
           {!p && <div className="stack">
-            {round === 0 && <p className="muted">Strong players do not play the first move they see. They compare a few, and ask what the opponent would answer. Here you do the same, with positions from your own games and from puzzles.</p>}
+            {round === 0 && <p className="muted">Compare a few moves and what your opponent would answer to each, and then choose. The positions come from your own games and from puzzles.</p>}
             <Segmented label="Level" value={level.level} options={LEVELS.map((_, i) => [i + 1, `Level ${i + 1}`] as const)} onChange={(v) => setLevel({ level: v, run: 0 })} fill />
             <p data-testid="level-about"><b>{rules.name}.</b> {rules.about}</p>
           </div>}

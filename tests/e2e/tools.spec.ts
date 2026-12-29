@@ -541,7 +541,7 @@ test('progress or everything can be cleared, and brought back', async () => {
 
   await button('Clear everything').click()
   await button('Yes, clear everything').click()
-  await expect(page.getByText('ChessLab is like new.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Everything is cleared.', { exact: false })).toBeVisible()
   await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
   expect(await get('games:list')).toEqual([])
   await nav('Home')

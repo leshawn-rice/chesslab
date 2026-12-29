@@ -90,7 +90,7 @@ export function Practice() {
       </Goal>
       <Goal title="Choose better moves" about="Tactics and careful thinking">
         <Card title="Think it through" icon={Scale} color="green" links={[['Compare moves', '/practice/think']]} text="Compare a few moves, find your opponent's best answer to each, and then choose. It starts short and grows with you." />
-        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats']]} text="Notice what your opponent is up to, and which of your pieces needs help." />
+        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats']]} text="See what your opponent threatens, and which of your pieces is unprotected." />
         <Card title="Timed puzzles" icon={Timer} color="green" links={[['Race the clock', '/practice/timed']]} text="Solve as many as you can before the clock or three misses stop you." />
       </Goal>
       <Goal title="Picture the board" about="Short exercises for your eyes and memory">
@@ -144,7 +144,7 @@ export function Practice() {
           {played.length > 2 && (
             <div className="card stack" data-testid="game-ratings">
               <h3>How strong you played</h3>
-              <p className="small muted">A rough estimate for each reviewed game. Look at the direction, not at single games.</p>
+              <p className="small muted">A rough estimate for each reviewed game. Single games can be far off, so go by the trend.</p>
               <LineChart values={played.map((x) => x.value)} min={Math.min(...played.map((x) => x.value)) - 100} max={Math.max(...played.map((x) => x.value)) + 100} height={90} label="Estimated rating in recent games" describe={(i) => `Against ${played[i].label}: like about ${played[i].value}`} />
             </div>
           )}

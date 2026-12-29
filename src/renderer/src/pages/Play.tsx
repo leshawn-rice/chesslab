@@ -14,7 +14,7 @@ import { Badge, PageHeader, Segmented } from '../components/ui'
 
 const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> = [
   { title: 'Play and learn', about: 'A coach, and opponents that open like you or a player you choose', has: (b) => b.kind === 'coach' || b.kind === 'double' },
-  { title: 'Characters', about: 'Opponents with their own habits, from first steps to strong club player', has: (b) => b.kind === 'house' },
+  { title: 'Characters', about: 'Each has its own habits, from complete beginner to strong club player', has: (b) => b.kind === 'house' },
   { title: 'Adjustable engines', about: 'Set the strength yourself', has: (b) => b.kind === 'maia' || b.kind === 'stockfish' },
   { title: 'Your bots', about: 'Engines and models you added', has: (b) => b.kind === 'uci' || b.kind === 'llm' }
 ]

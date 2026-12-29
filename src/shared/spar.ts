@@ -175,7 +175,7 @@ export function reportOf(g: GameRecord, found: GameFindings): SparReport | null 
   if (moves < FEWEST_MOVES) text = 'The game was too short to say much. Try another one.'
   else if (key === 'lead') {
     good = won
-    text = won ? 'You were ahead, and you won. That is what this was about.' : again.length ? `You were ahead and did not win. The lead slipped ${times(again.length)}.` : 'You were ahead and did not win. No single move gave it away, so look at the whole ending again.'
+    text = won ? 'You were ahead, and you won.' : again.length ? `You were ahead and did not win. The lead slipped ${times(again.length)}.` : 'You were ahead and did not win. No single move gave it away, so look at the whole ending again.'
   } else if (again.length) text = `It happened ${times(again.length)} in ${moves} moves${chances ? `, and you found ${chances.found} of ${chances.all} chances` : ''}.`
   else if (chances) { good = chances.found === chances.all; text = good ? `You found ${chances.all === 1 ? 'the only chance' : `all ${chances.all} chances`} that came up.` : `You found ${chances.found} of ${chances.all} chances. The ones you missed did not cost much.` }
   else if (there) text = 'No chance of this kind came up in this game. Try another position.'

@@ -31,7 +31,7 @@ function Practiced({ s }: { s: Stats }) {
     <section className="card stack" aria-label="Is practice helping?" data-testid="training">
       <div><h2>Is practice helping?</h2><p className="small muted">These look at everything so far, not only the days chosen above.</p></div>
       {s.training.length > 0 && <>
-        <div><h3>In your games</h3><p className="small muted">How often each idea went wrong before and after your tenth answer on it, with up to 50 games on each side. A tactic counts as a chance only when it was really there. The ranges show where the real number most likely lies. No comparison can prove that practice was the reason.</p></div>
+        <div><h3>In your games</h3><p className="small muted">How often each idea went wrong before and after your tenth answer on it, with up to 50 games on each side. A tactic only counts when it was there to find. The ranges show where the real number most likely lies. This cannot prove that practice was the reason.</p></div>
         {s.training.map((t) => (
           <div key={t.key} className="small" data-testid="practiced">
             <b>{t.label}</b><br />
@@ -125,7 +125,7 @@ export function Statistics() {
 
   const s = stats
   const head = (
-    <PageHeader title="Statistics" section="stats" sub="How you play, what is changing, and what to work on next.">
+    <PageHeader title="Statistics" section="stats" sub="Your results so far, and what to work on next.">
       <Segmented label="Time span" value={days === null ? 'all' : String(days)} options={SPANS.map(([d, label]) => [d === null ? 'all' : String(d), label] as const)} onChange={(v) => setParams({ days: v }, { replace: true })} />
     </PageHeader>
   )
