@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { readFile } from 'node:fs/promises'
 import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session, shell } from 'electron'
 import { z } from 'zod'
 import { TableDownload } from './table-download'
 import { CoachModelSetup } from './coach-model'
+import { newerVersions, RELEASES } from './updates'
 import { ModelDownload } from './model-download'
 import { Tablebase } from './tablebase'
 import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
@@ -323,6 +324,8 @@ async function tryCoach(file: string): Promise<{ text: string; seconds: number }
   }
   return null
 }
+/** The newest version found by the last check. */
+let newest: string | null = null
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
@@ -785,6 +788,15 @@ const handlers: Handlers = {
     return { copy }
   }),
   'progress:get': () => store.progress(),
+  'update:version': () => app.getVersion(),
+  'update:check': async () => {
+    if (offline()) throw new Error(OFFLINE)
+    const newer = await newerVersions(app.getVersion(), (url, init) => net.fetch(url, init), testHost && `${testHost}/releases`)
+    newest = newer[0]?.version ?? null
+    return { mine: app.getVersion(), newer }
+  },
+  // The address is made here, so that an answer from outside cannot send anyone to another page.
+  'update:open': () => shell.openExternal(newest ? `${RELEASES}/tag/v${newest}` : RELEASES),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')

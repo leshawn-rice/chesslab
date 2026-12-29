@@ -1,5 +1,6 @@
 import type { TableResult, TableStatus } from './tablebase'
 import type { CoachModelStatus } from './coach-model'
+import type { UpdateAnswer } from './updates'
 import type { Bot, CustomBot } from './bots'
 import type { CoachQuestionAsked, CoachView } from './coach'
 import type { CoachReport, NewReport, Said, SaidBy } from './reports'
@@ -258,13 +259,18 @@ export interface ApiMap {
   /** Clears progress, or everything. Keeps a copy of what was there, and backup:undo brings it back, apart from API keys. */
   'data:reset': [['progress' | 'everything'], { copy: string }]
   'progress:get': [[], Progress]
+  'update:version': [[], string]
+  /** Asks GitHub for newer versions. */
+  'update:check': [[], UpdateAnswer]
+  /** Opens the page of the newest version that was found, in the browser. */
+  'update:open': [[], void]
   'settings:get': [[], Settings]
   'settings:set': [[keyof Settings, string], Settings]
 }
 export interface RivalMade { id: string; bots: Bot[]; /** Why some games are missing. */ problem?: string }
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
-  'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey', 'model:status', 'model:setup',
+  'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey', 'model:status', 'model:setup', 'update:version', 'update:check', 'update:open',
   'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'data:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
   'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]

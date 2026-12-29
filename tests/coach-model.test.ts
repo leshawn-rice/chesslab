@@ -80,7 +80,10 @@ describe('the download', () => {
     const d = make()
     const run = d.run(file(), () => undefined)
     expect(await run).toBe(true)
-    expect(asked).toEqual([undefined, 'bytes=100000-', 'bytes=200000-'])
+    // On a busy computer a connection can end before all of its 100,000 bytes were read.
+    const from = asked.map((r) => Number(/\d+/.exec(r ?? '0')![0]))
+    expect(from.length).toBeGreaterThanOrEqual(3)
+    expect(from.every((n, i) => (i ? n > from[i - 1] : n === 0)), String(from)).toBe(true)
     expect(readFileSync(join(folder, 'm.gguf')).equals(data)).toBe(true)
   })
   it('pauses, and goes on after a restart', async () => {

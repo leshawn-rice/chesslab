@@ -30,7 +30,7 @@ Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releas
 - **Windows 10 or 11, 64-bit:** download `ChessLab-Setup-<version>.exe` and run it. The installer is not signed, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
 - **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
 
-To update, install a newer version over the old one. Your games and settings stay.
+To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
 
 Stockfish, Maia, llama.cpp and the coach's voices are included. Language models are not, because they are large.
 

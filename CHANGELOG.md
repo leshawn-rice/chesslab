@@ -2,6 +2,12 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.10.0
+
+In progress.
+
+- **Check for updates** in Settings tells you when there is a newer version and what is new in it. ChessLab asks only when you press the button.
+
 ## 0.9.0
 
 The coach is easier to set up and shows what its explanations rest on, there are more lessons and puzzles, and ChessLab now also runs on Linux.

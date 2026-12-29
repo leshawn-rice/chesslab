@@ -30,19 +30,20 @@ export function PrivacySettings() {
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Privacy</h2>
       <div className="setting">
-        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site and downloading endgame tables or the coach’s model. Turn it off to keep everything on this computer.'}</p></div>
+        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site, downloading endgame tables or the coach’s model, and checking for updates. Turn it off to keep everything on this computer.'}</p></div>
         <Segmented label="Internet" value={off ? 'off' : 'on'} onChange={(v) => void setSetting('offline', v === 'off' ? 'on' : 'off')} options={[['on', 'Allowed'], ['off', 'Off']]} />
       </div>
       <details className="more">
         <summary>What ChessLab sends, and when</summary>
         <div className="stack small" style={{ gap: 10, paddingTop: 10 }}>
-          <p>ChessLab has no accounts, collects no usage statistics and does not look for updates.</p>
+          <p>ChessLab has no accounts and collects no usage statistics.</p>
           <div><b>An online model as your coach</b><ul>{SENT.coach.map((s) => <li key={s}>{s}</li>)}</ul></div>
           <div><b>An online model as a bot</b><ul>{SENT.bot.map((s) => <li key={s}>{s}</li>)}</ul></div>
           <p>Your API key goes with each request to its own service and nowhere else. {NEVER}</p>
           <p><b>Importing your games:</b> the username you typed goes to Chess.com or Lichess. The same goes for another player’s username when you copy them.</p>
           <p><b>Videos:</b> the player comes from YouTube when you open a video lesson, and YouTube can see that you watch.</p>
           <p><b>The coach’s own model:</b> the file is fetched from huggingface.co when you choose Set up the coach. Once it is here, the coach works on this computer and sends nothing.</p>
+          <p><b>Updates:</b> ChessLab asks GitHub for the list of versions when you press Check for updates, and never by itself. GitHub sees your internet address, like any website.</p>
           <p><b>Endgame tables:</b> the files are fetched from Lichess when you choose Download.</p>
         </div>
       </details>
