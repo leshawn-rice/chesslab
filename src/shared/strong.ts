@@ -96,8 +96,8 @@ export function judge(b: Board): number {
 export class Halt extends Error {}
 const DEEPEST = 40
 
-/** When to stop, and the positions of the game so far, by key. */
-export interface Clock { until: number; past: ReadonlySet<number> }
+/** When to stop, the positions of the game so far, by key, and the answers to its own move that the bot fails to see. */
+export interface Clock { until: number; past: ReadonlySet<number>; /** Asked after the answer was made on the board. */ unseen?: (m: Move) => boolean }
 /** Searches below the root. */
 export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: number, beta: number, ply: number) => number {
   const keys = new Float64Array(SIZE)
@@ -154,7 +154,7 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
     const from = alpha
     let best = quiet ? stand : -Infinity
     let bestMove = 0
-    let tried = 0
+    let tried = 0, missed = false
     path.push(key)
     try {
       for (let i = 0; i < moves.length; i++) {
@@ -163,6 +163,7 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
         if (quiet && !m.promo && stand + VALUE[Math.abs(m.captured)] + 150 < alpha) { best = Math.max(best, stand + VALUE[Math.abs(m.captured)] + 150); continue }
         const u = b.make(m)
         if (b.inCheck(me)) { b.unmake(m, u); continue }
+        if (ply === 1 && clock.unseen?.(m)) { b.unmake(m, u); missed = true; continue }
         tried++
         let v: number
         try {
@@ -184,6 +185,8 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
         }
       }
     } finally { path.pop() }
+    // Whatever was missed, the other side is not expected to be worse off for it.
+    if (missed) return Math.max(best, judge(b))
     if (!tried) {
       if (!quiet) return check ? ply - MATE : 0
       return b.hasMove() ? best : 0
