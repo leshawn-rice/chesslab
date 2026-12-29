@@ -10,13 +10,14 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { build } from 'esbuild'
-import { expand, look, mean, mid, pack, winChance, KINDS, FROM, WIDE, BANDS } from './rate-play.mjs'
+import { mean, mid, KINDS } from './rate-play.mjs'
 
 setPriority(constants.priority.PRIORITY_LOW)
 const named = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const files = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !all[i - 1]?.startsWith('--')), PACE = named('pace', 'rapid'), LINES = Number(named('lines', Infinity)), EACH = 5
-await build({ entryPoints: ['src/shared/game-rating.ts'], outfile: 'out/game-rating.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+for (const name of ['game-rating', 'played-like']) await build({ entryPoints: [`src/shared/${name}.ts`], outfile: `out/${name}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
 const { estimate, playOf, terms, FEWEST, FORM, PEOPLE, SPREAD, WEIGHTS } = await import('../out/game-rating.mjs')
+const { likely, situations, tablesOf } = await import('../out/played-like.mjs')
 
 /** How many moves gave up at least 0.5, 1.5, 3, 6, 12, 20 and 35 winning chances. */
 const count = (moves) => { const n = new Float64Array(KINDS); for (const m of moves) n[m % KINDS]++; for (let k = KINDS - 2; k > 0; k--) n[k] += n[k + 1]; return n }
@@ -68,18 +69,9 @@ function spreadOf(list, guess) {
   const slope = Math.max(0, mean(xs.map((x, i) => (x - mx) * (ys[i] - my))) / mean(xs.map((x) => (x - mx) ** 2)))
   return { always: Math.sqrt(Math.max(0, my - slope * mx)), perMove: Math.sqrt(slope) }
 }
-/** The likeliest rating between 100 and 2500 by how often people of each rating make such moves in such situations. */
-const logs = expand(JSON.parse(readFileSync('scripts/human-play.json', 'utf8'))[PACE].curves)
-const byTables = (temper) => (r, known) => {
-  const at = Array.from({ length: BANDS }, (_, b) => r.moves.reduce((s, m) => s + logs[b][m], 0) * temper), [middle, width] = known === null ? [PEOPLE.middle, PEOPLE.width] : [known, FORM]
-  let sum = 0, all = 0
-  const top = Math.max(...at)
-  for (let v = 300; v <= 2700; v += 50) {
-    const x = Math.max(0, Math.min(BANDS - 1, (v - FROM) / WIDE)), b = Math.min(BANDS - 2, Math.floor(x)), p = Math.exp(at[b] + (x - b) * (at[b + 1] - at[b]) - top - (v - middle) ** 2 / (2 * width ** 2))
-    sum += p * v; all += p
-  }
-  return sum / all
-}
+/** By how often people of each rating make such moves in such situations. Moves of one game depend on each other, so each counts for less than one. */
+const tables = tablesOf(JSON.parse(readFileSync('scripts/human-play.json', 'utf8'))[PACE].curves)
+const byTables = (counts) => (r, known) => likely(r.moves, known === null ? PEOPLE : { middle: known, width: FORM }, tables, counts)
 /** As the app does it: pulled toward what is known about the player, more so in short games. */
 const pulled = (guess, spread) => (r, known) => {
   const off = spread.always ** 2 + spread.perMove ** 2 / r.n, [middle, width] = known === null ? [PEOPLE.middle, PEOPLE.width] : [known, FORM]
@@ -103,22 +95,19 @@ for (const m of made) console.log(m.name.padEnd(24), 'weights', m.w.map(Math.rou
 head('Players not used for the fit, Lichess\'s scores', test.length)
 show('always the middle', test, (r, known) => known ?? PEOPLE.middle)
 for (const m of made) show(m.name, test, pulled(m.guess, m.spread))
-for (const t of [1, 0.6, 0.35]) show(`tables, counting ${t}`, test, byTables(t))
+for (const t of [1, 0.8, 0.6, 0.45, 0.35]) show(`tables, counting ${t}`, test, byTables(t))
 
 for (const f of files.slice(1)) {
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', rows = []
   for (const g of JSON.parse(readFileSync(f, 'utf8'))) {
-    const moves = g.moves.map((m) => ({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] })), plays = playOf(START, g.moves, g.evals)
-    look(moves, g.evals.map((e) => winChance(e))).forEach((side, i) => {
-      const packed = side.map((m) => pack({ ...m, lost: g.moves[m.ply] === g.evals[m.ply].best ? 0 : m.lost }))
-      if (plays[i].moves >= FEWEST && packed.length >= FEWEST) rows.push({ rating: g.ratings[i], n: packed.length, over: count(packed), moves: packed, play: plays[i] })
-    })
+    const plays = playOf(START, g.moves, g.evals)
+    situations(START, g.moves, g.evals).forEach((moves, i) => { if (plays[i].moves >= FEWEST && moves.length >= FEWEST) rows.push({ rating: g.ratings[i], n: moves.length, over: count(moves), moves, play: plays[i] }) })
   }
   head(`${f}, the app's reviews`, rows.length)
   show('always the middle', rows, (r, known) => known ?? PEOPLE.middle)
   show('the app today', rows, (r, known) => estimate(r.play, known))
   show('the app today, honest spread', rows, pulled((r) => terms(r.play).reduce((s, t, i) => s + t * WEIGHTS[i], 0), { always: 514, perMove: 3019 }))
   for (const m of made) { show(m.name, rows, pulled(m.guess, m.spread)); show(`${m.name}, the app's spread`, rows, pulled(m.guess, SPREAD)) }
-  for (const t of [1, 0.6, 0.35]) show(`tables, counting ${t}`, rows, byTables(t))
+  for (const t of [1, 0.8, 0.6, 0.45, 0.35]) show(`tables, counting ${t}`, rows, byTables(t))
   console.log('shares over each step', Array.from({ length: KINDS - 1 }, (_, k) => (rows.reduce((s, r) => s + r.over[k + 1], 0) / rows.reduce((s, r) => s + r.n, 0)).toFixed(3)).join(' '))
 }
