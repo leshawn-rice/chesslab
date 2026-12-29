@@ -1,27 +1,30 @@
 # Bot benchmark
 
-How strong ChessLab's bots are and how they play. Made on December 29, 2026 by `scripts/report-bots.mjs` for version 0.9.0.
+How strong ChessLab's bots are and how they play. Made on December 29, 2026 by `scripts/report-bots.mjs` for version 0.10.0-dev.
 
 **What is missing:**
-- The aim is ± 20 points for each bot in games between them, and ± 40 for those below 900. Not there yet: Iris, Otto, Vera, Soren, after 34,000 games. These four play the slowest games, up to 80 seconds each for Otto, so another 2,400 games would take about two and a half hours.
-- With the opponents they have now, they would need this many games each: Iris about 1,900, Otto about 1,300, Vera about 1,300, Soren about 1,200.
+- The aim is ± 20 points for each bot in games between them, and ± 40 for those below 900. Not there yet: Dana, Otto, Vera, Soren, after 73,539 games. Soren was measured last, with about 150 games against each of the five opponents nearest in strength.
+- With the opponents they have now, they would need this many games each: Dana about 2,500, Otto about 2,000, Vera about 1,500, Soren about 1,700.
 
 ## Results
 
 | Bot | Rating in the app | Rating from games | Games | Moves like people rated |
 | --- | ---: | ---: | ---: | ---: |
-| Pip | 100 | -158 ± 37 | 6854 | 500 or less |
-| Greta | 400 | 367 ± 34 | 12050 | 500 or less |
-| Tilda | 650 | 664 ± 30 | 5006 | 500 or less |
-| Milo | 800 | 897 ± 25 | 4331 | 640 (under 500 to 690) |
-| Hugo | 1200 | 1286 ± 19 | 2182 | 1010 (950 to 1080) |
-| Nadia | 1500 | 1514 ± 18 | 2258 | 1460 (1390 to 1520) |
-| Iris | 1700 | 1709 ± 25 | 1224 | 1600 (1540 to 1670) |
-| Otto | 1950 | 1955 ± 26 | 787 | 1990 (1910 to 2060) |
-| Vera | 2050 | 2022 ± 23 | 1001 | 2140 (2070 to 2230) |
-| Soren | 2150 | 2231 ± 25 | 794 | 2220 (2130 to 2290) |
+| Pip | 100 | 55 ± 22 | 8708 | 500 or less |
+| Greta | 400 | 394 ± 19 | 16236 | 500 or less |
+| Tilda | 600 | 588 ± 19 | 28586 | 500 or less |
+| Milo | 800 | 779 ± 19 | 36168 | 700 (640 to 750) |
+| Rosa | 1000 | 992 ± 17 | 21965 | 910 (850 to 960) |
+| Hugo | 1250 | 1250 ± 16 | 8053 | 1010 (950 to 1060) |
+| Felix | 1400 | 1400 ± 19 | 2282 | 1150 (1090 to 1220) |
+| Nadia | 1500 | 1502 ± 16 | 1950 | 1460 (1400 to 1530) |
+| Iris | 1700 | 1680 ± 18 | 2130 | 1670 (1590 to 1740) |
+| Dana | 1850 | 1826 ± 22 | 2034 | 1970 (1890 to 2050) |
+| Otto | 1900 | 1898 ± 21 | 1782 | 1890 (1820 to 1970) |
+| Vera | 2000 | 2011 ± 21 | 1360 | 2120 (2050 to 2200) |
+| Soren | 2150 | 2165 ± 30 | 751 | 2130 (2060 to 2210) |
 
-- **Rating from games** comes from 34,000 games of the bots against each other, Maia and Stockfish at limited strengths. The ± holds with 95%, but only between these players. The scale is that of Stockfish's own strength setting, and it is not a rating against people.
+- **Rating from games** comes from 73,539 games of the bots against each other, Maia and Stockfish at limited strengths. The ± holds with 95%, but only between these players. The scale is that of Stockfish's own strength setting, and it is not a rating against people.
 - **Moves like people rated** compares moves with those of people on Lichess (rapid), in the same 4,401 positions for every bot. The range in brackets is chance in these positions only, with 95%. See the next section for the error of the method.
 
 ## How far off the comparison with people is
@@ -33,10 +36,10 @@ People in the same positions as the bots, put into groups by their real rating:
 | People rated | Average rating | Estimate from their moves | Winning chances lost per move | Blunders |
 | --- | ---: | ---: | ---: | ---: |
 | 400 to 799 | 623 | 500 or less | 10.5% | 17.9% |
-| 800 to 1199 | 999 | 1050 (910 to 1230) | 6.6% | 9.3% |
-| 1200 to 1599 | 1404 | 1340 (1140 to 1560) | 4.7% | 6.2% |
-| 1600 to 1999 | 1796 | 1800 (1580 to 2020) | 3.8% | 4.2% |
-| 2000 to 2399 | 2198 | 2360 (2180 to over 2500) | 3% | 2.8% |
+| 800 to 1199 | 999 | 1050 (900 to 1200) | 6.6% | 9.3% |
+| 1200 to 1599 | 1404 | 1340 (1150 to 1530) | 4.7% | 6.2% |
+| 1600 to 1999 | 1796 | 1800 (1630 to 2000) | 3.8% | 4.2% |
+| 2000 to 2399 | 2198 | 2360 (2160 to over 2500) | 3% | 2.8% |
 
 **A good result with people does not prove that this works for bots.** Bots make other mistakes than people: a weak bot can play ten strong moves and then give its queen away. Only rated games against people can settle it.
 
@@ -50,11 +53,9 @@ People in the same positions as the bots, put into groups by their real rating:
 
 **Players.** Each player counts in the tables with at most five games, so that busy players do not decide what is usual. One player in eight is kept out of the tables for the check, and counts there once.
 
-**Games between bots.** The openings are 12,623 different positions after four moves each, drawn at random from games between people. The same two bots play each one twice with colors swapped, and the ± treats such a pair as one result. The bots leave out their own favorite openings this way. Each game's seed is saved, so it can be repeated, except for Stockfish at limited strength and searches that run out of time.
+**Games between bots.** The openings are 15,075 different positions after four moves each, drawn at random from games between people. The same two bots play each one twice with colors swapped, and the ± treats such a pair as one result. The bots leave out their own favorite openings this way. Each game's seed is saved, so it can be repeated, except for Stockfish at limited strength and searches that run out of time.
 
-**Thinking time.** Bots that think for a set time get more of it when many games run at once, so that they search as deeply as in the app.
-
-Otto needs far more time than he gets to search to his full depth, so his strength depends on the computer. His numbers hold for a computer as fast as the one used here (Intel Core i7-11700K) with nothing else running. He is weaker on a slower one.
+**Thinking time.** The characters stop after a set number of positions, so a slower or busier computer does not make them weaker. They also have a time limit in case a computer is very slow, and it is stretched here when many games run at once.
 
 **What the ± leaves out.** It covers chance only. Stockfish's strength levels may be off themselves, and one number cannot say that a bot does better against some opponents than against others.
 
@@ -62,16 +63,19 @@ Otto needs far more time than he gets to search to his full depth, so his streng
 
 | Bot | Winning chances lost per move | Stockfish's first choice | Blunders | Same move as the person | Opening | Middlegame | Endgame | Time per move while measuring |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Pip | 19.1% | 8% | 36.7% | 8% | 500 or less | 500 or less | 500 or less | under 0.01 s |
-| Greta | 19.9% | 18% | 40.6% | 16% | 500 or less | 500 or less | 500 or less | under 0.01 s |
-| Tilda | 11% | 20% | 18.2% | 17% | 500 or less | 500 or less | 500 or less | under 0.01 s |
-| Milo | 8.6% | 26% | 14.4% | 23% | 500 or less | 730 | 720 | under 0.01 s |
-| Hugo | 6% | 29% | 7.7% | 25% | 940 | 1110 | 1050 | under 0.01 s |
-| Nadia | 4.4% | 37% | 4.9% | 31% | 1370 | 1600 | 1500 | 0.04 s |
-| Iris | 3.9% | 38% | 3.7% | 30% | 1500 | 1750 | 1770 | 0.27 s |
-| Otto | 2.9% | 41% | 2.1% | 33% | 1940 | 2050 | 2060 | 2.68 s |
-| Vera | 2.7% | 45% | 2.2% | 33% | 2110 | 2210 | 2070 | 0.15 s |
-| Soren | 2.4% | 46% | 1.9% | 34% | 2180 | 2300 | 2160 | 0.40 s |
+| Pip | 13.8% | 16% | 24.9% | 15% | 500 or less | 500 or less | 500 or less | under 0.01 s |
+| Greta | 12.4% | 26% | 24% | 23% | 500 or less | 500 or less | 500 or less | under 0.01 s |
+| Tilda | 10% | 22% | 16.7% | 20% | 500 or less | 500 or less | 500 or less | under 0.01 s |
+| Milo | 8.2% | 27% | 13.4% | 24% | 620 | 790 | 750 | under 0.01 s |
+| Rosa | 7.2% | 28% | 10.3% | 24% | 890 | 960 | 770 | under 0.01 s |
+| Hugo | 6.2% | 29% | 8.1% | 25% | 900 | 1170 | 1000 | under 0.01 s |
+| Felix | 5.5% | 31% | 7.1% | 25% | 1080 | 1280 | 1070 | 0.03 s |
+| Nadia | 4.3% | 37% | 4.8% | 31% | 1400 | 1580 | 1440 | 0.02 s |
+| Iris | 3.6% | 37% | 3.5% | 30% | 1570 | 1850 | 1700 | 0.08 s |
+| Dana | 3.1% | 41% | 2.9% | 32% | 1980 | 2010 | 1790 | 0.06 s |
+| Otto | 3% | 41% | 2.4% | 31% | 1790 | 2050 | 1930 | 0.15 s |
+| Vera | 2.6% | 45% | 1.9% | 33% | 2040 | 2290 | 1980 | 0.12 s |
+| Soren | 2.5% | 45% | 1.8% | 32% | 2080 | 2210 | 2180 | 0.35 s |
 
 A blunder gives up 20% of the winning chances or more. The columns for the phases are ratings of people whose moves are about as good there.
 
@@ -79,18 +83,18 @@ A blunder gives up 20% of the winning chances or more. The columns for the phase
 
 | Bot | Rating in the app | Rating from games | Games | Moves like people rated |
 | --- | ---: | ---: | ---: | ---: |
-| Stockfish at 1320 | 1320 | fixed | 1306 | 1480 (1390 to 1570) |
-| Stockfish at 1450 | 1450 | fixed | 682 | 2210 (2120 to 2290) |
-| Stockfish at 1600 | 1600 | fixed | 580 | 2310 (2220 to 2400) |
-| Stockfish at 1750 | 1750 | fixed | 266 | 2500 or more (2360 to over 2500) |
-| Stockfish at 1900 | 1900 | fixed | 367 | 2500 or more (2340 to over 2500) |
-| Stockfish at 2050 | 2050 | fixed | 523 | 2500 or more |
-| Stockfish at 2200 | 2200 | fixed | 440 | 2500 or more |
-| Maia at 1200 | 1200 | 1284 ± 21 | 3762 | 1310 (1240 to 1400) |
-| Maia at 1300 | 1300 | 1301 ± 18 | 3113 | 1380 (1300 to 1480) |
-| Maia at 1400 | 1400 | 1385 ± 21 | 2226 | 1630 (1540 to 1730) |
-| Maia at 1500 | 1500 | 1475 ± 20 | 2070 | 1810 (1730 to 1900) |
-| Maia at 1600 | 1600 | 1611 ± 20 | 1718 | 2150 (2070 to 2240) |
+| Stockfish at 1320 | 1320 | fixed | 2496 | 1480 (1390 to 1570) |
+| Stockfish at 1450 | 1450 | fixed | 837 | 2210 (2100 to 2290) |
+| Stockfish at 1600 | 1600 | fixed | 685 | 2310 (2210 to 2400) |
+| Stockfish at 1750 | 1750 | fixed | 560 | 2500 or more (2350 to over 2500) |
+| Stockfish at 1900 | 1900 | fixed | 557 | 2500 or more (2340 to over 2500) |
+| Stockfish at 2050 | 2050 | fixed | 500 | 2500 or more |
+| Stockfish at 2200 | 2200 | fixed | 259 | 2500 or more |
+| Maia at 1200 | 1200 | 1278 ± 20 | 1674 | 1310 (1230 to 1390) |
+| Maia at 1300 | 1300 | 1283 ± 16 | 1907 | 1380 (1290 to 1470) |
+| Maia at 1400 | 1400 | 1391 ± 18 | 1876 | 1630 (1540 to 1740) |
+| Maia at 1500 | 1500 | 1459 ± 17 | 1779 | 1810 (1720 to 1900) |
+| Maia at 1600 | 1600 | 1616 ± 20 | 1941 | 2150 (2060 to 2230) |
 
 | Bot | Winning chances lost per move | Stockfish's first choice | Blunders | Same move as the person | Opening | Middlegame | Endgame | Time per move while measuring |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -111,7 +115,19 @@ The Stockfish levels hold the scale of the games in place, so their rating is no
 
 ## Changes since the last report
 
-Nothing changed by more than chance.
+- Pip has other settings, and went from -158 to 55 in games.
+- Greta has other settings.
+- Tilda has other settings, and is shown as 600 instead of 650, and went from 664 to 588 in games.
+- Milo has other settings, and went from 897 to 779 in games.
+- Rosa is new.
+- Hugo has other settings, and is shown as 1250 instead of 1200, and went from 1286 to 1250 in games.
+- Felix is new.
+- Nadia has other settings.
+- Iris has other settings.
+- Dana is new.
+- Otto has other settings, and is shown as 1900 instead of 1950, and went from 1955 to 1898 in games.
+- Vera has other settings, and is shown as 2000 instead of 2050.
+- Soren has other settings, and went from 2231 to 2165 in games.
 
 ## Make it again
 

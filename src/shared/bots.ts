@@ -35,7 +35,7 @@ export const BOOK_FROM = 300
 export const STRONGEST_DOUBLE = 3000
 
 /** The characters' ratings come from about 74,000 games between them, Maia and Stockfish at set strengths (measure-bots.mjs in scripts).
- * All are within 50 points of what was measured, and the measurements are good to about 25. The report is docs/bot-benchmark.md.
+ * All are within 50 points of what was measured, and the measurements are good to about 30. The report is docs/bot-benchmark.md.
  * They are on Stockfish's scale. Lichess ratings run higher: about the same up to 1000, 100 to 200 more at 1450, and 200 to 400 more from 1750.
  * Measure again after changing a level. */
 export const BUILT_IN_BOTS: Bot[] = [
