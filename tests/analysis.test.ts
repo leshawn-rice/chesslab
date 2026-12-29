@@ -5,7 +5,7 @@ import { takesDraw } from '@shared/draw'
 import { findGames, NO_FILTER, searchable } from '@shared/find-games'
 import { EMPTY_FEN, phaseOf, piecesOf, placementOf, problemWith, readPasted, START_FEN, tidyFen } from '@shared/position'
 import { lineProblem, ownCourses, readLine } from '@shared/practice'
-import { addMove, allLines, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, treeOf, treeToPgn } from '@shared/tree'
+import { addMove, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, treeOf, treeToPgn } from '@shared/tree'
 
 describe('analysis tree', () => {
   const base = treeOf(START_FEN, ['e2e4', 'e7e5', 'g1f3', 'b8c6'])
@@ -103,7 +103,13 @@ describe('finding games', () => {
 })
 
 describe('variations in a PGN', () => {
-  const names = (t: ReturnType<typeof readTree>) => allLines(t).map((l) => l.map((id) => t.nodes[id].san).join(' '))
+  /** Every line from the start to an end, the main line first. */
+  const names = (t: ReturnType<typeof readTree>) => {
+    const lines: string[] = []
+    const walk = (id: number, sans: string[]) => { const { children } = t.nodes[id]; if (children.length) children.forEach((c) => walk(c, [...sans, t.nodes[c].san])); else if (id) lines.push(sans.join(' ')) }
+    walk(0, [])
+    return lines
+  }
   it('are read with comments, nesting and marks', () => {
     const t = readTree('[Event "x"]\n[White "(odd) 1. a4"]\n\n1. e4 {[%clk 0:03] Best by test} e5 $1 (1... c5!? 2. Nf3 (2. c3 d5) 2... d6 ; a note\n) 2. Nf3 Nc6 3.Bb5 a6 0-1')
     expect(names(t)).toEqual(['e4 e5 Nf3 Nc6 Bb5 a6', 'e4 c5 Nf3 d6', 'e4 c5 c3 d5'])
