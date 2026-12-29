@@ -12,14 +12,14 @@ choice option idea reason means mean meant after before during already immediate
 leave leaves leaving left go goes going went come comes coming came stand stands standing keep keeps kept keeping see sees watch happen happens call called think consider look looks looking
 other another own even once start starts starting way line help helps helped helping well much little bit very really quite about be able was too it's
 step steps job work works working result results time moment played-move under over off through between against toward towards during if though although however
-exactly clearly unfortunately careful remember notice try trying want wants need needs`.split(/\s+/))
+exactly clearly unfortunately careful remember notice try trying want wants need needs deliver delivers respond likely`.split(/\s+/))
 
 /** Words for the same thing. The facts may use one, and the model another. */
 const SAME = [
   'game develop develops developed developing development active activate activates join joins joined joining',
   'attack attacks attacked attacking threaten threatens threatened threatening threat threats target targets targeted targeting pressure pressures danger',
   'protect protects protected protecting guard guards guarded guarding defend defends defended defending defense support supports supported supporting shield shields shielding shielded cover covers safe',
-  'safe safety safer safely secure secures castle castles castled castling',
+  'safe safety safer safely secure secures castle castles castled castling kingside queenside',
   'check checks checking', 'center central centre', 'space room', 'pin pins pinned pinning',
   'return trade trades traded trading exchange exchanges recapture recaptures recaptured recapturing swap swaps',
   'free undefended unprotected unguarded hanging', 'checkmate mate mates mated mating forced force forces', 'better improve improves improved',
@@ -37,5 +37,5 @@ export function newWords(text: string, facts: string[]): string[] {
 }
 
 /** Words that make a claim about every case, or say that something has to be so. Each is fine when the facts use it. */
-const SWEEPING = [/\balways\b/, /\bnever\b/, /(?<!\bnot )\bonly\b/, /(?<!\b(?:at|after) )\ball\b/, /\bevery\w*\b/, /\bany(?:more|way|thing|where)?\b/, /\b(?:cannot|can not|can't|can’t|unable)\b/, /\b(?:has|have|had) to\b/, /\bmust\b/, /\bforever\b|\bfor good\b/, /\bworth\b/, /\bnothing\b/, /\btoo\s+(?!\W|$)\w+/, /\balready\b/, /\b(?:one|two|three|a) (?:piece|pawn|rook|queen|knight|bishop|exchange)s? (?:up|down|more|less)\b|\bup (?:a|an|one|two) \w+\b/, /\bby force\b/, /\bat once\b/]
+const SWEEPING = [/\balways\b/, /\bnever\b/, /(?<!\bnot )\bonly\b/, /(?<!\b(?:at|after) )\ball\b/, /\bevery\w*\b/, /\bany(?:more|way|thing|where)?\b/, /\b(?:cannot|can not|can't|can’t|unable)\b/, /\b(?:has|have|had) to\b/, /\bmust\b/, /\bforever\b|\bfor good\b/, /\bworth\b/, /\bnothing\b/, /\btoo\s+(?!\W|$)\w+/, /\balready\b/, /\b(?:one|two|three|a) (?:piece|pawn|rook|queen|knight|bishop|exchange)s? (?:up|down|more|less)\b|\bup (?:a|an|one|two) \w+\b/, /\bby force\b/, /\bat once\b/, /\bstrongest\b/, /\bfirst\b/, /\bwithout\b/, /\bright away\b/, /\bagain\b/]
 export const sweeping = (text: string, facts: string[]): boolean => { const t = text.toLowerCase(), f = facts.join(' ').toLowerCase(); return SWEEPING.some((s) => s.test(t) && !s.test(f)) }

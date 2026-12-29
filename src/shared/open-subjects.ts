@@ -22,7 +22,7 @@ export function pawnFacts(fen: string, v: Company): string {
     const pawns = g.board().flat().filter((p) => p?.type === 'p' && p.color === c).map((p) => p!.square)
     const has = nameFor(c, v).has
     const say = (squares: string[], word: string) => (squares.length ? [`${capital(has)} pawn${squares.length > 1 ? 's' : ''} on ${list(squares.sort())} ${squares.length > 1 ? 'are' : 'is'} ${word}.`] : [])
-    return [...say(pawns.filter((p) => s.doubled(p)), 'doubled'), ...say(pawns.filter((p) => s.isolated(p)), 'isolated, with no pawn on the files beside it'.replace('it', pawns.filter((p) => s.isolated(p)).length > 1 ? 'them' : 'it')), ...say(pawns.filter((p) => s.passed(p)), 'passed')]
+    return [...say(pawns.filter((p) => s.doubled(p)), 'doubled'), ...say(pawns.filter((p) => s.isolated(p)), `isolated, with no pawn on the files beside ${pawns.filter((p) => s.isolated(p)).length > 1 ? 'them' : 'it'}`), ...say(pawns.filter((p) => s.passed(p)), 'passed')]
   }
   const first = v.color ?? 'w', out = [...side(first), ...side(other(first))]
   return out.length ? `${out.join(' ')} I cannot judge how much that matters here.` : 'Neither side has doubled, isolated or passed pawns. I cannot judge the pawn structure beyond that.'
