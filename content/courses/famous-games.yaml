@@ -5,11 +5,11 @@ order: 10.5
 level: 1300 to 2000
 area: middlegame
 rating: [1300, 2000]
-summary: Play the winner's side. At each important moment, try to find the move before you see it.
+summary: Sit in the winner's chair. At each critical moment, find the move before you see it.
 lessons:
   - id: fg-opera
     title: Morphy at the opera
-    summary: Paris, 1858. White develops quickly and wins in seventeen moves.
+    summary: Paris, 1858. Development beats everything.
     minutes: 12
     rating: [900, 1700]
     practice: operaMate
@@ -358,7 +358,7 @@ lessons:
         prompt: Black moved the king to g8 to run. Open the diagonal.
         fen: r3qrk1/pp3pbp/2pn1R2/7Q/3pP3/2NB3P/PPP3P1/R5K1 w - - 2 20
         line: [e5, h6, Ne2]
-        notes: ["Black blocked with the pawn. You can finish quietly, because Black has no defense."]
+        notes: ["Black blocked with the pawn. You can finish quietly, because nothing runs away."]
         hint: The bishop on d3 has waited for this pawn.
         wrong:
           Rxd6: You win a knight, but Black's queen gets out.
@@ -370,7 +370,7 @@ lessons:
         explain: This is interference and blockade at once. When you attack, ask which single move would save your opponent, and prevent it.
   - id: fg-spassky
     title: Fischer against Spassky, game six
-    summary: Reykjavik, 1972. Spassky joined the applause after this game.
+    summary: Reykjavik, 1972. Even the opponent joined the applause.
     minutes: 14
     rating: [1500, 2100]
     practice: sacrifice
@@ -453,7 +453,7 @@ lessons:
         explain: The attack at the end worked because Black's pieces were busy elsewhere.
   - id: fg-short
     title: The king that went for a walk
-    summary: Tilburg, 1991. White's king walks up the board and joins the attack.
+    summary: Tilburg, 1991. In a closed cage, the king is an attacker.
     minutes: 13
     rating: [1500, 2100]
     practice: mateIn3

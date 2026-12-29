@@ -17,7 +17,7 @@ lessons:
     themes: [hangingPawns, pawnBreak, planning]
     steps:
       - type: text
-        title: What hanging pawns are
+        title: Strong together, weak alone
         md: |
           **Hanging pawns** are two pawns next to each other, usually on the c-file and the d-file, with no friendly pawns on the files beside them.
 
@@ -121,7 +121,7 @@ lessons:
         explain: From d4 to e5, the chain points toward the kingside. The push f5 attacks e6, which holds Black's own chain together.
   - id: ps-doubled
     title: Doubled pawns, good and bad
-    summary: When they are a weakness, and when they help.
+    summary: They cost you something, and they give you something.
     objective: tell when doubled pawns are a weakness and when they help you
     minutes: 11
     rating: [1300, 2000]
@@ -227,9 +227,9 @@ lessons:
         shows: [majority white queenside]
         leads: [passed a6]
         notes: ["Now make your passed pawn."]
-        hint: Attack the pawn on a6 while Black's rook on h8 is not in play yet.
+        hint: Attack the pawn on a6 while Black's rook on h8 is still asleep.
         wrong:
-          Ra5: Black gets time for g6 and brings the other rook into play.
+          Ra5: Black gets time for g6 and wakes up the other rook.
           Rd3: Too slow. Black gets the kingside in order.
         explain: Doubled pawns cannot support each other, so this only works because your pieces are more active. Black cannot take on b5, because the knight takes back and your rooks come in. Now the passed pawn on a6 keeps Black's pieces busy.
       - type: choice
@@ -239,7 +239,7 @@ lessons:
         explain: The pawn without an opponent leads, and the others follow to support it. If you start with the b-pawn, Black can stop two pawns with one.
   - id: ps-review
     title: "Review: read the pawns first"
-    summary: Read the structure first, then choose the push.
+    summary: Find the structure, and the plan follows.
     objective: read the pawn structure and choose the push that fits it
     minutes: 10
     rating: [1500, 2100]

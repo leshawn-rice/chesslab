@@ -79,7 +79,7 @@ lessons:
         explain: From b4 the bishop watches d2. Black's king can come and help the pawn, but you can always give up the bishop for it.
   - id: em-good-bad
     title: Good and bad bishops
-    summary: How the color of your pawns helps or hurts your bishop.
+    summary: Why your own pawns can be a bishop's worst enemies.
     minutes: 10
     rating: [1400, 2000]
     practice: bishopEndgame
@@ -109,7 +109,7 @@ lessons:
         explain: Then the bishop can move freely, and it covers the squares your pawns do not. If you are only defending, pawns on the bishop's color can be protected, but it is a passive way to play.
   - id: em-opposite
     title: Opposite-colored bishops
-    summary: They help the defender in the endgame and the attacker in the middlegame.
+    summary: A drawing weapon in the endgame, an attacking one before it.
     minutes: 10
     rating: [1400, 2000]
     practice: endgame
@@ -185,14 +185,14 @@ lessons:
         explain: The knight can reach squares of both colors, and it does not need to cover long distances. With pawns on both wings, take the bishop.
   - id: em-knights
     title: Knights against passed pawns
-    summary: Why passed pawns near the edge are hard for a knight.
+    summary: A knight hates the edge of the board.
     minutes: 8
     rating: [1500, 2000]
     practice: promotion
     themes: [passedPawn, deflection]
     steps:
       - type: text
-        title: What a knight can and cannot do
+        title: Slow, but clever
         md: The knight is a great blocker, but it needs time to change sides. Passed pawns near the edge are the worst for it, because there it has only half of its squares. In knight endgames, a far-advanced passed pawn can be worth more than a knight.
       - type: move
         prompt: Black's knight has just taken a pawn. Do not worry about material. Run.

@@ -456,7 +456,7 @@
   level: 1500
   goal: play
   brief: White's d4 pawn has no neighbors to protect it. Block it, then win it.
-  plan: [Put a knight on d5 in front of the pawn., Trade minor pieces to weaken an attack., Line up rooks and queen against d4.]
+  plan: [Put a knight on d5 in front of the pawn., Trade minor pieces to take the sting out of an attack., Line up rooks and queen against d4.]
   moves: d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O Nc6 Nc3 cxd4 exd4 Be7 Re1 O-O a3 b6 Bg5
 - id: dragon-white
   title: Race on opposite sides, as White

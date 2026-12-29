@@ -9,7 +9,7 @@ summary: How to turn an advantage into a win, and how to save a worse position.
 lessons:
   - id: pe-trades
     title: Ahead? Trade pieces, not pawns
-    summary: Which trades help the side that is ahead.
+    summary: Every piece that leaves the board makes your extra pawn bigger.
     minutes: 9
     rating: [1000, 1700]
     practice: endgame
@@ -46,7 +46,7 @@ lessons:
         explain: With one pawn left, your opponent can often give up a piece for it and draw.
   - id: pe-patience
     title: Do not hurry
-    summary: Improve your pieces before you push the pawn.
+    summary: Most won endgames are spoiled by a quick pawn move.
     minutes: 9
     rating: [1100, 1800]
     practice: endgame
@@ -55,7 +55,7 @@ lessons:
       - type: text
         title: Before you push
         md: |
-          When your opponent cannot do anything, you have time to improve your position first.
+          When your opponent cannot do anything, you have time. Use it.
 
           1. Bring your king to its best square.
           2. Improve your worst piece.
@@ -87,7 +87,7 @@ lessons:
         explain: A good position does not run away when your opponent has no plan. The better your pieces stand, the more surely the push works.
   - id: pe-weaknesses
     title: Two weaknesses
-    summary: Why a second target often decides the game.
+    summary: One target can be defended. Two cannot.
     minutes: 9
     rating: [1300, 2000]
     practice: rookEndgame
@@ -100,7 +100,7 @@ lessons:
         md: |
           A defender can usually hold **one** weak point. So keep him busy there, and open a second front far away.
 
-          Here the pawn on a7 ties up Black's rook and king. That is the first weakness. The second one is on the right side of the board, where Black has no defenders.
+          Here the pawn on a7 ties up Black's rook and king. That is the first weakness. The second one is on the right side of the board, where nobody is at home.
       - type: move
         prompt: Black is about to win your a-pawn. Let him, and use the time.
         fen: r7/P4p2/1k4p1/7p/5K1P/R5P1/5P2/8 w - - 0 1
@@ -123,7 +123,7 @@ lessons:
     themes: [pieceActivity]
     steps:
       - type: text
-        title: Use your king
+        title: From hiding to hunting
         md: |
           With the queens gone, your king is seldom in danger. Send it to the center early, and then to where the weak pawns are.
 
@@ -192,7 +192,7 @@ lessons:
         explain: Get out of the corner that your bishop's color covers. If you must go to a corner, choose the one of the other color.
   - id: pe-stalemate
     title: Stalemate, the last trick
-    summary: How to draw a lost game when your king has no moves.
+    summary: No moves left can be the best thing that happens to you.
     minutes: 8
     rating: [1000, 1800]
     practice: endgame

@@ -73,7 +73,7 @@ lessons:
         verified: "2026-12-27"
   - id: cm-rook
     title: King and rook against king
-    summary: It takes longer than with the queen, but it always works.
+    summary: Slower than the queen, and just as certain.
     minutes: 12
     practice: mateIn2
     steps:
@@ -104,7 +104,7 @@ lessons:
         verified: "2026-12-27"
   - id: cm-famous
     title: Two famous mates
-    summary: Scholar's mate and a smothered mate.
+    summary: The quick one and the pretty one.
     minutes: 6
     practice: smotheredMate
     steps:

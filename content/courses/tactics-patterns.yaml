@@ -5,7 +5,7 @@ order: 7
 level: 1100 to 1600
 area: tactics
 rating: [1100, 1600]
-summary: Deflection, attraction, discovered attacks and other patterns that build on the basics.
+summary: Combine the basics. Lure pieces away, drag them in, and use every line on the board.
 lessons:
   - id: tp-deflection
     title: Lure the defender away
@@ -95,7 +95,7 @@ lessons:
         hint: Give the most valuable piece you have.
         explain: The rook on c1 is protected by its twin on c8. On b1 the king had no way out.
   - id: tp-discovered
-    title: Discovered attacks with check
+    title: Discovered attacks with a sting
     summary: Move one piece with check and win with another.
     minutes: 9
     practice: discoveredAttack
@@ -218,7 +218,7 @@ lessons:
         line: [Bg5]
         only: true
         hint: Attack her with a protected piece.
-        explain: Every square she could reach is covered or occupied by her own pieces.
+        explain: Every square she could reach is covered or occupied by her own army.
       - type: move
         prompt: White's bishop on b3 is short of squares. Take them away with pawns.
         fen: 5r1k/2r3p1/pp5p/2p4n/4Np2/1B3P1P/PPP4B/R5K1 b - - 3 28
@@ -229,7 +229,7 @@ lessons:
         explain: The bishop took a pawn on the way out, but you are a clear piece better off.
   - id: tp-between
     title: The in-between move
-    summary: Look for something better before you take back.
+    summary: Do not recapture on autopilot.
     minutes: 9
     rating: [1300, 1900]
     practice: deflection
@@ -279,14 +279,14 @@ lessons:
         explain: The bishop was lost in any case. This way Black pays a pawn for it, and your pawns on the queenside have a better chance.
   - id: tp-promotion
     title: Tactics that make a queen
-    summary: How to win with a pawn on the seventh row.
+    summary: A pawn on the seventh row changes everything.
     minutes: 8
     rating: [1200, 1800]
     practice: promotion
     themes: [passedPawn, deflection, attraction]
     steps:
       - type: text
-        title: A pawn on the seventh row
+        title: The strongest pawn
         md: A pawn one step from promoting ties down enemy pieces. Look at who guards the last square, then deflect, block or trade that piece. Losing a rook to get a queen is a good deal.
       - type: move
         prompt: Black's bishop guards a8. Send it elsewhere.
