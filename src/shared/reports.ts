@@ -4,11 +4,16 @@ import { z } from 'zod'
 /** Who wrote what the coach said: ChessLab itself, a model whose words were checked against the facts, or a model alone. */
 export type SaidBy = 'checked' | 'worded' | 'unchecked'
 
+/** Something the coach said, and the model that wrote it, if one did. */
+export interface Said { text: string; by: SaidBy; model?: string }
+
 export const NewReportSchema = z.object({
   said: z.string().min(1).max(5000), by: z.enum(['checked', 'worded', 'unchecked']), question: z.string().max(500).optional(),
-  facts: z.array(z.string().max(1000)).max(40), startFen: z.string().max(120), moves: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(2000), note: z.string().max(1000)
+  facts: z.array(z.string().max(1000)).max(40), startFen: z.string().max(120), moves: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)).max(2000), note: z.string().max(1000),
+  /** The model that wrote it, if one did. */
+  model: z.string().max(300).optional()
 })
-export const ReportSchema = NewReportSchema.extend({ id: z.string().min(1).max(60), at: z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s))), /** The model in use, if one wrote it. */ model: z.string().max(300).optional() })
+export const ReportSchema = NewReportSchema.extend({ id: z.string().min(1).max(60), at: z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s))) })
 export type NewReport = z.infer<typeof NewReportSchema>
 export type CoachReport = z.infer<typeof ReportSchema>
 /** Older ones make room. */

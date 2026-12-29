@@ -7,7 +7,7 @@ is are was were be been being am do does did done has have had can could will wo
 instead better best move moves moved moving play plays played playing make makes made making take takes took taken taking capture captures captured capturing
 win wins won winning lose loses lost losing get gets getting got give gives gave given giving put puts putting bring brings brought bringing place places placed placing
 piece pieces king kings queen queens rook rooks bishop bishops knight knights pawn pawns
-out away up back right left one both same more first second answer answers reply replies strongest strong stronger good great nice solid excellent perfect fine mistake blunder inaccuracy
+out away up back right left one both same more first second answer answers reply replies strongest strong stronger good great nice simple solid excellent perfect fine mistake blunder inaccuracy
 choice option idea reason means mean meant after before during already immediately directly by using use used uses square squares side turn chance opportunity
 leave leaves leaving left go goes going went come comes coming came stand stands standing keep keeps kept keeping see sees watch happen happens call called think consider look looks looking
 other another own even once start starts starting way line help helps helped helping well much little bit very really quite about be able was too it's

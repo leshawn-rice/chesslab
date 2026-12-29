@@ -144,7 +144,8 @@
   ["strategy", "Bc4 would have brought your bishop into the game and kept your queen safe from the knight."],
   ["true", "You lose your queen for just a pawn."],
   ["true", "Your queen can be taken by the knight."],
-  ["true", "You gave up your queen for a pawn."]
+  ["true", "You gave up your queen for a pawn."],
+  ["role", "Qxe5+ brings your bishop into the game."]
 ]},
 {"id":"attack","startFen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","line":"e4 e5 Nf3","color":"w","evals":[{"cp":25,"best":"g1f3"},{"cp":24,"best":"b8c6"}],"cases":[
   ["cause", "Your opponent has to answer by moving the pawn on e5."],
@@ -191,7 +192,9 @@
   ["when", "Your opponent played d4 and took space in the center."],
   ["true", "Nc6 was better: it protects e5 and develops a knight."],
   ["true", "It uses a pawn to protect e5, while Nc6 would have developed a knight at the same time."],
-  ["true", "Your opponent can answer with d4, taking space in the center."]
+  ["true", "Your opponent can answer with d4, taking space in the center."],
+  ["role", "f6 brings your knight into the game."],
+  ["role", "You played f6 because it protects your pawn on e5 and brings your knight into the game."]
 ]},
 {"id":"rook","startFen":"6k1/pp3ppp/8/3p4/8/4P3/PP3PPP/3R2K1 w - - 0 1","line":"Rxd5","color":"w","evals":[{"cp":600,"best":"d1d5"},{"cp":680,"best":"g7g5"}],"cases":[
   ["strategy", "Your rook has to go back at once, because d5 is not a safe square."],

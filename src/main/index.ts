@@ -12,7 +12,7 @@ import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel,
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
-import { NewReportSchema, type SaidBy } from '@shared/reports'
+import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
 import { openSubject } from '@shared/open-subjects'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
@@ -176,12 +176,12 @@ function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true
 }
 
 /** The comment being written. A newer one stops it, because a local model writes one at a time. */
-let writing: { key: string; stop: AbortController; text: Promise<string | null> } | null = null
+let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
 /** Finished comments, so that going back is instant. */
-const written = new Map<string, string>()
+const written = new Map<string, Said>()
 const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
 /** The rest of a comment in the model's words, or null when something newer took over. */
-function write(view: CoachView, ahead: boolean): Promise<string | null> {
+function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const { url, model } = coachModel()
   const key = commentKey(view)
   const done = written.get(key)
@@ -193,7 +193,7 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
     try {
       const { m } = await moment(view)
       if (stop.signal.aborted) return null
-      let rest = plainRest(m, view)
+      let rest: Said = { text: plainRest(m, view), by: 'checked' }
       if (worthWords(m)) {
         const start = leftOpening(m, view)
         const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
@@ -202,7 +202,7 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
         for (const heat of [0.3, 0.6]) {
           const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
           if (stop.signal.aborted) return null
-          if (text && staysOnFacts(text, m, view)) { rest = [start + text, closing(m, view)].filter(Boolean).join(' '); break }
+          if (text && staysOnFacts(text, m, view)) { rest = { text: [start + text, closing(m, view)].filter(Boolean).join(' '), by: 'worded', model }; break }
         }
       }
       if (stop.signal.aborted) return null
@@ -391,11 +391,11 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
+    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
-    const text = await write(view, false)
-    return text && withVoice(text)
+    const said = await write(view, false)
+    return said && { ...said, text: await withVoice(said.text) }
   },
   'coach:ahead': async (views) => {
     const mine = ++aim
@@ -404,7 +404,7 @@ const handlers: Handlers = {
     const keys = views.slice(0, 2).map(commentKey)
     if (writing && !keys.includes(writing.key)) writing.stop.abort()
     for (const view of views.slice(0, 2)) {
-      const text = await (model ? write(view, true) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
+      const text = await (model ? write(view, true).then((s) => s && s.text) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
       if (text === null || mine !== aim) return
       void voiceFor(text, true)
     }
@@ -431,7 +431,7 @@ const handlers: Handlers = {
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
+    const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     // The model would only guess about these.
     const open = a.general ? null : openSubject(asked.question, g.fen(), q)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
@@ -445,7 +445,7 @@ const handlers: Handlers = {
   'reports:list': () => store.reports(),
   'reports:add': (r) => {
     const report = NewReportSchema.parse(r)
-    store.addReport({ ...report, id: randomUUID(), at: new Date().toISOString(), ...(report.by !== 'checked' && store.settings().coachModel ? { model: store.settings().coachModel!.slice(0, 300) } : {}) })
+    store.addReport({ ...report, id: randomUUID(), at: new Date().toISOString() })
   },
   'reports:delete': (id) => { store.deleteReport(z.string().max(60).parse(id)); return store.reports() },
   'coach:plan': async (request) => {

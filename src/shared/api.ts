@@ -1,7 +1,7 @@
 import type { TableResult, TableStatus } from './tablebase'
 import type { Bot, CustomBot } from './bots'
 import type { CoachQuestionAsked, CoachView } from './coach'
-import type { CoachReport, NewReport, SaidBy } from './reports'
+import type { CoachReport, NewReport, Said, SaidBy } from './reports'
 import type { Lesson } from './lesson-of'
 import type { Course } from './content'
 import type { Goals } from './goals'
@@ -128,10 +128,10 @@ export interface ApiMap {
   'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]
   /** A comment on the last move: its opening line, the rest from Stockfish and the rules alone, and the rest in the model's words if that is already written. */
-  'coach:comment': [[CoachView], { lead: string; plain: string; written: string | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
+  'coach:comment': [[CoachView], { lead: string; plain: string; written: Said | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
-  'coach:say': [[CoachView], string | null]
-  'coach:ask': [[CoachQuestionAsked], { text: string; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; /** The checked facts a model put into words. */ facts?: string[] }]
+  'coach:say': [[CoachView], Said | null]
+  'coach:ask': [[CoachQuestionAsked], { text: string; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[] }]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'reports:list': [[], CoachReport[]]
   'reports:add': [[NewReport], void]

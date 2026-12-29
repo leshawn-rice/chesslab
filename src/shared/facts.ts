@@ -249,16 +249,30 @@ export const judges = (text: string) => STANDING.test(text)
 /** Pieces said to stand on a square, as "bishop f5", whether written "bishop on f5" or "f5 bishop". */
 const placed = (text: string) => [...text.matchAll(new RegExp(`\\b(${PIECE}) (?:on|from|at|to) ([a-h][1-8])\\b|\\b([a-h][1-8])[- ](${PIECE})`, 'gi'))].map((m) => `${m[1] ?? m[4]} ${m[2] ?? m[3]}`.toLowerCase())
 
-/** Whether what is said about the better move is known about that move. "Bc4 wins a pawn" is wrong when another move does. */
+/** The known moves a sentence names. A pawn's move looks like a square, so "the pawn on d4" does not name one. */
+function namedIn(sentence: string, moves: Known[]): Known[] {
+  const plain = (s: string) => s.replace(/[+#]/g, ''), sans = sansIn(sentence).map(plain)
+  return moves.filter((m) => sans.includes(plain(m.san)) || (/^[a-h][1-8]$/.test(m.san) && new RegExp(`(?<!\\b(?:on|from|to|at|pawn|and) )\\b${m.san}\\b(?![- ]?${PIECE})`, 'i').test(sentence)))
+}
+/** Whether what is said about one move is known about that move. "Bc4 wins a pawn" is wrong when another move does. */
 function ownReasons(text: string, facts: string[], about: { moves: Known[]; captures: Capture[] }): boolean {
-  const plain = (s: string) => s.replace(/[+#]/g, '')
   const said = facts.flatMap((f) => f.split(/(?<=[.!?])\s+/))
+  const played = about.moves.find((m) => m.when === 'played')
+  let last: Known[] = played ? [played] : []
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-    const named = sansIn(sentence).map(plain)
-    const better = about.moves.find((m) => m.when === 'better' && named.includes(plain(m.san)))
-    if (!better || named.some((n) => n !== plain(better.san)) || !/\b(?:because|since|as|to|it|which|would)\b/i.test(sentence)) continue
-    const own = said.filter((f) => sansIn(f).map(plain).includes(plain(better.san))), low = sentence.toLowerCase(), known = own.join(' ').toLowerCase()
-    if (CONCEPTS.some((c) => c.test(low) && !c.test(known)) || newWords(sentence, own).length) return false
+    let named = namedIn(sentence, about.moves)
+    // "It takes space" goes on about the move before it.
+    if (!named.length && /^(?:it|this|that)\b/i.test(sentence)) named = last
+    if (named.length) last = named
+    // What a move lets the other side do is part of the facts about the answer.
+    if (named[0]?.when === 'played' && /\b(?:allow|let|leav|left)/i.test(sentence)) continue
+    const one = named.length === 1 && named[0].when !== 'next' ? named[0] : null
+    if (!one || !(one.when === 'played' || /\b(?:because|since|as|to|it|which|would)\b/i.test(sentence))) continue
+    const own = said.filter((f) => { const of = namedIn(f, about.moves); return of.includes(one) || (one === played && !of.length) })
+    const low = sentence.toLowerCase(), known = own.join(' ').toLowerCase()
+    if (CONCEPTS.some((c) => c.test(low) && !c.test(known))) return false
+    if (one === played) continue
+    if (newWords(sentence, own).length) return false
     if (/\b(?:tak(?:e|es|ing|en)|win(?:s|ning)?|captur\w+|los(?:e|es|ing|t))\b/.test(low) && !/\b(?:tak(?:e|es|ing|en)|win(?:s|ning)?)\b/.test(known) && !about.captures.some((c) => c.when === 'better')) return false
   }
   return true
