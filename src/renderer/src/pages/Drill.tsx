@@ -11,6 +11,7 @@ import { useApp } from '../state'
 const ROUNDS = 10
 const TEXT: Record<DrillKind, { title: string; about: string }> = {
   threats: { title: 'Spot the threat', about: 'Before you move, ask what your opponent could do. Find the threatened checkmate, the piece that can be taken for nothing, or the piece that nothing protects.' },
+  pins: { title: 'Pins and discovered attacks', about: 'Look along the lines of the bishops, rooks and queens. Find the piece that is pinned to its king, or the piece that could move away and open an attack from behind it.' },
   visualize: { title: 'See ahead', about: 'Read a few moves, picture them without moving the pieces, and answer a question about the new position. Two right answers in a row make the line longer.' }
 }
 
@@ -28,7 +29,7 @@ export function Drill({ kind }: { kind: DrillKind }) {
   const [error, setError] = useState('')
   const puzzles = useRef<Puzzle[]>([])
   const { title, about } = TEXT[kind]
-  const score = kind === 'threats' ? right : reached
+  const score = kind === 'visualize' ? reached : right
 
   useEffect(() => { api('practice:report').then((r) => { setBest(r.best[kind] ?? 0); if (kind === 'visualize') setLevel({ length: Math.min(LONGEST, Math.max(SHORTEST, (r.best[kind] ?? 0) - 1)), run: 0 }) }).catch((e) => setError(e.message)) }, [kind])
 
@@ -61,7 +62,7 @@ export function Drill({ kind }: { kind: DrillKind }) {
   const square = running && !given && q.answer.kind === 'square'
   const mate = running && !given && q.answer.kind === 'mate'
   const after = running && given ? q.after : null
-  const unit = kind === 'threats' ? 'right' : 'moves ahead'
+  const unit = kind === 'visualize' ? 'moves ahead' : 'right'
   return (
     <div className="table">
       <div>
