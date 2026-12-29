@@ -1,4 +1,4 @@
-// Recognizes the features of a position that lessons talk about, so that a check can tell whether a position shows what the lesson says.
+// Recognizes the features of a position that lessons mention, to check that a position shows what its lesson says.
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 
 type Piece = { type: PieceSymbol; color: Color; square: Square; f: number; r: number }

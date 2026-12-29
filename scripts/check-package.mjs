@@ -21,12 +21,12 @@ if (process.argv.includes('--built')) {
   // The first two run networks on graphics cards. ChessLab uses the processor, and the terms of DirectML do not fit the AGPL.
   const extra = files.filter((f) => /^(directml|dxcompiler)/i.test(f) || (LINUX ? /\.dll$/i : /\.so/i).test(f)), gone = [LINUX ? 'libonnxruntime.so.1' : 'onnxruntime.dll', 'onnxruntime_binding.node'].filter((f) => !files.includes(f))
   if (extra.length || gone.length) {
-    console.error(`The app is not right. ${extra.length ? `It should not contain ${extra.join(' and ')}. ` : ''}${gone.length ? `It is missing ${gone.join(' and ')}.` : ''}`)
+    console.error(`Package check failed. ${extra.length ? `It should not contain ${extra.join(' and ')}. ` : ''}${gone.length ? `It is missing ${gone.join(' and ')}.` : ''}`)
     process.exit(1)
   }
   // Electron refuses to start when a file in the archive does not match its checksum. That happens when a file changes while it is packed.
   const asar = createRequire(import.meta.url)('@electron/asar'), resources = `${unpacked}/resources`, archive = `${resources}/app.asar`, wrong = [], stray = [], personal = [], contents = []
-  // Installers can be downloaded by anyone, so nothing in them may tell whose computer built them.
+  // Installers are public, so nothing in them may tell whose computer built them.
   // The account name on GitHub's computers is no secret, and other projects that are built there contain it.
   const own = process.env.GITHUB_ACTIONS ? [] : [userInfo().username.toLowerCase()]
   const mail = (() => { try { return execFileSync('git', ['config', 'user.email'], { encoding: 'utf8' }).trim().toLowerCase() } catch { return '' } })()
@@ -57,10 +57,10 @@ if (process.argv.includes('--built')) {
     if (!expected.delete(f) && !(LINUX ? /^(llama\/([^/]+\.so[.\d]*|LICENSE[^/]*)|apparmor-profile)$/ : /^llama\/([^/]+\.dll|LICENSE[^/]*)$/).test(f)) stray.push(f)
     look(f, readFileSync(join(resources, f)), !/^llama/.test(f))
   }
-  if (expected.size) { console.error(`The app is not right. It is missing ${[...expected].join(' and ')}.`); process.exit(1) }
-  if (personal.length) { console.error(`The app is not right. A name, mail address or folder of this computer is in ${personal.join(' and ')}.`); process.exit(1) }
+  if (expected.size) { console.error(`Package check failed. It is missing ${[...expected].join(' and ')}.`); process.exit(1) }
+  if (personal.length) { console.error(`Package check failed. A name, mail address or folder of this computer is in ${personal.join(' and ')}.`); process.exit(1) }
   if (wrong.length || stray.length) {
-    console.error(`The app is not right, so do not use this installer. ${wrong.length ? `${wrong.length} files were changed while they were packed, starting with ${wrong[0]}. ` : ''}${stray.length ? `It should not contain ${stray.join(' and ')}.` : ''}`)
+    console.error(`Package check failed. Do not use this installer. ${wrong.length ? `${wrong.length} files were changed while they were packed, starting with ${wrong[0]}. ` : ''}${stray.length ? `It should not contain ${stray.join(' and ')}.` : ''}`)
     process.exit(1)
   }
   writeFileSync('release/contents.txt', `${contents.sort((a, b) => (a.slice(66) < b.slice(66) ? -1 : 1)).join('\n')}\n`)

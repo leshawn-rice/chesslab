@@ -75,7 +75,7 @@ describe('the download', () => {
   const make = (silence = 5000) => new ModelDownload(folder, fetch, [5, 5], silence)
   const until = async (ok: () => boolean) => { while (!ok()) await new Promise((r) => setTimeout(r, 5)) }
 
-  it('goes on by itself after the connection was lost', async () => {
+  it('resumes by itself after a lost connection', async () => {
     how = 'cut'
     const d = make()
     const run = d.run(file(), () => undefined)
@@ -98,7 +98,7 @@ describe('the download', () => {
     expect(asked.at(-1)).toBe('bytes=100000-')
     expect(later.has(file())).toBe(true)
   })
-  it('notices a connection that went silent', async () => {
+  it('resumes when the connection stalls', async () => {
     how = 'stall'
     const d = make(60)
     const run = d.run(file(), () => undefined)

@@ -8,7 +8,7 @@ export class Keys {
   constructor(private readonly store: KeyStore, private readonly vault: Vault, private readonly platform: string = process.platform) {}
 
   async save(origin: string, key: string): Promise<void> {
-    // Without a password store, Electron on Linux encrypts with a password that everyone knows.
+    // Without a password store, Electron on Linux encrypts with a fixed, public password.
     if (this.platform === 'linux' && ['basic_text', 'unknown'].includes(this.vault.getSelectedStorageBackend())) throw new Error('ChessLab found no password store on this computer, so the key would not be protected and was not saved. GNOME Keyring and KWallet both work.')
     if (!(await this.vault.isAsyncEncryptionAvailable())) throw new Error('Your system could not encrypt the key, so it was not saved.')
     this.store.setKey(origin, await this.vault.encryptStringAsync(key))

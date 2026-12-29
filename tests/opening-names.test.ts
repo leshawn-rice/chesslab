@@ -26,7 +26,7 @@ describe('openingAt', () => {
     expect(openingAt([])).toBeNull()
     expect(openingAt(['e4e5'])).toBeNull()
   })
-  it('is quick', () => {
+  it('names 1000 openings quickly', () => {
     const line = 'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1g5 e7e6 f2f4 f8e7 d1f3 d8c7'.split(' ')
     openingAt(line)
     const start = performance.now()

@@ -3,8 +3,8 @@
 //
 //   npx vite-node -c vitest.config.ts scripts/check-chess-sites.ts
 //
-// It asks for a few well-known public accounts, one request at a time with a pause, and says nothing about who runs it. Everything
-// is kept in memory. Please do not run it over and over: Chess.com sends whole months, so one run downloads a few hundred games.
+// It asks for a few well-known public accounts, one request at a time with a pause, and does not identify who runs it. Everything
+// is kept in memory. Please do not run it repeatedly: Chess.com sends whole months, so one run downloads a few hundred games.
 import { ChessSites } from '../src/main/chess-sites'
 import { fetchRival } from '../src/main/rivals'
 import { Store } from '../src/main/store'
@@ -57,5 +57,5 @@ await check('lichess, a copy of a player', async () => {
   must(!store.games().length, 'Their games ended up among the person\'s own')
   return `${v.games} games, plays at ${v.rating}, mostly ${v.openings[0]?.name}`
 })
-console.log(`\n${asked} requests. ${failed ? `${failed} checks failed.` : 'Everything works.'}`)
+console.log(`\n${asked} requests. ${failed ? `${failed} checks failed.` : 'All checks passed.'}`)
 process.exitCode = failed ? 1 : 0

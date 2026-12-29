@@ -1,5 +1,5 @@
-// Names the tactical idea in a line of moves. Works from positions alone, so reviews, practice and the coach can share it.
-// A name is only given when the line itself shows the idea at work. scripts/check-motifs.mjs measures how often that is right.
+// Names the tactical idea in a line of moves, from the positions alone.
+// A name is only given when the line shows the idea. scripts/check-motifs.mjs measures how often that is right.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 
 export const MOTIFS = {
@@ -95,7 +95,6 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
     if (rank(king) === home && checkers.some((s) => rank(s) === home && 'rq'.includes(end.after.get(s)!.type)) && ahead.every((s) => end.after.get(s)?.color === them)) found.add('backRank')
   }
 
-  // A piece that could simply be taken.
   const first = steps[0].move
   if (first.captured && first.captured !== 'p' && !(last?.captured && last.to === first.to) && !steps[0].before.attackers(first.to, them).length && !steps[0].before.isCheck()) found.add('hanging')
 

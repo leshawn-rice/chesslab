@@ -48,6 +48,6 @@ for (const o of read('opening-ideas')) {
     } catch (e) { say(e.message) }
   }
 }
-console.log(bad ? `${bad} to look at` : 'All good')
+console.log(bad ? `${bad} to look at` : '0 to look at')
 sf.kill()
 process.exit(bad ? 1 : 0)

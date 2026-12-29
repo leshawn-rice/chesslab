@@ -44,7 +44,7 @@ describe('repertoire', () => {
     const t = treeOfMoves(movesOfPgn('1. e4 e5 (1... c5) (1... e6 2. d4) 2. Nf3', 'white'), 'white')
     expect(unanswered(t).map((id) => t.tree.nodes[id].san)).toEqual(['c5'])
   })
-  it('refuses moves that are illegal or hang in the air', () => {
+  it('refuses moves that are illegal or not reachable from the start', () => {
     expect(repertoireProblem([{ ...qgd[0], uci: 'd2d5' }], qgd)).toMatch(/not legal/)
     expect(repertoireProblem([], qgd.slice(1))).toMatch(/no line leads/)
     expect(() => movesOfPgn('[FEN "4k3/8/8/8/8/8/8/4K2R w K - 0 1"]\n\n1. O-O', 'white')).toThrow(/starting position/)

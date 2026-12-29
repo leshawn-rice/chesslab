@@ -63,7 +63,7 @@ describe('a plan for the week', () => {
     expect(item(p, facts({ games: [game(1, false), game(2, false)] }), 'game')).toMatchObject({ done: 0, to: '/review/g2', note: 'You played 2 games that you have not reviewed yet.' })
     expect(viewWeek(p, f).left).toBeLessThan(viewWeek(p, facts()).left)
   })
-  it('asks for more when the idea is still shaky, and only then', () => {
+  it('asks for more only when too few answers were right', () => {
     const p = planWeek(null, facts())
     expect(item(p, facts({ attempts: answers(20, (i) => i < 9) }), 'practice')).toMatchObject({ done: 20, target: 25, note: 'You got 9 of the first 20 right, so here are 5 more.' })
     expect(item(p, facts({ attempts: answers(20, (i) => i < 15) }), 'practice')).toMatchObject({ done: 20, target: 20 })
@@ -93,7 +93,7 @@ describe('a plan for the week', () => {
     // Starting on a Saturday would leave one day.
     const sat = new Date(2026, 11, 26, 12)
     expect(new Date(planWeek(null, facts({ now: sat })).until).getTime() - sat.getTime()).toBeGreaterThan(7 * 86400000)
-    // A clock that ran ahead.
+    // A clock that was ahead.
     expect(planWeek(p, facts({ now: new Date(2026, 10, 1) })).from).toBe(new Date(2026, 10, 1).toISOString())
   })
   it('works on what the Practice page names first', () => {

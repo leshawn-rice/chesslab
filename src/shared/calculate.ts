@@ -1,5 +1,5 @@
-// "Think it through": pick candidate moves, find the best answers, say who stands better, then choose. What each move allows comes from
-// Stockfish and the rules, in the words the coach uses.
+// "Think it through": pick candidate moves, find the best answers, say who stands better, then choose.
+// What each move allows comes from Stockfish and the rules.
 import { Chess, type Color, type Move } from 'chess.js'
 import { capital, ideasOf, list, nameFor, other, standing, whyBad, type Company } from './facts'
 import { CHECKMATE, classify, winChance, type Analysis, type Evaluation, type Verdict } from './review'
@@ -37,7 +37,6 @@ export interface Thought { lines: string[][]; stands: (Stand | null)[]; choice: 
 export const NOTHING: Thought = { lines: [], stands: [], choice: null }
 export type Step = { kind: 'candidate'; left: number } | { kind: 'answer' | 'next' | 'stand'; line: number } | { kind: 'choose' } | { kind: 'done' }
 
-/** The position after some moves. */
 export function after(fen: string, moves: string[]): Chess {
   const g = new Chess(fen)
   for (const m of moves) g.move(m)
@@ -49,7 +48,7 @@ export function stepOf(fen: string, t: Thought, level: Level): Step {
   const left = Math.min(level.moves, new Chess(fen).moves().length) - t.lines.length
   if (left > 0) return { kind: 'candidate', left }
   for (const [i, line] of t.lines.entries()) {
-    // A move that ends the game needs no more thought.
+    // A move that ends the game needs no answer.
     if (after(fen, line).isGameOver()) continue
     if (line.length <= level.deep) return { kind: line.length === 1 ? 'answer' : 'next', line: i }
     if (level.stand && !t.stands[i]) return { kind: 'stand', line: i }
@@ -92,7 +91,7 @@ const chance = (e: Evaluation, color: Color) => (color === 'w' ? winChance(e) : 
 /** In pawns out of a hundred for this side. A forced mate counts as far ahead. */
 const score = (e: Evaluation, color: Color) => (e.mate !== undefined ? Math.sign(e.mate) * CHECKMATE : e.cp) * (color === 'w' ? 1 : -1)
 
-/** Near the edge, both words are right. */
+/** Near the edge, both answers count. */
 export function standsLike(e: Evaluation, color: Color, said: Stand): boolean {
   const s = score(e, color)
   return said === 'equal' ? Math.abs(s) < 100 : said === 'better' ? s > 30 : s < -30

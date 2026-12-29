@@ -20,14 +20,13 @@ export class VoiceEngine {
   private queue: Job[] = []
   private making: Job | null = null
   private stored = 0
-  /** Asked for now, though perhaps made ahead at first. */
+  /** Wanted now, even if it was first queued ahead of time. */
   private wanted = new Set<string>()
   private recent = new Map<string, Promise<Float32Array>>()
   private closed = false
 
   constructor(private readonly dir: string, private readonly script: string, private readonly store: string) { mkdirSync(store, { recursive: true }) }
 
-  /** Loads the voice before it is needed. */
   warm(voice: string): void {
     if (!this.worker && !this.closed && existsSync(join(this.dir, 'model.onnx'))) this.request('', 'Ready.', voice, 1, false).catch(() => undefined)
   }
@@ -38,7 +37,7 @@ export class VoiceEngine {
     for (const j of gone) j.reject(new Error('This is no longer needed.'))
   }
 
-  /** Gets passages ready, most urgent first. Whatever else is waiting belongs to a page that is gone. */
+  /** Gets passages ready, most urgent first, and drops whatever else is waiting. */
   prepare(parts: string[], voice: string, speed: number): void {
     const keys = new Set(parts.map((p) => this.keyOf(p, voice, speed)))
     this.drop((j) => !j.ahead && keys.has(j.key))
@@ -83,7 +82,7 @@ export class VoiceEngine {
     if (!wave.length) return
     try {
       await writeFile(file, Int16Array.from(wave, (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767)))
-      // Counting the folder now and then is enough.
+      // Checking the size of the folder now and then is enough.
       if (this.stored++ % 50) return
       const files = await Promise.all((await readdir(this.store)).map(async (f) => { const s = await stat(join(this.store, f)); return { f, size: s.size, at: s.mtimeMs } }))
       let total = files.reduce((n, f) => n + f.size, 0)
@@ -92,7 +91,7 @@ export class VoiceEngine {
         await unlink(join(this.store, f.f))
         total -= f.size
       }
-    } catch { /* A full or locked disk only means the line is made again next time. */ }
+    } catch { /* With a full or locked disk, the line is made again next time. */ }
   }
 
   private request(key: string, text: string, voice: string, speed: number, ahead: boolean): Promise<Float32Array> {
@@ -113,7 +112,7 @@ export class VoiceEngine {
   }
 
   private start(): UtilityProcess {
-    // The voice model gets its own process. Inside this one it sometimes left ChessLab open for good, or crashed it, when closing.
+    // A process of its own, because inside this one the voice model sometimes crashed ChessLab or kept it running when closing.
     // Leave most of the processor to Stockfish and the window.
     const w = utilityProcess.fork(this.script, [this.dir, String(Math.min(6, Math.max(2, cpus().length >> 1)))], { serviceName: 'ChessLab voice', stdio: 'ignore' })
     const fail = (e: Error) => {

@@ -1,5 +1,5 @@
 // Sparring: a game that starts just before the person went wrong in one of their own, against a bot near their level.
-// What to work on comes from standsOut in week.ts. Nothing here ranks weaknesses again.
+// What to work on comes from standsOut in week.ts.
 import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
 import { botNear, type Bot } from './bots'
@@ -117,7 +117,7 @@ const STEP = 75, MOST = 300
 export function stepOf(games: GameRecord[]): number {
   return games.filter((g) => sparOf(g) && g.result !== '*' && !g.assisted).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).reduce((step, g) => {
     const p = points(g, g.playerColor)
-    // Someone who starts ahead wants the whole point.
+    // Someone who starts ahead is expected to win.
     const by = p === 1 ? STEP : p === 0 || sparOf(g)!.key === 'lead' ? -STEP : 0
     return Math.max(-MOST, Math.min(MOST, step + by))
   }, 0)

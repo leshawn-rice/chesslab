@@ -58,7 +58,6 @@ export function GameStudy({ step, onReady, onAnswer, head, footer }: { step: Gam
     return () => clearTimeout(t)
   }, [running, front, open, asked])
 
-  /** Leaves an answered question behind. */
   const clear = () => { if (solved) { setAsked(asked + 1); setSolved(false); setPicked([]); setSaid(null); setShowMove(false); first.current = true } }
   const goOn = () => { if (running) return setRunning(false); clear(); setPly(front); setRunning(true) }
   const look = (to: number) => {

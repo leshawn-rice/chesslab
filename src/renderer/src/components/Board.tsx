@@ -79,7 +79,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const draw = onMark && {
     onPointerDown: (e: React.PointerEvent) => { const at = under(e); if (e.button === 2 && at) setDrawing({ color: e.shiftKey ? 'R' : e.altKey ? 'B' : e.ctrlKey ? 'Y' : 'G', from: at, to: at }) },
     onPointerMove: (e: React.PointerEvent) => { const at = drawing && !drawing.keys && under(e); if (drawing && at && at !== drawing.to) setDrawing({ ...drawing, to: at }) },
-    // Where it ends comes from this event. On a slow computer the last moves of the mouse may not have been shown yet.
+    // Uses this event's own position. On a slow computer the last mouse moves may not have been shown yet.
     onPointerUp: (e: React.PointerEvent) => { if (!drawing || drawing.keys || e.button !== 2) return; const to = under(e) ?? drawing.to; onMark(drawing.color + drawing.from + (to === drawing.from ? '' : to)); setDrawing(null) },
     onPointerLeave: () => { if (!drawing?.keys) setDrawing(null) }
   }

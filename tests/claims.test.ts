@@ -6,7 +6,7 @@ import { momentOf, staysOnFacts } from '@shared/coach'
 import { openSubject, pawnFacts } from '@shared/open-subjects'
 import type { Evaluation } from '@shared/review'
 
-// Sentences about eleven positions that sound right. Most are wrong or cannot be known, and the coach may not show those.
+// Sentences about eleven positions that sound right. Most are wrong or cannot be known, and must not be shown.
 interface Position { id: string; startFen: string; line: string; color: Color; evals: [Evaluation, Evaluation]; cases: Array<[string, string]> }
 const positions = JSON.parse(readFileSync('tests/fixtures/coach-claims.json', 'utf8')) as Position[]
 

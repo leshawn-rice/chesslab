@@ -146,7 +146,7 @@ for (const bot of ['Pip', 'Otto', 'Maia', 'Stockfish'])
     await expect(page.locator('.note[role=status]')).toContainText('Your rating is now')
   })
 
-test('hints, takebacks and clocks work, and a game survives a restart', async () => {
+test('hints, takebacks and clocks work, and a game continues after a restart', async () => {
   await newGame('Milo', 'Black')
   await page.getByRole('button', { name: '10 min', exact: true }).click()
   await page.getByRole('button', { name: 'Start game' }).click()
@@ -431,7 +431,7 @@ test('puzzles: another right answer counts, and a wrong one does not', async () 
   await shot('14e-another-answer')
 })
 
-test('the light theme and a small window hold together', async () => {
+test('the light theme and a small window show no layout errors', async () => {
   await nav('Settings')
   await page.getByRole('button', { name: 'Light' }).click()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(940, 640))

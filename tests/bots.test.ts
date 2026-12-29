@@ -79,7 +79,7 @@ describe('API keys', () => {
     llmAccess.key = () => 'test-key'
     await expect(listModels('http://example.com/v1')).rejects.toThrow(/https/)
   })
-  it('copes with models that refuse a temperature, and explains a bad key', async () => {
+  it('retries without a temperature when a model refuses it, and explains a bad key', async () => {
     refuse = true
     replies = ['hello']
     expect(await chat(url, 'a', [], 0.3)).toBe('hello')

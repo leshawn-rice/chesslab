@@ -122,7 +122,7 @@ export function PlacementPage() {
   return <OnePuzzle key={puzzle.id} puzzle={puzzle} head={head(QUESTIONS.length + solved, `Puzzle ${Math.min(solved + 1, STEPS.length)} of ${STEPS.length}`)} foot={<>{problem}<div className="side-foot">{quit}</div></>} onDone={puzzleDone} />
 }
 
-/** One try at a puzzle. The first wrong move ends it. */
+/** One puzzle, which the first wrong move ends. */
 function OnePuzzle({ puzzle, head, foot, onDone }: { puzzle: Puzzle; head: React.ReactNode; foot: React.ReactNode; onDone(ok: boolean): void }) {
   const [ply, setPly] = useState(0)
   const [other, setOther] = useState<string | null>(null)

@@ -597,4 +597,4 @@ test('progress or everything can be cleared, and brought back', async () => {
   await expect(page).toHaveURL(/#\/placement$/)
 })
 
-test('nothing went wrong in the window', () => { expect(problems).toEqual([]) })
+test('no errors in the window', () => { expect(problems).toEqual([]) })

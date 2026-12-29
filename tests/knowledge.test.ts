@@ -10,7 +10,7 @@ const ids = (q: string) => findKnowledge(q, entries).map((f) => f.entry.id)
 
 describe('what the coach knows about chess', () => {
   it('matches the lessons it comes from', () => expect(errors).toEqual([]))
-  it('is short enough to be said', () => {
+  it('has entries short enough to read aloud', () => {
     for (const e of entries) {
       expect(e.says.length, e.id).toBeLessThan(420)
       expect(e.says, e.id).toMatch(/^[A-Z][^—]*[.?”"]$/)

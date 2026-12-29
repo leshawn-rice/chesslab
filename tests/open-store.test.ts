@@ -70,7 +70,7 @@ describe('opening the data', () => {
     writeFileSync(file + '-wal', files.wal)
     return files
   }
-  it('takes in what a crash left behind', () => {
+  it('includes changes left in the -wal file by a crash', () => {
     crashed()
     const opened = openStore(file)
     expect(opened.store!.settings().playerName).toBe('Kim')

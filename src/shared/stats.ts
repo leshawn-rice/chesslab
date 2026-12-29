@@ -1,4 +1,4 @@
-// The numbers on the Statistics page, for one stretch of days. A change is only called one when chance is an unlikely reason,
+// The numbers on the Statistics page, for one stretch of days. A change is only reported when chance is an unlikely reason,
 // and every number comes with how many games are behind it.
 import type { GameRecord } from './api'
 import { AREAS, type Area, type Attempt, type EndKind, type GameFindings, type Phase } from './insights'
@@ -237,7 +237,7 @@ export function returnsOf(attempts: Attempt[]): Returned[] {
 const spanText = (days: Days) => (days ? `over the last ${days} days` : 'overall')
 const AREA_LINK: Partial<Record<Area, string>> = { opening: '/practice/openings', middlegame: '/practice/positions?kind=middlegame' }
 
-/** The one sentence that matters: what changed, what still goes wrong, and where to work on it. */
+/** The headline: what changed, what still goes wrong, and where to work on it. */
 function adviceOf(s: Omit<Stats, 'advice'>, areas: { area: Area; perGame: number; examples: number }[]): Omit<Advice, 'focus' | 'why'> & { focus?: string; why?: string[] } {
   if (s.reviewed < FEWEST_GAMES) {
     return s.waiting.length + s.reviewed >= FEWEST_GAMES

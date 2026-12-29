@@ -123,7 +123,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
     const mates = then.mate !== undefined && Math.sign(then.mate) === (by === 'w' ? 1 : -1)
     if (!then.best || (gain < 12 && !(mates && now.mate === undefined))) return `${capital(who.is)} ${be} not threatening anything serious right now.`
     const at = free.fen(), m = free.move(then.best)
-    // Moving out of danger is a wish, not a threat.
+    // Moving out of danger is not a threat.
     const calm = !mates && !m.captured && !ideasOf(at, m.san, q).some((i) => /^(attacks|puts|pins|makes)/.test(i))
     const does = free.isCheckmate() ? ', which is checkmate' : mates ? ', which starts a forced checkmate' : m.captured ? `, ${takes(at, m, q, 'taking')}` : (() => { const i = ideasOf(at, m.san, q).slice(0, 2); return i.length ? `, which ${list(i)}` : '' })()
     return calm ? `${capital(who.is)} ${be} not threatening anything serious, but would like to play ${m.san}${does}.` : `${capital(who.is)} ${be} threatening ${m.san}${does}.`
@@ -275,7 +275,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
       if (from && line[0]) l.move(line[0])
       if (line.length > from && lineWins(l.fen(), line.slice(from)) >= Math.min(down, WORTH[x.captured!])) { l.move(line[from]); say(false); out.push(`${capital(you.is)} can win it back, starting with ${l.history().at(-1)}.`) }
       else {
-        // Whoever stands well without it got something else for it, as in a gambit.
+        // A side that stands well anyway got something else for it, as in a gambit.
         const fine = chance(e, me) >= 45
         say(!fine)
         out.push(`I do not see a way to win it back by force${plain && fine ? `, but ${standing(e, q)}` : ''}.`)

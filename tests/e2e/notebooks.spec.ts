@@ -64,7 +64,7 @@ test('a chapter keeps moves, side lines, notes, signs and drawings', async () =>
   await expect(tree()).toContainText('1...c5')
   await page.keyboard.press('ArrowLeft')
   await shot('notebook-chapter')
-  // Left at once, and still saved.
+  // Leaving right away still saves.
   await page.getByRole('link', { name: 'My openings' }).click()
   await page.getByRole('link', { name: 'King’s pawn' }).click()
   await expect(tree()).toContainText('Fight for the center.1.e4!Opens lines for the bishop. 1...e51...c5')

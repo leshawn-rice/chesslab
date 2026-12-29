@@ -36,7 +36,7 @@ describe('PGN with notes, signs and drawings', () => {
     const t = annotate(treeOf(fen, []), 0, { note: 'White wins.', marks: ['Ge2e4'] })
     expect(said(readTree(treeToPgn(t)))).toEqual(said(t))
   })
-  it('cannot be broken by what is typed', () => {
+  it('stays valid whatever is typed', () => {
     const t = annotate(treeOf(new Chess().fen(), ['e2e4', 'e7e5']), 1, { note: cleanNote('a } b { (1. d4) $3 ; [%cal Ga1a2]\n[White "x"]\n1-0') })
     expect(t.nodes[1].note).toBe('a b (1. d4) $3 ; [White "x"] 1-0')
     expect(said(readTree(treeToPgn(t)))).toEqual(said(t))

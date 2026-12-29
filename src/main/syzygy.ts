@@ -356,7 +356,6 @@ function signature(pos: BareBoard, first: 0 | 8): string {
   return [first, first ^ 8].map((color) => [6, 5, 4, 3, 2, 1].map((t) => PIECE_CHARS[t].repeat(pos.squares(t + color).length)).join('')).join('v')
 }
 
-/** The file that would answer is not there. */
 export class MissingTable extends Error {}
 
 /** Answers questions about positions, given a way to read files such as "KRvKP.rtbw". */

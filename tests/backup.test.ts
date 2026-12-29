@@ -111,7 +111,7 @@ describe('backup', () => {
     expect(read({ ...good, data: { ...good.data, cards: undefined } })).toThrow('damaged')
     expect(() => readBackup(JSON.stringify(good), () => false)).toThrow('damaged')
   })
-  it('is either refused or still works, wherever it is damaged', async () => {
+  it('is either refused or restorable, wherever it is damaged', async () => {
     const s = filled(), best = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'c6e5', 'd2d4']
     s.saveGame({ ...game, id: 'h', moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5', 'c6e5'], result: '0-1', drill: undefined, plan: undefined, evals: best.map((b, i) => ({ cp: i > 4 ? -800 : 0, best: b, line: [b] })) })
     const good = JSON.parse(writeBackup(s.dump(), at)), places: string[][] = []

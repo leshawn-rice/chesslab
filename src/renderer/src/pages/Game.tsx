@@ -42,7 +42,6 @@ function ended(c: Chess): Pick<GameRecord, 'result' | 'ending'> | null {
 }
 
 const atLeastOneMove = (g: GameRecord, from: number) => g.moves.length >= from + 2
-/** An opponent that is never rated, in a sentence. */
 const learningFrom = (g: GameRecord) => (g.botId === 'coach' ? 'the coach' : g.botId === 'double' ? 'your double' : `a copy of ${g.botName}`)
 const playsOn = (g: GameRecord) => g.drill?.id.startsWith('review:')
 
@@ -119,7 +118,7 @@ function Table({ saved }: { saved: GameRecord }) {
     return () => { token.current++ }
   }, [game.moves, live, retry])
 
-  // Few people want to play fifty quiet moves, so a held draw ends the game early.
+  // A held draw ends the game early, so that nobody has to play fifty quiet moves.
   const { drill } = game
   const from = drill?.from ?? 0
   const holding = myTurn && drill?.goal === 'draw' && game.moves.length - from >= HOLD * 2 && (game.moves.length - from) % 10 < 2
@@ -134,7 +133,7 @@ function Table({ saved }: { saved: GameRecord }) {
     }).catch((e) => setProblem((e as Error).message))
   }, [holding, game.moves])
 
-  // In endgame practice, say when a move has given away the win or the draw. Playing on would teach nothing.
+  // In endgame practice, says when a move has given away the win or the draw, because playing on would teach nothing.
   const [slipped, setSlipped] = useState<{ at: number; text: string } | null>(null)
   const practiced = live && drill?.area === 'endgame' && drill.goal !== 'play'
   useEffect(() => {

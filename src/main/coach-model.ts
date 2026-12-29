@@ -8,23 +8,19 @@ import { COACH_MODELS, DISK_SPARE, fitOf, fitsProcessor, readDevices, recommende
 import { DownloadError, type ModelDownload } from './model-download.ts'
 
 interface Access {
-  /** llama-server, which also knows the graphics cards. */
+  /** llama-server, which can also list the graphics cards. */
   program: string
   folder: string
   download: ModelDownload
-  /** Lets the coach comment on moves with this model. Null when nothing it said was fit to show. */
+  /** Tries the model on a few moves. Null when no comment passed the check. */
   tryOut: (file: string) => Promise<{ text: string; seconds: number } | null>
-  /** Whether it runs without the graphics card, which is remembered. */
-  /** Undefined while nobody chose. */
+  /** Undefined until it was chosen. */
   alone: () => boolean | undefined
   setAlone: (on: boolean | undefined) => void
-  /** Makes it the coach's model. */
   turnOn: (file: string) => void
-  /** Which file the coach uses now. */
   inUse: () => string | undefined
   /** Why nothing may be downloaded now, or null. */
   forbidden: () => string | null
-  /** Stops using it, before its file goes. */
   turnOff: (file: string) => Promise<void>
   /** Keeps the computer awake while true. */
   busy: (on: boolean) => void
@@ -66,7 +62,6 @@ export class CoachModelSetup {
 
   /** The model that is here, whole or in part. */
   private present = () => this.models.find(this.my.download.has) ?? this.models.find((m) => this.my.download.begun(m) > 0)
-  /** The finished files by name. */
   files = (): Record<string, string> => Object.fromEntries(this.models.filter(this.my.download.has).map((m) => [m.file, this.my.download.path(m)]))
 
   /** Does everything from download to turning it on. Returns at once, and status() tells how it is going. */
@@ -88,9 +83,9 @@ export class CoachModelSetup {
     const { disk, done, computer } = await this.status()
     if (fitOf(model, computer) === 'weak') { this.phase = null; this.problem = 'This computer does not have enough memory for this model.'; return }
     if (!this.my.download.has(model) && disk !== null && disk < model.bytes - done + DISK_SPARE) { this.phase = null; this.problem = 'There is not enough room on the disk.'; return }
-    // A driver that cannot even name its cards would fail again with the model.
+    // If the driver cannot list its cards, it would fail with the model too.
     if (computer.unsure && this.my.alone() === undefined) this.my.setAlone(true)
-    // A coach that was working goes on the way it did when the new way fails.
+    // Goes back to how the coach ran before when the new way fails.
     void this.run(model, () => {
       if (!on) return ' The coach does not use it.'
       this.my.setAlone(before)
@@ -104,7 +99,7 @@ export class CoachModelSetup {
       this.phase = 'testing'
       try { this.test = await this.my.tryOut(model.file) } catch (e) {
         console.error('The coach could not be tried out:', e)
-        // The file was fine when it arrived, but may not be anymore.
+        // The file can be damaged after the download.
         this.phase = 'checking'
         if (!(await this.my.download.intact(model))) {
           await this.my.turnOff(model.file)

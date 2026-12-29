@@ -44,7 +44,7 @@ const ABOUT_GAME = ['How did I play?', 'What was my biggest mistake?', 'Where di
 /** Who wrote a comment, and the facts it was checked against if a model did. */
 const source = (said: Said | null, c: { lead: string; plain: string }): Pick<Line, 'by' | 'facts' | 'model'> => (said?.by === 'worded' ? { by: 'worded', model: said.model, facts: [c.lead, c.plain].filter(Boolean) } : { by: 'checked', facts: [] })
 
-/** The coach's side of a game or review: it comments on its own, and answers questions. Nothing here can hold up a move. */
+/** The coach's side of a game or review: it comments on its own, and answers questions. It never delays a move. */
 export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
@@ -55,7 +55,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const gone = useRef(false)
   const box = useRef<HTMLDivElement>(null)
   const on = canUseModel(settings)
-  // The opponent's move comes first, so the coach then keeps to Stockfish's comments and answers only between moves.
+  // The opponent's move comes first, so the coach then uses Stockfish's comments and answers only between moves.
   const shared = sharedModel && settings.coachUrl === LLAMA_CPP
   const talks = on && !shared
   const { voiceOn } = audioSettings(settings)
@@ -73,14 +73,14 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
 
   useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
   useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])
-  // A new move makes whatever is being said out of date.
+  // A new move cancels what is being said.
   useEffect(() => () => stopSpeaking(), [at])
   useEffect(() => {
-    // A comment left half written gets its words when the player comes back to it.
+    // A comment that was interrupted is finished when the player comes back to it.
     const before = lines.find((l) => l.at === at && !l.question)
     if (!at || (before && (before.said || !talks))) return
     let stale = false
-    // Someone clicking through a review only wants the comment where they stop.
+    // Waits until the person stops at a move, so that clicking through a review does not start comments.
     const timer = setTimeout(async () => {
       const id = before?.id ?? ++ids.current
       let plain: string[] = []

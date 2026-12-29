@@ -91,7 +91,7 @@ export function reportOn(all: RepMove[], side: Side, played: PlayedGame[], ratin
   for (const { game } of games) {
     const g = new Chess(), won = points(game, color)
     const keys = [positionKey(g.fen())], sans: string[] = []
-    // Openings are over long before move 40.
+    // Openings end long before move 40.
     try { for (const uci of game.moves.slice(0, 80)) { sans.push(g.move(uci).san); keys.push(positionKey(g.fen())) } } catch { /* The game is read up to the move that is not legal. */ }
     let own = 0
     for (let i = 0; i < sans.length; i++) {

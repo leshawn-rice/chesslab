@@ -7,7 +7,6 @@ import { useApp } from '../state'
 type What = 'progress' | 'everything'
 const PROGRESS = 'your games, including imported ones, your ratings, puzzle and practice results, finished lessons, goals and achievements, your own opening lines, your notebooks and puzzle collections, and your Chess.com and Lichess usernames'
 
-/** Clears progress, or everything, after asking. */
 export function ResetSettings() {
   const { reload } = useApp()
   const [asking, setAsking] = useState<What | null>(null)

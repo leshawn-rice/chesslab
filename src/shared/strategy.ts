@@ -1,6 +1,6 @@
-// Explains what happened over several moves: a stretch in which one side slowly got the better game without a big mistake by the
-// other. Each thing said about it can be seen on the board and lasted to the end of the stretch. When nothing of that kind
-// changed, the stretch is left out, because then there is no honest story to tell.
+// Explains a stretch of several moves in which one side slowly got the better game without a big mistake by the other.
+// Each reason given can be seen on the board and lasted to the end of the stretch. Without such a reason
+// the stretch is left out.
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import { capital, list, nameFor, other, standing, type Company } from './facts'
@@ -13,19 +13,19 @@ const itsOwn = (has: string) => (has === 'your' ? 'yours' : has === 'my' ? 'mine
 type Kind = 'material' | 'passed' | 'king' | 'file' | 'outpost' | 'weak' | 'development' | 'mobility' | 'pair' | 'activeKing'
 interface Fact { kind: Kind; /** The half move that brought it about. */ ply: number; say: (v: Company) => string; /** Material that was won at different moments, which is a slow story by itself. */ slow?: boolean }
 
-/** Winning chances that one side must gain, in percent, for a stretch to be worth a story. */
+/** Winning chances that one side must gain, in percent, for a stretch to count. */
 const GAIN = 16
 const SHORTEST = 10
 const LONGEST = 40
 /** From here on, the text calls it slow. */
 const SLOW = 16
-/** More than this lost again on the way, and it was a back and forth, not a slow change. */
+/** A stretch that lost more than this again on the way went back and forth, and is left out. */
 const DIP = 12
-/** Someone who already stood this well was only finishing the job. */
+/** Someone who already stood this well was only finishing the game. */
 const AHEAD = 62
 /** Someone who still stands worse than this at the end did not turn the game. */
 const HOPE = 40
-/** One move that did more than this part of it was the story by itself. */
+/** When one move did more than this part of the gain, it explains the stretch by itself. */
 const ONE = 0.45
 /** A reason has to be there before this part of the gain is still to come. */
 const LEFT = 1 / 3
@@ -89,7 +89,7 @@ function traded(views: Views, moves: ReviewedMove[], from: number, to: number, s
   // Captures are followed until the position is quiet, on both ends.
   const takes = (i: number) => i < moves.length && moves[i].san.includes('x')
   const run = (i: number) => { let k = i; while (takes(k) && k < i + 8) k++; return k }
-  // In a story, one quiet move may come between when the side of the story wins something with its next move, as after a fork.
+  // One quiet move may come between when the gaining side wins something with its next move, as after a fork.
   const quiet = (i: number) => {
     const k = run(i)
     if (range || !takes(k + 1) || mover(moves[k + 1]) !== side || worth(moves[k + 1]) < 3) return k
@@ -112,7 +112,7 @@ function traded(views: Views, moves: ReviewedMove[], from: number, to: number, s
   const made = moves.slice(begin, end).filter((m) => mover(m) === side && m.san.includes('=')), crowned = Math.min(made.length, Math.max(0, net.q))
   net.q -= crowned
   net.p += crowned
-  // A bishop for a knight is an even trade, so only the rest is worth a word.
+  // A bishop for a knight is an even trade, so only the rest is mentioned.
   const minor = net.b * net.n < 0 ? Math.min(Math.abs(net.b), Math.abs(net.n)) : 0
   if (minor) { const up = Math.sign(net.b); net.b -= up * minor; net.n += up * minor }
   const points = types.reduce((n, t) => n + net[t] * WORTH[t], 0)
@@ -152,7 +152,7 @@ function factsOf(views: Views, moves: ReviewedMove[], from: number, to: number, 
     else if (old && b.up(side, top.r) - a.up(side, old.r) >= 2) add('passed', moves.findIndex((m, i) => i >= from && m.uci.startsWith(old.square)), (v) => `${nameFor(side, v).has} passed pawn went from ${old.square} to ${top.square}`)
   }
 
-  // One step from a queen is always worth a word, however late it got there.
+  // One step from promotion is always mentioned, however late it got there.
   if (top && b.up(side, top.r) === 6 && !out.some((f) => f.kind === 'passed') && !(a.on(side, 'p').some((p) => p.square === top.square))) out.push({ kind: 'passed', ply: to - 1, say: (v) => `${nameFor(side, v).has} pawn got to ${top.square}, one step from becoming a queen` })
 
   const queens = (v: View) => v.on(side, 'q').length > 0
@@ -237,7 +237,7 @@ export function stretchesOf(moves: ReviewedMove[], evals: Evaluation[], first = 
     search(lo, best.from)
     // When one move did most of it, the change was not a slow one.
     const { from, to, side, gain } = best, facts = Math.max(...moves.slice(from, to).filter((m) => mover(m) !== side).map((m) => m.loss)) > gain * ONE ? [] : factsOf(views, moves, from, to, side, chance)
-    // Winning material by itself is a tactic. It belongs to a story only when something else came first.
+    // Winning material by itself is a tactic. It only counts here when something else came first.
     if (facts.some((f) => f.kind !== 'material' || f.slow)) out.push({ from: best.from, to: best.to, side: best.side, facts })
     search(best.to, hi)
   }

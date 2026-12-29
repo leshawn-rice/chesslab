@@ -1,5 +1,5 @@
-// Words a language model may use when it puts the coach's facts into its own words. Anything else could be a claim that
-// nobody has checked, such as "it locks the center" or "bishops are worth less than knights", so it is refused.
+// Words a language model may use when it rephrases the coach's facts. Anything else could be a claim that
+// was not checked, such as "it locks the center" or "bishops are worth less than knights", so it is refused.
 
 const PLAIN = new Set(`a an the and or but so because since while with without from to of on in at by for as into onto it its this that these those which who what when where how why
 than then now next also just simply here there their they them your you i my me we our his her him he she opponent opponents white black

@@ -56,7 +56,7 @@ describe('a damaged row', () => {
     let tried = 0
     for (const column of columns) for (const value of bad) {
       copyFileSync(whole, file)
-      // The test runner needs an answer now and then.
+      // Gives the test runner a chance to answer, or it reports a timeout.
       await new Promise((done) => setImmediate(done))
       try { sql((d) => d.prepare(`UPDATE ${table} SET ${column} = ? WHERE rowid = (SELECT MIN(rowid) FROM ${table})`).run(value)) } catch { continue }
       tried++
@@ -89,7 +89,7 @@ describe('a damaged row', () => {
       })
     }
   })
-  it('gives way to the next score', () => {
+  it('is replaced by the next score', () => {
     for (const value of ['x', 9223372036854775807n]) {
       sql((d) => d.prepare("UPDATE scores SET best = ? WHERE mode = 'rush'").run(value))
       open((s) => { expect(s.saveScore('rush', 3)).toEqual({ best: 3, record: true }); expect(s.bestScores()).toEqual({ rush: 3, rush5: 7 }) })

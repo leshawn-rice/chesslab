@@ -1,5 +1,5 @@
-// Questions about things ChessLab does not work out, such as long-term plans or whether a king is weak. It says so before
-// it tells what it does know. Otherwise the player would take the facts about a move for the answer.
+// Questions about things ChessLab does not work out, such as long-term plans or whether a king is weak. It says so first, and then
+// what it does know, so that the player does not take the facts about a move for the answer.
 import { Chess, type Color } from 'chess.js'
 import { capital, list, nameFor, other, type Company } from './facts'
 import { Structure } from './structure'

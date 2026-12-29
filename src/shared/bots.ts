@@ -33,7 +33,7 @@ export const STRONGEST_DOUBLE = 3000
 
 /** The characters' ratings come from games between them and Stockfish at set strengths (measure-bots.mjs and
  * play-reviewed-games.mjs in scripts), about 1500 in all. Up to Milo they are off by up to 150 points, and from Hugo by up to 100.
- * Pip has nobody weaker to play, so 100 is a rough guess.
+ * Pip has no weaker opponent to measure against, so 100 is a guess.
  * They are on Stockfish's scale. Lichess ratings run higher: about the same up to 1000, 100 to 200 more at 1450, and 200 to 400 more from 1750.
  * Measure again after changing a level. */
 export const BUILT_IN_BOTS: Bot[] = [
@@ -74,16 +74,16 @@ export function coachOpponent(rating: number, style?: Style): { bot: Bot; rating
   const base = { id: 'coach', name: 'Coach', badge: 'C', blurb: '' }
   if (!style && rating > MAIA.max) return { bot: { ...base, kind: 'stockfish' }, rating }
   if (!style && rating >= MAIA.min) return { bot: { ...base, kind: 'maia' }, rating }
-  // Between two house bots, with neither one's habits. A style that was asked for works only here.
+  // Between two house bots, without either one's habits. A style that was asked for works only here.
   const ladder = BUILT_IN_BOTS.flatMap((b) => (b.kind === 'house' ? [{ at: b.rating!, level: b.level }] : []))
   const i = Math.max(0, ladder.findLastIndex((b) => b.at <= rating))
   const low = ladder[i]
   const high = ladder[i + 1] ?? low
   const t = high === low ? 0 : Math.max(0, (rating - low.at) / (high.at - low.at))
   const mix = (a: number, b: number) => a + (b - a) * t
-  // The strongest bots search in another way, so there is nothing in between: take the nearer one.
+  // The strongest bots search in another way, so nothing in between is possible: take the nearer one.
   if (low.level.strong !== high.level.strong) return { bot: { ...base, kind: 'house', level: styled((t < 0.5 ? low : high).level, style) }, rating }
-  // How far a bot looks ahead has no halfway, so that comes from the nearer one.
+  // Search depth cannot be mixed, so it comes from the nearer bot.
   const { depth, quiesce, timeMs, strong } = (t < 0.5 ? low : high).level
   return { bot: { ...base, kind: 'house', level: styled({ depth, quiesce, timeMs, ...(strong ? { strong } : {}), noise: mix(low.level.noise, high.level.noise), blunder: mix(low.level.blunder, high.level.blunder) }, style) }, rating }
 }

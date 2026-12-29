@@ -1,9 +1,9 @@
-// When something practiced should come back. Used for puzzles, own mistakes and opening lines, and it knows nothing about any of them.
+// When something practiced should come back. Used for puzzles, own mistakes and opening lines.
 //
 // This is FSRS-6 with its published default weights (MIT License, Copyright (c) 2022 Open Spaced Repetition). It keeps two numbers
 // for each card: stability, the days until the chance of remembering falls to 90%, and difficulty, from 1 to 10. Unlike fixed steps,
-// it uses how late or early a review came. The weights were fitted to flashcards. Fitting them to one person takes
-// hundreds of reviews, so ChessLab does not try.
+// it takes into account how late or early a review came. The weights were fitted to flashcards. Fitting them to one person takes
+// hundreds of reviews, so ChessLab does not do that.
 const W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542]
 const DECAY = -W[20]
 const FACTOR = 0.9 ** (1 / DECAY) - 1
@@ -66,7 +66,7 @@ export function schedule(old: Card | null, grade: Grade, now: Date, learnedAfter
     const { stability: s, difficulty: d } = old
     const days = Math.max(0, (now.getTime() - Date.parse(old.seen)) / DAY)
     const r = recallChance(old, now)
-    // Repeating something right away proves little, so it never counts as more than remembered.
+    // Repeating something right away proves little, so it counts as remembered at most.
     const g = days < 1 && grade === 4 ? 3 : grade
     if (days < 1) {
       const by = Math.exp(W[17] * (g - 3 + W[18])) * s ** -W[19]

@@ -196,4 +196,4 @@ test('a site rating can set the starting level, and games can be filtered by sit
   await expect(page.getByText('512').first()).toBeVisible()
 })
 
-test('nothing went wrong in the window', () => expect(problems).toEqual([]))
+test('no errors in the window', () => expect(problems).toEqual([]))

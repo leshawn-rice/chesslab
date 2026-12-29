@@ -75,7 +75,6 @@ export function promote(tree: Tree, id: number): Tree {
   }
   return { ...tree, nodes }
 }
-/** Deletes a move and all that follows it. */
 export function removeMove(tree: Tree, id: number): Tree {
   if (id === 0) return tree
   const nodes = { ...tree.nodes }

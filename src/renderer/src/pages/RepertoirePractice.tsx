@@ -152,7 +152,7 @@ function Line({ run, side, all, onAll, onNext, onStop }: { run: Run; side: Side;
       if (!missed.includes(ply)) record(cardId.repertoire(side, next.key), true)
       setSaid({ kind: '', title: next.san, text: next.note || 'That is your move here.' })
       setShow(false); setPly(ply + 1)
-      // The person's own choice may be a weak move, and practice should not drill it in silence.
+      // The person's own choice may be a weak move, so practice points that out.
       api('openings:judge', { moves: [...played, uci], color }).then((j) => { if (alive.current && !sound(j)) setWeak({ ply, text: `Stockfish does not like ${next.san} here. ${j.says}` }) }).catch(() => {})
       return
     }

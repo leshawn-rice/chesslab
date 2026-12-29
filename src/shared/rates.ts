@@ -45,7 +45,7 @@ export function rateChange(before: Tally[], after: Tally[], chance: number): Exc
   const b = sum(before), a = sum(after), withIt = a.count + b.count, all = a.of + b.of
   if (!a.of || !b.of) return 'steady'
   const better = a.count / a.of < b.count / b.of
-  // Quick, and enough to rule out most: bunching only makes a change less certain.
+  // Quick, and it rules out most cases: bunching only makes a change less certain.
   if ((better ? fewerBy(a.count, a.of, withIt, all) : fewerBy(b.count, b.of, withIt, all)) >= chance) return 'steady'
   const gap = Math.abs(a.count / a.of - b.count / b.of) - 1e-9, games = [...before, ...after]
   const side = Math.min(before.length, after.length), smallIsAfter = side === after.length

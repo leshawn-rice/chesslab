@@ -1,5 +1,5 @@
-// Answers to the player's questions. ChessLab picks the facts that answer a question and states the verdict and the score itself.
-// The model may only put the rest into words, under the same checks as its comments.
+// Answers to the player's questions. ChessLab picks the facts and states the verdict and the score itself.
+// The model only rephrases the rest, under the same checks as its comments.
 import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { factsOf, knownOf, NO_JUDGING, VOICE, type CoachQuestionAsked, type Message, type Moment } from './coach'
@@ -144,7 +144,7 @@ export function answerHolds(text: string, q: CoachQuestionAsked, a: Answer): boo
 
 
 export const NO_ANSWER = 'I have no checked answer to that. I can tell you about a move, what is under attack, who stands better, or what to play next.'
-/** The answer without a model's help. Never empty: before the first move, for example, there is nothing to say about the last one. */
+/** The answer without a model. Never empty: without any facts, as before the first move, it says so. */
 export const plainAnswer = (a: Answer): string => (a.general ? a.start : [a.start, ...a.facts, a.danger].filter(Boolean).join(' ')) || NO_ANSWER
 
 /** Whether there is nothing left for the model to say. */

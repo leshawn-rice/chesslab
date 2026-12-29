@@ -90,11 +90,11 @@ describe('coach', () => {
   it.each([
     [true, 'It moved the knight that was shielding their queen, so you can take it with Bxd1. Capturing your pawn with dxc4 was better.'],
     [true, "Your opponent's knight left f3, and now you can win their queen on d1 with your bishop."],
-    // Who stands better is for ChessLab to say, whichever way round it is.
+    // Only ChessLab says who stands better, whichever way round it is.
     ...['You are winning now.', 'This puts you in a winning position.', 'You have a winning position.', 'You are currently winning.', 'You keep your clear advantage.', 'Your position is winning.', 'Your opponent is in serious trouble.', 'Now you are much better.', 'That leaves them clearly worse.', 'It is still a good game for you.'].map((s): [boolean, string] => [false, s]),
     [false, 'This move allows your opponent to lose control of the center.'],
     [false, "Your f5 bishop can take the queen."],
-    // What the coach really said.
+    // Real answers from a model.
     [false, 'It ignores the immediate opportunity to win your queen. By playing Ne5 instead of capturing on d1, White missed a chance to gain a massive material advantage.'],
     [false, 'Your opponent could have taken your queen with Bxd1.'],
     [false, 'Your opponent can take the queen on d1.'],
@@ -123,7 +123,7 @@ describe('coach', () => {
     const k = momentOf(v, { cp: 0, best: 'd8d7' }, { cp: 0, best: 'd2d4' })
     expect(factsOf(k, v).join(' ')).toContain("takes your opponent's knight on d7 in return")
     expect(staysOnFacts("You take your opponent's knight on d7 for free.", k, v)).toBe(false)
-    // Something taken somewhere else is a different matter.
+    // Something taken on another square does not count.
     const h = new Chess('4k3/8/8/3r4/8/2p5/1P6/3RK3 w - - 0 1')
     const first = h.move('bxc3')
     expect(ideasOf(h.fen(), 'Rxd1+', me, first)[0]).toBe('takes your rook on d1')
@@ -192,14 +192,14 @@ describe('coach', () => {
       expect(answerHolds('Your f6 was too early.', q, a)).toBe(false)
     })
 
-    it('has something to say without the model', () => {
+    it('gives an answer without the model', () => {
       expect(plainAnswer(ask('b', 'What should I play?').a)).toMatch(/^It is your move\. The best move for you is Bxd1\./)
       expect(plainAnswer(ask('b', 'Tell me a joke').a)).toContain('I have no checked answer to that')
       expect(answerPrompt(ask('b', 'Why was that bad?').q, ask('b', 'Why was that bad?').a)[1].content).toContain('Question: Why was that bad?')
     })
   })
 
-  it('its own facts always pass its own check', () => {
+  it('facts pass the check for model answers', () => {
     // Games with plenty of loose pieces, seen from every side.
     let seed = 7
     const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
@@ -228,7 +228,7 @@ describe('coach', () => {
   })
 })
 
-describe('found by the second review', () => {
+describe('regressions', () => {
   const me = { color: 'w' as const, playing: false }
   it('does not say that a check protects something', () => {
     // After Qxd7+ the king has to answer first, but c2 is no safer than before.

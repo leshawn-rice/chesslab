@@ -19,7 +19,7 @@ describe('the puzzle library', () => {
     const two = [p('a', 900, { opening: 'french' }), p('b', 1000, { themes: [] })]
     expect(readPuzzles(two.map(writePuzzle).join('\r\n') + '\r\n')).toEqual(two)
   })
-  it('explains every kind of puzzle without a gap', () => {
+  it('explains every kind of puzzle', () => {
     for (const x of all.filter((_, i) => i % 97 === 0)) {
       const text = explain(x)
       expect(text.length, x.id).toBeGreaterThan(15)

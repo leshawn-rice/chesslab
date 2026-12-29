@@ -1,4 +1,4 @@
-// The puzzle library: what puzzles can be chosen by, how they are stored, and what is said about one once it is over.
+// The puzzle library: filters, storage format, and the explanation after a puzzle.
 import { Chess } from 'chess.js'
 import type { Puzzle } from './api'
 import { gainOf, ideasOf, list, passed, takes, threatOn } from './facts'
@@ -35,7 +35,7 @@ export const STEP = 250
 export const fits = (p: Puzzle, c: PuzzleChoice, inCollection?: ReadonlySet<string>) =>
   (!c.theme || p.themes.includes(c.theme)) && (!c.opening || p.opening === c.opening) && (!c.long || p.moves.length >= 6) && (!c.collection || !!inCollection?.has(p.id))
 
-/** Ready-made collections. Each is a choice with a reason to make it. */
+/** Ready-made collections. */
 export const COLLECTIONS: { id: string; name: string; about: string; choice: PuzzleChoice }[] = [
   { id: 'safe', name: 'Protect your pieces', about: 'Something of yours can be taken. Find the one move that keeps everything.', choice: { theme: 'keepSafe' } },
   { id: 'defend', name: 'Defend with one move', about: 'You are under pressure, and only one move holds.', choice: { theme: 'defensiveMove' } },
@@ -52,7 +52,7 @@ export const COLLECTIONS: { id: string; name: string; about: string; choice: Puz
  * they cannot, and the line wins nothing itself. `line` starts with the move.
  */
 export function savesPiece(fen: string, line: string[]): boolean {
-  // The quick question first. Most puzzles win something, if only with their last move.
+  // The cheap check first. Most puzzles win something, if only with their last move.
   if (Math.abs(lineWins(fen, line, true)) >= 2) return false
   const before = passed(fen)
   if (!before) return false

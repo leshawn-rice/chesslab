@@ -1,5 +1,5 @@
-// What the coach knows about a move, worked out from the rules and Stockfish. The language model only puts it into words,
-// and `staysTrue` checks those words against the same facts.
+// What the coach knows about a move, from the rules and Stockfish. The language model only rephrases it,
+// and `staysTrue` checks the result against the same facts.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import { CHECKMATE, type Evaluation, type Verdict } from './review'
@@ -62,7 +62,7 @@ export function takes(fen: string, m: Move, v: Company, form: 'takes' | 'taking'
   return `${form} ${nameFor(other(m.color), v).has} ${NAMES[m.captured!]} ${m.isEnPassant() ? 'in passing' : `on ${m.to}`}${price}`
 }
 
-/** What a move plainly does, worked out from the rules, so that nothing has to be guessed. */
+/** What a move does, from the rules. */
 export function ideasOf(fen: string, san: string, v: Company, after?: Move | null): string[] {
   const g = new Chess(fen)
   const m = g.move(san)
@@ -93,7 +93,7 @@ export function ideasOf(fen: string, san: string, v: Company, after?: Move | nul
   // A check limits the replies, so a piece that cannot be taken right after it is not protected by that.
   const saved = free && !g.isCheck() && g.board().flat().find((p) => p && p.color === m.color && p.type !== 'k' && p.square !== m.to && threatOn(free, p.square) && !threatOn(g, p.square))
   if (saved) out.push(`protects ${mine} ${NAMES[saved.type]} on ${saved.square}`)
-  // On move 50 nobody brings a piece into the game anymore.
+  // After the opening, "brings a piece into the game" no longer fits.
   if (Number(fen.split(' ')[5] ?? 1) <= 20 && (m.piece === 'n' || m.piece === 'b') && m.from[1] === (m.color === 'w' ? '1' : '8') && m.to[1] !== m.from[1]) out.push(`brings ${mine} ${NAMES[m.piece]} into the game`)
   if (m.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(m.to)) out.push('takes space in the center')
   return out
@@ -243,7 +243,7 @@ const STANDING = new RegExp([
   "(?:\\b(?:is|are|am|stay\\w*|remain\\w*|about|roughly|now|keep\\w*)|['’](?:re|m|s))\\s+(?:\\w+\\s+){0,3}(?:better|equal|even|level|stronger|weaker)\\b",
   '\\b(?:better|good|great|strong|solid|bad|poor|difficult|tough|equal|level|clear|promising|lost|won)\\s+(?:game|chances|shape|standing|spot|place|situation|footing)\\b'
 ].join('|'), 'i')
-/** Whether a text says who stands better. The model gets that wrong now and then, so it may never say it: ChessLab adds it from the score. */
+/** Whether a text says who stands better. The model sometimes gets that wrong, so it may not say it, and ChessLab adds it from the score. */
 export const judges = (text: string) => STANDING.test(text)
 
 /** Pieces said to stand on a square, as "bishop f5", whether written "bishop on f5" or "f5 bishop". */
@@ -321,7 +321,7 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
   // Advice has to name the move, because only that move is known to be good.
   if (text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:should|ought to|needs? to|supposed to)\b/i.test(s) && !sansIn(s).length && !squaresIn(s).length && !/\bcastl/i.test(s))) return false
   if (about.verdict !== 'best' && about.verdict !== 'good' && text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:is|was|it's) (?:still )?(?:a|the) (?:very |really )?(?:good|great|excellent|strong|solid|best|perfect|correct|right|smart|nice) (?:move|choice|idea|decision|play)\b/i.test(s) && !about.moves.some((m) => m.when !== 'played' && sansIn(s).map(plain).includes(plain(m.san))))) return false
-  // Words that say nothing, or that a piece stays when the move was a capture.
+  // Empty phrases, or a piece that "stays" when the move was a capture.
   if (/\bmaintain\w*|\b(?:current|existing) (?:setup|structure|formation|arrangement)\b|\b(?:keep|stay|remain)\w*\b[^.]*\bon the board\b/i.test(text)) return false
   for (const word of ['inaccura', 'mistake', 'blunder']) if (low.includes(word) && !about.verdict.startsWith(word)) return false
   const good = about.verdict === 'best' || about.verdict === 'good'

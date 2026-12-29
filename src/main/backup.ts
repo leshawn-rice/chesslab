@@ -116,7 +116,7 @@ export const writeBackup = (data: BackupData, at: Date): string => JSON.stringif
 const LOCKED = 2
 const bytes = (n?: number) => z.string().regex(/^[A-Za-z0-9+/]+=*$/).transform((s) => Buffer.from(s, 'base64')).refine((b) => !n || b.length === n)
 const Locked = z.object({ app: z.literal('ChessLab'), format: z.literal(LOCKED), salt: bytes(16), iv: bytes(12), tag: bytes(16), data: bytes() })
-// Slow on purpose, so that guessing a password takes long.
+// Slow on purpose, against guessing passwords.
 const keyFrom = (password: string, salt: Buffer) => new Promise<Buffer>((done, fail) => scrypt(password.normalize('NFC'), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 2 ** 28 }, (e, key) => (e ? fail(e) : done(key))))
 export async function lockBackup(file: string, password: string): Promise<string> {
   const salt = randomBytes(16), iv = randomBytes(12), c = createCipheriv('aes-256-gcm', await keyFrom(password, salt), iv)
@@ -146,7 +146,7 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
   return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
 }
 
-/** Whether a backup may name this model file. Not on another computer: looking there would already tell it who is asking. */
+/** Whether a backup may name this model file. Network paths are refused, because opening one already contacts the other computer. */
 export const modelPath = (file: string): boolean => isAbsolute(file) && !/^[\\/]{2}/.test(file) && /\.gguf$/i.test(file)
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
@@ -172,7 +172,7 @@ export function readBackup(file: string, isBot = (b: unknown) => CustomBotSchema
   if (!unique(d.games.map((g) => g.id)) || !unique(d.lessons.map((l) => l.lesson_id)) || !unique(d.puzzles.map((p) => p.puzzle_id)) || !unique(d.cards.map((c) => c.id)) || !unique(d.sites.map((s) => s.site)) || !unique(d.lines.map((l) => l.id)) || !unique(d.scores.map((s) => s.mode)) || !unique(d.bots.map((b) => b.id))) throw new Error('That backup is damaged, so ChessLab left your data as it is.')
   const settings = Object.fromEntries(Object.entries(d.settings).filter(([k]) => k in SETTINGS))
   return {
-    // A later version might read a row that this one cannot. For a bot or a setting that could mean a program or a server nobody was asked about.
+    // A later version might accept a row that this one refuses. For a bot or a setting, that could start a program or contact a server without asking.
     data: { ...d, settings, damaged: d.damaged.filter((x) => x.table !== 'custom_bots' && x.table !== 'settings') },
     leftOut: d.damaged.filter((x) => x.table === 'custom_bots').length,
     summary: { createdAt: raw.createdAt as string, games: d.games.length, lessons: d.lessons.filter((l) => l.done).length, puzzles: d.puzzles.filter((p) => p.solved).length }

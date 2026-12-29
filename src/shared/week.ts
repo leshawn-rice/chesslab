@@ -1,4 +1,4 @@
-// The training plan for one week: one thing to work on, the reason, and a few things to do that ChessLab already has.
+// The training plan for one week: one thing to work on, the reason, and a few things to do.
 // It works on the same thing as the advice on the Statistics page. What is done is always counted from saved activity.
 import { z } from 'zod'
 import { recommendLessons, type Course, type Lesson } from './content'
@@ -262,7 +262,7 @@ function fill(items: WeekItem[], minutes: number, p: Pick<WeekPlan, 'from' | 'un
   let room = minutes
   for (let round = 0; round < 12; round++) {
     let added = false
-    // Beginners start with the lesson, and everyone else with the thing to work on.
+    // Beginners start with the lesson, everyone else with practice.
     const turn = key === 'start' ? [lesson, ...offers] : [offers[0], lesson, ...offers.slice(1)]
     for (const t of turn) {
       const o = typeof t === 'function' ? t() : t
@@ -289,7 +289,7 @@ function build(f: WeekFacts, base: Pick<WeekPlan, 'from' | 'until' | 'minutes' |
 /** The plan as it should be now: the saved one, one that follows new results, or one for a new week. */
 export function planWeek(saved: WeekPlan | null, f: WeekFacts, change: WeekChange = {}): WeekPlan {
   const now = f.now.toISOString()
-  // A clock that was set back must not keep a plan from the future.
+  // If the clock was set back, a plan from the future is dropped.
   let plan = saved && saved.from <= new Date(f.now.getTime() + DAY).toISOString() ? saved : null
   if (!plan || plan.until <= now) {
     const goal = saved?.goal ?? 'auto', minutes = saved?.minutes ?? 60

@@ -61,7 +61,6 @@ export class BareBoard {
       for (const d of [-1, 1]) if ((m.to & 7) + d >= 0 && (m.to & 7) + d < 8 && on[m.to + d] === 9 - this.turn) ep = (m.from + m.to) / 2
     return new BareBoard(on, this.turn ? 0 : 8, ep)
   }
-  /** Every legal move. */
   moves(): Step[] {
     if (this.list) return this.list
     const out: Step[] = [], { on, turn } = this

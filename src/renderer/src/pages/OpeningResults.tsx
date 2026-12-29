@@ -7,7 +7,6 @@ import { api } from '../api'
 import { Empty, PageHeader } from '../components/ui'
 
 const FEW = 5
-/** How the person's games went, by opening and color. */
 export function OpeningResultsPage() {
   const [data, setData] = useState<{ results: OpeningResult[]; courses: OpeningCourse[] } | null>(null)
   const [error, setError] = useState('')

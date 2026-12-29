@@ -11,7 +11,7 @@ import { exactResult, inTables, slip } from '../src/shared/tablebase'
 
 const tb = new Tablebase(['content/tablebases'])
 describe('exact endgame results', () => {
-  it('knows famous endings', () => {
+  it('knows the results of well-known endings', () => {
     const wdl = (fen: string) => tb.wdl(fen)
     expect(wdl('4k3/8/4K3/8/4P3/8/8/8 w - - 0 1')).toBe(2)
     expect(wdl('4k3/8/8/4K3/4P3/8/8/8 b - - 0 1')).toBe(0)
@@ -38,7 +38,7 @@ describe('exact endgame results', () => {
     expect(lost.wdl).toBe(-2)
     expect(lost.moves[0].dtz).toBeLessThanOrEqual(lost.moves.at(-1)!.dtz)
   })
-  it('agrees with itself: a position is worth what its best move leads to', () => {
+  it('gives a position the value of its best move', () => {
     let seed = 7
     const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n
     let seen = 0

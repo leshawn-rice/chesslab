@@ -13,7 +13,7 @@ const engine = { look: (f: string) => bots.look(f), several: (f: string) => bots
 const START = new Chess().fen()
 const t = (lines: string[][], stands: Thought['stands'] = lines.map(() => null), choice: number | null = null): Thought => ({ lines, stands, choice })
 
-describe('the steps of thinking a position through', () => {
+describe('steps of "Think it through"', () => {
   it('asks for candidates, then an answer to each, then a choice', () => {
     const [one] = LEVELS
     expect(stepOf(START, NOTHING, one)).toEqual({ kind: 'candidate', left: 2 })

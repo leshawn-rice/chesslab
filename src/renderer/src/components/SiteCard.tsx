@@ -22,7 +22,7 @@ export function SiteCard({ account, onChange }: Props) {
   const main = mainRating(account)
   const shown = histories.find((h) => h.pace === (pace || main?.pace)) ?? histories[0]
   const values = shown?.points.map((p) => p[1]) ?? []
-  // Once rated games against bots exist, they say more than another site does.
+  // Rated games against bots say more than another site's rating.
   const level = main && ratingHistory(games).length === 1 ? fromSite(main.rating, site) : null
   const old = readPlacement(settings.placement)
   return (

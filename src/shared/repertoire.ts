@@ -1,5 +1,5 @@
-// A repertoire is a set of moves, each kept with the position it is played from. Lines that reach the same position by
-// another order of moves meet there by themselves, so an answer has to be learned only once.
+// A repertoire is a set of moves, each stored with the position it is played from. Lines that reach the same position by
+// another order of moves share its answer, so it has to be learned only once.
 import { Chess } from 'chess.js'
 import { z } from 'zod'
 import { positionKey } from './engine'
@@ -25,7 +25,7 @@ export type RepRef = Pick<RepMove, 'side' | 'key' | 'uci'>
 export interface RepChange { put: RepMove[]; drop: RepRef[] }
 
 export const START_KEY = positionKey(START_FEN)
-/** Moves on each side. Enough for a serious player, and still quick to draw. */
+/** Moves on each side. More would make drawing the tree slow. */
 export const MOST_MOVES = 5000
 /** Half-moves kept of any line. */
 export const DEEPEST = 60

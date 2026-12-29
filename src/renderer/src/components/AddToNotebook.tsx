@@ -4,11 +4,11 @@ import { Link } from 'react-router-dom'
 import { LONGEST_NAME, type Draft, type NotebookHead } from '@shared/notebook'
 import { api } from '../api'
 
-/** The notebook used last, which is most likely the next one too. */
+/** The notebook used last, offered first. */
 let usual = ''
 const NEW = 'new'
 
-/** Puts what is on the screen into a study notebook, as a new chapter. */
+/** Adds what is on the screen to a study notebook, as a new chapter. */
 export function AddToNotebook({ make, plain, label = 'Add to a notebook', onAdded }: { make: () => Draft; /** An ordinary button, for beside others that are. */ plain?: boolean; label?: string; /** Called with the way to the new chapter. */ onAdded?: (to: string) => void }) {
   const [books, setBooks] = useState<NotebookHead[] | null>(null)
   const [open, setOpen] = useState(false)

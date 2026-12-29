@@ -1,5 +1,5 @@
-// A faster, better informed search for the strongest house bots. It remembers positions it has seen,
-// tries likely moves first and skips hopeless ones, so it sees much further in the same time.
+// A faster search with a better evaluation, for the strongest house bots. It remembers positions it has seen,
+// tries likely moves first and skips hopeless ones, so it looks further in the same time.
 import { dead, type Board, type Move } from './engine'
 
 // The same numbers as in engine.ts, which imports this file.

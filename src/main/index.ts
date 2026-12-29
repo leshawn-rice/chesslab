@@ -61,7 +61,6 @@ let llama: LlamaServer
 let trainer: Trainer
 let voice: VoiceEngine
 const reviews = new Map<string, Promise<Evaluation[]>>()
-/** Games whose review someone is waiting for. */
 const awaited = new Set<string>()
 const quality = () => qualityOf(store.settings().analysis)
 const look = (fen: string) => bots.look(fen, quality())
@@ -74,7 +73,6 @@ const trusted = new Set<string>()
 const resource = (...p: string[]) => join(app.isPackaged ? process.resourcesPath : app.getAppPath(), ...p)
 const unpacked = (...p: string[]) => join(app.getAppPath().replace(/app\.asar$/, 'app.asar.unpacked'), ...p)
 let practice: PracticeContent | null = null
-/** Made at first use. */
 function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(() => (it ??= make()), { reset: () => { it = null } }) }
 const practiceContent = () => (practice ??= loadPractice(resource('content')))
 let choices: OpeningChoice[] | null = null
@@ -163,7 +161,6 @@ function voiceFor(text: string, ahead: boolean): Promise<unknown> {
 }
 /** Holds text for a moment, so that it appears together with its voice. */
 const withVoice = async (text: string) => { await Promise.race([voiceFor(text, false), new Promise((r) => setTimeout(r, 500))]); return text }
-/** Starts on the first sentence as soon as the model has finished it. */
 function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true): (soFar: string) => void {
   let begun = false
   return (soFar) => {
@@ -198,7 +195,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
         const start = leftOpening(m, view)
         const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
         const lead = leadOf(m, view)
-        // A second try often gets it right. After that, the facts speak for themselves.
+        // A second try often works. After that the facts are used without the model.
         for (const heat of [0.3, 0.6]) {
           const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
           if (stop.signal.aborted) return null
@@ -217,7 +214,6 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const mine: NonNullable<typeof writing> = (writing = { key, stop, text: Promise.resolve().then(work) })
   return mine.text
 }
-/** Raised whenever the list of comments to prepare changes. */
 let aim = 0
 
 const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.rivals().map(rivalBot), ...store.customBots()]
@@ -264,7 +260,7 @@ function swapData(d: BackupData): string[] {
   const allowed = mayReturn(d.bots, trusted)
   // The same goes for model files: those known here stay, others only if they are there.
   let models: Record<string, unknown> = {}
-  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
+  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth refusing the backup. */ }
   const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && modelPath(e[1]) && existsSync(e[1]))
   // Whether the graphics card works belongs to this computer, not to the backup.
   const { coachAlone } = store.settings()
@@ -274,7 +270,7 @@ function swapData(d: BackupData): string[] {
   return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
 }
 
-/** Characters, or bytes, read from files at a time. */
+/** Characters or bytes. */
 const LARGEST_IMPORT = 50_000_000
 // Tests answer for the chess sites themselves, and only when the app is not installed.
 const testHost = app.isPackaged ? undefined : process.env.CHESSLAB_SITES
@@ -283,7 +279,6 @@ const chessSites = new ChessSites(() => store, (url, init) => net.fetch(url, ini
 const tableFolder = () => join(app.getPath('userData'), 'tablebases')
 const tablebase = lazy(() => new Tablebase([resource('content', 'tablebases'), tableFolder()]))
 const tableDownload = lazy(() => new TableDownload(tableFolder(), (url, init) => net.fetch(url, init), testHost && `${testHost}/tables`))
-/** llama.cpp, which runs models inside ChessLab. */
 const llamaProgram = () => (app.isPackaged ? resource('llama', LLAMA_PROGRAM) : resource('vendor', 'llama', LLAMA_PROGRAM))
 const modelFolder = () => join(app.getPath('userData'), 'models')
 let awake: number | null = null
@@ -464,13 +459,13 @@ const handlers: Handlers = {
   },
   'coach:ask': async (q) => {
     const { coachUrl: url, coachModel: model } = store.settings()
-    // A question matters more than the comment being written.
+    // Questions come before the comment being written.
     writing?.stop.abort()
     aim++
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
     const asked = { ...q, question: q.question.slice(0, 500) }
-    // Most questions are answered from the board and Stockfish alone.
+    // Most questions need no model.
     const checked = fromLessons(asked.question, knowledge())
     const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
     if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
@@ -485,7 +480,7 @@ const handlers: Handlers = {
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
     const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
-    // The model would only guess about these.
+    // The model would only guess.
     const open = a.general ? null : openSubject(asked.question, g.fen(), q)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
@@ -620,7 +615,7 @@ const handlers: Handlers = {
         if (d.pgn.length > LONGEST_PGN) throw new Error('Too long')
         drafts.push({ ...d, id: randomUUID() })
       } catch { skipped++ }
-      // Lets the window go on answering while many games are read.
+      // Keeps the window responsive while many games are read.
       await new Promise((r) => setImmediate(r))
     }
     if (!drafts.length) throw new Error('ChessLab could not find a game or a position it can read in that.')
@@ -685,7 +680,7 @@ const handlers: Handlers = {
     const usual = usualMovesAt(fen, rating).filter((m) => !known.includes(m.uci))
     const uci = pickUsual(usual)
     if (uci) return { uci, san: san(uci), share: usual.find((m) => m.uci === uci)!.share }
-    // Outside the book, a sound move that the repertoire does not expect.
+    // A sound move outside the book that the repertoire has no answer to.
     const others = new Chess(fen).moves({ verbose: true }).map((m) => m.lan).filter((m) => !known.includes(m))
     if (!others.length) return null
     const best = await bots.among(fen, others)
@@ -805,12 +800,11 @@ const handlers: Handlers = {
 const PAGE = 'app://chesslab/index.html'
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true } }])
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' }
-/** Answers for files of the page itself, and for nothing else. */
 async function servePage(request: Request, csp: string): Promise<Response> {
   const root = join(__dirname, '../renderer')
   const { host, pathname } = new URL(request.url)
   let file = ''
-  try { file = join(root, decodeURIComponent(pathname)) } catch { /* Not a name of a file. */ }
+  try { file = join(root, decodeURIComponent(pathname)) } catch { /* Not a valid file name. */ }
   const type = TYPES[extname(file)]
   if (host !== 'chesslab' || request.method !== 'GET' || !file.startsWith(root + sep) || !type) return new Response(null, { status: 404 })
   try { return new Response(new Uint8Array(await readFile(file)), { headers: { 'Content-Type': type, 'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff' } }) } catch { return new Response(null, { status: 404 }) }
@@ -849,9 +843,8 @@ function secureSession(): void {
   s.setPermissionCheckHandler((_wc, permission) => allowed(permission))
 }
 
-/** How much larger than usual the person wants everything. */
 const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
-/** The window buttons, drawn over the app's own background. */
+/** The window buttons are drawn over the app's own background. */
 const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
@@ -875,7 +868,7 @@ function createWindow(): void {
   else void win.loadURL(PAGE)
 }
 
-/** Opens the person's data. When that fails, the person decides what happens, because without this nothing would appear at all. */
+/** Opens the data. When that fails, the person decides, because otherwise no window would appear. */
 function openData(path: string): Store | null {
   // Tests cannot press a button of a system dialog. They name it instead, and only when the app is not installed.
   const ask = (message: string, detail: string, buttons: string[]): string => {
@@ -937,9 +930,9 @@ else {
       { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }, ...(app.isPackaged ? [] : [{ role: 'reload' } as const, { role: 'toggleDevTools' } as const])] }
     ]))
     createWindow()
-    // Loading the voice takes a few seconds, so for people who have everything read aloud it loads before the first lesson.
+    // Loading the voice takes a few seconds, so when "read aloud" is on it is loaded before the first lesson.
     setTimeout(() => {
-      // Someone who closes ChessLab right away must not get an error about the closed database, which would also keep it from closing.
+      // A request that arrives while ChessLab closes must not fail on the closed database, because the error would keep it from closing.
       if (quitting) return
       const { voiceAuto, voiceOn, voice: id } = store.settings()
       if (voiceAuto === 'on' && voiceOn !== 'off') voice.warm(VOICES.some((v) => v.id === id) ? id! : DEFAULT_VOICE)

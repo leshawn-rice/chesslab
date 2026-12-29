@@ -41,7 +41,7 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
   }
 }
 
-/** How a comment opens. The verdict is known before the model writes a word, and the voice keeps these lines ready, so the coach can speak at once. */
+/** How a comment opens. It is known before the model writes anything, and the voice has these lines ready, so the coach can speak at once. */
 const LEADS: Record<Verdict | 'mate', string[]> = {
   mate: ["That's checkmate."],
   best: ["That's the best move.", "That's exactly right.", "That's the move I would pick too."],
@@ -106,12 +106,12 @@ export function factsOf(m: Moment, v: CoachView): string[] {
     ...(good && m.ideas.length ? [`The move ${list(m.ideas)}.`] : []),
     ...(good && m.book?.note ? [m.book.note] : []),
     ...(m.opening ? [`This is the ${m.opening.replace(/^The /, '')}.`] : []),
-    // Said this way, the model keeps straight whose better move it was.
+    // Phrased this way, the model does not mix up whose better move it was.
     ...(good ? [] : whyBad(m, v).map((f) => (m.bestSan && f.startsWith(`${m.bestSan} was better`) ? f.replace(`${m.bestSan} was better: it`, `${capital(mover.is)} should have played ${m.bestSan} instead, because it`).replace(`${m.bestSan} was better`, `${capital(mover.is)} should have played ${m.bestSan} instead`) : f))),
   ]
 }
 
-/** Whether there is anything for the model to put into words. A quiet move leaves it nothing true to add. */
+/** Whether there is anything for the model to put into words. For a quiet move there is not. */
 export const worthWords = (m: Moment) => !m.over && !((m.verdict === 'best' || m.verdict === 'good') && !m.ideas.length && !m.book?.note && !m.opening)
 
 export const NO_JUDGING = 'Never say who is winning, who stands better or how good a position is, and do not use the word "position": that is added for you.'

@@ -49,12 +49,12 @@ describe('copying another player', () => {
     expect(rival.games).toHaveLength(1100)
     expect(rival.games[0].moves[0]).toBe('d2d4')
   })
-  it('says so when a player is stronger than a copy can be', async () => {
+  it('says when a player is stronger than a copy can be', async () => {
     const from = async (elo: number) => viewRival(makeRival('BoldRook', 'chesscom', (await readApart(splitPgn(Array.from({ length: 10 }, (_, i) => pgn(i, '1. e4 e5', 'BoldRook', `Foe${i}`, elo)).join('').replaceAll('https://lichess.org/x', 'https://www.chess.com/game/live/')), () => {})), [], new Date(now)))
     expect(await from(3335)).toMatchObject({ rating: 3000, from: 'their latest Chess.com rating, though a copy cannot be as strong as that' })
     expect(await from(2810)).toMatchObject({ rating: 2800, from: 'their latest Chess.com rating' })
   })
-  it('says so when there are too few games', async () => {
+  it('says when there are too few games to copy', async () => {
     const store = new Store(':memory:'), sites = new ChessSites(() => store, lichess(3), undefined, () => now)
     await expect(sites.once((s) => fetchRival(sites, store, 'lichess', 'boldrook', 30, () => {}, s))).rejects.toThrow('There are only 3 games by boldrook in that. A copy needs at least 10. Try looking further back.')
   })

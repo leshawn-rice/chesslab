@@ -150,7 +150,7 @@ export function visualizeQuestion(p: Source, length: number, random: () => numbe
       const mates = all.filter((m) => m.san.endsWith('#'))
       if (mates.length !== 1) return null
       const rest = all.filter((m) => !m.san.endsWith('#'))
-      // Checks are the tempting wrong answers.
+      // Checks make good wrong answers.
       const wrong = [...rest.filter((m) => m.san.endsWith('+')), ...rest.filter((m) => m.captured && !m.san.endsWith('+')), ...rest].filter((m, i, l) => l.indexOf(m) === i).slice(0, 2)
       if (wrong.length < 2) return null
       const bare = (m: Move) => m.san.replace(/[+#]$/, '')
@@ -246,7 +246,7 @@ export function bishopTask(random: () => number = Math.random): RouteTask {
     const from = anySquare(random)
     const pawns = [...new Set(Array.from({ length: 8 }, () => anySquare(random)))].filter((s) => s !== from && s[1] !== '1' && s[1] !== '8')
     const to = anySquare(random), moves = from === to || pawns.includes(to) ? 0 : shortest(from, to, bishopHops(pawns)).length
-    // Four moves are rare, so after a while any proper way will do.
+    // Four moves are rare, so after some tries any route will do.
     if (moves === want || (i > 400 && moves >= 2 && moves <= 4)) return { from, to, moves, pawns }
   }
 }
@@ -254,7 +254,6 @@ export function bishopTask(random: () => number = Math.random): RouteTask {
 /** How the attacked squares get harder: more pieces, and then pieces that are only named. */
 export const ATTACK_LEVELS = [{ others: 1, hidden: false }, { others: 3, hidden: false }, { others: 5, hidden: false }, { others: 0, hidden: true }, { others: 1, hidden: true }, { others: 2, hidden: true }, { others: 3, hidden: true }]
 export interface AttackQuestion { pieces: Pieces; from: string; squares: string[]; hidden: boolean }
-/** Clicking more squares than this is work, not training. */
 const MOST_SQUARES = 14
 export function attackQuestion(level: number, random: () => number = Math.random): AttackQuestion {
   const { others, hidden } = ATTACK_LEVELS[Math.min(level, ATTACK_LEVELS.length - 1)]

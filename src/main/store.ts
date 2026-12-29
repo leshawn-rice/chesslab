@@ -83,7 +83,7 @@ const toCard = (r: CardRow): Card => {
 const cardValues = (c: Card) => [c.streak, c.due, c.seen, c.stability, c.difficulty, c.reps, c.lapses]
 const KEEP_CARD = CARD.split(', ').map((c) => `${c} = excluded.${c}`).join(', ')
 const ANSWER = 'at, kind, ref, themes, ok, rating, mine, ms, hints, idea, tries, shown, gap'
-/** A time or a count from the window, or null when it makes no sense. Someone who left the board alone for long was not thinking. */
+/** A time or a count from the window, or null when it is out of range. Very long times mean that the person left the board. */
 const sane = (n: number | undefined, most: number) => (typeof n === 'number' && n >= 0 && n <= most ? Math.round(n) : null)
 const LONGEST_THINK = 1800000
 
@@ -341,7 +341,6 @@ export class Store {
     })
     return this.collections()
   }
-  /** The puzzles that have been tried. */
   seenPuzzles(): Set<string> {
     return new Set((this.db.prepare('SELECT puzzle_id FROM puzzle_state').all() as { puzzle_id: string }[]).map((r) => r.puzzle_id))
   }
@@ -357,7 +356,7 @@ export class Store {
     }
     const seen = new Set((this.db.prepare('SELECT puzzle_id FROM puzzle_state').all() as { puzzle_id: string }[]).map((r) => r.puzzle_id))
     if (want.collection) {
-      // The person chose these, often because they have seen them, so they go round: the one seen longest ago comes first.
+      // The person chose these, often knowing them already, so they rotate: the one seen longest ago comes first.
       const inside = new Set(this.collections().find((c) => c.id === want.collection)?.puzzles)
       const last = new Map((this.db.prepare('SELECT puzzle_id, seen_at FROM puzzle_state').all() as { puzzle_id: string; seen_at: string }[]).map((r) => [r.puzzle_id, r.seen_at]))
       const round = all.filter((p) => fits(p, want, inside)).sort((a, b) => (last.get(a.id) ?? '').localeCompare(last.get(b.id) ?? ''))
@@ -428,7 +427,7 @@ export class Store {
   /** Returns when the card comes back, or null once it is learned. */
   recordCard(id: string, answer: Answer, learnedAfter?: number): string | null {
     const old = this.card(id)
-    // Repeating a card early is welcome, but only a success after the break shows that it stuck.
+    // Repeating a card early is allowed, but only a success after the break counts as remembered.
     if (answer.ok && !answer.hints && old && (old.due === null || old.due > this.now().toISOString())) return old.due
     const card = schedule(old, gradeOf(answer), this.now(), learnedAfter)
     this.db.prepare(`INSERT INTO cards (id, ${CARD}) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET ${KEEP_CARD}`).run(id, ...cardValues(card))
@@ -497,7 +496,7 @@ export class Store {
     }
   }
 
-  /** Rows that a backup could not hold in the usual way, because they are damaged or belong to something that is. */
+  /** Rows that cannot go into a backup in the usual way, because they are damaged or belong to a damaged row. */
   private damagedRows(): { table: Table; at: number; row: Row }[] {
     const out: { table: Table; at: number; row: Row }[] = [], good = {} as Record<Table, Row[]>
     for (const table of TABLES) {
@@ -546,7 +545,7 @@ export class Store {
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
   }
-  /** Writes many things at once, which is much faster, and all of them or none. */
+  /** Runs `work` in one transaction: all of it or none, and much faster than single writes. */
   together(work: () => void): void {
     this.db.exec('BEGIN IMMEDIATE')
     try { work(); this.db.exec('COMMIT') } catch (e) { this.db.exec('ROLLBACK'); throw e }

@@ -16,7 +16,7 @@ describe('spoken chess', () => {
     ['**Look** at *this*', 'Look at this'], ['about 1850', 'about 18 50'], ['- one\n- two', 'one. two'], ['rated 1500-2000', 'rated 15 hundred to 2000'], ['Be4 is a move, but Be careful.', 'bishop ‹e4› is a move, but Be careful.']
   ])('%s', (text, spoken) => expect(speakable(text)).toBe(spoken))
 
-  it('leaves no notation behind in any legal move of many positions', () => {
+  it('spells out the notation of every legal move in many positions', () => {
     const g = new Chess()
     for (let i = 0; i < 400; i++) {
       const all = g.moves()

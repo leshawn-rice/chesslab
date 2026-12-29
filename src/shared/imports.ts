@@ -6,7 +6,6 @@ import { guessName, importedNames } from './insights'
 export interface ImportResult {
   /** The new games, newest first. */
   ids: string[]
-  /** The games that were here already. */
   duplicateIds: string[]
   /** Why each game that could not be read was left out. */
   failed: string[]

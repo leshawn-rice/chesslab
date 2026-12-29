@@ -41,7 +41,7 @@ describe('advice', () => {
     expect(s.advice.text).toBe('Your rook endgames improved over the last 30 days, but you still won only 1 of 6 endgames when you were a pawn or two ahead, and most players win about 6 in 10. That is only a few games, but worth some practice.')
     expect(s.advice.action?.to).toBe('/practice/positions?kind=endgame')
   })
-  it('does not make up a weak spot', () => {
+  it('names no weak spot without evidence', () => {
     expect(stats([1, 2, 3, 4, 5].map((d) => make(d, 95))).advice.text).toContain('No clear weak spot')
   })
 })
@@ -93,7 +93,7 @@ describe('practice', () => {
     }
     expect(wrong / 400).toBeLessThan(0.04)
   })
-  it('is not fooled by mistakes that bunch in a few bad games', () => {
+  it('sees no change when mistakes bunch in a few bad games', () => {
     let seed = 5
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     // In three games of ten, mistakes are six times as common.
@@ -111,7 +111,7 @@ describe('practice', () => {
     const [bad, good] = [Array.from({ length: 50 }, game), Array.from({ length: 50 }, game).map((g) => ({ ...g, count: Math.floor(g.count / 4) }))]
     expect([rateChange(bad, good, 0.01), rateChange(good, bad, 0.01), rateChange(bad, good, 0.01)]).toEqual(['better', 'worse', 'better'])
   })
-  it('knows the odds of an uneven split', () => {
+  it('gives the exact chance of an uneven split', () => {
     expect(fewerBy(0, 2, 2, 4)).toBeCloseTo(1 / 6)
     expect(fewerBy(1, 2, 2, 4)).toBeCloseTo(5 / 6)
     expect(fewerBy(2, 2, 2, 4)).toBeCloseTo(1)

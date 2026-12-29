@@ -15,7 +15,6 @@ const WAITS = [1000, 3000, 10000, 30000]
 const SILENCE = 30000
 
 export class ModelDownload {
-  /** Bytes that are here. */
   done = 0
   speed: number | null = null
   private stop: AbortController | null = null
@@ -24,7 +23,6 @@ export class ModelDownload {
   path = (f: BigFile) => join(this.folder, f.file)
   private part = (f: BigFile) => `${this.path(f)}.part`
   has = (f: BigFile) => sizeOf(this.path(f)) === f.bytes
-  /** Bytes of a download that was begun. */
   begun = (f: BigFile) => sizeOf(this.part(f))
   get running() { return !!this.stop }
   /** Reads the finished file again, for when it will not load. */
@@ -79,7 +77,7 @@ export class ModelDownload {
       const res = await this.net(f.url, { signal: either, credentials: 'omit', cache: 'no-store', headers: this.done ? { Range: `bytes=${this.done}-` } : {} })
       if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) throw new DownloadError(`The server no longer has this file (${res.status}). A newer version of ChessLab may know where it is.`)
       if (!res.ok || !res.body) throw new Error(String(res.status))
-      // Anything but the file, such as the sign-in page of a hotel, must not touch what is here already.
+      // Anything other than the file, such as a hotel's sign-in page, must not overwrite what is already here.
       const length = res.headers.get('content-length'), range = /^bytes (\d+)-\d+\/(\d+)$/.exec(res.headers.get('content-range') ?? '')
       const right = res.status === 206 ? !!range && Number(range[1]) === this.done && Number(range[2]) === f.bytes : Number(length) === f.bytes
       if (!right) { await res.body.cancel().catch(() => undefined); throw new DownloadError(OTHER) }
@@ -108,7 +106,6 @@ export class ModelDownload {
     } finally { clearTimeout(timer) }
   }
 
-  /** Deletes the file, or the part of it that is here. */
   async remove(f: BigFile): Promise<void> {
     if (this.stop) throw new Error('Pause the download first.')
     for (const p of [this.path(f), this.part(f)]) {

@@ -15,7 +15,7 @@ const size = (path: string) => (existsSync(path) ? statSync(path).size : null)
 export function openStore(path: string, anyway = false): Opened {
   let checked = false
   try {
-    // SQLite takes an empty file for a new one, and would throw away the changes kept next to it.
+    // SQLite treats an empty file as a new database and would drop the changes in the -wal file.
     if (size(path) === 0 || (size(path) === null && size(path + '-wal'))) return damaged('The file is empty or missing.')
     if (size(path) !== null && !anyway) {
       // Opened for reading only, because the store upgrades older data and writes waiting changes into the file.
@@ -39,7 +39,7 @@ export const asidePath = (path: string, now: Date): string => join(dirname(path)
 export function setAside(path: string, to: string): void {
   const moved: string[] = []
   try {
-    // The main file goes first, because it is the one that another program may hold on to.
+    // The main file goes first, because another program is most likely to have that one open.
     for (const end of ['', '-wal', '-shm']) if (existsSync(path + end)) { renameSync(path + end, to + end); moved.push(end) }
   } catch (e) {
     for (const end of moved.reverse()) renameSync(to + end, path + end)

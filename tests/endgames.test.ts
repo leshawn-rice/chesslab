@@ -39,7 +39,7 @@ function faults(at: string, strict: boolean, s: { fen: string; line: string[]; a
   return out
 }
 
-describe('small endings are what the app says they are', () => {
+describe('goals of small endings match the exact results', () => {
   it('in the lessons', () => {
     const wrong = courses.flatMap((c) => c.lessons.flatMap((l) => l.steps.flatMap((s, i) => {
       const at = `${l.id} step ${i + 1}`

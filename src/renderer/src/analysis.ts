@@ -6,7 +6,6 @@ import { api } from './api'
 
 export interface Board {
   tree: Tree
-  /** The position on show. */
   at: number
   /** A position whose line the arrow keys follow. */
   tip: number
@@ -37,7 +36,7 @@ export function useEngine(fen: string | null): { analysis: Analysis | null; done
     const id = ++asked
     const mine = (s: Partial<typeof state>) => { if (id === asked) setState((old) => ({ ...(old.fen === fen ? old : { analysis: null, done: false, error: '' }), fen, ...s })) }
     const off = window.chesslab.onAnalysis((from, analysis) => { if (from === id) mine({ analysis }) })
-    // Someone stepping quickly through a game does not need every position looked at.
+    // Skips positions that are only stepped through.
     const timer = setTimeout(() => { api('engine:explore', { id, fen }).then(() => mine({ done: true })).catch((e) => mine({ error: (e as Error).message, done: true })) }, 120)
     return () => {
       clearTimeout(timer)

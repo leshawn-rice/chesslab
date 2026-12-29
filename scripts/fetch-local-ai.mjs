@@ -22,7 +22,7 @@ const PARTS = 4
 const windows = process.platform === 'win32'
 const curl = promisify(execFile).bind(null, windows ? `${process.env.SystemRoot}\\System32\\curl.exe` : 'curl')
 
-/** Uses the system's curl, in parallel pieces. Node's own fetch was twenty times slower here. */
+/** Uses the system's curl, in parallel pieces, because Node's own fetch was twenty times slower here. */
 async function download({ url, sha256 }, file) {
   console.log(`Downloading ${url}`)
   const head = await fetch(url, { headers: { Range: 'bytes=0-0' } })

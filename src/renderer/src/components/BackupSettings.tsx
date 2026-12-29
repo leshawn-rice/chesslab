@@ -6,7 +6,6 @@ import { useApp } from '../state'
 
 const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
-/** Saves everything to one file, and puts it back. */
 export function BackupSettings() {
   const { reload } = useApp()
   const [found, setFound] = useState<BackupSummary | null>(null)

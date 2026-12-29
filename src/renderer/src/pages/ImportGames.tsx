@@ -14,7 +14,6 @@ import { Bar, PageHeader, Segmented } from '../components/ui'
 type Source = Site | 'file'
 const MOST_BYTES = 50_000_000
 
-/** Brings in games played elsewhere: pick where they are, get them, then see what was added. */
 export function ImportGames() {
   const { reloadGames } = useApp()
   const [accounts, setAccounts] = useState<SiteAccount[] | null>(null)

@@ -51,7 +51,7 @@ describe('an engine with several things to do', () => {
     await expect(dead).rejects.toThrow(/stopped unexpectedly/)
     expect((await next).best).toBe('e2e4')
   })
-  it('gives up on an engine that stays silent', async () => {
+  it('rejects when an engine does not answer', async () => {
     open()
     await expect(engine.search(START, [], 'go movetime 5000', {}, 200)).rejects.toThrow(/did not answer in time/)
     expect((await engine.search(START, [], 'go movetime 5')).best).toBe('e2e4')

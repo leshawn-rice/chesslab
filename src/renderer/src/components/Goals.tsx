@@ -22,7 +22,7 @@ function Item({ a }: { a: Achievement }) {
   )
 }
 
-/** Today's goals and what has been earned so far. It only ever shows on Home, and never interrupts. */
+/** Today's goals and what has been earned so far. */
 export function GoalCards() {
   const { courses, games, progress } = useApp()
   const [goals, setGoals] = useState<Goals | null>(null)

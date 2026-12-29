@@ -16,7 +16,7 @@ describe('PGN import', () => {
     const g = { ...fromPgn(splitPgn(two)[0], ids), botName: 'Ann "The Fork" Lee vs. B\\o' }
     expect(fromPgn(toPgn(g), ids)).toMatchObject({ botName: g.botName, moves: g.moves })
   })
-  it('reads odd files quickly, however long they are', () => {
+  it('reads malformed files quickly, whatever their length', () => {
     const n = 200_000, odd = ['\n'.repeat(n) + '1. e4 *', '\r'.repeat(n) + '1. e4 *', `[White "a"]\n${'\n'.repeat(n)}1. e4 *`, `[White "a${' '.repeat(n)}b"]\n\n1. e4 *`, `[White "a"${' '.repeat(n)}x\n1. e4 *`]
     const start = performance.now()
     for (const pgn of odd) try { fromPgn(pgn, ids) } catch { /* Refusing is fine, as long as it is quick. */ }

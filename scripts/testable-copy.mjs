@@ -1,6 +1,6 @@
 // Makes a copy of a finished ChessLab that the app tests can drive:
 //   node scripts/testable-copy.mjs "C:\...\ChessLab.exe" <new folder>     (on Linux: /opt/ChessLab/chesslab)
-// The real one refuses --inspect, which Playwright needs. The copy differs in that one switch, and nobody gets it.
+// The real one refuses --inspect, which Playwright needs. The copy differs in that one switch and is never published.
 import { cpSync, existsSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { flipFuses, FuseV1Options, FuseVersion, getCurrentFuseWire } from '@electron/fuses'

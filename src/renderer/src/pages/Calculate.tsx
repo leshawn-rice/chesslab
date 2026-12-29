@@ -24,7 +24,6 @@ export function Calculate() {
   const [problems, setProblems] = useState<Problem[]>([])
   const [round, setRound] = useState(0)
   const [level, setLevel] = useState({ level: 1, run: 0 })
-  /** The level this position is asked at. */
   const [asked, setAsked] = useState(1)
   const [thought, setThought] = useState<Thought>(NOTHING)
   const [weighed, setWeighed] = useState<Weighed | null>(null)
@@ -60,7 +59,7 @@ export function Calculate() {
   }
   const say = (t: Thought) => {
     setNote(''); setThought(t)
-    // Stockfish starts on what is known, so that nobody waits for the answer at the end.
+    // Stockfish starts on the known part early, to shorten the wait at the end.
     if (p && t.lines.length) void api('practice:weigh', { problem: { fen: p.fen, before: p.before }, thought: { lines: t.lines, stands: t.stands.map((s) => s ?? null) } }).catch(() => {})
   }
   const move = (uci: string) => {
@@ -160,7 +159,7 @@ export function Calculate() {
 const left = (n: number) => (n === 1 ? 'one more move' : `${COUNT[n]} more`)
 const spoken = (w: Weighed, c: WeighedLine) => (c.ok ? `${c.san} is a good choice. ${c.says}` : `${w.best.san} was stronger than ${c.san}. ${c.says} ${w.best.says}`)
 
-/** What one candidate does and allows, and how the person's thoughts about it held up. */
+/** One candidate: what it does and allows, compared with the person's answers. */
 function Line({ line: l, on, picked, onShow }: { line: WeighedLine; on: boolean; picked: boolean; onShow: () => void }) {
   return (
     <button className={`card stack ${on ? 'selected' : ''}`} style={{ gap: 6, padding: 14, textAlign: 'left' }} aria-pressed={on} onClick={onShow} data-testid="line">

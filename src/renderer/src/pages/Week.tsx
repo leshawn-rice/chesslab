@@ -10,7 +10,6 @@ import { Bar, PageHeader, Segmented } from '../components/ui'
 
 const day = (at: string | Date) => new Date(at).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
-/** The training plan for this week. */
 export function WeekPage() {
   const { settings } = useApp()
   const [week, setWeek] = useState<WeekView | null>(null)

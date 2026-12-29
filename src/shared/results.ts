@@ -1,4 +1,4 @@
-// How games went, counted one way everywhere: by opening, color, time control or anything else.
+// Counts how games went, by opening, color, time control or anything else.
 import type { GameRecord } from './api'
 import { points, type GameFindings } from './insights'
 import { openingAt } from './opening-names'

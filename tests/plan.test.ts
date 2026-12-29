@@ -90,7 +90,7 @@ describe('coach game plans', () => {
     expect(readPlan('{"opening":"Italian Game","color":"random","exact":true}', 'x', choices, practice)?.draft.color).toBe('random')
   })
 
-  it('says what will really happen', () => {
+  it('describes the game that the plan starts', () => {
     expect(describePlan({ ...none, opening: 'Caro-Kann Defense' }, choices, practice, 900)).toBe("We'll play the Caro-Kann Defense, and you have Black. I'll play at about 900. It starts 1. e4 c6 2. d4 d5.")
     expect(describePlan({ ...none, style: 'attack', level: 2000 }, choices, practice, 900)).toContain('about 1950, going for your king')
     const { bot } = coachOpponent(1950, 'attack')

@@ -43,7 +43,7 @@ it('answers a review, the coach, a hint, a bot and the analysis board at once, e
   for (const [i, e] of looks.entries()) expect(await manager.look(fens[i], 'fast')).toEqual(e)
 }, 90_000)
 
-it('holds on to nothing after hundreds of requests, many of them dropped halfway', async () => {
+it('leaves no requests or listeners behind after hundreds of requests, many of them canceled', async () => {
   open()
   const game = () => { const g = new Chess(); for (let i = 0; i < 12; i++) { const all = g.moves(); g.move(all[(i * 7 + round * 13) % all.length]) } return g.fen() }
   let round = 0

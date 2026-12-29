@@ -24,7 +24,7 @@ export const COACH_MODELS: CoachModel[] = [
 export const LICENSE_NAME = 'Apache 2.0'
 
 export interface GraphicsCard { name: string; /** In MiB. */ total: number; free: number }
-export interface Computer { cards: GraphicsCard[]; /** Asking for the cards failed, so their driver is not to be trusted. */ unsure?: boolean; /** In bytes. */ memory: number; threads: number }
+export interface Computer { cards: GraphicsCard[]; /** Asking for the cards failed, so the driver may not work for the model either. */ unsure?: boolean; /** In bytes. */ memory: number; threads: number }
 
 /** Reads what `llama-server --list-devices` prints, which is the same on every system. */
 export const readDevices = (text: string): GraphicsCard[] =>
