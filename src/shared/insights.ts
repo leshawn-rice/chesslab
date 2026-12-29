@@ -260,13 +260,13 @@ export function longestStreak(stamps: string[]): number {
   return longest
 }
 
-/** Days in a row with some practice, ending today or yesterday. Days are the person's own. */
-export function dayStreak(stamps: string[], now: Date): number {
+/** Days with some practice, one after the other up to today or yesterday. Days are the person's own. Planned days off, from 0 for Monday, do not end it and do not count. */
+export function dayStreak(stamps: string[], now: Date, rest: number[] = []): number {
   const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
   const days = new Set(stamps.map((s) => day(new Date(s))))
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
   if (!days.has(day(d))) d.setDate(d.getDate() - 1)
   let n = 0
-  while (days.has(day(d))) { n++; d.setDate(d.getDate() - 1) }
+  while (days.has(day(d)) || (rest.length < 7 && rest.includes((d.getDay() + 6) % 7))) { if (days.has(day(d))) n++; d.setDate(d.getDate() - 1) }
   return n
 }

@@ -39,6 +39,7 @@ import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
+import { openStore, setAside } from './open-store'
 import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
@@ -647,7 +648,7 @@ const handlers: Handlers = {
   'stats:get': async (days) => { await trainer.ready(); return trainer.stats(days) },
   'week:get': async () => { await trainer.ready(); return trainer.week(content().courses) },
   'week:change': async (c) => {
-    const change = z.object({ minutes: z.number().int().refine((n) => BUDGETS.some(([b]) => b === n)).optional(), goal: z.enum(Object.keys(GOALS) as [WeekGoal, ...WeekGoal[]]).optional(), more: z.literal(true).optional() }).parse(c)
+    const change = z.object({ minutes: z.number().int().refine((n) => BUDGETS.some(([b]) => b === n)).optional(), goal: z.enum(Object.keys(GOALS) as [WeekGoal, ...WeekGoal[]]).optional(), more: z.literal(true).optional(), rest: z.array(z.number().int().min(0).max(6)).max(6).optional() }).parse(c)
     await trainer.ready()
     return trainer.week(content().courses, change)
   },
@@ -806,11 +807,43 @@ function createWindow(): void {
   else void win.loadURL(PAGE)
 }
 
+/** Opens the person's data. When that fails, the person decides what happens, because without this nothing would appear at all. */
+function openData(path: string): Store | null {
+  // Tests cannot press a button of a Windows dialog. They name it instead, and only when the app is not installed.
+  const ask = (message: string, detail: string, buttons: string[]): string => {
+    const test = app.isPackaged ? undefined : process.env.CHESSLAB_ANSWER
+    if (test && buttons.includes(test)) return test
+    return buttons[dialog.showMessageBoxSync({ type: 'error', title: 'ChessLab', message, detail, buttons, defaultId: buttons.length - 1, cancelId: buttons.length - 1, noLink: true })]
+  }
+  const FRESH = 'Start with empty data'
+  const about = 'ChessLab can put the damaged file aside and start with empty data. The file is kept. You can then restore a backup under Settings, if you saved one. API keys have to be entered again.'
+  const fresh = (): Store | null => {
+    try { setAside(path, new Date()) } catch (e) { ask('The damaged file could not be moved.', (e as Error).message, ['Quit']); return null }
+    const again = openStore(path)
+    if (again.store) return again.store
+    ask('ChessLab could not open its data.', again.message, ['Quit'])
+    return null
+  }
+  const opened = openStore(path)
+  if (opened.store) {
+    if (!opened.damaged) return opened.store
+    const answer = ask('Your ChessLab data is damaged.', `It still opens, so you can try to save a backup first, under Settings. Some things may be missing or not work.\n\n${about}`, [FRESH, 'Quit', 'Open it anyway'])
+    if (answer === 'Open it anyway') return opened.store
+    opened.store.close()
+    return answer === FRESH ? fresh() : null
+  }
+  if (opened.problem === 'damaged') return ask('Your ChessLab data is damaged and cannot be opened.', about, [FRESH, 'Quit']) === FRESH ? fresh() : null
+  ask('ChessLab could not open your data.', `${opened.message}\n\nYour data was not changed.`, ['Quit'])
+  return null
+}
+
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
-    store = new Store(join(app.getPath('userData'), 'chesslab.sqlite'))
+    const opened = openData(join(app.getPath('userData'), 'chesslab.sqlite'))
+    if (!opened) { app.exit(1); return }
+    store = opened
     // Answers from the chess sites that older versions left in the browser's cache.
     void session.defaultSession.clearCache().catch(() => {})
     trainer = new Trainer(store, allPuzzles)

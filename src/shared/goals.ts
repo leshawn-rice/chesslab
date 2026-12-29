@@ -25,6 +25,8 @@ export interface GoalFacts {
   best: Record<string, number>
   /** How many of its lessons are finished, for each interactive course. */
   courses: { done: number; of: number }[]
+  /** Planned days off, from 0 for Monday. */
+  rest?: number[]
 }
 
 /** Finished games the person played here. Imported games are left out. */
@@ -83,7 +85,7 @@ export function buildGoals(f: GoalFacts): Goals {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 6 + i)
       return { day: d.toLocaleDateString('en-US', { weekday: 'long' }), active: active.has(d.toDateString()) }
     }),
-    streak: dayStreak(stamps, f.now),
+    streak: dayStreak(stamps, f.now, f.rest),
     achievements: [...list.filter((a) => part(a) < 1).sort((a, b) => part(b) - part(a)), ...list.filter((a) => part(a) === 1)]
   }
 }

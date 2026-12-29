@@ -4,6 +4,7 @@ import { Chess, type Move, type PieceSymbol } from 'chess.js'
 import type { GameRecord } from './api'
 import type { GameFindings, Phase } from './insights'
 import { MOTIFS, motifsOf, type Motif } from './motifs'
+import { rateChange, rateOf, type Rate } from './rates'
 import type { Evaluation } from './review'
 import { paceOf } from './sites'
 
@@ -129,6 +130,8 @@ export interface DetailReport {
   games: number
   /** For things that were missed: how often they were there, and how often the person found them. */
   chances: { found: number; all: number } | null
+  /** How often it went wrong: out of the chances for things that were missed, and otherwise out of the person's own moves. */
+  rate: Rate
   confidence: 'low' | 'medium' | 'high'
   /** How the newer half of the games compares to the older half. Null when there is too little to compare. */
   trend: 'better' | 'worse' | 'steady' | null
@@ -142,16 +145,34 @@ const ENOUGH_FOR_TREND = 6
 
 export const paceOfGame = (g: Pick<GameRecord, 'clock' | 'imported'>): string => g.imported?.pace ?? (g.clock ? paceOf(`${Math.round(g.clock.minutes * 60)}+${g.clock.increment}`, 'pgn') ?? 'No clock' : 'No clock')
 
-/** The chance of at least `k` of `n` when each has a chance of one half. */
-function atLeastHalf(k: number, n: number): number {
-  let p = 0.5 ** n, sum = 0
-  for (let i = 0; i <= n; i++) { if (i >= k) sum += p; p = (p * (n - i)) / (i + 1) }
-  return sum
+type Chances = { found: Pick<GameFindings, 'chances' | 'slips' | 'lossByPhase'> }[]
+/**
+ * The times a tactic was there for the person. While it stays on the board from one of their moves to the next it is one chance,
+ * found only when they never let go of it.
+ */
+export function chancesIn(games: Chances, motifs: readonly Motif[]): { found: number; all: number } {
+  let found = 0, all = 0
+  for (const g of games) for (const motif of motifs) {
+    let last = -9, ok = true
+    for (const c of g.found.chances.filter((x) => x.motif === motif).sort((a, b) => a.ply - b.ply)) {
+      if (c.ply - last > 2) { all++; found++; ok = true }
+      if (ok && !c.found) { found--; ok = false }
+      last = c.ply
+    }
+  }
+  return { found, all }
 }
-export function trendOf(older: number, newer: number): DetailReport['trend'] {
-  const n = older + newer
-  if (n < ENOUGH_FOR_TREND) return null
-  return atLeastHalf(newer, n) < 0.1 ? 'worse' : atLeastHalf(older, n) < 0.1 ? 'better' : 'steady'
+export const movesIn = (games: Chances): number => games.reduce((n, g) => n + Object.values(g.found.lossByPhase).reduce((a, p) => a + p.moves, 0), 0)
+/** How often these went wrong. All of them have to be of one kind: `missed`, or not. */
+export function rateIn(games: Chances, details: readonly DetailKey[]): Rate {
+  if (details[0]?.startsWith('missed:')) { const c = chancesIn(games, details.map((d) => d.slice(7) as Motif)); return rateOf(c.all - c.found, c.all) }
+  const moves = movesIn(games)
+  return rateOf(Math.min(moves, games.reduce((n, g) => n + g.found.slips.filter((s) => s.details.some((d) => details.includes(d))).length, 0)), moves)
+}
+
+/** Compares how often it went wrong in the older and in the newer half of the games. */
+export function trendOf(older: Rate, newer: Rate): DetailReport['trend'] {
+  return older.count + newer.count < ENOUGH_FOR_TREND || !older.of || !newer.of ? null : rateChange(older, newer, 0.1)
 }
 
 const PHASES: Record<Phase, string> = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
@@ -177,13 +198,12 @@ export function detailsOf(studied: { game: GameRecord; color: 'w' | 'b'; found: 
     const of = (list: typeof games) => list.flatMap((g) => g.found.slips.filter((s) => s.details.includes(key)))
     const all = of(games)
     const by = (label: (g: (typeof games)[number]) => string) => [...new Set(games.map(label))].map((l) => { const list = games.filter((g) => label(g) === l); return { label: l, examples: of(list).length, games: list.length } }).sort((a, b) => b.examples / b.games - a.examples / a.games)
-    const motif = key.startsWith('missed:') ? key.slice(7) : null
-    const chances = motif ? games.flatMap((g) => g.found.chances.filter((c) => c.motif === motif)) : null
+    const motif = key.startsWith('missed:') ? (key.slice(7) as Motif) : null
     const report: DetailReport = {
       key, ...describeDetail(key), examples: all.length, games: games.filter((g) => of([g]).length).length,
-      chances: chances && { found: chances.filter((c) => c.found).length, all: chances.length },
+      chances: motif ? chancesIn(games, [motif]) : null, rate: rateIn(games, [key]),
       confidence: all.length >= 10 ? 'high' : all.length >= 5 ? 'medium' : 'low',
-      trend: trendOf(of(older).length, of(newer).length),
+      trend: trendOf(rateIn(older, [key]), rateIn(newer, [key])),
       color: by((g) => (g.color === 'w' ? 'White' : 'Black')), pace: by((g) => paceOfGame(g.game)),
       phase: (Object.keys(PHASES) as Phase[]).map((p) => ({ label: PHASES[p], examples: all.filter((s) => s.phase === p).length, games: games.filter((g) => g.found.lossByPhase[p].moves > 0).length }))
     }

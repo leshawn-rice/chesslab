@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import { studyGame, type GameFindings } from '@shared/insights'
 import { motifsOf } from '@shared/motifs'
+import { rateOf } from '@shared/rates'
 import { detailsOf, giftIn, habitsOf, lineWins, trendOf } from '@shared/weakness'
 import type { Evaluation } from '@shared/review'
 
@@ -67,7 +68,7 @@ describe('chances from the opponent', () => {
 describe('patterns over many games', () => {
   const make = (day: number, forks: number, color: 'w' | 'b' = 'w') => ({
     game: { id: `g${day}`, createdAt: new Date(Date.UTC(2026, 10, day)).toISOString(), clock: { minutes: 10, increment: 0 } } as GameRecord, color,
-    found: { slips: Array.from({ length: forks }, () => ({ details: ['missed:fork'], loss: 20, phase: 'middlegame' })), chances: Array.from({ length: forks + 1 }, (_, i) => ({ motif: 'fork', ply: 1, found: i === 0 })), gifts: [], lossByPhase: { opening: { moves: 5, loss: 0 }, middlegame: { moves: 5, loss: 0 }, endgame: { moves: 0, loss: 0 } } } as unknown as GameFindings
+    found: { slips: Array.from({ length: forks }, () => ({ details: ['missed:fork'], loss: 20, phase: 'middlegame' })), chances: Array.from({ length: forks + 1 }, (_, i) => ({ motif: 'fork', ply: i * 10, found: i === 0 })), gifts: [], lossByPhase: { opening: { moves: 5, loss: 0 }, middlegame: { moves: 5, loss: 0 }, endgame: { moves: 0, loss: 0 } } } as unknown as GameFindings
   })
   it('need three examples in two games', () => {
     expect(detailsOf([make(1, 2), make(2, 0)])).toEqual([])
@@ -80,6 +81,9 @@ describe('patterns over many games', () => {
     expect(d.pace).toHaveLength(1)
   })
   it('call a change only when it is unlikely to be chance', () => {
-    expect([trendOf(3, 2), trendOf(3, 4), trendOf(8, 1), trendOf(1, 8)]).toEqual([null, 'steady', 'better', 'worse'])
+    const t = (a: number, b: number) => trendOf(rateOf(a, 400), rateOf(b, 400))
+    expect([t(3, 2), t(3, 4), t(8, 1), t(1, 8)]).toEqual([null, 'steady', 'better', 'worse'])
+    // As many as before, out of far more chances.
+    expect(trendOf(rateOf(6, 8), rateOf(6, 30))).toBe('better')
   })
 })

@@ -12,6 +12,7 @@ import { api } from '../api'
 import { useApp } from '../state'
 import { WhichPlayer } from '../components/WhichPlayer'
 import { LineChart } from '../components/LineChart'
+import { Why } from '../components/Rates'
 import { Bar, Empty, PageHeader, THEMES } from '../components/ui'
 
 const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
@@ -72,7 +73,7 @@ export function Practice() {
       {first && (
         <section className="section" aria-labelledby="work-first">
           <h2 id="work-first">Work on this first</h2>
-          {main ? <Focus main report={main} says={first.text} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p>{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>}
+          {main ? <Focus main report={main} says={first.text} why={first.why} due={report.dueByArea[main.area] ?? 0} rating={progress.puzzleRating} /> : <div className="card stack" data-testid="focus"><h3>{first.title}</h3><p>{first.text}</p><Why facts={first.why} />{first.action && <Link className="btn sm primary start" to={first.action.to}>Practice this</Link>}</div>}
         </section>
       )}
       <section className="card row wrap" style={{ gap: 20 }}>
@@ -180,7 +181,7 @@ function Card({ title, icon: Icon, color, text, links }: { title: string; icon: 
   )
 }
 
-function Focus({ main, report, says, due, rating }: { /** The one to work on first. */ main?: boolean; report: AreaReport; /** Said instead of the evidence. */ says?: string; due: number; rating: number }) {
+function Focus({ main, report, says, why = [], due, rating }: { /** The one to work on first. */ main?: boolean; report: AreaReport; /** Said instead of the evidence. */ says?: string; why?: string[]; due: number; rating: number }) {
   const { courses, progress, settings } = useApp()
   const placement = readPlacement(settings.placement)
   const { area } = report
@@ -196,6 +197,7 @@ function Focus({ main, report, says, due, rating }: { /** The one to work on fir
     <div className="card stack" data-testid="focus">
       <h3 id={`focus-${area}`}>{info.label}</h3>
       <p>{says ?? report.evidence.join(' ')}</p>
+      <Why facts={why} />
       {weak.length > 0 && <p className="small muted">Weakest: {weak.map((t) => `${THEMES[t.theme]} (${t.right} of ${t.tried})`).join(', ')}.</p>}
       <p className="small muted">{info.about}</p>
       <div className="row wrap">
