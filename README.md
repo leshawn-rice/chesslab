@@ -120,6 +120,8 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 | Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos |
 | Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes both files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
 
+Dependabot opens pull requests with package updates into `development` every week. Stockfish, llama.cpp and the models are updated by hand.
+
 ## Where things are
 
 | Folder | Contents |

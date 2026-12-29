@@ -1,0 +1,30 @@
+# Asks for updates once a week, as pull requests into development, where the tests run on them. Nothing is merged by itself.
+# GitHub reads this file from the default branch. Pull requests for security updates, if they are ever turned on in the settings,
+# ignore target-branch and go to main.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: development
+    schedule:
+      interval: weekly
+      day: monday
+    # Small updates come together. Electron, and any new major version, comes on its own because it needs a closer look.
+    groups:
+      packages:
+        patterns: ['*']
+        exclude-patterns: [electron]
+        update-types: [minor, patch]
+    # The strength of the bots is measured with one version of Stockfish, so that is changed by hand.
+    ignore:
+      - dependency-name: stockfish
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]

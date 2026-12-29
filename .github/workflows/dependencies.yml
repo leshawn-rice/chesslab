@@ -1,5 +1,5 @@
 # Looks for packages with known security problems, and checks that packages carry valid registry signatures.
-# It only reports. Updates are made by hand, so that every commit is the owner's own.
+# It only reports. Dependabot asks for the updates themselves, see .github/dependabot.yml.
 name: Dependencies
 on:
   push:
