@@ -391,13 +391,16 @@ test('thinking a position through compares moves and says what each allows', asy
     // Moves that end the game would skip a step.
     const quiet = new Chess(await fen()).moves({ verbose: true }).filter((m) => !new Chess(m.after).isGameOver() && (!m.promotion || m.promotion === 'q'))
     const picks = [quiet[0], quiet.find((m) => m.to !== quiet[0].to)!]
+    // Two good choices in a row lead to the next level: level 2 also asks who stands better, and level 3 asks for a third move.
+    const level = Number((await page.getByTestId('level').innerText()).match(/Level (\d)/)![1])
+    if (level === 3) picks.push(quiet.findLast((m) => !picks.includes(m))!)
     await play(picks[0])
     if (round === 1) {
       await play(picks[0])
       await expect(page.getByText('You already have that move.')).toBeVisible()
     }
-    await play(picks[1])
-    for (let i = 0; i < 2; i++) {
+    for (const m of picks.slice(1)) await play(m)
+    for (let i = 0; i < picks.length; i++) {
       await expect(step).toHaveAttribute('data-step', 'answer')
       await expect.poll(fen).toBe(new Chess(picks[i].after).fen())
       if (round === 1 && i === 0) {
@@ -406,6 +409,10 @@ test('thinking a position through compares moves and says what each allows', asy
         await shot('think-answer')
       }
       await play(new Chess(picks[i].after).moves({ verbose: true }).filter((m) => !m.promotion || m.promotion === 'q')[0])
+      if (level > 1) {
+        await expect(step).toHaveAttribute('data-step', 'stand')
+        await page.getByRole('button', { name: 'About equal' }).click()
+      }
     }
     await expect(step).toHaveAttribute('data-step', 'choose')
     if (round === 1) {
@@ -416,7 +423,7 @@ test('thinking a position through compares moves and says what each allows', asy
     }
     await page.getByRole('group', { name: 'Your moves' }).getByRole('button').first().click()
     await expect(page.getByTestId('outcome')).toBeVisible({ timeout: 30000 })
-    await expect(page.getByTestId('line')).toHaveCount(2)
+    await expect(page.getByTestId('line')).toHaveCount(picks.length)
     await expect(page.getByTestId('line').first()).toContainText(/Then (the position|you|your opponent)/)
     await page.getByTestId('line').nth(1).click()
     await expect.poll(fen).toBe(new Chess(picks[1].after).fen())

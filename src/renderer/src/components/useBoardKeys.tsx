@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { NAMES } from '@shared/bots'
 import { speakable } from '@shared/speech'
@@ -76,8 +76,8 @@ export function useBoardKeys({ fen, orientation, active, empty, editing, choosin
     else if ((editing || choosing) && at) setSaid(describe(at))
   }, [fen, lastMove])
 
-  // A letter that can start a move opens the box, wherever the focus is.
-  useEffect(() => {
+  // A letter that can start a move opens the box, wherever the focus is. It listens from the moment the board is there.
+  useLayoutEffect(() => {
     if (!active) { setTyped(null); return }
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || !FIRST.test(e.key) || inField(e.target) || document.querySelector('[role=dialog]')) return
