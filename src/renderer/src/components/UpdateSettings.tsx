@@ -43,12 +43,12 @@ export function UpdateSettings() {
           </div>
         )}
       </div>
-      {found?.newer.map((r, i) => (
+      {newest && <div className="stack" style={{ gap: 12, marginTop: 14 }}>{found!.newer.map((r, i) => (
         <details key={r.version} className="more" open={i === 0}>
           <summary>What is new in {r.version}</summary>
           <div className="stack small" style={{ gap: 8, paddingTop: 10 }}>{r.notes.length ? <Notes lines={r.notes} /> : <p>There are no notes for this version.</p>}</div>
         </details>
-      ))}
+      ))}</div>}
       {error && <div className="note bad" role="alert">{error}</div>}
     </section>
   )
