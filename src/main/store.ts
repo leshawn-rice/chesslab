@@ -86,14 +86,9 @@ const LONGEST_THINK = 1800000
 
 const parsed = <T>(json: string): T | null => { try { return JSON.parse(json) as T } catch { return null } }
 interface GameRow { id: string; created_at: string; record: string }
-const MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/
-/** The game in a row, or null when the row is damaged. Checks only what other games depend on, because this runs for every game each time. */
-function gameIn(row: GameRow): GameRecord | null {
-  const g = parsed<GameRecord>(row.record), text = (...v: unknown[]) => v.every((x) => typeof x === 'string')
-  return g && g.id === row.id && text(g.createdAt, g.updatedAt, g.botId, g.botName, g.result, g.ending, g.startFen) && !Number.isNaN(Date.parse(g.createdAt)) && !Number.isNaN(Date.parse(g.updatedAt || g.createdAt))
-    && g.startFen.split(' ').length === 6 && (g.playerColor === 'w' || g.playerColor === 'b') && Array.isArray(g.moves) && g.moves.every((m) => MOVE.test(m))
-    && (!g.evals || (Array.isArray(g.evals) && g.evals.every((e) => typeof e?.cp === 'number'))) ? g : null
-}
+/** What a damaged row holds may not be text any more. Bytes are kept as they are, so that the row comes back the same from a backup. */
+const cell = (v: unknown) => (typeof v === 'string' ? v : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : String(v ?? ''))
+const uncell = (v: ReturnType<typeof cell>) => (typeof v === 'string' ? v : Buffer.from(v.base64, 'base64'))
 
 export class Store {
   private readonly db: DatabaseSync
@@ -164,15 +159,27 @@ export class Store {
     this.db.prepare('DELETE FROM rivals WHERE id = ?').run(id)
   }
 
+  /** Games that passed the full check, with the length of their record. The check takes longer than reading, so it is not repeated. */
+  private readonly good = new Map<string, number>()
+  /** The game in a row, or null when the row is damaged. */
+  private gameIn(row: GameRow): GameRecord | null {
+    const g = typeof row.record === 'string' ? parsed<GameRecord>(row.record) : null
+    if (!g || g.id !== row.id) return null
+    if (this.good.get(row.id) !== row.record.length) {
+      if (!isGame(g)) return null
+      this.good.set(row.id, row.record.length)
+    }
+    return g
+  }
   games(): GameRecord[] {
-    return this.gameRows().flatMap((r) => gameIn(r) ?? [])
+    return this.gameRows().flatMap((r) => this.gameIn(r) ?? [])
   }
   private gameRows(): GameRow[] {
     return this.db.prepare('SELECT id, created_at, record FROM games ORDER BY created_at DESC').all() as unknown as GameRow[]
   }
   /** Games whose record is damaged. They stay in the file as they are. */
   unreadableGames(): number {
-    return this.gameRows().filter((r) => !gameIn(r)).length
+    return this.gameRows().filter((r) => !this.gameIn(r)).length
   }
   /** What the person is called in games from elsewhere. */
   names(games = this.games()): Names {
@@ -195,9 +202,10 @@ export class Store {
   }
   game(id: string): GameRecord | undefined {
     const r = this.db.prepare('SELECT id, created_at, record FROM games WHERE id = ?').get(id) as unknown as GameRow | undefined
-    return (r && gameIn(r)) ?? undefined
+    return (r && this.gameIn(r)) ?? undefined
   }
   saveGame(g: GameRecord): void {
+    this.good.delete(g.id)
     this.db.prepare('INSERT INTO games VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET record = excluded.record').run(g.id, g.createdAt, JSON.stringify(g))
   }
   deleteGame(id: string): void {
@@ -462,10 +470,10 @@ export class Store {
   /** Everything but API keys. */
   dump(): BackupData {
     const all = (sql: string) => this.db.prepare(sql).all() as never[]
-    // One game that does not pass the check of a backup would make the whole backup useless, so it goes in as it is.
-    const rows = this.gameRows().map((r) => { const g = gameIn(r); return { r, g: g && isGame(g) ? g : null } })
+    // One damaged game would make the whole backup useless, so it goes in apart from the others, as it is.
+    const rows = this.gameRows().map((r) => ({ r, g: this.gameIn(r) }))
     return {
-      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: rows.flatMap((x) => x.g ?? []), damagedGames: rows.flatMap((x) => (x.g ? [] : [x.r])),
+      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: rows.flatMap((x) => x.g ?? []), damagedGames: rows.flatMap((x) => (x.g ? [] : [{ id: cell(x.r.id), created_at: cell(x.r.created_at), record: cell(x.r.record) }])),
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
       repertoire: this.repertoire(),
@@ -484,13 +492,14 @@ export class Store {
   }
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
+    this.good.clear()
     this.together(() => {
       for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
-      const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
+      const put = (sql: string, rows: Array<Array<string | number | null | Uint8Array>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
-      put('INSERT OR IGNORE INTO games VALUES (?, ?, ?)', d.damagedGames.map((r) => [r.id, r.created_at, r.record]))
+      put('INSERT OR IGNORE INTO games VALUES (?, ?, ?)', d.damagedGames.map((r) => [uncell(r.id), uncell(r.created_at), uncell(r.record)]))
       put('INSERT INTO reviews VALUES (?, ?)', d.reviews.map((r) => [r.game_id, r.at]))
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
