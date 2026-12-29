@@ -1,0 +1,176 @@
+id: endgames-extra-pawn
+title: Win with an Extra Pawn
+kind: interactive
+order: 14.7
+level: 1100 to 1800
+area: endgames
+rating: [1100, 1800]
+summary: One pawn more is not a win yet. Here is how it becomes one, and when it does not.
+lessons:
+  - id: xp-candidate
+    title: Make a passed pawn
+    summary: Push the pawn that has nobody in front of it.
+    minutes: 8
+    rating: [1000, 1600]
+    practice: pawnEndgame
+    themes: [passedPawn, pawnEndgame]
+    playOut: extra-pawn-wing
+    steps:
+      - type: text
+        title: The candidate goes first
+        fen: 8/6p1/3k4/8/3K1PP1/8/8/8 w - - 0 1
+        highlight: [f4]
+        md: |
+          You have two pawns against one. To promote, you first need a **passed pawn**, one that no enemy pawn can stop.
+
+          Look for the pawn with **no enemy pawn in front of it on its file**. It is the candidate, and it should go first. The other pawn follows and supports it.
+
+          If you push the wrong one, a single enemy pawn can hold two of yours.
+      - type: move
+        prompt: Two pawns against one. Which one goes first?
+        fen: 8/6p1/3k4/8/3K1PP1/8/8/8 w - - 0 1
+        line: [f5, Ke7, Ke5, Kf7, g5, Ke7, g6, Kd7, f6, gxf6+, Kxf6]
+        good: [Ke4, Kc4, Kd3, Ke3, Kc3]
+        notes: ["Your king takes the lead in front of the pawns.", "Now the other pawn catches up.", "Fix Black's pawn before you break through.", "Now break through.", "Take back. Only one pawn is left on the board."]
+        hint: Which of your pawns has a free file?
+        wrong:
+          g5: Black answers g6, and one pawn holds two. Your f-pawn can never get past.
+        explain: The candidate led, the other pawn followed, and the trade left you with a passed pawn that nobody can stop. The order matters at the end, because f6 one move earlier would only draw.
+      - type: move
+        prompt: Kings can matter more than pawns. Two pawns against one again, but look at the center first.
+        fen: 8/p7/4k3/8/4K3/8/PP6/8 w - - 0 1
+        line: [Kd4]
+        good: [a3, a4, b3]
+        hint: Which king gets to the pawns first?
+        wrong:
+          b4: A pawn move that gives up the center. Black's king comes to d6 and gets in front of your pawns in time.
+        explain: Your king takes the square that Black's king needs. The pawns can wait, because they do not run away.
+      - type: choice
+        prompt: You have three pawns against two on one side. What is the usual goal?
+        options: ["Trade pawns until one passed pawn is left", "Keep all the pawns where they are", "Push all three in turn, whatever the opponent does"]
+        answer: 0
+        explain: A majority is worth something because it can produce a passed pawn. Trade the others, but keep that last one.
+  - id: xp-protected
+    title: The protected passed pawn
+    summary: One king is tied down, and the other is free.
+    minutes: 8
+    rating: [1100, 1700]
+    practice: pawnEndgame
+    themes: [passedPawn, pawnEndgame]
+    playOut: protected-passer
+    steps:
+      - type: text
+        title: A guard who cannot leave
+        fen: 8/8/1k6/1P5p/P7/6K1/8/8 w - - 0 1
+        highlight: [a4, b5]
+        md: |
+          A passed pawn that another pawn protects is a great strength. The enemy king cannot take it, and it cannot walk away either, or the pawn runs.
+
+          So your own king has all the time it needs on the other side of the board.
+      - type: move
+        prompt: Black's king is watching your pawns. What does yours do?
+        fen: 8/8/1k6/1P5p/P7/6K1/8/8 w - - 0 1
+        line: [Kh4, Kc5, Kxh5, Kb6, Kg5]
+        good: [Kh3, Kf4, Kf3, Kg2, Kh2, Kf2]
+        notes: ["Black's king has nothing to attack. Take what is there.", "Now go back and help your pawns."]
+        hint: Black's king cannot leave. Where is there something to win?
+        wrong:
+          a5+: The pawn on b5 loses its protection, and Black's king takes it.
+        explain: You won a pawn on one side because your pawns on the other did the guarding by themselves. Now your king escorts them home.
+      - type: choice
+        prompt: Your pawns stand on a4 and b5 and protect each other. When do you push them?
+        options: ["When your king is there to help", "At once, one after the other", "Never"]
+        answer: 0
+        explain: As they stand, they need no help. Every push gives up that protection for a moment, so wait until your king is near.
+  - id: xp-knights
+    title: Knights love a distant pawn
+    summary: Bring your king first, then use the pawn that is far away.
+    minutes: 9
+    rating: [1200, 1800]
+    practice: knightEndgame
+    themes: [knightEndgame, passedPawn]
+    playOut: knights-extra-pawn
+    steps:
+      - type: text
+        title: Almost a pawn endgame
+        fen: 6k1/5pp1/7p/3n4/8/1P3NP1/5P1P/6K1 w - - 0 1
+        md: |
+          Knight endgames follow many rules of pawn endgames. A passed pawn **far from the other pawns** is strong, because a knight is slow and has trouble covering both sides.
+
+          Before you push it, bring your king. A knight alone cannot escort a pawn when the enemy king and knight work together.
+      - type: move
+        prompt: You have an extra pawn far from the others. How do you start?
+        fen: 6k1/5pp1/7p/3n4/8/1P3NP1/5P1P/6K1 w - - 0 1
+        line: [Kf1, Kf8, Ke2, Ke7, Kd3, Kd6, Kd4]
+        good: [Kg2, Nd4]
+        notes: ["Both kings run to the center. Keep going.", "One more step toward your passed pawn.", "Take the best square before Black does."]
+        hint: Which of your pieces is not taking part yet?
+        wrong:
+          b4: The knight on d5 takes the pawn, and your advantage is gone.
+        explain: Your king stands in the center and can support the b-pawn. Now it can start to move.
+      - type: choice
+        prompt: You are a pawn ahead and can choose what to keep. Which ending usually gives the best winning chances?
+        options: ["A pure pawn endgame", "Bishops on opposite colors", "A rook endgame"]
+        answer: 0
+        explain: In a pawn endgame an extra pawn wins more often than in any other. Rook endgames, and above all opposite-colored bishops, save many lost positions. Calculate before you trade, because you cannot go back.
+  - id: xp-queens
+    title: Queens and a passed pawn
+    summary: How far the pawn has come counts more than how many there are.
+    minutes: 8
+    rating: [1300, 1800]
+    practice: queenEndgame
+    themes: [queenEndgame, passedPawn]
+    playOut: queens-extra-pawn
+    steps:
+      - type: text
+        title: The queen escorts it alone
+        fen: 6k1/5pp1/4q2p/8/PQ6/6P1/5P1P/6K1 w - - 0 1
+        md: |
+          A rook or a knight needs help to bring a pawn home. A queen can do it **alone**, because she protects the pawn and controls the squares in front of it.
+
+          So in queen endgames a passed pawn that is far advanced can be worth more than several pawns elsewhere.
+
+          The danger is perpetual check. Keep a few pawns around your king, and put your queen in the center, where she covers many checks.
+      - type: move
+        prompt: White to move. You have a passed pawn and a safe king. Use both.
+        fen: 6k1/5pp1/4q2p/8/PQ6/6P1/5P1P/6K1 w - - 0 1
+        line: [a5]
+        good: [Qb7, Qb8+, Qb1, Qd4]
+        hint: What does your queen protect right now?
+        explain: Your queen on b4 already guards a5, so the pawn can go on. The pawns on f2, g3 and h2 keep your king safe from most checks.
+      - type: choice
+        prompt: You are behind in a queen endgame. What should you look for first?
+        options: ["Checks that never end", "A trade of queens", "A way to win a pawn on the other side"]
+        answer: 0
+        explain: Perpetual check saves more queen endgames than anything else. A trade of queens usually helps the side with the extra pawn.
+  - id: xp-one-wing
+    title: When one pawn is not enough
+    summary: All pawns on one side means good chances for a draw.
+    minutes: 9
+    rating: [1400, 2000]
+    practice: rookEndgame
+    themes: [rookEndgame, defense]
+    playOut: four-against-three
+    steps:
+      - type: text
+        title: Four against three
+        fen: 8/5pkp/6p1/8/4P3/r5P1/1R3P1P/6K1 b - - 0 1
+        view: black
+        md: |
+          In rook endgames, an extra pawn wins much less often when **all pawns are on the same side** of the board. The defender's king is already there, and there is no second front.
+
+          Four pawns against three is a well-known example. With good defense it is a draw.
+
+          The defender's favorite setup has pawns on **f7, g6 and h5**. The pawn on h5 stops White from gaining space with g4 and h5.
+      - type: move
+        prompt: You are Black, a pawn down. Set up the best defense.
+        fen: 8/5pkp/6p1/8/4P3/r5P1/1R3P1P/6K1 b - - 0 1
+        line: [h5]
+        good: [g5, f6, Ra4, Ra5, Ra1+, h6, Kf6, Rc3, Rd3]
+        hint: Stop White from gaining space on the kingside.
+        explain: Every pawn trade from here helps you. White will push e5 or f4 and g4 sooner or later, and then you trade.
+      - type: choice
+        prompt: You have the extra pawn. Which position gives you more winning chances?
+        options: ["Pawns on both sides of the board", "All pawns on one side", "It makes no difference"]
+        answer: 0
+        explain: With pawns on both sides, the defender's king cannot be everywhere. Think of this before you trade the last pawns on one side.
