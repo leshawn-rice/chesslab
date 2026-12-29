@@ -1,5 +1,9 @@
 # ChessLab
 
+Artificial intelligence disclosure: ChessLab uses AI-assisted development. In addition, the Coach includes an optional LLM integration (both local and hosted models are supported).
+
+ChessLab is and always will be free, open-source software.
+
 An app for learning chess, from the first move to a rating of about 2000. It needs no account, and your games and progress stay on your computer. It is free software under the AGPL.
 
 ## What is in it
