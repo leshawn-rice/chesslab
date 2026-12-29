@@ -40,7 +40,7 @@ export function SettingsPage() {
         <h2 style={{ marginBottom: 4 }}>Appearance</h2>
         <div className="setting">
           <div><b>Theme</b><p className="small muted">Changes the whole app.</p></div>
-          <Segmented label="Theme" value={theme} onChange={(v) => void setSetting('theme', v)} options={[['dark', 'Dark'], ['light', 'Light']]} />
+          <Segmented label="Theme" value={theme} onChange={(v) => void setSetting('theme', v)} options={[['dark', 'Dark'], ['light', 'Light'], ['contrast', 'High contrast']]} />
         </div>
         <div className="setting looks">
           <div className="stack" style={{ gap: 18 }}>

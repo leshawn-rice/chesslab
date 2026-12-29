@@ -855,7 +855,8 @@ function secureSession(): void {
 
 const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
 /** The window buttons are drawn over the app's own background. */
-const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
+const TITLE_BARS: Record<string, { color: string; symbolColor: string }> = { dark: { color: '#16181b', symbolColor: '#f2f3f4' }, light: { color: '#f2f3f1', symbolColor: '#1c2023' }, contrast: { color: '#000000', symbolColor: '#ffffff' } }
+const titleBar = () => ({ ...(TITLE_BARS[store.settings().theme ?? ''] ?? TITLE_BARS.dark), height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
@@ -910,6 +911,14 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
+    // Where the system does not allow a sandbox, the start script of the AppImage turns it off. Web pages such as YouTube's player should never run like that.
+    if (process.platform === 'linux' && app.isPackaged && app.commandLine.hasSwitch('no-sandbox')) {
+      const message = 'ChessLab cannot start safely here.', detail = 'It was started without a sandbox, which protects your computer from web pages such as the player for video lessons. The AppImage does that where the system does not allow a sandbox.\n\nOn Ubuntu, install the .deb package of ChessLab. On other systems, allow unprivileged user namespaces.'
+      console.error(`${message} ${detail}`)
+      dialog.showMessageBoxSync({ type: 'error', title: 'ChessLab cannot start', message, detail, buttons: ['Quit'] })
+      app.exit(1)
+      return
+    }
     const opened = openData(join(app.getPath('userData'), 'chesslab.sqlite'))
     if (!opened) { app.exit(1); return }
     store = opened

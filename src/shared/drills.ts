@@ -1,9 +1,10 @@
 // Questions for the short drills. Every answer is worked out from the rules of chess, never written by hand.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 
+import { pinnedBy } from './motifs'
 import type { Pieces } from './position'
 
-export type DrillKind = 'threats' | 'visualize'
+export type DrillKind = 'threats' | 'pins' | 'visualize'
 export interface DrillQuestion {
   /** The position on show. */
   fen: string
@@ -92,6 +93,78 @@ export function threatQuestion(p: Source, random: () => number): DrillQuestion |
   return null
 }
 
+const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+export interface Pin { square: Square; type: PieceSymbol; by: Square; king: Square }
+/** The pieces and pawns of a side that are pinned to their king. */
+export function pinsOf(fen: string, color: Color): Pin[] {
+  const c = new Chess(fen), king = kingOf(c, color)
+  return pieces(c, color).flatMap((p) => { const by = pinnedBy(c, p.square); return by ? [{ square: p.square, type: p.type, by, king }] : [] })
+}
+export interface Discovery { /** The piece in the way. */ square: Square; type: PieceSymbol; /** The piece behind it. */ by: Square; target: Square }
+/**
+ * What the side to move could attack by moving another piece out of the way: the king, or a piece worth more than the attacker.
+ * Nothing attacks the target yet, and only one piece can open an attack on it, however weak the attack would be.
+ */
+export function discoveriesOf(fen: string): Discovery[] {
+  const c = new Chess(fen), me = c.turn(), out: Discovery[] = []
+  const leaving = c.moves({ verbose: true })
+  const targets = pieces(c, other(me)).filter((p) => WORTH[p.type] >= 5 && !c.attackers(p.square, me).length)
+  for (const target of targets) {
+    // By the piece that opens it: what would attack the target. Pieces in the way that cannot leave count too, and so does castling.
+    const opened = new Map<Square, Set<Square>>()
+    const add = (from: Square, by: Square[]) => { if (by.length) opened.set(from, new Set([...(opened.get(from) ?? []), ...by])) }
+    for (const p of pieces(c, me)) {
+      c.remove(p.square)
+      add(p.square, c.attackers(target.square, me))
+      c.put(p, p.square)
+    }
+    const after = leaving.filter((m) => m.to !== target.square).map((m) => ({ m, by: new Chess(m.after).attackers(target.square, me).filter((s) => s !== m.to) }))
+    for (const { m, by } of after) add(m.from, by)
+    const [only, ...rest] = opened
+    if (!only || rest.length || only[1].size !== 1) continue
+    const [square, [by]] = [only[0], [...only[1]]], behind = c.get(by)
+    // The piece has to be able to leave the line, not only to move along it.
+    if (behind && WORTH[behind.type] < WORTH[target.type] && !pinnedBy(c, by) && after.some((x) => x.m.from === square && x.by.includes(by))) out.push({ square, type: c.get(square)!.type, by, target: target.square })
+  }
+  return out
+}
+
+/** A question about a pin that is on the board, or about a discovered attack that is possible. */
+export function pinQuestion(p: Source, discovery: boolean, random: () => number): DrillQuestion | null {
+  const c = new Chess(p.fen)
+  c.move(p.moves[0])
+  const fen = c.fen(), you = c.turn()
+  if (c.isCheck() || c.isGameOver()) return null
+  const base = { fen, view: view(you) }
+  const at = (s: Square) => `${NAMES[c.get(s)!.type]} on ${s}`
+  const pins = (['w', 'b'] as const).flatMap((color) => { const all = pinsOf(fen, color); return all.length === 1 ? [{ ...all[0], color }] : [] })
+  const pin = choose(pins, random)
+  const pinSays = pin && `The ${at(pin.by)} pins the ${at(pin.square)} to the king on ${pin.king}.`
+  const pinArrow = pin ? [{ from: pin.by, to: pin.king }] : []
+  const found = choose(discoveriesOf(fen).filter((d) => d.type !== 'k'), random)
+  const foundSays = found && `When the ${at(found.square)} moves away, the ${at(found.by)} attacks the ${at(found.target)}.`
+  const foundArrow = found ? [{ from: found.by, to: found.target }] : []
+  const pinMakers: Array<() => DrillQuestion | null> = [
+    () => (pin ? { ...base, prompt: `One of ${SIDE[pin.color]}'s pieces or pawns is pinned to its king. Click it.`, answer: { kind: 'square', square: pin.square }, after: { fen, arrows: pinArrow, says: pinSays! } } : null),
+    () => (pin ? { ...base, prompt: `${SIDE[pin.color]}'s ${at(pin.square)} is pinned to its king. Click the piece that pins it.`, answer: { kind: 'square', square: pin.by }, after: { fen, arrows: pinArrow, says: pinSays! } } : null),
+    () => {
+      const mine = pins.find((x) => x.color === you)
+      if (!mine) return null
+      const moves = c.moves({ square: mine.square, verbose: true })
+      return { ...base, prompt: `You are ${SIDE[you]}. Your ${at(mine.square)} is pinned to your king. Does it have any legal move?`, answer: { kind: 'choice', options: ['Yes', 'No'], right: moves.length ? 0 : 1 },
+        after: { fen, arrows: [{ from: mine.by, to: mine.king }], says: moves.length ? `It can still move along the line of the pin, for example ${moves[0].san}.` : 'It has no legal move.' } }
+    }
+  ]
+  const discoveryMakers: Array<() => DrillQuestion | null> = [
+    () => (found ? { ...base, prompt: `You are ${SIDE[you]}. Which of your pieces or pawns could move away and open an attack on the ${at(found.target)}? Click it.`, answer: { kind: 'square', square: found.square }, after: { fen, arrows: foundArrow, says: foundSays! } } : null),
+    () => (found ? { ...base, prompt: `You are ${SIDE[you]}. If your ${at(found.square)} moves out of the way, which piece attacks the ${at(found.target)}? Click it.`, answer: { kind: 'square', square: found.by }, after: { fen, arrows: foundArrow, says: foundSays! } } : null)
+  ]
+  const makers = discovery ? discoveryMakers : pinMakers
+  const first = Math.floor(random() * makers.length)
+  for (let i = 0; i < makers.length; i++) { const q = makers[(first + i) % makers.length](); if (q) return q }
+  return null
+}
+
 /** Writes moves with their numbers, as in a game. */
 function written(fen: string, sans: string[]): string {
   const [, turn, , , , n] = fen.split(' ')
@@ -163,12 +236,17 @@ export function visualizeQuestion(p: Source, length: number, random: () => numbe
   return null
 }
 
+/** Whether a puzzle is tagged as a discovered attack. */
+export const isDiscovery = (p: { themes?: string[] }): boolean => !!p.themes?.some((t) => t === 'discoveredAttack' || t === 'discoveredCheck')
 /** A question from the puzzles nearest to a rating. */
-export function drillQuestion(kind: DrillKind, puzzles: Array<Source & { rating: number }>, rating: number, length: number, random: () => number = Math.random): DrillQuestion {
-  const pool = puzzles.filter((p) => kind === 'threats' || p.moves.length >= length).sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating)).slice(0, 400)
+export function drillQuestion(kind: DrillKind, puzzles: Array<Source & { rating: number; themes?: string[] }>, rating: number, length: number, random: () => number = Math.random): DrillQuestion {
+  // Discovered attacks are rare, so half of the questions look for one where it is likely.
+  const discovery = kind === 'pins' && random() < 0.5
+  const fits = (p: { moves: string[]; themes?: string[] }) => (kind === 'visualize' ? p.moves.length >= length : !discovery || isDiscovery(p))
+  const pool = puzzles.filter(fits).sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating)).slice(0, 400)
   for (let i = 0; i < 200 && pool.length; i++) {
     const p = pool[Math.floor(random() * pool.length)]
-    const q = kind === 'threats' ? threatQuestion(p, random) : visualizeQuestion(p, length, random)
+    const q = kind === 'threats' ? threatQuestion(p, random) : kind === 'pins' ? pinQuestion(p, discovery, random) : visualizeQuestion(p, length, random)
     if (q) return q
   }
   throw new Error('There are no positions for this drill.')

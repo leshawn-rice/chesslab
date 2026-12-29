@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { placementOf, piecesOf } from '@shared/position'
 import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
-import { attackedBy, ATTACK_LEVELS, attackQuestion, bishopHops, bishopTask, compareBoards, drillQuestion, FEWEST_PIECES, freePiece, knightRoute, knightTask, loosePiece, MOST_PIECES, nextLength, nextPieces, shortest, visualizeQuestion } from '@shared/drills'
+import { attackedBy, ATTACK_LEVELS, attackQuestion, bishopHops, bishopTask, compareBoards, discoveriesOf, drillQuestion, FEWEST_PIECES, freePiece, knightRoute, knightTask, loosePiece, MOST_PIECES, nextLength, nextPieces, pinsOf, shortest, visualizeQuestion } from '@shared/drills'
 
 const puzzles = loadPuzzles('content')
 let seed = 7
@@ -31,6 +31,61 @@ describe('drills', () => {
       if (q.answer.kind === 'square') expect(new Chess(q.fen).get(q.answer.square as Square)?.color).toBe(q.view[0])
     }
     expect(seen.size).toBe(3)
+  })
+  it('know what is pinned to a king, and by what', () => {
+    expect(pinsOf('4r1k1/8/8/8/4N3/8/8/4K3 w - - 0 1', 'w')).toEqual([{ square: 'e4', type: 'n', by: 'e8', king: 'e1' }])
+    // Two pieces in the way, or a bishop on a file, pin nothing.
+    expect(pinsOf('4r1k1/8/4P3/8/4N3/8/8/4K3 w - - 0 1', 'w')).toEqual([])
+    expect(pinsOf('4b1k1/8/8/8/4N3/8/8/4K3 w - - 0 1', 'w')).toEqual([])
+  })
+  it('know which piece could open an attack by leaving', () => {
+    expect(discoveriesOf('3q2k1/8/8/8/3N4/8/8/3RK3 w - - 0 1')).toEqual([{ square: 'd4', type: 'n', by: 'd1', target: 'd8' }])
+    // A pawn that can only go straight on stays in the way, and a rook opens nothing worthwhile against a rook.
+    expect(discoveriesOf('3q2k1/8/8/8/3P4/8/8/3RK3 w - - 0 1')).toEqual([])
+    expect(discoveriesOf('3r2k1/8/8/8/3N4/8/8/3RK3 w - - 0 1')).toEqual([])
+    // Another piece also opens an attack on the rook, by a rook worth as much. On the king, there is only one.
+    expect(discoveriesOf('k2r4/8/5N2/8/3N3B/8/8/3RK3 w - - 0 1')).toEqual([])
+    // Castling would open one on this king too.
+    const onF8 = (rights: string) => discoveriesOf(`5k2/8/3N4/8/8/B7/8/4K2R w ${rights} - 0 1`).filter((d) => d.target === 'f8')
+    expect(onF8('-')).toEqual([{ square: 'd6', type: 'n', by: 'a3', target: 'f8' }])
+    expect(onF8('K')).toEqual([])
+    // The rook is pinned itself, so what it attacks is open to argument.
+    expect(discoveriesOf('3q2k1/8/8/8/3N4/8/8/r2RK3 w - - 0 1')).toEqual([])
+  })
+  it('ask about pins and discovered attacks with one right answer', () => {
+    const seen = new Map<string, number>(), positions = new Set<string>()
+    for (let i = 0; i < 400; i++) {
+      const q = drillQuestion('pins', puzzles, 400 + (i % 16) * 100, 0, random)
+      const c = new Chess(q.fen), you = c.turn(), them = you === 'w' ? 'b' : 'w'
+      const kind = q.prompt.includes('Click the piece that pins') ? 'pinner' : q.prompt.includes('is pinned to its king. Click it') ? 'pinned' : q.prompt.includes('legal move') ? 'legal' : q.prompt.includes('could move away') ? 'opens' : 'behind'
+      seen.set(kind, (seen.get(kind) ?? 0) + 1); positions.add(q.fen)
+      expect(q.after.arrows).toHaveLength(1)
+      const without = (square: string) => { const x = new Chess(q.fen); x.remove(square as Square); return x }
+      const target = q.after.arrows[0].to as Square
+      if (q.answer.kind === 'choice') {
+        const from = /on ([a-h][1-8]) is pinned/.exec(q.prompt)![1] as Square
+        expect(q.answer.right === 0).toBe(c.moves({ square: from }).length > 0)
+      } else if (q.answer.kind === 'square' && (kind === 'pinned' || kind === 'pinner')) {
+        const color = q.prompt.includes("White's") ? 'w' : 'b', enemy = color === 'w' ? 'b' : 'w'
+        // Taking a pinned piece away puts its king in check, and no other piece does that.
+        const all = c.board().flat().filter((p) => p && p.color === color && p.type !== 'k' && without(p.square).attackers(target, enemy).length > c.attackers(target, enemy).length).map((p) => p!.square)
+        expect(all).toHaveLength(1)
+        if (kind === 'pinned') expect(all).toEqual([q.answer.square])
+        else expect(without(all[0]).attackers(target, enemy)).toContain(q.answer.square)
+      } else if (q.answer.kind === 'square') {
+        expect(c.attackers(target, you)).toEqual([])
+        expect(c.get(target)?.color).toBe(them)
+        const open = c.moves({ verbose: true }).filter((m) => { const by = new Chess(m.after).attackers(target, you); return by.some((s) => s !== m.to) })
+        const mover = kind === 'opens' ? q.answer.square : /your \w+ on ([a-h][1-8]) moves/.exec(q.prompt)![1]
+        // Nothing else opens an attack on it, by moving or by being gone.
+        expect([...new Set(open.map((m) => m.from))]).toEqual([mover])
+        expect(c.board().flat().filter((p) => p?.color === you && without(p.square).attackers(target, you).length).map((p) => p!.square)).toEqual([mover])
+        if (kind === 'behind') expect(without(mover).attackers(target, you)).toEqual([q.answer.square])
+      }
+    }
+    expect(seen.size).toBe(5)
+    expect((seen.get('opens') ?? 0) + (seen.get('behind') ?? 0)).toBeGreaterThan(130)
+    expect(positions.size).toBeGreaterThan(250)
   })
   it('follow written moves to the position they lead to', () => {
     const seen = new Set<string>()
