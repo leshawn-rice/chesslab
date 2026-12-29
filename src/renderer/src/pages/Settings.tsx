@@ -6,6 +6,7 @@ import { QUALITIES, qualityOf, type Quality } from '@shared/review'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
+import { UpdateSettings } from '../components/UpdateSettings'
 import { BackupSettings } from '../components/BackupSettings'
 import { TableSettings } from '../components/TableSettings'
 import { PrivacySettings } from '../components/Privacy'
@@ -96,6 +97,7 @@ export function SettingsPage() {
       <ReportSettings />
       <PrivacySettings />
       <TableSettings />
+      <UpdateSettings />
       <BackupSettings />
       <ResetSettings />
       <section className="card">

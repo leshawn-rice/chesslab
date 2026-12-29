@@ -3,19 +3,19 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { readFile } from 'node:fs/promises'
 import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session, shell } from 'electron'
 import { z } from 'zod'
 import { TableDownload } from './table-download'
 import { CoachModelSetup } from './coach-model'
+import { newerVersions, RELEASES } from './updates'
 import { ModelDownload } from './model-download'
 import { Tablebase } from './tablebase'
 import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
 import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
-import { answerNow } from '@shared/ask'
+import { answerNow, asksHere, judgment } from '@shared/ask'
 import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
-import { openSubject } from '@shared/open-subjects'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
@@ -40,6 +40,7 @@ import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
+import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
@@ -318,6 +319,9 @@ async function tryCoach(file: string): Promise<{ text: string; seconds: number }
   }
   return null
 }
+/** The newest version found by the last check. */
+let newest: string | null = null
+let checking: AbortController | null = null
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
@@ -463,7 +467,7 @@ const handlers: Handlers = {
     // Most questions need no model.
     const checked = fromLessons(asked.question, knowledge())
     const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
-    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
+    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
     const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
     if (own) return { text: await withVoice(own), by: 'checked' }
     if (checked && !tied(asked.question)) return lesson()
@@ -476,7 +480,7 @@ const handlers: Handlers = {
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
     const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     // The model would only guess.
-    const open = a.general ? null : openSubject(asked.question, g.fen(), q)
+    const open = a.general ? null : await judgment(asked, look)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
@@ -780,11 +784,22 @@ const handlers: Handlers = {
     return { copy }
   }),
   'progress:get': () => store.progress(),
+  'update:version': () => app.getVersion(),
+  'update:check': async () => {
+    if (offline()) throw new Error(OFFLINE)
+    checking?.abort()
+    checking = new AbortController()
+    const newer = await newerVersions(app.getVersion(), (url, init) => net.fetch(url, init), testHost && `${testHost}/releases`, undefined, undefined, checking.signal)
+    newest = newer[0]?.version ?? null
+    return { mine: app.getVersion(), newer }
+  },
+  // The address is made here, so that an answer from outside cannot send anyone to another page.
+  'update:open': () => shell.openExternal(newest ? `${RELEASES}/tag/v${newest}` : RELEASES),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
-    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
     if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved
@@ -903,8 +918,7 @@ else {
     trainer = new Trainer(store, allPuzzles)
     maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
-      // Stockfish runs as its own program: this executable, acting as plain Node.
-      stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
+      stockfish: openStockfish(join(__dirname, 'stockfish-worker.js'), unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')),
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
       houseWorker: join(__dirname, 'house-worker.js'),
       maiaMove: maia.move

@@ -16,6 +16,18 @@ describe('tactical ideas', () => {
     ['pin', '6k1/p4p2/1p5p/4r3/P3B3/1P2KP2/2P3PP/8 b - - 1 29', ['f7f5', 'g2g4', 'f5e4']],
     ['hanging', '4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1', ['d1d5']]
   ])('names a %s', (motif, fen, line) => expect(motifsOf(fen, line)).toContain(motif))
+  it.each([
+    ['a pawn that has to protect two pieces', 'r1b1k2r/pppp2pp/2n2q1n/8/1b2P3/2P2Q2/PP3PPP/RNB1KBNR w KQkq - 0 7', ['f3f6', 'g7f6', 'c1h6']],
+    ['a queen that has to protect two pieces', '1r3rk1/5pp1/4n2p/3pP2P/pppP1B2/2P2N2/3Q4/K5R1 b - - 1 31', ['b4c3', 'd2c3', 'e6f4']],
+    ['a king lured away from its queen', '3rk3/1pp1npp1/p7/6r1/2B1P3/3Q1P1b/PPP2K1B/R2N2R1 w - - 5 24', ['c4f7', 'e8f7', 'd3d8']],
+    ['a queen driven away from a knight', 'r1b2rk1/pp3ppp/2p1pq2/4N3/3P1nPP/2N5/PPPQ1P2/2KR3R w - - 1 17', ['c3e4', 'f6e7', 'd2f4']]
+  ])('names %s', (_, fen, line) => expect(motifsOf(fen, line)).toContain('deflection'))
+  it('names a deflected defender only when it was needed', () => {
+    // The pawn that takes back protected nothing else.
+    expect(motifsOf('r1b1k2r/pppp2pp/2n2q2/7n/1b2P3/2P2Q2/PP3PPP/RNB1KBNR w KQkq - 0 7', ['f3f6', 'g7f6', 'c3b4'])).not.toContain('deflection')
+    // One knight that attacks two pieces is a fork.
+    expect(motifsOf('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', ['d5c7', 'e8d7', 'c7a8'])).not.toContain('deflection')
+  })
   it('names a fork only when it wins one of the pieces', () => {
     const fen = 'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1'
     expect(motifsOf(fen, ['d5c7', 'e8d7', 'c7a8'])).toContain('fork')

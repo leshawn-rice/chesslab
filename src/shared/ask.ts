@@ -1,7 +1,7 @@
 // Answers questions about the game from the rules and Stockfish alone. Only questions about why a move was good or bad,
 // and general ones about chess, are left for the language model (see answers.ts).
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
-import { topicsOf, wordFor } from './answers'
+import { askedAbout, topicsOf, wordFor } from './answers'
 import { NAMES } from './bots'
 import { choicesIn, compareChoices, read, type Choices } from './choices'
 import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
@@ -10,7 +10,7 @@ import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standin
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
-import { openSubject } from './open-subjects'
+import { asksKing, openSubject, type Change } from './open-subjects'
 import { lineWins } from './weakness'
 
 export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
@@ -42,9 +42,35 @@ export async function answerNow(q: CoachQuestionAsked, tools: Tools): Promise<st
     const said = answerGame({ ...q, question: text }, q.game, q.game.evals ?? await Promise.all(fens.map(tools.look)), topic)
     if (said) return said
   }
-  if (aboutChess(text)) return null
-  const said = await answerBoard(q, tools, text, g), open = said && openSubject(text, g.fen(), q)
+  if (aboutChess(text) && !await asksHere(q)) return null
+  const said = await answerBoard(q, tools, text, g)
+  const open = said && await judgment(q, tools.look)
   return open ? `${open} ${said.replace(`${UNSURE} `, '')}` : said
+}
+
+/** What ChessLab can say about the subject of a question, such as how safe a king is. */
+export async function judgment(q: CoachQuestionAsked, look: Tools['look']): Promise<string | null> {
+  // The dots of "...h5" only say that it is a move of Black.
+  const text = q.question.replace(/’/g, "'").replace(/\.{2,}|…/g, ' '), g = new Chess(q.startFen), played = q.moves.map((m) => g.move(m))
+  // "Does g4 weaken my king?" is about the position after g4, but "is g4 weak?" is about a square. The "ok" makes read() take a lone square for a move.
+  const named = read(`${text} ok`).filter((t) => !t.wide && (!t.bare || /\b(does|did|do|would|will|if|after|play(ing|ed)?|push(ing|ed)?)\s*$/i.test(text.slice(0, t.at))))
+  const tried = g.moves({ verbose: true }).filter((m) => named.some((t) => t.fits(m))), last = played[askedAbout(q) - 1]
+  const before = named.length ? (played.findLast((m) => m.color === (q.color ?? m.color) && named.some((t) => t.fits(m))) ?? played.findLast((m) => named.some((t) => t.fits(m)))) : last
+  // "Did Kg2 weaken my king" is about the Kg2 that was played, also when it could be played again.
+  const past = !!before && named.length > 0 && /\b(did|was|has|had|weakened|exposed)\b/i.test(text)
+  const change: Change | null = past ? { move: before!, tried: false } : tried.length === 1 ? { move: tried[0], tried: true } : before && !tried.length ? { move: before, tried: false } : null
+  const said = openSubject(text, g.fen(), q, change, asksKing(text) ? await look(change?.tried ? change.move.after : g.fen()) : null)
+  // A move that names where a piece already stands is no move: "is my knight f3 well placed".
+  const lost = change ? undefined : named.find((t) => !t.to || g.get(t.to as Square)?.type !== (t.piece ?? 'p'))
+  if (!said || !lost || said.startsWith('I cannot')) return said
+  return `${tried.length ? `More than one move fits "${lost.text}"` : `${/ |castl/.test(lost.text) ? capital(lost.text) : `The move ${lost.text}`} is not possible right now`}, so this is about the position as it is. ${said}`
+}
+
+/** Whether a question is about what the game on the board is like, so that a lesson would miss it: "how safe is my king?", but not "how do I keep my king safe?". */
+export async function asksHere(q: CoachQuestionAsked): Promise<boolean> {
+  if (!/\b(my|our|your|their|his|her|white|black|who|whose|i|we|you|they|here|this)\b/i.test(q.question) || /^\W*(how (do|can|should|to)|when|what (is|are) an?|what does|why (is|are|do|does) (a|an|the|you|we)|should|where should|how important|what happens (if|when)|can (i|you|we) .*\bif|do (i|you|we) need)\b|\bexplain\b(?!.*\b(my|your|their|here|this)\b)|\bwhen (i|you|we)\b|\b(in general|generally|usually|always)\b/i.test(q.question)) return false
+  const said = await judgment(q, async () => ({ cp: 0, best: null }))
+  return !!said && !said.startsWith('I cannot')
 }
 
 const UNSURE = 'I am not sure what you mean, so here is where the game stands.'
@@ -392,6 +418,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
   // A question that looks back is not one about the next move, whatever words it shares with one.
   const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
   if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
+  if (await asksHere(q)) return `Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
   if (tools.known?.(text) && !tied(text)) return null
   // Nothing fits, so this says so and gives what is most often wanted.
