@@ -342,7 +342,9 @@ export interface HouseLevel {
   blunder: number
   /** What the bot tends to overlook, with the chance of it on each move. */
   misses?: Partial<Record<Blind, number>>
-  /** Time to stop looking deeper. The first look, one move ahead, may take up to four times this, so that every move gets a real score. */
+  /** Positions to look at before it stops looking deeper, not counting the first look, one move ahead. The same on every computer, so a bot is as strong on a slow one. */
+  nodes?: number
+  /** Time to stop looking deeper, for very slow computers and short clocks. The first look may take up to four times this, so that every move gets a real score. */
   timeMs: number
   /** Uses the faster search and the better informed judgment. */
   strong?: boolean
@@ -507,7 +509,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   // Positions of the game so far, this one included. Coming back to one counts as a draw, anywhere in the search.
   const past = new Set([...seen.map((k) => new Board(k).key()), b.key()])
   const start = Date.now()
-  const clock: Clock = { until: start + 4 * level.timeMs, past }
+  const clock: Clock = { until: start + 4 * level.timeMs, left: Infinity, past }
   const blind = hunting ? [] : (Object.entries(level.misses ?? {}) as [Blind, number][]).filter(([, chance]) => random() < chance).map(([what]) => what)
   let mine: Move
   // Nobody forgets that the piece they just took with can be taken back.
@@ -519,7 +521,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   const code = (m: Move) => m.from * 128 + m.to
 
   const plain = (depth: number, alpha: number, beta: number, ply: number): number => {
-    if ((++nodes & 1023) === 0 && Date.now() > clock.until) throw new OutOfTime()
+    if (--clock.left < 0 || ((++nodes & 1023) === 0 && Date.now() > clock.until)) throw new OutOfTime()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
     const key = b.key()
@@ -575,6 +577,7 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   try {
     for (let d = 1; d <= level.depth; d++) {
       if (d > 1) {
+        if (d === 2) clock.left = level.nodes ?? Infinity
         clock.until = start + level.timeMs
         if (Date.now() > clock.until) break
       }

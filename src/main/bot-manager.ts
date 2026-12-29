@@ -10,10 +10,10 @@ import { llmMove } from './llm'
 import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
 const START = new Chess().fen()
-const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, timeMs: 500 }
+const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, nodes: 20000, timeMs: 2000 }
 /** Maia-2 was trained without the first moves of games and can walk its king out on move two, so our own engine plays those. Maia-3 was trained with them. */
 const UNTRAINED = 10
-const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
+const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, nodes: 80000, timeMs: 3000 }
 
 /** A fixed depth, so that the result does not depend on how busy the computer is. The time limit is only for very slow ones. */
 const goAt = (q: Quality) => `go depth ${QUALITIES[q].depth} movetime ${QUALITIES[q].ms}`

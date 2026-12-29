@@ -36,6 +36,18 @@ describe('blind spots', () => {
   })
 })
 
+describe('thinking', () => {
+  it('stops after a number of positions, so that a slow computer does not make a bot weaker', () => {
+    for (const { name, level } of house) if (level.depth > 1) expect(level.nodes, name).toBeGreaterThan(0)
+    const fen = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', now = Date.now
+    for (const strong of [false, true]) {
+      const level: HouseLevel = { depth: 40, quiesce: true, noise: 0, blunder: 0, nodes: 20000, timeMs: 1e6, strong }
+      const pick = (slower: number) => { const t = now(); Date.now = () => t + (now() - t) * slower; try { return chooseMove(fen, level, () => 0.5) } finally { Date.now = now } }
+      expect(pick(100)).toBe(pick(1))
+    }
+  })
+})
+
 describe('a lone king', () => {
   it.each(['tilda', 'milo', 'hugo', 'nadia', 'iris'])('%s mates it with a queen', (id) => {
     const { level } = house.find((b) => b.id === id)!, random = seeded(4), g = new Chess('8/8/3k4/8/8/8/3Q4/K7 w - - 0 1')

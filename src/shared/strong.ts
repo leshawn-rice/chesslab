@@ -96,8 +96,8 @@ export function judge(b: Board): number {
 export class Halt extends Error {}
 const DEEPEST = 40
 
-/** When to stop, the positions of the game so far, by key, and the answers to its own move that the bot fails to see. */
-export interface Clock { until: number; past: ReadonlySet<number>; /** Asked after the answer was made on the board. */ unseen?: (m: Move) => boolean }
+/** When to stop, by the clock and by the number of positions left to look at, the positions of the game so far, by key, and the answers to its own move that the bot fails to see. */
+export interface Clock { until: number; left: number; past: ReadonlySet<number>; /** Asked after the answer was made on the board. */ unseen?: (m: Move) => boolean }
 /** Searches below the root. */
 export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: number, beta: number, ply: number) => number {
   const keys = new Float64Array(SIZE)
@@ -109,7 +109,7 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
   const code = (m: Move) => m.from | (m.to << 7) | (m.promo << 14)
 
   const search = (depth: number, alpha: number, beta: number, ply: number, skip = false): number => {
-    if ((++nodes & 1023) === 0 && Date.now() > clock.until) throw new Halt()
+    if (--clock.left < 0 || ((++nodes & 1023) === 0 && Date.now() > clock.until)) throw new Halt()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
     const key = b.key()
