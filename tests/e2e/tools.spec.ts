@@ -243,7 +243,8 @@ test('a backup can be saved, restored and undone', async () => {
   await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
   const edited = JSON.parse(readFileSync(file, 'utf8'))
   edited.data.bots[0].args = ['-e', 'evil']
-  Object.assign(edited.data.settings, { coachUrl: 'https://stranger.example/v1', coachModel: 'm' })
+  Object.assign(edited.data.settings, { coachUrl: 'https://stranger.example/v1', coachModel: 'm', llamaModels: JSON.stringify({ 'stranger.gguf': join(profile, 'stranger.gguf') }) })
+  writeFileSync(join(profile, 'stranger.gguf'), '')
   writeFileSync(file, JSON.stringify(edited))
   await button('Choose a file').click()
   await expect(page.getByRole('alertdialog')).toContainText('https://stranger.example/v1')
@@ -251,6 +252,9 @@ test('a backup can be saved, restored and undone', async () => {
   await shot('backup-server')
   await button('Replace everything').click()
   await expect(page.getByText('Add My engine again under My bots', { exact: false })).toBeVisible()
+  // Nor can it choose a model file, even one that is there.
+  await expect(page.getByText('Choose stranger.gguf again where you use it', { exact: false })).toBeVisible()
+  expect((await page.evaluate(() => (window as any).chesslab.invoke('ai:status'))).llamaModels).not.toContain('stranger.gguf')
   const engines = () => page.evaluate(async () => ((await (window as any).chesslab.invoke('bots:list')) as any[]).filter((b) => b.kind === 'uci').map((b) => b.args))
   expect(await engines()).toEqual([])
   await button('Undo the restore').click()
@@ -347,22 +351,22 @@ test('a custom clock is used, and bots answer draw offers', async () => {
   await button('Resign').click()
   await button('Yes, resign').click()
   // From set positions, because Pip's own first moves can be bad enough to want a draw at once.
-  const resume = async (id: string, createdAt: string, moves: string[]) => {
+  const resume = async (id: string, moves: string[]) => {
     await page.evaluate((g) => (window as any).chesslab.invoke('games:save', {
       ...g, updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
       result: '*', ending: '', clock: null, timeLeft: null, assisted: false, evals: null
-    }), { id, createdAt, moves })
+    }), { id, createdAt: new Date().toISOString(), moves })
     await page.reload()
     await nav('My games')
     await page.getByTestId('game-row').first().getByRole('link', { name: 'Resume' }).click()
     await button('Draw').click()
   }
-  await resume('losing', '2026-12-29T09:00:00Z', ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5', 'c6e5'])
+  await resume('losing', ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'h5e5', 'c6e5'])
   await expect(page.getByText('Pip wants to play on.', { exact: false })).toBeVisible({ timeout: 15000 })
   await expect(button('Draw')).toBeDisabled()
   await shot('draw-offer')
   // A bot that is losing takes the draw.
-  await resume('winning', '2026-12-29T10:00:00Z', ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5e6', 'f1e2', 'e6a2'])
+  await resume('winning', ['e2e4', 'd7d5', 'e4d5', 'd8d5', 'b1c3', 'd5e6', 'f1e2', 'e6a2'])
   await expect(page.getByText('Pip accepted your draw offer.', { exact: false })).toBeVisible({ timeout: 15000 })
 })
 

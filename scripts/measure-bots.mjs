@@ -1,9 +1,10 @@
 // Measures ChessLab's bots by letting them play each other and Stockfish at limited strengths.
 //
 //   node scripts/measure-bots.mjs [--games 200] [--minutes 60] [--workers 6] [--only pip,greta] [--maia] [--fresh] [--file out/bot-games.json]
-//     [--within 20] [--openings out/lichess-2026-11.jsonl]
+//     [--within 20] [--weak 40] [--openings out/lichess-2026-11.jsonl]
 //
-// --within goes on with a bot until its rating is known to that many points, 95% sure, or it has played --games. --openings starts the games
+// --within goes on until every rating is known to that many points, 95% sure, and --weak sets another number for bots below 900. It counts
+// how sure the players in between are too, and brings in a helper that fills the gap between Pip and Greta. --games does not matter then. --openings starts the games
 // from the first moves of games between people. Each opening is played twice, with colors swapped.
 //
 // Stockfish's own ratings are the fixed points; everything else is fitted to the results. The games
@@ -17,7 +18,7 @@ import { dirname, join } from 'node:path'
 import { build } from 'esbuild'
 import { Chess } from 'chess.js'
 import { startCrew } from './crew.mjs'
-import { fit, ranges } from './elo.mjs'
+import { fit, Network, ranges } from './elo.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -26,14 +27,14 @@ const target = Number(arg('games', 200))
 const until = Date.now() + Number(arg('minutes', 60)) * 60000
 const workers = Math.max(1, Math.min(availableParallelism() - 4, Number(arg('workers', 6))))
 const only = arg('only', '')?.split(',').filter(Boolean)
-const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring', WITHIN = Number(arg('within', 0)), OPENINGS = arg('openings', '')
+const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring', WITHIN = Number(arg('within', 0)), WEAK = Number(arg('weak', arg('within', 0))), WEAK_BELOW = 900, OPENINGS = arg('openings', '')
 
 mkdirSync('out', { recursive: true })
 rmSync(STOP, { force: true })
 const bundle = (entry, outfile) => build({ entryPoints: [entry], outfile, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': join(root, 'src/shared') }, logLevel: 'error' })
 await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
-const players = PLAYERS.filter((p) => p.kind !== 'maia' || (process.argv.includes('--maia') && p.id.startsWith('maia3-app')))
+const players = PLAYERS.filter((p) => (p.kind !== 'helper' || WITHIN) && (p.kind !== 'maia' || (process.argv.includes('--maia') && p.id.startsWith('maia3-app'))))
 const by = new Map(players.map((p) => [p.key, p]))
 
 /** The first four moves of each side, from games in which nobody stood much better by then. */
@@ -51,23 +52,30 @@ if (lines.length) console.log(`${lines.length} openings`)
 /** Results as [white, black, score for White, opening, seed]. Keys hold the settings, so old settings never mix with new ones. */
 let games = existsSync(FILE) && !process.argv.includes('--fresh') ? JSON.parse(readFileSync(FILE, 'utf8')) : []
 
-/** How far off a rating may be, 95% sure, as far as chance in its own games goes. */
-const range = (key, r) => 1.96 * (400 / Math.LN10) / Math.sqrt(games.reduce((sum, [a, b]) => { if (a !== key && b !== key || !by.has(a) || !by.has(b)) return sum; const e = 1 / (1 + 10 ** ((r.get(a === key ? b : a) - r.get(key)) / 400)); return sum + e * (1 - e) }, 1e-9))
 const played = (key) => games.reduce((n, [a, b]) => n + (a === key || b === key), 0)
-/** The pairings still wanted: each bot against those nearest to it, White and Black in turn. */
+/** How long a game of each pair takes, from the games so far. Until one is over, longer for stronger players. */
+const spent = new Map(), couple = (a, b) => [a, b].sort().join('|')
+const seconds = (x, y) => { const s = spent.get(couple(x.key, y.key)); return s ? s[0] / s[1] : Math.max(0.5, (x.start + y.start) / 400) }
+/** With --within, the games that help most for the time they take, through all the players in between. Otherwise each bot against those nearest to it. */
 function nextPairs() {
   const r = fit(players, games)
-  const pairs = []
-  for (const p of players) {
-    if (p.anchor || (only.length && !only.includes(p.id)) || played(p.key) >= target || (WITHIN && range(p.key, r) <= WITHIN)) continue
+  const wanted = players.filter((p) => !p.anchor && p.kind !== 'helper' && (!only.length || only.includes(p.id))), pairs = []
+  const add = (p, q) => { const moves = lines[Math.floor(Math.random() * lines.length)]; pairs.push([p.key, q.key, moves], [q.key, p.key, moves]) }
+  if (WITHIN) {
+    const net = new Network(players, r, games), goal = new Map(wanted.map((p) => [p.key, p.start < WEAK_BELOW ? WEAK : WITHIN]))
+    for (let i = 0; i < Math.max(40, games.length / 200); i++) { const b = net.best(goal, seconds); if (!b) break; net.add(...b, 2); add(...b) }
+    return pairs
+  }
+  for (const p of wanted) {
+    if (played(p.key) >= target) continue
     const near = players.filter((q) => q !== p).sort((a, b) => Math.abs(r.get(a.key) - r.get(p.key)) - Math.abs(r.get(b.key) - r.get(p.key))).slice(0, 5)
-    for (const q of near) { const moves = lines[Math.floor(Math.random() * lines.length)]; pairs.push([p.key, q.key, moves], [q.key, p.key, moves]) }
+    for (const q of near) add(p, q)
   }
   return pairs
 }
 
 let queue = nextPairs()
-let ending = false
+let ending = false, told = Date.now()
 const crew = await startCrew(workers)
 const save = () => writeFileSync(FILE, JSON.stringify(games))
 function finish() {
@@ -76,6 +84,7 @@ function finish() {
   save()
   for (const w of crew) w.kill()
   report()
+  if (WITHIN) console.log([...spent].map(([k, [s, n]]) => `${k.split('|').map((x) => x.split(' ')[0]).join(' - ')}: ${(s / n).toFixed(1)} s a game, ${n} games`).join('\n'))
 }
 function report() {
   const r = fit(players, games), wide = ranges(players, games)
@@ -95,11 +104,13 @@ function give(w) {
   w.send({ white, black, opening })
 }
 for (const w of crew) {
-  w.on('message', ({ white, black, score, opening, seed, slower, error }) => {
+  w.on('message', ({ white, black, score, opening, seed, slower, took, error }) => {
     if (error) { console.error(error); return finish() }
     if (ending) return
+    const s = spent.get(couple(white, black)) ?? [0, 0]
+    spent.set(couple(white, black), [s[0] + took, s[1] + 1])
     games.push([white, black, score, ...(opening ? [opening.join(' '), seed] : [])])
-    if (games.length % 50 === 0) { save(); console.log(`${games.length} games, ${new Date().toLocaleTimeString()}, ${slower.toFixed(1)} times slower`) }
+    if (Date.now() - told > 60000) { told = Date.now(); save(); console.log(`${games.length} games, ${new Date().toLocaleTimeString()}, ${slower.toFixed(1)} times slower`) }
     give(w)
   })
   give(w)

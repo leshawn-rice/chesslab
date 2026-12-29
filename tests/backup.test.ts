@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import type { CustomBot } from '@shared/bots'
-import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, modelPath } from '../src/main/backup'
+import { cleared, isLocked, lockBackup, mayReturn, modelsToChoose, newServers, readBackup, settingsFrom, startOf, unlockBackup, writeBackup } from '../src/main/backup'
 import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
 
@@ -169,8 +169,23 @@ describe('backup', () => {
   })
 })
 
-it('lets a backup name only model files on this computer', () => {
-  const here = process.platform === 'win32' ? 'C:\\models\\' : '/home/me/models/'
-  expect(modelPath(`${here}small.gguf`)).toBe(true)
-  for (const f of [`${here}small.exe`, 'small.gguf', '..\\small.gguf', '\\\\server\\share\\small.gguf', '//server/share/small.gguf', '\\/server/share/small.gguf', '\\\\?\\UNC\\server\\share\\small.gguf']) expect(modelPath(f), f).toBe(false)
+describe('model files in a backup', () => {
+  const models = (m: object) => JSON.stringify(m)
+  it('are never taken from it, and those chosen here stay', () => {
+    const saved = { theme: 'light', coachModel: 'other.gguf', llamaModels: models({ 'mine.gguf': '/elsewhere/mine.gguf', 'other.gguf': '/net/server/other.gguf' }), coachAlone: 'on' }
+    expect(settingsFrom(saved, { theme: 'dark', llamaModels: models({ 'mine.gguf': '/home/me/mine.gguf' }) })).toEqual({ theme: 'light', coachModel: 'other.gguf', llamaModels: models({ 'mine.gguf': '/home/me/mine.gguf' }) })
+    expect(settingsFrom(saved, { coachAlone: 'off' })).toEqual({ theme: 'light', coachModel: 'other.gguf', coachAlone: 'off' })
+  })
+  it('are named when only the coach or a bot uses them', () => {
+    const llm = (model: string, baseUrl = 'llama.cpp') => ({ id: model, kind: 'llm', name: 'M', badge: '', blurb: '', baseUrl, model, temperature: 0 }) as CustomBot
+    const settings = { coachUrl: 'llama.cpp', coachModel: 'coach.gguf', llamaModels: models({ 'bot.gguf': '/x/bot.gguf', 'spare.gguf': '/x/spare.gguf' }) }
+    const bots = [llm('bot.gguf'), llm('second.gguf'), llm('far', 'https://a.example/v1'), bot]
+    expect(modelsToChoose({ settings, bots }, [])).toEqual(['coach.gguf', 'bot.gguf', 'second.gguf', 'spare.gguf'])
+    expect(modelsToChoose({ settings, bots }, ['coach.gguf', 'bot.gguf', 'second.gguf', 'spare.gguf'])).toEqual([])
+    expect(modelsToChoose({ settings: { coachUrl: 'https://a.example/v1', coachModel: 'far' }, bots: [] }, [])).toEqual([])
+  })
+  it('are named when they have to be chosen again', () => {
+    expect(modelsToChoose({ settings: { llamaModels: models({ 'mine.gguf': '/x/mine.gguf', 'other.gguf': '/x/other.gguf' }) }, bots: [] }, ['mine.gguf'])).toEqual(['other.gguf'])
+    for (const llamaModels of [undefined, '', '[]', 'null', '{', '"x"']) expect(modelsToChoose({ settings: { llamaModels } as Record<string, string>, bots: [] }, [])).toEqual([])
+  })
 })

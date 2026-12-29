@@ -1,6 +1,6 @@
 // Measures how well a language model does the coach's work, the way the app asks for it. This decides which models ChessLab offers to download.
 //
-//   node scripts/measure-coach.mjs <model.gguf> [--comments 120] [--cpu] [--games out/human-games.json] [--out out/coach-<model>.json]
+//   node scripts/measure-coach.mjs <model.gguf> [--comments 120] [--cpu] [--seed 7] [--games out/human-games.json] [--out out/coach-<model>.json]
 //
 // Comments: a comment counts only if it says nothing beyond the facts (staysOnFacts), as in the app, which tries twice and then uses plain words.
 // Requests: what the model makes of "I want to practice the Caro-Kann as Black" and the like. The games come from review-human-games.mjs.
@@ -18,7 +18,7 @@ await build({
 const { momentOf, worthWords, commentPrompt, leadOf, afterLead, tidy, staysOnFacts, planPrompt, readPlan, openingChoices, loadPractice, LlamaServer, chat } = await import('../out/measure-coach.mjs')
 
 /** The same choices on every run. */
-let seed = 7
+let seed = Number(arg('seed', 7))
 const random = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31)
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const games = JSON.parse(readFileSync(arg('games', 'out/human-games.json'), 'utf8')).filter((g) => g.moves.length > 20)
@@ -73,7 +73,7 @@ try {
       tried.push({ said, s, fits: !!said && staysOnFacts(said, m, view) })
       if (tried.at(-1).fits) break
     }
-    lines.push({ verdict: m.verdict, san: m.san, lead, facts: commentPrompt(m, view)[1].content, tried })
+    lines.push({ moves: view.moves.join(' '), player: view.color, verdict: m.verdict, san: m.san, lead, facts: commentPrompt(m, view)[1].content, tried })
   }
   const used = memory()
   const practice = loadPractice('content'), choices = openingChoices(practice)
