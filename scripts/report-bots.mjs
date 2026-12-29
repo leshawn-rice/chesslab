@@ -106,9 +106,7 @@ ${table(['People rated', 'Average rating', 'Estimate from their moves', 'Winning
 
 **Games between bots.** ${paired ? `The openings are ${new Set(games.filter((g) => g[3]).map((g) => g[3])).size.toLocaleString('en-US')} different positions after four moves each, drawn at random from games between people. The same two bots play each one twice with colors swapped, and the ± treats such a pair as one result. The bots leave out their own favorite openings this way. Each game's seed is saved, so it can be repeated, except for Stockfish at limited strength and searches that run out of time.` : 'These games start from the first move with the bots\' own openings, and the bots play both colors in turn. No seeds were saved.'}
 
-**Thinking time.** ${paired ? 'Bots that think for a set time get more of it when many games run at once, so that they search as deeply as in the app.' : 'These games ran several at a time on one computer, which may have cost the bots that think longest a little strength.'}
-
-Otto needs far more time than he gets to search to his full depth, so his strength depends on the computer. His numbers hold for a computer as fast as the one used here (Intel Core i7-11700K) with nothing else running. He is weaker on a slower one.
+**Thinking time.** ${paired ? 'The characters stop after a set number of positions, so a slower or busier computer does not make them weaker. They also have a time limit in case a computer is very slow, and it is stretched here when many games run at once.' : 'These games ran several at a time on one computer, which may have cost the bots that think longest a little strength.'}
 
 **What the ± leaves out.** It covers chance only. Stockfish's strength levels may be off themselves, and one number cannot say that a bot does better against some opponents than against others.
 
