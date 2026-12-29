@@ -129,9 +129,7 @@ Bot ratings are approximate. Those of our own bots come from about 1,500 games b
 
 ## License
 
-ChessLab's own code, lessons and artwork are under the GNU Affero General Public License, version 3 or later. See [LICENSE](LICENSE). You may use, change and share ChessLab, also commercially, if you share your source as that license requires.
-
-To use ChessLab's own code in a closed-source product, you need a [separate paid license](COMMERCIAL-LICENSE.md).
+ChessLab's own code, lessons and artwork are under the GNU Affero General Public License, version 3 or later. See [LICENSE](LICENSE). You may use, change and share ChessLab under its terms.
 
 The work of others keeps its own licenses. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists it and says where to get the source, including Stockfish's and eSpeak NG's. `REUSE.toml` names the author and license of every file here, and the texts are in `LICENSES`.
 
