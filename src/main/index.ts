@@ -12,6 +12,8 @@ import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel,
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
 import { answerNow } from '@shared/ask'
+import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
+import { openSubject } from '@shared/open-subjects'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
@@ -175,12 +177,12 @@ function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true
 }
 
 /** The comment being written. A newer one stops it, because a local model writes one at a time. */
-let writing: { key: string; stop: AbortController; text: Promise<string | null> } | null = null
+let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
 /** Finished comments, so that going back is instant. */
-const written = new Map<string, string>()
+const written = new Map<string, Said>()
 const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
 /** The rest of a comment in the model's words, or null when something newer took over. */
-function write(view: CoachView, ahead: boolean): Promise<string | null> {
+function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const { url, model } = coachModel()
   const key = commentKey(view)
   const done = written.get(key)
@@ -192,7 +194,7 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
     try {
       const { m } = await moment(view)
       if (stop.signal.aborted) return null
-      let rest = plainRest(m, view)
+      let rest: Said = { text: plainRest(m, view), by: 'checked' }
       if (worthWords(m)) {
         const start = leftOpening(m, view)
         const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
@@ -201,7 +203,7 @@ function write(view: CoachView, ahead: boolean): Promise<string | null> {
         for (const heat of [0.3, 0.6]) {
           const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
           if (stop.signal.aborted) return null
-          if (text && staysOnFacts(text, m, view)) { rest = [start + text, closing(m, view)].filter(Boolean).join(' '); break }
+          if (text && staysOnFacts(text, m, view)) { rest = { text: [start + text, closing(m, view)].filter(Boolean).join(' '), by: 'worded', model }; break }
         }
       }
       if (stop.signal.aborted) return null
@@ -390,11 +392,11 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? plain : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
+    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
-    const text = await write(view, false)
-    return text && withVoice(text)
+    const said = await write(view, false)
+    return said && { ...said, text: await withVoice(said.text) }
   },
   'coach:ahead': async (views) => {
     const mine = ++aim
@@ -403,7 +405,7 @@ const handlers: Handlers = {
     const keys = views.slice(0, 2).map(commentKey)
     if (writing && !keys.includes(writing.key)) writing.stop.abort()
     for (const view of views.slice(0, 2)) {
-      const text = await (model ? write(view, true) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
+      const text = await (model ? write(view, true).then((s) => s && s.text) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
       if (text === null || mine !== aim) return
       void voiceFor(text, true)
     }
@@ -418,10 +420,10 @@ const handlers: Handlers = {
     const asked = { ...q, question: q.question.slice(0, 500) }
     // Most questions are answered from the board and Stockfish alone.
     const checked = fromLessons(asked.question, knowledge())
-    const lesson = async () => ({ text: await withVoice(checked!.text), lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
+    const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
     if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
     const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
-    if (own) return { text: await withVoice(own) }
+    if (own) return { text: await withVoice(own), by: 'checked' }
     if (checked && !tied(asked.question)) return lesson()
     const now = await look(g.fen())
     const n = askedAbout(asked)
@@ -430,14 +432,23 @@ const handlers: Handlers = {
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string) => ({ text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
+    const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
+    // The model would only guess about these.
+    const open = a.general ? null : openSubject(asked.question, g.fen(), q)
+    if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return say(a.general ? `${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}` : whole(a, text))
+      if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
     }
     return say(plainAnswer(a))
   },
+  'reports:list': () => store.reports(),
+  'reports:add': (r) => {
+    const report = NewReportSchema.parse(r)
+    store.addReport({ ...report, id: randomUUID(), at: new Date().toISOString() })
+  },
+  'reports:delete': (id) => { store.deleteReport(z.string().max(60).parse(id)); return store.reports() },
   'coach:plan': async (request) => {
     const { url, model } = coachModel()
     return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practiceContent()), 0, 90000), request, openings(), practiceContent())

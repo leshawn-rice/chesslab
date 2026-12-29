@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
+import { MOST_REPORTS, type CoachReport } from '@shared/reports'
 import type { CustomBot } from '@shared/bots'
 import type { Rival } from '@shared/double'
 import type { Attempt, GameFindings } from '@shared/insights'
@@ -67,7 +68,9 @@ export const MIGRATIONS = [
   // When the person first went through the review of a game, which is more than Stockfish having looked at it.
   'CREATE TABLE reviews (game_id TEXT PRIMARY KEY, at TEXT NOT NULL);',
   // Other players to play against. Their games stay apart from the person's own.
-  'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);'
+  'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);',
+  // What the coach said that the person reported as wrong.
+  'CREATE TABLE reports (id TEXT PRIMARY KEY, record TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -145,6 +148,17 @@ export class Store {
     this.db.prepare('DELETE FROM custom_bots WHERE id = ?').run(id)
   }
 
+  /** The newest first. */
+  reports(): CoachReport[] {
+    return (this.db.prepare('SELECT record FROM reports ORDER BY rowid DESC').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+  }
+  addReport(r: CoachReport): void {
+    this.db.prepare('INSERT INTO reports VALUES (?, ?)').run(r.id, JSON.stringify(r))
+    this.db.prepare('DELETE FROM reports WHERE rowid NOT IN (SELECT rowid FROM reports ORDER BY rowid DESC LIMIT ?)').run(MOST_REPORTS)
+  }
+  deleteReport(id: string): void {
+    this.db.prepare('DELETE FROM reports WHERE id = ?').run(id)
+  }
   rivals(): Rival[] {
     return (this.db.prepare('SELECT record FROM rivals ORDER BY rowid').all() as { record: string }[]).map((r) => JSON.parse(r.record))
   }
@@ -481,6 +495,7 @@ export class Store {
       notebooks: this.notebooks().map(({ id, name, changedAt }) => ({ id, name, changedAt, chapters: this.chapters(id).map(({ notebook: _n, ...c }) => c) })),
       sites: this.accounts(),
       rivals: this.rivals(),
+      reports: this.reports(),
       reviews: all('SELECT game_id, at FROM reviews'),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
@@ -494,7 +509,7 @@ export class Store {
   load(d: BackupData): void {
     this.good.clear()
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['reports', 'settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null | Uint8Array>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
@@ -504,6 +519,7 @@ export class Store {
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
       for (const r of d.rivals) this.saveRival(r)
+      for (const r of [...d.reports].reverse()) this.addReport(r)
       for (const a of d.sites) this.saveAccount(a)
       // The times keep their order.
       const nth = (i: number) => new Date(i).toISOString()
