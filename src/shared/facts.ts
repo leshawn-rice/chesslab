@@ -277,6 +277,9 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
   if (owned(text, v).some((o) => !have.some((h) => h.piece === o.piece && (o.who === 'either' || h.who === 'either' || h.who === o.who) && (!o.square || !h.square || h.square === o.square)))) return false
   const spots = [...placed(known), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
   if (placed(text).some((p) => !spots.includes(p))) return false
+  // A piece takes from the square it stands on, not from the one it takes on.
+  const from = (piece: string, square: string) => about.moves.some((m) => m.piece === piece.toLowerCase() && m.from === square && m.to !== square)
+  if ([...text.matchAll(new RegExp(`\\b(?:tak|captur|win|won|took)\\w*\\b[^.!?;]*?\\bwith (?:${OWNER}|the|a) (${PIECE}) (?:on|from) ([a-h][1-8])\\b`, 'gi')), ...text.matchAll(new RegExp(`\\b(${PIECE}) (?:on|from) ([a-h][1-8]) (?:can |could |will |would |now |then |simply )*(?:take|takes|took|capture|captures|captured|win|wins|won)\\b(?! (?:more |some )?(?:space|control|time))`, 'gi'))].some((m) => !from(m[1], m[2]))) return false
   // Who attacks or pins what. "Your pawn attacks their knight" is wrong when it is the other way around.
   const aims = (t: string) => [...t.matchAll(new RegExp(`\\b(?:(${OWNER}) )?(?:(${PIECE}) )?(?:on [a-h][1-8] )?(?:now |also )?(attack|pin|threaten)(?:s|ed|ing)? (?:(${OWNER}|the) )?(${PIECE})`, 'gi'))]
     .map((m) => ({ by: m[2]?.toLowerCase(), whose: m[1] ? ownerOf(m[1], v) : 'either', at: m[5].toLowerCase(), of: m[4] && !/^the$/i.test(m[4]) ? ownerOf(m[4], v) : 'either', pin: /pin/i.test(m[3]) }))

@@ -33,3 +33,10 @@ describe('subjects ChessLab does not work out', () => {
     expect(said).not.toContain('not sure what you mean')
   })
 })
+
+it('has a piece take from where it stands', () => {
+  // The rook on a8 can take the knight on a5.
+  const fen = 'r5k1/5ppp/8/8/8/1N6/5PPP/6K1 w - - 0 1', g = new Chess(fen), view = { startFen: fen, moves: [g.move('Na5').lan], color: 'w' as const, playing: false }
+  const m = momentOf(view, { cp: -200, best: 'b3d4' }, { cp: -500, best: 'a8a5' })
+  for (const [ok, text] of [[true, 'That lets your opponent take your knight on a5 with their rook.'], [false, 'That lets your opponent take your knight on a5 with their rook on a5.'], [false, "Your opponent's rook on a5 can take your knight."]] as const) expect(staysOnFacts(text, m, view), text).toBe(ok)
+})
