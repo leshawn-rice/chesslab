@@ -1,6 +1,6 @@
 # ChessLab
 
-A Windows app for learning chess, from the first move to about 2000. It is free software under the AGPL, needs no account, and keeps your games and progress on your computer. Only the videos, online models and fetching your games from another site use the internet.
+An app for learning chess, from the first move to a rating of about 2000. It is free software under the AGPL, needs no account, and keeps your games and progress on your computer. Only the videos, online models and fetching your games from another site use the internet.
 
 - **Lessons** where you move the pieces, with feedback on wrong tries and endings to play out.
 - **Video courses** from strong teachers, with puzzles to match.
@@ -21,7 +21,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 
 ## Install it
 
-Download `ChessLab-Setup-<version>.exe` from the [releases](https://github.com/leshawn-rice/chesslab/releases) and run it. It is not signed, so Windows shows a warning the first time: choose **More info**, then **Run anyway**. To update, run a newer installer over the old version. Your games and settings stay.
+You need Windows 10 or 11, 64-bit. Download `ChessLab-Setup-<version>.exe` from the [releases](https://github.com/leshawn-rice/chesslab/releases) and run it. It is not signed, so Windows shows a warning the first time: choose **More info**, then **Run anyway**. To update, run a newer installer over the old version. Your games and settings stay.
 
 The installer includes Stockfish, Maia, llama.cpp and the coach voices. It leaves out language models, because they are large.
 

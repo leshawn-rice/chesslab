@@ -4,7 +4,7 @@ What is new in each version. The Release workflow puts the part about a version 
 
 ## 0.8.0
 
-The first version to download from GitHub. ChessLab is a Windows app to learn and play chess, from the first moves to a rating of about 2000. It works without an account, and your games stay on your computer.
+The first version to download from GitHub. ChessLab is an app for learning and playing chess, from the first moves to a rating of about 2000. It works without an account, and your games stay on your computer.
 
 **New since 0.7.0**
 
