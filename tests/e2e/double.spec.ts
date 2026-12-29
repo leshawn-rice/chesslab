@@ -10,6 +10,7 @@ let app: ElectronApplication
 let page: Page
 let profile: string
 let server: Server
+let asked = 0
 const problems: string[] = []
 const shots = process.env.CHESSLAB_SHOTS
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`), fullPage: true }) } }
@@ -40,6 +41,7 @@ ${i < 8 ? '1. b3 e5 2. Bb2 Nc6' : '1. e4 c6 2. d4 d5'} ${i % 2 ? '1-0' : '0-1'}
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
+    asked++
     if (/nobody/.test(req.url!)) { res.writeHead(404); return res.end('{}') }
     res.writeHead(200)
     res.end(req.url!.includes('rating-history') ? '[]' : req.url!.includes('/api/user/') ? '{"perfs":{}}' : theirs)
@@ -112,6 +114,11 @@ test('a repeated mistake can be punished from the other side', async () => {
 })
 
 test('another player can be copied from Lichess, without touching my own games', async () => {
+  test.skip(!!process.env.CHESSLAB_EXE, 'A finished ChessLab only talks to the real sites, which tests should leave alone.')
+  await invoke('settings:set', 'offline', 'on')
+  await expect(invoke('rivals:fetch', { site: 'lichess', username: 'boldrook', days: 90 })).rejects.toThrow(/internet/i)
+  expect(asked).toBe(0)
+  await invoke('settings:set', 'offline', 'off')
   const mine = (await invoke('games:list') as unknown[]).length
   await go('/play')
   await page.getByRole('link', { name: 'Copy a player' }).click()
@@ -148,7 +155,7 @@ test('players in a file can be copied too, and removed again', async () => {
   await expect(page.getByRole('link', { name: 'Get newer games' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await page.getByRole('button', { name: 'Yes, remove' }).click()
-  await expect(page.getByRole('button', { name: /^BoldRook/ })).toBeVisible()
+  if (!process.env.CHESSLAB_EXE) await expect(page.getByRole('button', { name: /^BoldRook/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Quiet Bishop/ })).toHaveCount(0)
   expect(problems).toEqual([])
 })
