@@ -3,6 +3,7 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import { CHECKMATE, type Evaluation, type Verdict } from './review'
+import { rolesHold } from './roles'
 import { newWords, sweeping } from './words'
 
 /** Who the coach is talking to: the player's side, or null for a game between two other people, and whether the coach is the opponent. */
@@ -173,8 +174,9 @@ const SUBJECT = new RegExp(`\\b(your opponent['’]s|your opponent|the opponent|
 interface Deed { kind: 'takes' | 'loses' | 'misses'; who: Color | 'either'; piece?: string; when?: When }
 /** A capture was played, was the better move, or can come next. */
 type When = 'played' | 'better' | 'next'
-/** A capture that is part of the facts: whose piece took, and what. */
-export interface Capture { by: Color; piece: string; when: When }
+/** A capture that is part of the facts: whose piece took, and what. With which piece and where, as far as that is known. */
+export interface Capture { by: Color; piece: string; when: When; with?: string; on?: string; san?: string }
+export const knownCapture = (m: Move, when: When): Capture => ({ by: m.color, piece: NAMES[m.captured!], when, with: NAMES[m.piece], on: m.isEnPassant() ? undefined : m.to, san: m.san })
 /** A move that is part of the facts. */
 export interface Known { san: string; by: Color; piece: string; from: string; to: string; when: When }
 export const knownMove = (m: Move, when: When): Known => ({ san: m.san, by: m.color, piece: NAMES[m.piece], from: m.from, to: m.to, when })
@@ -279,7 +281,13 @@ function ownReasons(text: string, facts: string[], about: { moves: Known[]; capt
 }
 
 /** Whether a comment says only what the facts say: the moves, whose pieces, who takes what. Who stands better is not for the model to say. */
-export function staysTrue(text: string, facts: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
+export function staysTrue(text: string, given: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
+  // "Your queen on d8 and rook on h8" says whose rook it is, too.
+  const whole = given.map((f) => f.replace(new RegExp(`\\b(${OWNER}) (${PIECE}) on ([a-h][1-8]) and (?=${PIECE} on)`, 'gi'), '$1 $2 on $3 and $1 '))
+  if (/\b(?:because|since|as) (?:it|they) (?:was|were)\b[^.]*\b(?:attack|danger|threat|hanging|free|undefended|unprotected)/i.test(text) && !/already under attack|out of danger|for free/.test(given.join(' '))) return false
+  const played = about.moves.find((m) => m.when === 'played'), moved = played && `${capital(nameFor(played.by, v).has)} ${played.piece}`
+  // What can be taken next is under attack, and what moved out of danger is safe.
+  const facts = [...whole, ...(played && whole.some((f) => /^The move\b.*\bout of danger/.test(f)) ? [`${moved} on ${played.from} was under attack.`, `${moved} on ${played.to} is now safe.`] : []), ...about.captures.flatMap((c) => (c.when === 'next' && c.on && c.san ? [`${c.san} is possible because ${nameFor(other(c.by), v).has} ${c.piece} on ${c.on} is under attack.`] : []))]
   const known = facts.join(' ')
   const plain = (s: string) => s.replace(/[+#]/g, '')
   if (sansIn(text).some((s) => !sansIn(known).map(plain).includes(plain(s)))) return false
@@ -289,7 +297,7 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
   // A move such as Qh4+ also says that this side has a queen.
   const have = [...owned(known, v), ...about.moves.map((m) => ({ who: m.by, piece: m.piece, square: undefined }))]
   if (owned(text, v).some((o) => !have.some((h) => h.piece === o.piece && (o.who === 'either' || h.who === 'either' || h.who === o.who) && (!o.square || !h.square || h.square === o.square)))) return false
-  const spots = [...placed(known), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
+  const spots = [...placed(known), ...about.captures.flatMap((c) => (c.on ? [`${c.piece} ${c.on}`] : [])), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
   if (placed(text).some((p) => !spots.includes(p))) return false
   // A piece takes from the square it stands on, not from the one it takes on.
   const from = (piece: string, square: string) => about.moves.some((m) => m.piece === piece.toLowerCase() && m.from === square && m.to !== square)
@@ -317,7 +325,7 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
     : d.kind === 'takes' ? about.captures.some((c) => (d.who === 'either' || c.by === d.who) && (!d.when || c.when === d.when) && (!d.piece || c.piece === d.piece))
       // The better move was not played, so nothing was lost to it.
       : about.captures.some((c) => c.when !== 'better' && (d.who === 'either' || c.by !== d.who) && (!d.piece || c.piece === d.piece))))) return false
-  if (!creditsMoves(text, about, v)) return false
+  if (!creditsMoves(text, about, v) || !rolesHold(text, facts, about, (w) => ownerOf(w, v))) return false
   // Advice has to name the move, because only that move is known to be good.
   if (text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:should|ought to|needs? to|supposed to)\b/i.test(s) && !sansIn(s).length && !squaresIn(s).length && !/\bcastl/i.test(s))) return false
   if (about.verdict !== 'best' && about.verdict !== 'good' && text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:is|was|it's) (?:still )?(?:a|the) (?:very |really )?(?:good|great|excellent|strong|solid|best|perfect|correct|right|smart|nice) (?:move|choice|idea|decision|play)\b/i.test(s) && !about.moves.some((m) => m.when !== 'played' && sansIn(s).map(plain).includes(plain(m.san))))) return false
@@ -339,7 +347,7 @@ export function boardFacts(fen: string, now: Evaluation, v: Company, after?: Mov
   const ideas = best ? ideasOf(fen, best.san, v, after) : []
   return {
     turn: `It is ${me.has} move.`, best: best && `The best move for ${me.to} is ${best.san}${ideas.length ? `. It ${list(ideas)}` : ''}.`,
-    moves: best ? [knownMove(best, 'next')] : [], captures: best?.captured ? [{ by: best.color, piece: NAMES[best.captured], when: 'next' }] : []
+    moves: best ? [knownMove(best, 'next')] : [], captures: best?.captured ? [knownCapture(best, 'next')] : []
   }
 }
 

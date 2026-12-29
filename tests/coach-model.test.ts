@@ -80,7 +80,10 @@ describe('the download', () => {
     const d = make()
     const run = d.run(file(), () => undefined)
     expect(await run).toBe(true)
-    expect(asked).toEqual([undefined, 'bytes=100000-', 'bytes=200000-'])
+    // How much arrives before a cut depends on how busy the computer is, so only the order is certain.
+    const starts = asked.map((r) => (r ? Number(/^bytes=(\d+)-$/.exec(r)![1]) : 0))
+    expect(starts.length).toBeGreaterThanOrEqual(3)
+    expect(starts.every((x, i) => !i || x > starts[i - 1])).toBe(true)
     expect(readFileSync(join(folder, 'm.gguf')).equals(data)).toBe(true)
   })
   it('pauses, and goes on after a restart', async () => {

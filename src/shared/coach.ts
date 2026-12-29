@@ -1,6 +1,6 @@
 import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
-import { capital, ideasOf, knownMove, list, nameFor, other, standing, staysTrue, whyBad, type Capture, type Known } from './facts'
+import { capital, ideasOf, knownCapture, knownMove, list, nameFor, other, standing, staysTrue, whyBad, type Capture, type Known } from './facts'
 import type { WholeGame } from './game-answers'
 import { openingName } from './openings'
 import { reviewGame, type Evaluation, type Verdict } from './review'
@@ -133,7 +133,7 @@ export function knownOf(m: Moment): { moves: Known[]; captures: Capture[] } {
   const all = [{ move, when: 'played' as const }, { move: reply, when: 'next' as const }, ...(best && best.lan !== move.lan ? [{ move: best, when: 'better' as const }] : [])]
   return {
     moves: all.flatMap(({ move: x, when }) => (x ? [knownMove(x, when)] : [])),
-    captures: all.flatMap(({ move: x, when }) => (x?.captured ? [{ by: x.color, piece: NAMES[x.captured], when }] : []))
+    captures: all.flatMap(({ move: x, when }) => (x?.captured ? [knownCapture(x, when)] : []))
   }
 }
 /** Whether a comment says only what is known about the move. */
