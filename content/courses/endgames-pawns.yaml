@@ -280,7 +280,7 @@ lessons:
         notes: ["White took with the f-pawn. Now push the pawn on the other side."]
         hint: The pawn in the middle goes first again.
         wrong:
-          f3: White answers g3 and closes the door.
+          f3: White takes with the g-pawn. You take back, but White's king is close enough to catch the pawn.
         explain: Whichever way White takes, one of your pawns is left without anyone in front of it.
       - type: choice
         prompt: You are Black in the same position, and it is your move. What stops the breakthrough?

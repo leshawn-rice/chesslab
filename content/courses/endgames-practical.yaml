@@ -155,7 +155,7 @@ lessons:
         leads: [piece k c5 white]
         hint: Look at the pawn on b5.
         wrong:
-          Ke4: Your king attacks nothing here. Black plays f5 with check and pushes it back.
+          Ke4: Your king attacks nothing here. Black answers g5, and the win is gone.
         explain: You win the pawn on b5, and your b-pawn becomes a runner far away from the black king.
       - type: choice
         prompt: The queens have just been traded. Your king is castled on g1, and there are rooks and a few pawns left. What should you think about?

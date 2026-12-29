@@ -221,7 +221,6 @@ lessons:
         prompt: The pawn on d6 attacks your knight. Only one square is safe. Find it.
         fen: 4k3/1p5p/3p4/1p2N3/4p3/8/PP3PPP/4K3 w - - 0 1
         line: [Ng4]
-        only: true
         shows: [piece n e5 white, piece p d6 black]
         leads: [piece n g4 white]
         hint: For each square, ask which pawn or king could take there.
