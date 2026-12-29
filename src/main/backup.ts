@@ -150,11 +150,12 @@ export function settingsFrom(saved: Settings, now: Settings): Settings {
   const { llamaModels: _m, coachAlone: _a, ...rest } = saved
   return { ...rest, ...(now.llamaModels && { llamaModels: now.llamaModels }), ...(now.coachAlone && { coachAlone: now.coachAlone }) }
 }
-/** Names of model files in a backup that have to be chosen again. `here` are the names known on this computer. */
-export function modelsToChoose(saved: Settings, here: string[]): string[] {
+/** Names of model files in a backup that have to be chosen again, first those that the coach and the bots use. `here` are the names known on this computer. */
+export function modelsToChoose({ settings: saved, bots }: Pick<BackupData, 'settings' | 'bots'>, here: string[]): string[] {
+  const used = [...(saved.coachUrl === LLAMA_CPP && saved.coachModel ? [saved.coachModel] : []), ...bots.flatMap((b) => (b.kind === 'llm' && b.baseUrl === LLAMA_CPP ? [b.model] : []))]
   let names: string[] = []
   try { names = Object.keys(z.record(z.string(), z.unknown()).parse(JSON.parse(saved.llamaModels ?? '{}'))) } catch { /* Not worth refusing the backup. */ }
-  return names.filter((n) => !here.includes(n)).map((n) => n.slice(0, 100)).slice(0, 10)
+  return [...new Set([...used, ...names])].filter((n) => !here.includes(n)).map((n) => n.slice(0, 100)).slice(0, 10)
 }
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */

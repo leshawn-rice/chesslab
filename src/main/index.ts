@@ -258,7 +258,7 @@ async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData;
 function swapData(d: BackupData): { bots: string[]; models: string[] } {
   for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') { picked.add(b.command); trusted.add(startOf(b)) } }
   const allowed = mayReturn(d.bots, trusted)
-  const models = modelsToChoose(d.settings, Object.keys(modelFiles()))
+  const models = modelsToChoose(d, Object.keys(modelFiles()))
   store.load({ ...d, bots: allowed, settings: settingsFrom(d.settings, store.settings()) as BackupData['settings'] })
   trainer = new Trainer(store, allPuzzles)
   win?.setTitleBarOverlay(titleBar())
