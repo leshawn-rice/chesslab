@@ -21,7 +21,7 @@ A Windows app for learning chess, from the first move to about 2000. It is free 
 
 ## Install it
 
-Run `ChessLab-Setup-<version>.exe` from the `release` folder. It is not signed, so Windows shows a warning the first time: choose **More info**, then **Run anyway**. To update, run a newer installer over the old version. Your games and settings stay.
+Download `ChessLab-Setup-<version>.exe` from the [releases](https://github.com/leshawn-rice/chesslab/releases) and run it. It is not signed, so Windows shows a warning the first time: choose **More info**, then **Run anyway**. To update, run a newer installer over the old version. Your games and settings stay.
 
 The installer includes Stockfish, Maia, llama.cpp and the coach voices. It leaves out language models, because they are large.
 
@@ -60,7 +60,7 @@ node scripts/fetch-voice.mjs
 npm run dev
 ```
 
-The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia-3 network is made by `scripts/export-maia3.py`. Without it, ChessLab uses Maia-2, made by `scripts/export-maia.py`.
+The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia-3 network is made by `scripts/export-maia3.py`, with the package versions in `scripts/maia3-requirements.txt`. Without it, ChessLab uses Maia-2, made by `scripts/export-maia.py`.
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
@@ -97,13 +97,14 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are fun
 | `npm test` | Rules engine, bots, courses, puzzles, ratings and storage |
 | `npm run test:e2e` | The real app, clicked through. One test plays a YouTube video, so it needs the internet |
 
-GitHub runs three workflows from `.github/workflows`. None of them has write access or uses secrets.
+GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last step of a release may write, and only a version tag starts it, so a pull request never can.
 
 | Workflow | When | What it does |
 | --- | --- | --- |
 | Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
-| Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there, apart from Maia and videos |
+| Installer | When the version changes | Builds the installer, installs it on a clean Windows computer and runs the app tests there, apart from videos |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the installer with its checksum and the notes from `CHANGELOG.md` |
 
 ## Where things are
 
