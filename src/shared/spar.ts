@@ -1,5 +1,5 @@
 // Sparring: a game that starts just before the person went wrong in one of their own, against a bot near their level.
-// What to work on comes from standsOut in week.ts.
+// What to work on comes from standsOut in week.ts. Do not rank weaknesses again here.
 import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
 import { botNear, type Bot } from './bots'

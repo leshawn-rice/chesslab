@@ -254,6 +254,7 @@ export function bishopTask(random: () => number = Math.random): RouteTask {
 /** How the attacked squares get harder: more pieces, and then pieces that are only named. */
 export const ATTACK_LEVELS = [{ others: 1, hidden: false }, { others: 3, hidden: false }, { others: 5, hidden: false }, { others: 0, hidden: true }, { others: 1, hidden: true }, { others: 2, hidden: true }, { others: 3, hidden: true }]
 export interface AttackQuestion { pieces: Pieces; from: string; squares: string[]; hidden: boolean }
+/** More clicks than this would be tedious. */
 const MOST_SQUARES = 14
 export function attackQuestion(level: number, random: () => number = Math.random): AttackQuestion {
   const { others, hidden } = ATTACK_LEVELS[Math.min(level, ATTACK_LEVELS.length - 1)]

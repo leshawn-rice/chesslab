@@ -30,7 +30,7 @@ export class BotManager {
   private nextId = 1
   private closed = false
 
-  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; maiaMove?: typeof maiaMove }) {
+  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)
