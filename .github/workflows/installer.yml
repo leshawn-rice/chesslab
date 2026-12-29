@@ -1,11 +1,11 @@
-# Builds the Windows installer and the Linux package, installs each on a clean computer, and runs the app tests on what was installed.
+# Builds the Windows installer and the Linux package, installs each over an older version, and runs the app tests on what was installed.
 # Only a release (see release.yml) and a manual start keep the installers. Otherwise just the lists of what is in them are kept.
 name: Installer
 on:
   push:
     branches: [main, development]
     # The version changes in package.json, so each new version is tried.
-    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, scripts/testable-copy.mjs, scripts/export-maia3.py, scripts/maia3-requirements.txt, .github/workflows/installer.yml]
+    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, scripts/testable-copy.mjs, scripts/export-maia3.py, scripts/maia3-requirements.txt, tests/e2e/older.spec.ts, tests/e2e/together.spec.ts, tests/e2e/long.spec.ts, .github/workflows/installer.yml]
   # GitHub offers manual starts only once this file is on the default branch.
   workflow_dispatch:
   workflow_call:
@@ -16,6 +16,14 @@ on:
         default: false
 
 permissions: {}
+
+# The version that is updated here, with the checksums that GitHub shows for its files.
+env:
+  OLD: 0.9.0
+  OLD_EXE: 680806bad1b6696a03387e3c9ebd38be8cfe22b8f1d1027beedd5d0259d447a8
+  OLD_DEB: 21d3dfea97615f8cb0554d8648540b63396fc03cc6779cd0c7611783282479f1
+  # How long the app is kept open and busy in one test.
+  CHESSLAB_LONG: 15
 
 concurrency:
   group: installer-${{ github.ref }}
@@ -62,7 +70,7 @@ jobs:
   installer:
     needs: maia
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 80
     permissions:
       contents: read
     defaults:
@@ -88,7 +96,21 @@ jobs:
         run: npm run package
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Install it
+      - name: Install an older version and use it
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          $setup = "$env:RUNNER_TEMP/old-setup.exe"
+          curl.exe -fsSL --retry 5 -o $setup "https://github.com/leshawn-rice/chesslab/releases/download/v$env:OLD/ChessLab-Setup-$env:OLD.exe"
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $env:OLD_EXE) { throw 'The older installer is not the one that was published.' }
+          $p = Start-Process $setup '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "The older installer ended with code $($p.ExitCode)." }
+          node scripts/testable-copy.mjs "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe" $env:RUNNER_TEMP/old
+          $env:CHESSLAB_EXE = "$env:RUNNER_TEMP\old\ChessLab.exe"
+          $env:CHESSLAB_UPDATE = 'before'
+          npx --no-install playwright test older --workers 1 --trace off
+          Remove-Item $setup, $env:RUNNER_TEMP/old -Recurse -Force
+      - name: Install the new one over it
         run: |
           $setup = Get-Item release/ChessLab-Setup-*.exe
           "$($setup.Name), $([math]::Round($setup.Length / 1MB)) MB" >> $env:GITHUB_STEP_SUMMARY
@@ -96,6 +118,10 @@ jobs:
           if ($p.ExitCode) { throw "The installer ended with code $($p.ExitCode)." }
           $exe = "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe"
           if (!(Test-Path $exe)) { throw 'ChessLab was not installed where it should be.' }
+          # One entry in the list of installed programs, with the new version.
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $listed = @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'ChessLab*')
+          if ($listed.Count -ne 1 -or $listed[0].DisplayVersion -ne $version) { throw "Installed programs: $($listed | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" })" }
           "INSTALLED=$exe" >> $env:GITHUB_ENV
       - name: Start it as it is
         run: |
@@ -108,9 +134,13 @@ jobs:
         run: |
           node scripts/testable-copy.mjs $env:INSTALLED $env:RUNNER_TEMP/chesslab
           "CHESSLAB_EXE=$env:RUNNER_TEMP\chesslab\ChessLab.exe" >> $env:GITHUB_ENV
+      - name: What the older version saved is still there
+        run: npx --no-install playwright test older --workers 1 --trace off
+        env:
+          CHESSLAB_UPDATE: after
       # YouTube did not play its video on GitHub's computers, so that test only runs at home.
       - name: Run the app tests on that copy
-        run: npx --no-install playwright test app --workers 1 --trace off --grep-invert "video lessons"
+        run: npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contents
@@ -129,7 +159,7 @@ jobs:
   linux:
     needs: maia
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 80
     permissions:
       contents: read
     steps:
@@ -149,13 +179,29 @@ jobs:
           path: models
       - name: Build the package
         run: npm run package
-      - name: Install it
+      - name: Install an older version and use it
+        env:
+          CHESSLAB_EXE: /opt/ChessLab/chesslab
+          CHESSLAB_UPDATE: before
+          XDG_CURRENT_DESKTOP: GNOME
+        run: |
+          old="$RUNNER_TEMP/old.deb"
+          curl -fsSL --retry 5 -o "$old" "https://github.com/leshawn-rice/chesslab/releases/download/v$OLD/ChessLab-$OLD-linux-x64.deb"
+          echo "$OLD_DEB  $old" | sha256sum --check
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "$old" xvfb xdotool dbus-x11 gnome-keyring
+          node scripts/testable-copy.mjs /opt/ChessLab/chesslab "$RUNNER_TEMP/old"
+          sudo cp "$RUNNER_TEMP/old/chesslab" /opt/ChessLab/chesslab
+          xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -c '
+            echo -n test | gnome-keyring-daemon --unlock --components=secrets
+            npx --no-install playwright test older --workers 1 --trace off'
+          rm -r "$old" "$RUNNER_TEMP/old"
+      - name: Install the new one over it
         run: |
           deb=$(ls release/ChessLab-*-linux-x64.deb)
           echo "$(basename "$deb"), $(($(stat -c %s "$deb") / 1000000)) MB" >> "$GITHUB_STEP_SUMMARY"
           dpkg-deb --info "$deb"
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends "./$deb" xvfb xdotool dbus-x11 gnome-keyring
+          sudo apt-get install -y --no-install-recommends "./$deb"
           test -x /opt/ChessLab/chesslab
           test -f /etc/apparmor.d/chesslab
       - name: The program for local models finds its libraries
@@ -184,7 +230,8 @@ jobs:
         run: |
           xvfb-run -a -s '-screen 0 1600x1000x24' dbus-run-session -- bash -c '
             echo -n test | gnome-keyring-daemon --unlock --components=secrets
-            npx --no-install playwright test app --workers 1 --trace off --grep-invert "video lessons"'
+            CHESSLAB_UPDATE=after npx --no-install playwright test older --workers 1 --trace off &&
+            npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contents-linux
