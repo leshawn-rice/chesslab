@@ -1637,7 +1637,7 @@ lessons:
             ask: move
             prompt: Black will make a queen on the next move. Find the move that lets White finish first.
             hint: The rook on g8 holds everything together.
-            explain: The threat is to take the rook on g8, give check with the rook on a8 and mate on f8. A new black queen does not come in time. Black resigned, and the match was level again. Ding became world champion two weeks later.
+            explain: The threat is to take the rook on g8, give check with the rook on a8 and mate on the back row. A new black queen on a1 does not help, because White's rook takes it and the threat is still there. Black resigned, and the match was level again. Ding became world champion two weeks later.
       - type: text
         title: What to take with you
         fen: 6r1/R4Qpk/5pNp/3P3P/8/2P5/p4PPK/1bq5 b - - 5 44
@@ -1718,7 +1718,7 @@ lessons:
             ask: move
             prompt: Every white piece is in place. Finish it.
             hint: Black's king has only pawns around it. Take one with check.
-            explain: If the king takes the rook, the queen gives check on e7 and the rook on f8 cannot be saved. The pawn on d7 is still waiting. Black resigned, and the match was level with two games to play.
+            explain: If the king takes the rook, White's bishop takes on f8 with check. After the king takes back, the d-pawn becomes a queen with check. Black resigned, and the match was level with two games to play.
       - type: text
         title: What to take with you
         fen: 2r2rk1/1p2Rpp1/n2P2bp/1q1P4/p2Q1B2/P5PP/1P3PBK/3R4 w - - 5 36
