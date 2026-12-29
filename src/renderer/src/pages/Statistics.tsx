@@ -59,12 +59,12 @@ const monthName = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString
 function Months({ months }: { months: Month[] }) {
   return (
     <section className="card stack" aria-label="Month by month" data-testid="months">
-      <div><h2>Month by month</h2><p className="small muted">All of your games and practice, not only the days chosen above. Months with few analyzed games say little.</p></div>
+      <div><h2>Month by month</h2><p className="small muted">The last 12 months in which you played or practiced, whatever days are chosen above. Months with few analyzed games say little.</p></div>
       <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Table of months">
         <table className="small months">
-          <thead><tr><th scope="col">Month</th><th scope="col">Games</th><th scope="col">Analyzed</th><th scope="col">Accuracy</th><th scope="col">Pawns lost per game</th><th scope="col">Tactics missed</th><th scope="col">Exercises</th></tr></thead>
+          <thead><tr><th scope="col">Month</th><th scope="col">Games</th><th scope="col">Analyzed</th><th scope="col">Accuracy</th><th scope="col">Pawns lost per game</th><th scope="col">Tactical mistakes per game</th><th scope="col">Exercises</th></tr></thead>
           <tbody>{months.map((m) => (
-            <tr key={m.month}><th scope="row">{monthName(m.month)}</th><td>{m.games}</td><td>{m.reviewed}</td><td>{m.accuracy === null ? '–' : `${Math.round(m.accuracy)}%`}</td><td>{m.lost === null ? '–' : m.lost.toFixed(1)}</td><td>{m.missed.of ? `${m.missed.count} of ${m.missed.of}` : '–'}</td><td>{m.answers}</td></tr>
+            <tr key={m.month}><th scope="row">{monthName(m.month)}</th><td>{m.games}</td><td>{m.reviewed}</td><td>{m.accuracy === null ? '–' : `${Math.round(m.accuracy)}%`}</td><td>{m.lost === null ? '–' : m.lost.toFixed(1)}</td><td>{m.tactical === null ? '–' : m.tactical.toFixed(1)}</td><td>{m.answers}</td></tr>
           ))}</tbody>
         </table>
       </div>

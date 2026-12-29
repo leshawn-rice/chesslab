@@ -39,7 +39,7 @@ import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
-import { openStore, setAside } from './open-store'
+import { asidePath, openStore, setAside } from './open-store'
 import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
@@ -815,24 +815,22 @@ function openData(path: string): Store | null {
     if (test && buttons.includes(test)) return test
     return buttons[dialog.showMessageBoxSync({ type: 'error', title: 'ChessLab', message, detail, buttons, defaultId: buttons.length - 1, cancelId: buttons.length - 1, noLink: true })]
   }
-  const FRESH = 'Start with empty data'
-  const about = 'ChessLab can put the damaged file aside and start with empty data. The file is kept. You can then restore a backup under Settings, if you saved one. API keys have to be entered again.'
-  const fresh = (): Store | null => {
-    try { setAside(path, new Date()) } catch (e) { ask('The damaged file could not be moved.', (e as Error).message, ['Quit']); return null }
-    const again = openStore(path)
-    if (again.store) return again.store
-    ask('ChessLab could not open its data.', again.message, ['Quit'])
-    return null
-  }
+  const FRESH = 'Start with empty data', ANYWAY = 'Open it anyway'
+  const failed = (o: { message: string }) => { ask('ChessLab could not open its data.', o.message, ['Quit']); return null }
   const opened = openStore(path)
-  if (opened.store) {
-    if (!opened.damaged) return opened.store
-    const answer = ask('Your ChessLab data is damaged.', `It still opens, so you can try to save a backup first, under Settings. Some things may be missing or not work.\n\n${about}`, [FRESH, 'Quit', 'Open it anyway'])
-    if (answer === 'Open it anyway') return opened.store
-    opened.store.close()
-    return answer === FRESH ? fresh() : null
+  if (opened.store) return opened.store
+  if (opened.problem === 'damaged') {
+    const to = asidePath(path, new Date())
+    const about = `ChessLab can put the damaged file aside and start with empty data. You can then restore a backup under Settings, if you saved one. API keys have to be entered again.\n\nThe damaged file is kept as:\n${to}`
+    const answer = opened.readable
+      ? ask('Your ChessLab data is damaged.', `Some of it can still be read, so you can open it and try to save a backup under Settings. Things may be missing or not work, and ChessLab goes on writing to the damaged file.\n\n${about}`, [FRESH, ANYWAY, 'Quit'])
+      : ask('Your ChessLab data is damaged and cannot be opened.', about, [FRESH, 'Quit'])
+    if (answer === 'Quit') return null
+    if (answer === ANYWAY) { const again = openStore(path, true); return again.store ?? failed(again) }
+    try { setAside(path, to) } catch (e) { ask('The damaged file could not be moved.', `${(e as Error).message}\n\nNothing was changed.`, ['Quit']); return null }
+    const again = openStore(path)
+    return again.store ?? failed(again)
   }
-  if (opened.problem === 'damaged') return ask('Your ChessLab data is damaged and cannot be opened.', about, [FRESH, 'Quit']) === FRESH ? fresh() : null
   ask('ChessLab could not open your data.', `${opened.message}\n\nYour data was not changed.`, ['Quit'])
   return null
 }

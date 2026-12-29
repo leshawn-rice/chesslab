@@ -72,7 +72,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
-export const STUDY = 2
+export const STUDY = 3
 /** Changes when a game is analyzed again or its side changes. */
 export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
   let h = 0
@@ -123,7 +123,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     if (phase === 'endgame') { const k = (endgame.kinds[endKind(fen)] ??= { moves: 0, loss: 0 }); k.moves++; k.loss += loss }
     const bestUci = evals[ply].best
     const there = winningMotifs(fen, evals[ply], before)
-    for (const motif of there) chances.push({ motif, ply, found: loss < 10 })
+    for (const motif of there) chances.push({ motif, ply, found: loss < 10 || uci === bestUci })
     // The opponent's move just before was a mistake too, and offered something.
     const was = ply > from ? chance(evals[ply - 1]) : null
     const gift = was !== null && g.moves[ply - 1] !== evals[ply - 1].best && chance(evals[ply]) - was >= 10 ? giftIn(fen, evals[ply], was, before) : null
@@ -252,11 +252,14 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
   }
 }
 
-/** The longest run of days in a row, at any time. */
-export function longestStreak(stamps: string[]): number {
+/** The longest streak at any time, counted like `dayStreak`. */
+export function longestStreak(stamps: string[], rest: number[] = []): number {
   const days = [...new Set(stamps.filter((s) => !Number.isNaN(Date.parse(s))).map((s) => { const d = new Date(s); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000 }))].sort((a, b) => a - b)
+  // Day 0 was a Thursday.
+  const off = (d: number) => rest.length < 7 && rest.includes((d + 3) % 7)
+  const follows = (d: number, last: number) => { for (let x = last + 1; x < d; x++) if (!off(x)) return false; return true }
   let run = 0, longest = 0
-  days.forEach((d, i) => { run = i && d - days[i - 1] === 1 ? run + 1 : 1; longest = Math.max(longest, run) })
+  days.forEach((d, i) => { run = i && follows(d, days[i - 1]) ? run + 1 : 1; longest = Math.max(longest, run) })
   return longest
 }
 

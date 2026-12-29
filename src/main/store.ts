@@ -106,11 +106,6 @@ export class Store {
     })
   }
 
-  /** Whether SQLite finds the file in order. */
-  sound(): boolean {
-    return (this.db.prepare('PRAGMA quick_check(1)').get() as { quick_check: string }).quick_check === 'ok'
-  }
-
   settings(): Settings {
     return Object.fromEntries((this.db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]).map((r) => [r.key, r.value]))
   }

@@ -4,10 +4,9 @@ import { z } from 'zod'
 import { recommendLessons, type Course, type Lesson } from './content'
 import { AREAS, type Area, type Attempt } from './insights'
 import { knows, type Placement } from './placement'
-import { compareRates, differsOf, FEWEST_GAMES, FEWEST_TO_COMPARE, type Compared, type Part, type Stats } from './stats'
+import { compareRates, compareTallies, differsOf, FEWEST_GAMES, type Compared, type Stats } from './stats'
 import type { PlayedGame } from './results'
-import { rateChange, rateOf } from './rates'
-import { describeDetail, movesIn, type DetailKey } from './weakness'
+import { describeDetail, movesOf, type DetailKey } from './weakness'
 
 /** What the person would like to work on. By default their results decide. */
 export const GOALS = { auto: 'What my results show', tactics: 'Spotting tactics', safety: 'Keeping pieces safe', mates: 'Finding checkmate', opening: 'Openings', middlegame: 'Middlegames', endgame: 'Endgames' } as const
@@ -165,11 +164,7 @@ function todayOf(p: WeekPlan, f: Done & Pick<WeekFacts, 'now'>, left: number): T
 
 /** Mistakes of one area out of the person's own moves. How many chances there were for these is not known. */
 function areaRates(games: Parameters<typeof compareRates>[0], area: Area, since: string): Compared {
-  const base = compareRates(games, [], since), before = games.filter((g) => g.game.createdAt < since).slice(-base.games.before), after = games.filter((g) => g.game.createdAt >= since).slice(-base.games.after)
-  const rate = (list: typeof games) => rateOf(list.reduce((n, g) => n + g.found.slips.filter((s) => s.area === area).length, 0), movesIn(list))
-  const [b, a] = [base.games.before ? rate(before) : rateOf(0, 0), base.games.after ? rate(after) : rateOf(0, 0)]
-  const part: Part = { kind: 'allowed', before: b, after: a, change: base.games.before >= FEWEST_TO_COMPARE && base.games.after >= FEWEST_TO_COMPARE && b.count + a.count >= 6 ? rateChange(b, a, 0.01) : null }
-  return { ...base, parts: [part] }
+  return compareTallies(games, since, [{ kind: 'allowed', tally: (list) => list.map((g) => ({ count: g.found.slips.filter((s) => s.area === area).length, of: movesOf(g) })) }])
 }
 
 /** Weeks in a row that worked on the same thing. */

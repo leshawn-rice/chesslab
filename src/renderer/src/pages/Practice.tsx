@@ -67,7 +67,7 @@ export function Practice() {
   return (
     <div className="page">
       <PageHeader title="Practice" section="practice" sub="Built from your own games, puzzles and lessons.">
-        {report.streak > 1 && <span className="tag gold">{report.streak} days in a row</span>}
+        {report.streak > 1 && <span className="tag gold">{report.streak}-day streak</span>}
       </PageHeader>
       {error && <div className="note bad" role="alert">{error}</div>}
       {first && (

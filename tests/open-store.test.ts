@@ -1,10 +1,10 @@
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, statSync, truncateSync, writeFileSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { lockBackup, readBackup, unlockBackup, writeBackup } from '../src/main/backup'
-import { openStore, setAside } from '../src/main/open-store'
+import { asidePath, openStore, setAside } from '../src/main/open-store'
 import { Store } from '../src/main/store'
 
 let dir: string, file: string
@@ -24,7 +24,7 @@ const scribble = (at: number, bytes: number) => { const f = openSync(file, 'r+')
 describe('opening the data', () => {
   it('works for new and for healthy data', () => {
     const first = openStore(file)
-    expect(first).toMatchObject({ damaged: false })
+    expect(first.store).toBeTruthy()
     first.store!.close()
     filled()
     const again = openStore(file)
@@ -44,17 +44,70 @@ describe('opening the data', () => {
       writeFileSync(file, good)
       damage()
       const bad = readFileSync(file), opened = openStore(file)
-      if (opened.store) { expect(opened.damaged, name).toBe(true); opened.store.close() } else expect(opened.problem, name).toBe('damaged')
-      const aside = setAside(file, now)
+      expect(opened, name).toMatchObject({ store: null, problem: 'damaged' })
+      expect(readFileSync(file).equals(bad), name).toBe(true)
+      const aside = asidePath(file, now)
+      setAside(file, aside)
       expect(readFileSync(aside).equals(bad), name).toBe(true)
       expect(existsSync(file), name).toBe(false)
       // A fresh start, and then the backup brings everything back.
       const fresh = openStore(file)
-      expect(fresh, name).toMatchObject({ damaged: false })
+      expect(fresh.store, name).toBeTruthy()
       fresh.store!.load(JSON.parse(backup).data)
       expect(fresh.store!.settings().playerName, name).toBe('Robin')
       fresh.store!.close()
     }
+  })
+  /** Leaves changes in the -wal file, as a crash does, by copying the files while they are in use. */
+  function crashed(): { main: Buffer; wal: Buffer } {
+    filled()
+    const db = new DatabaseSync(file)
+    db.exec("PRAGMA wal_autocheckpoint = 0; UPDATE settings SET value = 'Kim' WHERE key = 'playerName'")
+    const files = { main: readFileSync(file), wal: readFileSync(file + '-wal') }
+    db.close()
+    for (const f of readdirSync(dir)) rmSync(join(dir, f))
+    writeFileSync(file, files.main)
+    writeFileSync(file + '-wal', files.wal)
+    return files
+  }
+  it('takes in what a crash left behind', () => {
+    crashed()
+    const opened = openStore(file)
+    expect(opened.store!.settings().playerName).toBe('Kim')
+    opened.store!.close()
+  })
+  it('does not take an emptied or missing file for a new one', () => {
+    for (const lose of [() => truncateSync(file, 0), () => rmSync(file)]) {
+      const { wal } = crashed()
+      lose()
+      expect(openStore(file)).toMatchObject({ store: null, problem: 'damaged', readable: false })
+      expect(readFileSync(file + '-wal').equals(wal)).toBe(true)
+      setAside(file, asidePath(file, now))
+      expect(readFileSync(asidePath(file, now) + '-wal').equals(wal)).toBe(true)
+      const fresh = openStore(file)
+      expect(fresh.store!.settings()).toEqual({})
+      fresh.store!.close()
+      for (const f of readdirSync(dir)) rmSync(join(dir, f))
+    }
+  })
+  it('leaves damaged data of an older version and its waiting changes alone, until the person opens it anyway', () => {
+    const { wal } = crashed()
+    // Far from the settings and the tables, so that it can still be opened.
+    scribble(statSync(file).size - 4096 * 3, 4096)
+    const bad = readFileSync(file), opened = openStore(file)
+    expect(opened).toMatchObject({ store: null, problem: 'damaged', readable: true })
+    expect([readFileSync(file).equals(bad), readFileSync(file + '-wal').equals(wal)]).toEqual([true, true])
+    const anyway = openStore(file, true)
+    expect(anyway.store).toBeTruthy()
+    anyway.store!.close()
+  })
+  it('moves all of the data or nothing', () => {
+    const { main, wal } = crashed(), to = asidePath(file, now)
+    // A folder in the way of the second file.
+    mkdirSync(to + '-wal')
+    writeFileSync(join(to + '-wal', 'x'), '')
+    expect(() => setAside(file, to)).toThrow()
+    expect([readFileSync(file).equals(main), readFileSync(file + '-wal').equals(wal), existsSync(to)]).toEqual([true, true, false])
   })
   it('does not call data from a newer version, or data in use, damaged', () => {
     filled()

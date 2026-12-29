@@ -39,7 +39,7 @@ export function GoalCards() {
   return (
     <div className="goals">
       <section className="card stack" aria-labelledby="goals-today">
-        <div className="row"><h2 className="grow" id="goals-today">Today</h2>{goals.streak > 1 && <span className="tag gold">{goals.streak} days in a row</span>}</div>
+        <div className="row"><h2 className="grow" id="goals-today">Today</h2>{goals.streak > 1 && <span className="tag gold">{goals.streak}-day streak</span>}</div>
         <ul className="goal-list">
           {goals.today.map((g) => {
             const done = g.done === g.target

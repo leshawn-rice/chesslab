@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import { endKind, studyGame, type Attempt, type GameFindings } from '@shared/insights'
 import { cardId } from '@shared/practice'
-import { fewerBy, rateOf } from '@shared/rates'
+import { fewerBy, rateChange, rateOf, rateOver } from '@shared/rates'
 import { atMost, buildStats, changeOf, differsOf, pawnsLost, returnsOf } from '@shared/stats'
 
 const now = new Date('2026-12-28T12:00:00Z')
@@ -93,6 +93,24 @@ describe('practice', () => {
     }
     expect(wrong / 400).toBeLessThan(0.04)
   })
+  it('is not fooled by mistakes that bunch in a few bad games', () => {
+    let seed = 5
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    // In three games of ten, mistakes are six times as common.
+    const game = () => { const p = random() < 0.3 ? 0.18 : 0.03; return { count: Array.from({ length: 35 }, () => random() < p).filter(Boolean).length, of: 35 } }
+    let wrong = 0, inside = 0
+    const real = 0.3 * 0.18 + 0.7 * 0.03
+    for (let i = 0; i < 400; i++) {
+      const [a, b] = [Array.from({ length: 50 }, game), Array.from({ length: 50 }, game)], r = rateOver(a)
+      if (rateChange(a, b, 0.01) !== 'steady') wrong++
+      if (r.low <= real && r.high >= real) inside++
+    }
+    expect(wrong / 400).toBeLessThan(0.04)
+    expect(inside / 400).toBeGreaterThan(0.9)
+    // A real change is still seen, and the answer is the same each time.
+    const [bad, good] = [Array.from({ length: 50 }, game), Array.from({ length: 50 }, game).map((g) => ({ ...g, count: Math.floor(g.count / 4) }))]
+    expect([rateChange(bad, good, 0.01), rateChange(good, bad, 0.01), rateChange(bad, good, 0.01)]).toEqual(['better', 'worse', 'better'])
+  })
   it('knows the odds of an uneven split', () => {
     expect(fewerBy(0, 2, 2, 4)).toBeCloseTo(1 / 6)
     expect(fewerBy(1, 2, 2, 4)).toBeCloseTo(5 / 6)
@@ -107,7 +125,7 @@ describe('practice', () => {
   })
   it('looks back month by month', () => {
     const s = stats([make(1, 80, slips('missed:fork')), make(2, 90, took('fork')), make(40, 60), ...span(500, 1)], 7, puzzles('fork', 12))
-    expect(s.months.map((m) => [m.month, m.games, m.accuracy, m.missed.count, m.missed.of, m.answers])).toEqual([['2026-12', 2, 85, 1, 2, 12], ['2026-11', 1, 60, 0, 0, 0], ['2025-08', 1, 80, 0, 0, 0]])
+    expect(s.months.map((m) => [m.month, m.games, m.accuracy, m.tactical, m.answers])).toEqual([['2026-12', 2, 85, 0.5, 12], ['2026-11', 1, 60, 0, 0], ['2025-08', 1, 80, 0, 0]])
   })
   it('gives the numbers behind the advice', () => {
     const s = stats([...span(20, 6, slips('missed:fork')), ...span(10, 4, took('fork'))])

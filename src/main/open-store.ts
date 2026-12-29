@@ -1,28 +1,48 @@
-// Opens the person's data, and says what is wrong when that does not work. Nothing here ever deletes or changes a damaged file.
-import { existsSync, renameSync } from 'node:fs'
+// Opens the person's data, and says what is wrong when that does not work. A damaged file is only read here, until the person decides.
+import { existsSync, renameSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { Store } from './store'
 
-export type Opened = { store: Store; /** It opens, but SQLite found damage in it. */ damaged: boolean } | { store: null; problem: 'damaged' | 'other'; message: string }
+export type Opened = { store: Store } | { store: null; problem: 'damaged' | 'other'; message: string; /** SQLite can still read some of it. */ readable: boolean }
 const NOT_A_DATABASE = 26, CORRUPT = 11
+// Extended codes keep the plain one in their last byte.
+const isDamage = (e: unknown) => [NOT_A_DATABASE, CORRUPT].includes(((e as { errcode?: number }).errcode ?? 0) & 255)
+const damaged = (message: string, readable = false): Opened => ({ store: null, problem: 'damaged', message, readable })
+const size = (path: string) => (existsSync(path) ? statSync(path).size : null)
 
-export function openStore(path: string): Opened {
-  let store: Store | undefined
+/** With `anyway`, damage that SQLite can live with is accepted, and from then on the file changes. */
+export function openStore(path: string, anyway = false): Opened {
+  let checked = false
   try {
-    store = new Store(path)
-    return { store, damaged: !store.sound() }
+    // SQLite takes an empty file for a new one, and would throw away the changes kept next to it.
+    if (size(path) === 0 || (size(path) === null && size(path + '-wal'))) return damaged('The file is empty or missing.')
+    if (size(path) !== null && !anyway) {
+      // Opened for reading only, because the store upgrades older data and writes waiting changes into the file.
+      const db = new DatabaseSync(path, { readOnly: true })
+      try {
+        db.exec('PRAGMA busy_timeout = 5000')
+        const { quick_check: found } = db.prepare('PRAGMA quick_check(1)').get() as { quick_check: string }
+        if (found !== 'ok') return damaged(found, true)
+      } finally { db.close() }
+    }
+    checked = true
+    return { store: new Store(path) }
   } catch (e) {
-    store?.close()
-    // Extended codes keep the plain one in their last byte.
-    const code = ((e as { errcode?: number }).errcode ?? 0) & 255
-    return { store: null, problem: code === NOT_A_DATABASE || code === CORRUPT ? 'damaged' : 'other', message: (e as Error).message }
+    return isDamage(e) ? damaged((e as Error).message, checked && !anyway) : { store: null, problem: 'other', message: (e as Error).message, readable: false }
   }
 }
 
-/** Moves the data file out of the way under a new name, with the changes SQLite had not written into it yet. Returns where it is now. */
-export function setAside(path: string, now: Date): string {
-  const to = join(dirname(path), `chesslab-damaged-${now.toISOString().replace(/[:.]/g, '-')}.sqlite`)
-  // The main file goes last. If one of the others cannot be moved, the data is still where it was.
-  for (const end of ['-wal', '-shm', '']) if (existsSync(path + end)) renameSync(path + end, to + end)
-  return to
+/** The name a damaged file gets. */
+export const asidePath = (path: string, now: Date): string => join(dirname(path), `chesslab-damaged-${now.toISOString().replace(/[:.]/g, '-')}.sqlite`)
+/** Moves the data file out of the way, with the changes SQLite had not written into it yet. All of it moves, or nothing does. */
+export function setAside(path: string, to: string): void {
+  const moved: string[] = []
+  try {
+    // The main file goes first, because it is the one that another program may hold on to.
+    for (const end of ['', '-wal', '-shm']) if (existsSync(path + end)) { renameSync(path + end, to + end); moved.push(end) }
+  } catch (e) {
+    for (const end of moved.reverse()) renameSync(to + end, path + end)
+    throw e
+  }
 }

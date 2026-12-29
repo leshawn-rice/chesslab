@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import { studyGame, type GameFindings } from '@shared/insights'
 import { motifsOf } from '@shared/motifs'
-import { rateOf } from '@shared/rates'
 import { detailsOf, giftIn, habitsOf, lineWins, trendOf } from '@shared/weakness'
 import type { Evaluation } from '@shared/review'
 
@@ -75,15 +74,24 @@ describe('patterns over many games', () => {
     expect(detailsOf([make(1, 5)])).toEqual([])
     expect(detailsOf([make(1, 2), make(2, 1)])[0]).toMatchObject({ key: 'missed:fork', label: 'Missed forks', examples: 3, games: 2, confidence: 'low', trend: null, chances: { found: 2, all: 5 } })
   })
+  it('count a tactic that was missed on several moves in a row once', () => {
+    const long = (day: number) => { const g = make(day, 0); Object.assign(g.found, { slips: [0, 2, 4].map((ply) => ({ ply, details: ['missed:fork'], loss: 20, phase: 'middlegame' })), chances: [0, 2, 4].map((ply) => ({ motif: 'fork', ply, found: false })) }); return g }
+    expect(detailsOf([long(1), long(2)])).toEqual([])
+    const [d] = detailsOf([long(1), long(2), long(3)])
+    expect(d).toMatchObject({ examples: 3, games: 3, rate: { count: 3, of: 3 }, chances: { found: 0, all: 3 } })
+    expect(d.phase.map((p) => p.examples)).toEqual([0, 3, 0])
+  })
   it('are split by color and time control', () => {
     const [d] = detailsOf([make(1, 3, 'b'), make(2, 1), make(3, 0)])
     expect(d.color).toEqual([{ label: 'Black', examples: 3, games: 1 }, { label: 'White', examples: 1, games: 2 }])
     expect(d.pace).toHaveLength(1)
   })
   it('call a change only when it is unlikely to be chance', () => {
-    const t = (a: number, b: number) => trendOf(rateOf(a, 400), rateOf(b, 400))
+    /** Ten games, with mistakes spread out as evenly as they can be. */
+    const spread = (count: number, of: number) => Array.from({ length: 10 }, (_, i) => ({ count: Math.floor((count + i) / 10), of: of / 10 }))
+    const t = (a: number, b: number) => trendOf(spread(a, 400), spread(b, 400))
     expect([t(3, 2), t(3, 4), t(8, 1), t(1, 8)]).toEqual([null, 'steady', 'better', 'worse'])
     // As many as before, out of far more chances.
-    expect(trendOf(rateOf(6, 8), rateOf(6, 30))).toBe('better')
+    expect(trendOf(spread(8, 10), spread(6, 30))).toBe('better')
   })
 })

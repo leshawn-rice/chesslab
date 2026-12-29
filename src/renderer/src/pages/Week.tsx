@@ -58,10 +58,10 @@ export function WeekPage() {
       </section>
       {week.cycles.length > 1 && (
         <section className="card stack" aria-labelledby="week-past" data-testid="cycles">
-          <div><h2 id="week-past">What you worked on</h2><p className="small muted">How often each thing went wrong in up to 50 games before you started on it, and up to 50 since. Practice may not be the reason for a change.</p></div>
+          <div><h2 id="week-past">What you worked on</h2><p className="small muted">How often each thing went wrong in up to 50 games before you started on it, and up to 50 since. You started on each one when it was going badly, so expect some improvement even without practice.</p></div>
           {week.cycles.map((c) => (
             <div key={c.from} className="small" data-testid="cycle"><b>{c.title}</b> <span className="muted">from {new Date(c.from).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}, {c.weeks} {c.weeks === 1 ? 'week' : 'weeks'}. Finished {c.done} of {c.of}.</span><br />
-              {c.games && <Parts c={c.games} />}
+              {c.games ? <Parts c={c.games} /> : <span className="muted">There is nothing to compare for this one.</span>}
               {c.differs.length > 0 && <span className="muted" style={{ display: 'block' }}>Something else changed too: {c.differs.join(' ')}</span>}
             </div>
           ))}
