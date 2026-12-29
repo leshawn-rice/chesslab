@@ -74,6 +74,9 @@ describe('what a position is like', () => {
     ["is white's king safer than black's", /^Neither king is clearly safer\./],
     ['is my bishop better than my knight', /^(?!.*opponent's (bishop|knight)).*Your bishop on c4 .*Your knight on f3 /],
     ['is your bishop better than my knight', /^Your opponent's bishop on c8 .*Your knight on f3 /],
+    ["did my opponent's last move weaken their king", /^d6 changed little about the safety of your opponent's king\./],
+    ['did my last move weaken my king', /^g4 /],
+    ['is my knight on f5 well placed', /^You have no knight on f5\. Your knight on f3 /],
     ['is my queen badly placed', /^I cannot judge how well a queen stands\./],
     ['is my king active', /^I cannot judge how well a king stands\./],
     ['is my pawn on g4 weak', 'Your pawn on g4 is not doubled, isolated or passed. I cannot judge the pawn beyond that.']

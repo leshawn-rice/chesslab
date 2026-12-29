@@ -235,7 +235,8 @@ function judged(question: string, fen: string, v: Company, change?: Change | nul
     if (/better pieces/i.test(rank[0])) return activity(s, v)
     if (/placed$/i.test(rank[0])) {
       const at = /\b[a-h][1-8]\b/i.exec(text)?.[0].toLowerCase(), all = s.pieces(owner ?? me, types), some = all.filter((p) => p.square === at)
-      if (kind && all.length) return (some.length ? some : all).map((p) => onePiece(s, p, owner ?? me, v)).join(' ')
+      const gone = new RegExp(`\\b${kind} (?:on )?([a-h][1-8])\\b`, 'i').exec(text)?.[1].toLowerCase()
+      if (kind && all.length) return (gone && !some.length ? `${capital(nameFor(owner ?? me, v).is)} ${have(nameFor(owner ?? me, v).is)} no ${kind} on ${gone}. ` : '') + (some.length ? some : all).map((p) => onePiece(s, p, owner ?? me, v)).join(' ')
       return /^well/i.test(rank[0]) ? best(s, owner ?? me, v, types) : worst(s, owner ?? me, v, types)
     }
     return (rank[1] || rank[2] || rank[3] ? worst : best)(s, owner ?? me, v, types)

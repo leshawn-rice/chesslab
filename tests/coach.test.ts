@@ -158,6 +158,7 @@ describe('coach', () => {
     it('finds the move that is meant', () => {
       const q = (question: string, playing = false, color: 'w' | null = 'w') => askedAbout({ ...view(['e2e4', 'e7e5', 'g1f3', 'b8c6'], playing), color, question, earlier: [] })
       expect([q('Why was that bad?'), q('Why was that bad?', true), q('Was my move ok?'), q('Why did you play that?', true), q('What about e4?'), q('Why Nf3?'), q('Why?', false, null), q('Explain the last move', true)]).toEqual([4, 3, 3, 4, 1, 3, 4, 4])
+      expect([q("Was my opponent's last move good?", true), q("Why was my opponent's move bad?", true), q('My opponent played Nc6, was my last move wrong?', true), q('Was my last move good?')]).toEqual([4, 4, 4, 3])
     })
 
     it.each([
