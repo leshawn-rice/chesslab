@@ -29,6 +29,9 @@ const MAX_PLIES = 300
 
 if (process.argv.includes('--play')) {
   setPriority(constants.priority.PRIORITY_LOW)
+  // Many players run at once, so each Maia keeps to one thread. Otherwise they take turns on the same threads and slow every bot down.
+  const { InferenceSession } = await import('onnxruntime-node'), open = InferenceSession.create.bind(InferenceSession) as (file: string, o?: object) => ReturnType<typeof InferenceSession.create>
+  Object.assign(InferenceSession, { create: (file: string) => open(file, { intraOpNumThreads: 1, interOpNumThreads: 1 }) })
   const engine = new UciEngine({ command: process.execPath, args: ['node_modules/stockfish/bin/stockfish-19-lite-single.js'], cwd: process.cwd() })
   process.on('exit', () => engine.stop())
   process.on('disconnect', () => process.exit())
