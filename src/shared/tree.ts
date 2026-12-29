@@ -180,11 +180,3 @@ export function readTree(pgn: string): Tree {
   }
   return tree
 }
-
-/** Every line from the start to an end, the main line first. */
-export function allLines(tree: Tree): number[][] {
-  const ends: number[] = []
-  const walk = (id: number) => { const { children } = tree.nodes[id]; if (children.length) children.forEach(walk); else if (id) ends.push(id) }
-  walk(0)
-  return ends.map((id) => pathTo(tree, id).slice(1))
-}
