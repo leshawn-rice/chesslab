@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Insights } from '@shared/insights'
+import { rateText } from './Rates'
 import { GIFTS, type DetailReport, type Gift, type Split } from '@shared/weakness'
 
 const SURE = { low: 'Low confidence', medium: 'Medium confidence', high: 'High confidence' }
@@ -17,7 +18,7 @@ export function Pattern({ d }: { d: DetailReport }) {
   return (
     <div className="stack pattern" style={{ gap: 8 }} data-testid="pattern">
       <div className="row wrap"><h3 className="grow">{d.label}</h3>{d.trend && <span className={`tag ${TREND[d.trend][1]}`}>{TREND[d.trend][0]}</span>}<span className="tag">{SURE[d.confidence]}</span></div>
-      <p className="small muted">{d.examples} times in {d.games} games.{d.chances && d.chances.all > 0 && ` You found ${d.chances.found} of ${d.chances.all}.`} {d.about}</p>
+      <p className="small muted">{d.examples} times in {d.games} games.{d.rate.of > 0 && ` ${d.chances ? 'Missed when it was there' : 'In your own moves'}: ${rateText(d.chances ? 'missed' : 'allowed', d.rate)}.`} {d.about}</p>
       <details><summary className="small">By color, time control and phase</summary>
         <div className="row wrap" style={{ gap: 28, alignItems: 'flex-start', marginTop: 8 }}><Splits title="Color" rows={d.color} /><Splits title="Time control" rows={d.pace} /><Splits title="Phase" rows={d.phase} /></div>
       </details>

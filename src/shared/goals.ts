@@ -25,6 +25,8 @@ export interface GoalFacts {
   best: Record<string, number>
   /** How many of its lessons are finished, for each interactive course. */
   courses: { done: number; of: number }[]
+  /** Planned days off, from 0 for Monday. */
+  rest?: number[]
 }
 
 /** Finished games the person played here. Imported games are left out. */
@@ -56,7 +58,7 @@ export function buildGoals(f: GoalFacts): Goals {
   const wins = played.filter((g) => won(g) && !g.assisted && !g.drill && !neverRated(g.botId))
   const strongest = Math.max(0, ...wins.map((g) => g.botRating ?? 0))
   const long = played.filter((g) => !g.drill && !g.assisted && g.moves.length >= 40)
-  const longest = longestStreak(stamps)
+  const longest = longestStreak(stamps, f.rest)
   /** The highest step reached and the next one, so there is always something behind and something ahead. */
   const steps = (all: number[], have: number, make: (step: number) => [string, string, string, number, number]) =>
     [all.filter((s) => have >= s).at(-1), all.find((s) => have < s)].flatMap((s) => (s === undefined ? [] : [make(s)]))
@@ -70,7 +72,7 @@ export function buildGoals(f: GoalFacts): Goals {
     ['quick', 'Quick eyes', 'Solve 15 puzzles in one timed run', Math.max(0, ...Object.entries(f.best).filter(([k]) => k.startsWith('puzzles-')).map(([, n]) => n)), 15],
     ['opening', 'Prepared', 'Play an opening line from memory', f.openingsLearned, 1],
     ['course', 'Course complete', 'Finish every lesson in a course', f.courses.some((c) => c.of > 0 && c.done === c.of) ? 1 : 0, 1],
-    ...steps([3, 7, 14, 30, 100], longest, (n) => [`days-${n}`, `${n} days in a row`, `Play or practice ${n} days in a row`, longest, n])
+    ...steps([3, 7, 14, 30, 100], longest, (n) => [`days-${n}`, `${n}-day streak`, `Play or practice ${n} days in a row${f.rest?.length ? '. Your days off are skipped' : ''}`, longest, n])
   ] as [string, string, string, number, number][]).map(([id, name, how, done, target]) => ({ id, name, how, done: Math.min(done, target), target }))
   const part = (a: Achievement) => a.done / a.target
   return {
@@ -83,7 +85,7 @@ export function buildGoals(f: GoalFacts): Goals {
       const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 6 + i)
       return { day: d.toLocaleDateString('en-US', { weekday: 'long' }), active: active.has(d.toDateString()) }
     }),
-    streak: dayStreak(stamps, f.now),
+    streak: dayStreak(stamps, f.now, f.rest),
     achievements: [...list.filter((a) => part(a) < 1).sort((a, b) => part(b) - part(a)), ...list.filter((a) => part(a) === 1)]
   }
 }

@@ -9,6 +9,7 @@ import { AudioSettings } from '../components/AudioSettings'
 import { BackupSettings } from '../components/BackupSettings'
 import { TableSettings } from '../components/TableSettings'
 import { PrivacySettings } from '../components/Privacy'
+import { ReportSettings } from '../components/ReportSettings'
 import { ResetSettings } from '../components/ResetSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
@@ -93,6 +94,7 @@ export function SettingsPage() {
         <p className="muted">A language model lets the coach talk in its own words and answer questions. Stockfish still does the analysis. Models sometimes explain things wrongly.</p>
         <CoachSetup />
       </section>
+      <ReportSettings />
       <PrivacySettings />
       <TableSettings />
       <BackupSettings />

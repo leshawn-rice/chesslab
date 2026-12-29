@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { launchApp } from './launch'
 import { Chess } from 'chess.js'
@@ -42,6 +43,15 @@ test('someone new gets a plan from the placement', async () => {
   await page.getByLabel('Work on').selectOption('Endgames')
   await expect(page.getByTestId('week-focus')).toContainText('You chose this goal.')
   await page.getByRole('button', { name: '1 hour' }).click()
+  // Three training days, without today, so that today is a day off whatever day it is.
+  const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], today = (new Date().getDay() + 6) % 7
+  for (const i of [today, (today + 2) % 7, (today + 4) % 7, (today + 6) % 7]) { await page.getByRole('button', { name: names[i], exact: true }).click(); await expect(page.getByRole('button', { name: names[i], exact: true })).toHaveAttribute('aria-pressed', 'false') }
+  await expect(page.getByText('3 days a week, about 20 minutes each.')).toBeVisible()
+  await expect(page.getByTestId('today')).toContainText('Today is a day off.')
+  await page.getByRole('group', { name: 'Training days' }).scrollIntoViewIfNeeded()
+  await shot('week-days')
+  await page.getByRole('button', { name: names[today], exact: true }).click()
+  await expect(page.getByTestId('today')).toContainText('for today')
   await page.getByLabel('Work on').selectOption('What my results show')
 })
 
@@ -57,6 +67,8 @@ test('results change the plan, and doing it ticks things off', async () => {
   await page.reload()
   await expect(page.getByTestId('advice')).toContainText('You have the most trouble keeping pieces safe: 6 mistakes in 6 games.')
   await expect(page.getByTestId('advice')).toContainText('Your plan for this week: Keeping pieces safe.')
+  await page.getByTestId('advice').getByText('Why this?').click()
+  await expect(page.getByTestId('why')).toContainText('of your winning chances per game, in 6 analyzed games.')
   await shot('week-stats')
   await page.getByRole('link', { name: 'See the plan', exact: true }).click()
   await expect(page.getByTestId('week-focus')).toContainText('New results changed this plan')
@@ -124,7 +136,7 @@ test('statistics compare practiced mistakes with others, and say when it is too 
   const row = page.getByTestId('practiced').filter({ hasText: 'Pieces you left hanging' })
   await expect(row).toContainText('Practiced 12 times, 9 right.')
   await expect(row).toContainText('Too early to say')
-  await expect(row).toContainText('Came up in 9 of ')
+  await expect(row).toContainText(/Happened in your own moves: [\d.]+ per 100 moves \(9 in \d+ moves, most likely/)
   // Games from after the practice, without the mistake.
   await page.evaluate(async () => {
     const c = (window as any).chesslab, seed = (await c.invoke('games:list')).find((g: any) => g.id === 'seed0')
@@ -133,11 +145,33 @@ test('statistics compare practiced mistakes with others, and say when it is too 
   })
   await page.reload()
   await expect(row).toContainText('Less often')
-  await expect(row).toContainText('0 of 12 after')
+  await expect(row).toContainText(/ 0 per 100 moves \(0 in 48 moves, most likely 0 to [\d.]+\) after/)
   await page.getByTestId('training').scrollIntoViewIfNeeded()
   await row.scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBe(0)
   await shot('stats-practice')
+  // An older month, and a week from before.
+  await page.evaluate(async () => {
+    const c = (window as any).chesslab, seed = (await c.invoke('games:list')).find((g: any) => g.id === 'seed0')
+    await c.invoke('games:save', { ...seed, id: 'old', createdAt: new Date(Date.now() - 70 * 86400000).toISOString() })
+  })
+  // The app itself never lets a page write the plan, so this goes into the file.
+  const db = new DatabaseSync(join(profile, 'chesslab.sqlite')), day = 86400000
+  const plan = JSON.parse((db.prepare("SELECT value FROM settings WHERE key = 'weekPlan'").get() as { value: string }).value), from = Date.parse(plan.from)
+  plan.history = [{ from: new Date(from - 14 * day).toISOString(), until: new Date(from - 7 * day).toISOString(), key: 'area:endgame', title: 'Endgames', done: 3, of: 5 }]
+  db.prepare("UPDATE settings SET value = ? WHERE key = 'weekPlan'").run(JSON.stringify(plan))
+  db.close()
+  await page.reload()
+  await expect(page.getByTestId('months').getByRole('row')).toHaveCount(await page.evaluate(() => (window as any).chesslab.invoke('stats:get', 30).then((s: any) => s.months.length + 1)))
+  await page.getByTestId('months').scrollIntoViewIfNeeded()
+  await shot('stats-months')
+  await page.evaluate(() => { location.hash = '#/week' })
+  await expect(page.getByTestId('cycle')).toHaveCount(2)
+  await expect(page.getByTestId('cycle').last()).toContainText('Endgames')
+  await expect(page.getByTestId('cycle').last()).toContainText('1 week. Finished 3 of 5.')
+  await page.getByTestId('cycles').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth)).toBe(0)
+  await shot('week-cycles')
 })
 
 test('nothing was logged as an error', () => { expect(problems).toEqual([]) })

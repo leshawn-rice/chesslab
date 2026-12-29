@@ -11,7 +11,7 @@ import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines } from '@shared/review'
 import { reportOn, type RepReport } from '@shared/rep-report'
 import { isMine, type Side } from '@shared/repertoire'
-import { openingResults, type OpeningResult } from '@shared/results'
+import { openingResults, type OpeningResult, type PlayedGame } from '@shared/results'
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Course } from '@shared/content'
@@ -181,18 +181,22 @@ export class Trainer {
       openingsDue: this.dueNow(openings),
       openingsSeen: openings.map(([id]) => id),
       today: stamps.filter((s) => s >= start.toISOString()).length,
-      streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now()),
+      streak: dayStreak([...stamps, ...playedGames(all).map((g) => g.updatedAt)], this.now(), readWeek(this.store.settings().weekPlan)?.rest),
       best: this.store.bestScores(),
       memory: this.store.memory(),
       names: unclaimedNames(all)
     }
   }
 
+  /** Finished whole games, with what was found in them. */
+  private whole(): PlayedGame[] {
+    const { finished } = this.look(), games = finished.filter((x) => !x.game.drill)
+    const found = new Map(this.study(games).map((x) => [x.game.id, x.found]))
+    return games.map((x) => ({ ...x, found: found.get(x.game.id) ?? null }))
+  }
   /** Numbers for the Statistics page. Imported games count, and practice positions do not. */
   stats(days: Days): Stats {
-    const { finished } = this.look()
-    const found = new Map(this.study(finished.filter((x) => !x.game.drill)).map((x) => [x.game.id, x.found]))
-    return buildStats({ games: finished.filter((x) => !x.game.drill).map((x) => ({ ...x, found: found.get(x.game.id) ?? null })), attempts: this.store.attempts(20000), days, now: this.now() })
+    return buildStats({ games: this.whole(), attempts: this.store.attempts(20000), days, now: this.now() })
   }
 
   /** The training plan for this week, brought up to date and saved. */
@@ -202,6 +206,8 @@ export class Trainer {
     const facts: WeekFacts = {
       now: this.now(), recent: this.stats(30), all: () => this.stats(null), placement: readPlacement(settings.placement), courses, lessons: this.store.progress().lessons,
       attempts: this.store.attempts(5000), games: playedGames(all).map((g) => ({ id: g.id, at: g.updatedAt, drill: g.drill?.area ?? null, reviewed: reviewed.has(g.id) })),
+      // The findings name ideas only where the engine's lines are known, as on the Statistics page.
+      studied: this.whole().filter((g) => hasLines(g.game.evals ?? [])).sort((a, b) => a.game.createdAt.localeCompare(b.game.createdAt)),
       mistakesDue: this.mistakes(everything).length, linesDue: this.dueNow(this.openings()).length
     }
     const plan = planWeek(saved, facts, change)
@@ -211,7 +217,7 @@ export class Trainer {
   }
 
   goals(courses: { done: number; of: number }[]): Goals {
-    return buildGoals({ now: this.now(), games: this.store.games(), answers: this.store.answers(), puzzlesSolved: this.store.progress().puzzlesSolved, openingsLearned: this.store.openingsLearned(), best: this.store.bestScores(), courses })
+    return buildGoals({ now: this.now(), games: this.store.games(), answers: this.store.answers(), puzzlesSolved: this.store.progress().puzzlesSolved, openingsLearned: this.store.openingsLearned(), best: this.store.bestScores(), courses, rest: readWeek(this.store.settings().weekPlan)?.rest })
   }
 
   /** Themes to practice, weakest first, each with the reason it was chosen. */

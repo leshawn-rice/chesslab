@@ -21,7 +21,7 @@ export function Collections() {
   }
   return (
     <div className="page">
-      <PageHeader title="Puzzle collections" section="puzzles" back={{ to: '/puzzles', label: 'Puzzles' }} sub={library ? `${count(library.all)}, chosen for good ratings from players and a sure level. You get them near your own rating.` : 'Puzzles for one skill or one opening.'} />
+      <PageHeader title="Puzzle collections" section="puzzles" back={{ to: '/puzzles', label: 'Puzzles' }} sub={library ? `${count(library.all)}, all of them rated well by other players. You get ones near your own rating.` : 'Puzzles for one skill or one opening.'} />
       {error && <div className="note bad" role="alert">{error}</div>}
       {library && <div className="grid">
         {COLLECTIONS.map((c) => {

@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
+import { MOST_REPORTS, type CoachReport } from '@shared/reports'
 import type { CustomBot } from '@shared/bots'
 import type { Rival } from '@shared/double'
 import type { Attempt, GameFindings } from '@shared/insights'
@@ -12,7 +13,7 @@ import { cardId, lineProblem, type OwnLine } from '@shared/practice'
 import { movesOfLines, refOf, repertoireProblem, type RepChange, type RepMove } from '@shared/repertoire'
 import { namesOf, withSide, type Names } from '@shared/imports'
 import type { Site, SiteAccount } from '@shared/sites'
-import type { BackupData } from './backup'
+import { isGame, type BackupData } from './backup'
 import { fromStreak, gradeOf, schedule, memoryOf, type Answer, type Card, type Memory } from '@shared/scheduler'
 import { fits, STEP, type Collection, type CollectionChange, type PuzzleChoice } from '@shared/puzzles'
 import { MARKER, ownPosition, type OwnPosition } from '@shared/exercise'
@@ -67,7 +68,9 @@ export const MIGRATIONS = [
   // When the person first went through the review of a game, which is more than Stockfish having looked at it.
   'CREATE TABLE reviews (game_id TEXT PRIMARY KEY, at TEXT NOT NULL);',
   // Other players to play against. Their games stay apart from the person's own.
-  'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);'
+  'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);',
+  // What the coach said that the person reported as wrong.
+  'CREATE TABLE reports (id TEXT PRIMARY KEY, record TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -83,6 +86,17 @@ const ANSWER = 'at, kind, ref, themes, ok, rating, mine, ms, hints, idea, tries,
 /** A time or a count from the window, or null when it makes no sense. Someone who left the board alone for long was not thinking. */
 const sane = (n: number | undefined, most: number) => (typeof n === 'number' && n >= 0 && n <= most ? Math.round(n) : null)
 const LONGEST_THINK = 1800000
+
+const parsed = <T>(json: string): T | null => { try { return JSON.parse(json) as T } catch { return null } }
+interface GameRow { id: string; created_at: string; record: string }
+const MOVE = /^[a-h][1-8][a-h][1-8][qrbn]?$/
+/** The game in a row, or null when the row is damaged. Checks only what other games depend on, because this runs for every game each time. */
+function gameIn(row: GameRow): GameRecord | null {
+  const g = parsed<GameRecord>(row.record), text = (...v: unknown[]) => v.every((x) => typeof x === 'string')
+  return g && g.id === row.id && text(g.createdAt, g.updatedAt, g.botId, g.botName, g.result, g.ending, g.startFen) && !Number.isNaN(Date.parse(g.createdAt)) && !Number.isNaN(Date.parse(g.updatedAt || g.createdAt))
+    && g.startFen.split(' ').length === 6 && (g.playerColor === 'w' || g.playerColor === 'b') && Array.isArray(g.moves) && g.moves.every((m) => MOVE.test(m))
+    && (!g.evals || (Array.isArray(g.evals) && g.evals.every((e) => typeof e?.cp === 'number'))) ? g : null
+}
 
 export class Store {
   private readonly db: DatabaseSync
@@ -139,6 +153,17 @@ export class Store {
     this.db.prepare('DELETE FROM custom_bots WHERE id = ?').run(id)
   }
 
+  /** The newest first. */
+  reports(): CoachReport[] {
+    return (this.db.prepare('SELECT record FROM reports ORDER BY rowid DESC').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+  }
+  addReport(r: CoachReport): void {
+    this.db.prepare('INSERT INTO reports VALUES (?, ?)').run(r.id, JSON.stringify(r))
+    this.db.prepare('DELETE FROM reports WHERE rowid NOT IN (SELECT rowid FROM reports ORDER BY rowid DESC LIMIT ?)').run(MOST_REPORTS)
+  }
+  deleteReport(id: string): void {
+    this.db.prepare('DELETE FROM reports WHERE id = ?').run(id)
+  }
   rivals(): Rival[] {
     return (this.db.prepare('SELECT record FROM rivals ORDER BY rowid').all() as { record: string }[]).map((r) => JSON.parse(r.record))
   }
@@ -154,7 +179,14 @@ export class Store {
   }
 
   games(): GameRecord[] {
-    return (this.db.prepare('SELECT record FROM games ORDER BY created_at DESC').all() as { record: string }[]).map((r) => JSON.parse(r.record))
+    return this.gameRows().flatMap((r) => gameIn(r) ?? [])
+  }
+  private gameRows(): GameRow[] {
+    return this.db.prepare('SELECT id, created_at, record FROM games ORDER BY created_at DESC').all() as unknown as GameRow[]
+  }
+  /** Games whose record is damaged. They stay in the file as they are. */
+  unreadableGames(): number {
+    return this.gameRows().filter((r) => !gameIn(r)).length
   }
   /** What the person is called in games from elsewhere. */
   names(games = this.games()): Names {
@@ -176,8 +208,8 @@ export class Store {
     this.db.prepare('DELETE FROM sites WHERE site = ?').run(site)
   }
   game(id: string): GameRecord | undefined {
-    const r = this.db.prepare('SELECT record FROM games WHERE id = ?').get(id) as { record: string } | undefined
-    return r && JSON.parse(r.record)
+    const r = this.db.prepare('SELECT id, created_at, record FROM games WHERE id = ?').get(id) as unknown as GameRow | undefined
+    return (r && gameIn(r)) ?? undefined
   }
   saveGame(g: GameRecord): void {
     this.db.prepare('INSERT INTO games VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET record = excluded.record').run(g.id, g.createdAt, JSON.stringify(g))
@@ -195,9 +227,9 @@ export class Store {
     return new Set((this.db.prepare('SELECT game_id FROM reviews').all() as { game_id: string }[]).map((r) => r.game_id))
   }
 
-  /** Findings saved for a game, with the stamp that says what they were made from. */
+  /** Findings saved for a game, with the stamp that says what they were made from. Damaged ones are left out and made again. */
   findings(): Map<string, { stamp: string; found: GameFindings }> {
-    return new Map((this.db.prepare('SELECT game_id, stamp, found FROM findings').all() as { game_id: string; stamp: string; found: string }[]).map((r) => [r.game_id, { stamp: r.stamp, found: JSON.parse(r.found) }]))
+    return new Map((this.db.prepare('SELECT game_id, stamp, found FROM findings').all() as { game_id: string; stamp: string; found: string }[]).flatMap((r) => { const found = parsed<GameFindings>(r.found); return found ? [[r.game_id, { stamp: r.stamp, found }] as const] : [] }))
   }
   saveFindings(list: { id: string; stamp: string; found: GameFindings }[]): void {
     if (!list.length) return
@@ -349,7 +381,7 @@ export class Store {
   /** The latest answers, newest first. */
   attempts(limit = 600): Attempt[] {
     return (this.db.prepare('SELECT * FROM attempts ORDER BY id DESC LIMIT ?').all(limit) as { at: string; kind: Attempt['kind']; ref: string; themes: string; ok: number; rating: number | null; mine: number | null; ms: number | null; hints: number | null; idea: number | null; tries: number | null; shown: number | null; gap: number | null }[])
-      .map((r) => ({ at: r.at, kind: r.kind, ref: r.ref, themes: JSON.parse(r.themes), ok: !!r.ok, rating: r.rating, mine: r.mine, ms: r.ms, hints: r.hints, idea: r.idea === null ? null : !!r.idea, tries: r.tries, shown: r.shown === null ? null : !!r.shown, gap: r.gap }))
+      .map((r) => ({ at: r.at, kind: r.kind, ref: r.ref, themes: parsed<string[]>(r.themes) ?? [], ok: !!r.ok, rating: r.rating, mine: r.mine, ms: r.ms, hints: r.hints, idea: r.idea === null ? null : !!r.idea, tries: r.tries, shown: r.shown === null ? null : !!r.shown, gap: r.gap }))
   }
   /** How well each puzzle, mistake and line is known, by its latest answer. Ones that were only met once and solved are left out. */
   memory(): Record<Memory, number> {
@@ -444,8 +476,10 @@ export class Store {
   /** Everything but API keys. */
   dump(): BackupData {
     const all = (sql: string) => this.db.prepare(sql).all() as never[]
+    // One game that does not pass the check of a backup would make the whole backup useless, so it goes in as it is.
+    const rows = this.gameRows().map((r) => { const g = gameIn(r); return { r, g: g && isGame(g) ? g : null } })
     return {
-      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(),
+      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: rows.flatMap((x) => x.g ?? []), damagedGames: rows.flatMap((x) => (x.g ? [] : [x.r])),
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
       repertoire: this.repertoire(),
@@ -453,6 +487,7 @@ export class Store {
       notebooks: this.notebooks().map(({ id, name, changedAt }) => ({ id, name, changedAt, chapters: this.chapters(id).map(({ notebook: _n, ...c }) => c) })),
       sites: this.accounts(),
       rivals: this.rivals(),
+      reports: this.reports(),
       reviews: all('SELECT game_id, at FROM reviews'),
       attempts: all(`SELECT ${ANSWER} FROM attempts ORDER BY id`), cards: all(`SELECT id, ${CARD} FROM cards`), scores: all('SELECT mode, best FROM scores')
     }
@@ -465,15 +500,17 @@ export class Store {
   /** Replaces everything but API keys, or changes nothing if something goes wrong. */
   load(d: BackupData): void {
     this.together(() => {
-      for (const t of ['settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['reports', 'settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)
       for (const g of d.games) this.saveGame(g)
+      put('INSERT OR IGNORE INTO games VALUES (?, ?, ?)', d.damagedGames.map((r) => [r.id, r.created_at, r.record]))
       put('INSERT INTO reviews VALUES (?, ?)', d.reviews.map((r) => [r.game_id, r.at]))
       for (const l of d.lines) this.addLine(l)
       this.putMoves(d.repertoire ?? movesOfLines(d.lines))
       for (const r of d.rivals) this.saveRival(r)
+      for (const r of [...d.reports].reverse()) this.addReport(r)
       for (const a of d.sites) this.saveAccount(a)
       // The times keep their order.
       const nth = (i: number) => new Date(i).toISOString()

@@ -7,6 +7,7 @@ import { REACH } from '@shared/double'
 import { isLocal, type CustomBot } from '@shared/bots'
 import { refOf, repertoireProblem, RepMoveSchema } from '@shared/repertoire'
 import { LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS } from '@shared/notebook'
+import { MOST_REPORTS, ReportSchema } from '@shared/reports'
 import { lineProblem, OwnLineSchema } from '@shared/practice'
 
 const FORMAT = 1
@@ -29,6 +30,8 @@ const Game = z.looseObject({
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()
 }).transform((g) => (g.evals && g.evals.length !== g.moves.length + 1 ? { ...g, evals: null } : g))
 
+export const isGame = (g: unknown): boolean => Game.safeParse(g).success
+
 /** Missing in backups from before reviews adapted. */
 const some = z.number().nonnegative().nullable().default(null)
 // A stability or difficulty outside the scheduler's range would break every later review.
@@ -38,6 +41,8 @@ export const DataSchema = z.object({
   settings: z.record(z.string(), text),
   bots: z.array(z.unknown()),
   games: z.array(Game),
+  /** Rows of games that could not be read when the backup was made. Restored as they are. */
+  damagedGames: z.array(z.object({ id: z.string(), created_at: z.string(), record: z.string() })).default([]),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
   puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   /** Missing in backups from before people could add lines. */
@@ -63,6 +68,8 @@ export const DataSchema = z.object({
     id: z.string().regex(/^rival:[\w-]{1,60}$/), name: z.string().min(1).max(100), site: z.enum(['chesscom', 'lichess', 'pgn']), at: when,
     games: z.array(z.object({ color: z.enum(['w', 'b']), moves: z.array(move).max(REACH), result: z.enum(['*', '1-0', '0-1', '1/2-1/2']), at: when, rating: z.number().nullable() })).max(5000)
   })).refine((all) => new Set(all.map((r) => r.id)).size === all.length).default([]),
+  /** Missing in backups from before explanations could be reported. */
+  reports: z.array(ReportSchema).max(MOST_REPORTS).refine((all) => new Set(all.map((r) => r.id)).size === all.length).default([]),
   attempts: z.array(z.object({ at: when, kind: z.enum(['puzzle', 'review', 'rush', 'lesson', 'mistake', 'opening']), ref: text, themes: z.string().refine((s) => { try { return z.array(z.string()).safeParse(JSON.parse(s)).success } catch { return false } }), ok: flag, rating: z.number().nullable(), mine: z.number().nullable(), ms: some, hints: some, idea: flag.nullable().default(null), tries: some, shown: flag.nullable().default(null), gap: some })),
   cards: z.array(z.object({ id: text, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   scores: z.array(z.object({ mode: text, best: count }))
@@ -107,7 +114,7 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
-  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [], reviews: [], rivals: [] }
+  const none = { games: [], damagedGames: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [], reviews: [], rivals: [], reports: [] }
   if (what === 'everything') return { ...none, settings: {}, bots: [] }
   const { puzzleRating: _p, playerName: _n, weekPlan: _w, placement, ...settings } = d.settings
   // Without its rating, the placement only says that the person has been asked before.

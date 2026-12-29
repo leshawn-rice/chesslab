@@ -12,7 +12,7 @@ const sessions = new Map<string, Promise<{ ort: Ort; s: InferenceSession }>>()
 function open(file: string): Promise<{ ort: Ort; s: InferenceSession }> {
   let made = sessions.get(file)
   if (!made) {
-    made = import('onnxruntime-node').then(async (ort) => ({ ort, s: await ort.InferenceSession.create(file) }))
+    made = import('onnxruntime-node').then(async (ort) => ({ ort, s: await ort.InferenceSession.create(file).catch((e: Error) => { throw new Error(`Maia's network file could not be loaded. It may be damaged, and installing ChessLab again puts it back. (${e.message.slice(0, 200)})`) }) }))
     made.catch(() => sessions.delete(file))
     sessions.set(file, made)
   }

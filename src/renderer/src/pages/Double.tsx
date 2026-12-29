@@ -28,7 +28,7 @@ export function DoublePage() {
   if (!d || !bot) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   const punish = (r: Repeat) => start({
     startFen: START, moves: [...r.moves, r.slip.uci], color: r.color === 'w' ? 'b' : 'w', bot, rating: d.rating,
-    drill: { id: 'double:repeat', title: 'Punish your own mistake', goal: 'play', area: 'opening', brief: `Your double just played ${label(r)}, as you did ${times(r)}. Make it regret that.`, plan: [] }
+    drill: { id: 'double:repeat', title: 'Punish your own mistake', goal: 'play', area: 'opening', brief: `Your double just played ${label(r)}, as you did ${times(r)}. Find out what is wrong with it.`, plan: [] }
   }).catch((e) => setError(e.message))
   if (id !== 'double') {
     // Copies from a file have nowhere to get newer games from.
