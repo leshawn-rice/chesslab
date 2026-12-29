@@ -11,7 +11,8 @@ test('Settings can look for a newer version', async () => {
   test.setTimeout(90000)
   const seen: Array<{ url: string; headers: IncomingHttpHeaders }> = []
   let answer = '[{"tag_name":"v0.0.1","body":"Old."}]'
-  const server = createServer((req, res) => { seen.push({ url: req.url!, headers: req.headers }); res.end(answer) })
+  let silent = false
+  const server = createServer((req, res) => { seen.push({ url: req.url!, headers: req.headers }); if (!silent) res.end(answer) })
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
   const profile = mkdtempSync(join(tmpdir(), 'chesslab-updates-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile, CHESSLAB_SITES: `http://127.0.0.1:${(server.address() as AddressInfo).port}` } as Record<string, string>
@@ -51,13 +52,20 @@ test('Settings can look for a newer version', async () => {
     await check.click()
     await expect(box.getByRole('alert')).toContainText('does not understand')
     await snap('odd')
+    // Turning the internet off also ends a check that is waiting for its answer.
+    silent = true
+    await check.click()
+    await expect(box.getByRole('button', { name: 'Checking…' })).toBeVisible()
+    await expect.poll(() => seen.length).toBe(4)
     const asked = seen.length
     await page.getByRole('group', { name: 'Internet' }).getByRole('button', { name: 'Off' }).click()
+    await expect(box.getByRole('alert')).toContainText('The check was stopped.')
     await check.click()
     await expect(box.getByRole('alert')).toContainText('Internet is off under Privacy in Settings.')
     expect(seen.length).toBe(asked)
   } finally {
     await app.close()
+    server.closeAllConnections()
     server.close()
     rmSync(profile, { recursive: true, force: true })
   }

@@ -326,6 +326,7 @@ async function tryCoach(file: string): Promise<{ text: string; seconds: number }
 }
 /** The newest version found by the last check. */
 let newest: string | null = null
+let checking: AbortController | null = null
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
@@ -791,7 +792,9 @@ const handlers: Handlers = {
   'update:version': () => app.getVersion(),
   'update:check': async () => {
     if (offline()) throw new Error(OFFLINE)
-    const newer = await newerVersions(app.getVersion(), (url, init) => net.fetch(url, init), testHost && `${testHost}/releases`)
+    checking?.abort()
+    checking = new AbortController()
+    const newer = await newerVersions(app.getVersion(), (url, init) => net.fetch(url, init), testHost && `${testHost}/releases`, undefined, undefined, checking.signal)
     newest = newer[0]?.version ?? null
     return { mine: app.getVersion(), newer }
   },
@@ -801,7 +804,7 @@ const handlers: Handlers = {
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
-    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
     if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved

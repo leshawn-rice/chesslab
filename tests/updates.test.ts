@@ -16,7 +16,7 @@ describe('versions', () => {
     expect(isNewer('1.0.0', 'odd')).toBe(false)
   })
   it('lists what is newer, the newest first, and skips what is not a finished release', () => {
-    const list = [release('v0.9.0', 'Now.'), release('v0.10.0', 'Ten.'), release('v0.9.1', null), release('v1.0.0-beta'), release('v2.0.0', '', { draft: true }), release('v3.0.0', '', { prerelease: true }), release('../../x'), null, 7]
+    const list = [release('v0.9.0', 'Now.'), release('v0.10.0', 'Ten.'), release('v0.9.1', null), release('v1.0.0-beta'), release('v2.0.0', '', { draft: true }), release('v3.0.0', '', { prerelease: true }), release('../../x'), release('0.12.0'), null, 7]
     expect(readReleases(list, '0.9.0')).toEqual([{ version: '0.10.0', notes: ['Ten.'] }, { version: '0.9.1', notes: [] }])
     expect(readReleases(list, '0.10.0')).toEqual([])
     for (const odd of [{ message: 'Not Found' }, [], null, 'x', [release('nightly')]]) expect(readReleases(odd, '0.9.0')).toBeNull()
@@ -25,6 +25,12 @@ describe('versions', () => {
     expect(plainNotes('Short.\r\n\r\n- **Find weak spots** checks `this`.\n* See [the page](https://x.example/a).\n\n### More\n\nSHA-256 of `ChessLab.exe`: `abc`')).toEqual(['Short.', '- Find weak spots checks this.', '- See the page.', 'More'])
     expect(plainNotes('a\n'.repeat(500)).length).toBe(60)
     expect(plainNotes('b'.repeat(9000))[0].length).toBe(501)
+    // Notes that would take many seconds if they were not cut first, and notes of old versions, which nobody needs.
+    const began = Date.now()
+    plainNotes('['.repeat(1_900_000))
+    plainNotes('[\n'.repeat(900_000))
+    readReleases([release('v0.9.0', '['.repeat(1_900_000))], '0.9.0')
+    expect(Date.now() - began).toBeLessThan(1000)
   })
 })
 
@@ -54,6 +60,9 @@ describe('asking GitHub', () => {
       [(r) => { r.writeHead(200, { 'Content-Length': 5000 }); r.write('[', () => r.destroy()) }, 'was lost']
     ] as Array<[typeof answer, string]>) { answer = say; await expect(ask()).rejects.toThrow(message) }
     answer = () => undefined
+    const cancel = new AbortController()
+    setTimeout(() => cancel.abort(), 30)
+    await expect(newerVersions('0.9.0', fetch, url, 5000, 10_000, cancel.signal)).rejects.toThrow('The check was stopped.')
     await expect(ask(50)).rejects.toThrow('could not reach GitHub')
     await expect(newerVersions('0.9.0', fetch, 'http://127.0.0.1:1/')).rejects.toThrow('could not reach GitHub')
   })
