@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Copy, CornerLeftUp, Download, FileUp, Flag, Plus, Trash2, Undo2 } from 'lucide-react'
+import { Check, Copy, CornerLeftUp, Download, FileUp, Flag, Plus, SearchCheck, Trash2, Undo2 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { readText } from '@shared/pgn'
@@ -137,6 +137,7 @@ function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: S
         {total > 0 && !adding && <div className="panel-foot">
           <BoardNav ply={Math.max(0, line.indexOf(at))} total={line.length - 1} onPly={(p) => select(line[p])} />
           <Link className="btn primary" to={`/practice/repertoire/practice?side=${side}`}>Practice it</Link>
+          <Link className="btn block" to={`/practice/repertoire/check?side=${side}`}><SearchCheck size={16} /> Find weak spots</Link>
           <button className="btn block" onClick={() => { setAdding(true); setMessage(null) }}><Plus size={16} /> Add an opening or a PGN</button>
           <AddToNotebook make={() => ({ title: `My openings with ${NAME[side]}`, pgn: treeToPgn(tree, { Event: `Repertoire for ${NAME[side]}` }), flipped: side === 'black' })} />
           <div className="row">

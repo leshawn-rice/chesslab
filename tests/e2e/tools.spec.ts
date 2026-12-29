@@ -417,6 +417,29 @@ test('a repertoire can be built, branched, annotated, undone and imported', asyn
   await expect(page.getByText('Added 6 moves from sicilian.pgn.')).toBeVisible()
 })
 
+test('a repertoire is checked for missing answers and doubtful moves', async () => {
+  await page.evaluate(async () => {
+    const invoke = (window as any).chesslab.invoke
+    const all = await invoke('repertoire:get')
+    await invoke('repertoire:change', { put: [], drop: all.map(({ side, key, uci }: any) => ({ side, key, uci })) })
+  })
+  await nav('Practice')
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: 'Open it' }).click()
+  await page.getByLabel('Moves or PGN').fill('1. e4 e5 2. Nf3 Nc6 (2... f6 3. g4) 3. Bc4')
+  await button('Add these moves').click()
+  await page.getByRole('link', { name: 'Find weak spots' }).click()
+  const sicilian = page.getByTestId('gap').filter({ hasText: '1. e4 c5' })
+  await expect(sicilian).toContainText('near your rating choose c5 here')
+  await sicilian.getByRole('button', { name: /^Add / }).click({ timeout: 60000 })
+  await expect(sicilian.getByRole('status')).toContainText('as your answer')
+  await expect(page.getByText(/^Stockfish looked at 4 moves and doubts 1/)).toBeVisible({ timeout: 90000 })
+  await expect(page.getByTestId('doubted')).toContainText('g4')
+  await shot('repertoire-check')
+  await sicilian.getByRole('link').click()
+  await expect(page.getByTestId('tree')).toContainText('c5')
+})
+
 test('the repertoire is practiced from memory against an opponent who leaves the line', async () => {
   await page.evaluate(async () => {
     const invoke = (window as any).chesslab.invoke

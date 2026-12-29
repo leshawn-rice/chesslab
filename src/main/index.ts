@@ -674,6 +674,11 @@ const handlers: Handlers = {
   'repertoire:get': () => store.repertoire(),
   'repertoire:change': (input) => store.changeRepertoire(z.object({ put: z.array(RepMoveSchema).max(10000), drop: z.array(RepMoveSchema.pick({ side: true, key: true, uci: true })).max(10000) }).parse(input)),
   'repertoire:results': () => store.repertoireResults(),
+  'repertoire:report': async (side) => {
+    const s = z.enum(['white', 'black']).parse(side)
+    await trainer.ready()
+    return trainer.repertoireReport(s, practiceContent().openings)
+  },
   'openings:results': async () => { await trainer.ready(); return trainer.openingResults() },
   'double:get': async (id) => { if (id && id !== 'double') return trainer.rival(id); await trainer.ready(); return trainer.double() },
   'openings:surprise': async (q) => {

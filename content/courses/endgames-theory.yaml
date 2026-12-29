@@ -1,0 +1,377 @@
+id: endgames-theory
+title: Theoretical Endgames
+kind: interactive
+order: 14.3
+level: 1400 to 2200
+area: endgames
+rating: [1400, 2200]
+summary: Positions with a known result, the plan behind each one, and the mistakes that spoil it.
+lessons:
+  - id: th-rook-in-front
+    title: The rook in front of its pawn
+    summary: One trick that wins, and the two squares that stop it.
+    minutes: 9
+    rating: [1300, 1900]
+    practice: rookEndgame
+    themes: [skewer, defense, passedPawn]
+    playOut: rook-in-front
+    steps:
+      - type: text
+        title: A pawn on a7, a rook on a8
+        fen: R7/P5k1/8/8/8/8/r7/5K2 w - - 0 1
+        highlight: [g7, h7]
+        md: |
+          White's rook is stuck in front of its own pawn. If it leaves without a check, Black takes on a7.
+
+          White hopes for two things.
+
+          - **A check.** If the rook can leave with check, the pawn promotes next.
+          - **A skewer.** If Black's king stands on the seventh row in the open, the rook goes to h8. When Black takes the pawn, a check on h7 wins the rook.
+
+          On **g7** and **h7** Black's king avoids both. From there it controls h8 and g8, so it simply steps back and forth between the two squares.
+      - type: move
+        prompt: Black's king has come one file too close. Punish it.
+        fen: R7/P4k2/8/8/8/8/r7/6K1 w - - 0 1
+        line: [Rh8, Rxa7, Rh7+]
+        only: true
+        notes: ["You threaten to promote, so Black has to take. Look at the seventh row."]
+        hint: Black's rook will have to take on a7. Where will the king be?
+        wrong:
+          Rb8: Black takes on a7, and nothing is left to play for.
+        explain: King and rook stand on the same row, so the check wins the rook. This is why Black's king may not walk toward the pawn.
+      - type: move
+        prompt: You are Black, and your king has no cover on f6. Where does it belong?
+        fen: R7/P7/5k2/8/8/8/r7/6K1 b - - 0 1
+        line: [Kg7]
+        good: [Ra1+]
+        hint: White wants to give a check with the rook or win yours with a skewer.
+        wrong:
+          Ke7: White plays Rh8. After you take the pawn, a check on h7 wins your rook.
+          Kg6: White checks on g8, and the pawn promotes.
+        explain: On g7 the king guards g8 and h8. White has no useful check anymore, and your rook stays behind the pawn.
+      - type: choice
+        prompt: White still has the pawn on a6 and the rook on a8. Why should the pawn often wait there?
+        options: ["On a7 the king could hide from checks in front of the pawn", "The pawn is easier to protect with the rook", "A pawn on the sixth row cannot be taken"]
+        answer: 0
+        explain: With the pawn on a6, White's king has a hiding place on a7. Once the pawn stands on a7, that place is gone. A good defender still draws with the Vancura defense from the rook course.
+  - id: th-rook-pawn
+    title: The king in front of a rook pawn
+    summary: Lucena does not work on the edge. Count the files instead.
+    minutes: 11
+    rating: [1500, 2100]
+    practice: rookEndgame
+    themes: [promotion, passedPawn, defense]
+    playOut: rook-pawn-king
+    steps:
+      - type: text
+        title: Shut in by its own pawn
+        fen: K7/P3k3/8/8/8/8/1r6/7R w - - 0 1
+        highlight: [b7, b8, c7]
+        md: |
+          In the Lucena position the king comes out on one side of the pawn. A rook pawn has only one side, and Black's rook guards it.
+
+          White needs his own rook on **b8** to open the door. Black's king wants to reach **c7**, where it keeps the door shut.
+
+          So everything depends on how far away Black's king is. If it is already on d7 or d6 when White starts, the game is a draw, because it can answer the rook on b8 by going to c7.
+      - type: move
+        prompt: Black's king is on e7. Only one move is fast enough.
+        fen: K7/P3k3/8/8/8/8/1r6/7R w - - 0 1
+        line: [Rh8, Kd6, Rb8, Ra2, Kb7, Rb2+, Kc8, Rc2+, Kd8, Rh2, Rb6+, Kc5, Rc6+]
+        only: true
+        notes: ["Your rook reaches b8 in time.", "The door is open. Step out.", "Walk away from the pawn, toward the middle.", "One more step.", "Black threatens mate on h8. Use your check.", "Now a sacrifice that forces the promotion."]
+        hint: Your rook has to get to b8. Which way is the shortest?
+        wrong:
+          Rc1: You cut the king off, but Black answers Kd7, and your rook no longer gets to b8 in time.
+          Re1+: The check drives Black's king to d7, closer to where it wants to be.
+        explain: If Black takes the rook, the pawn promotes with check. If not, your rook stays on the c-file and the pawn promotes anyway.
+      - type: move
+        prompt: You are Black, and it is your move. Hold the draw.
+        fen: K7/P7/4k3/8/8/8/1r6/2R5 b - - 0 1
+        line: [Kd7]
+        accept: [Kd6]
+        hint: Which square does your king need to reach to keep White's king shut in?
+        wrong:
+          Ke7: One step too far away. White plays Rc8 and then Rb8.
+          Rb3: The rook already stands well. White plays Rc8, and your king comes too late.
+        explain: From d7 or d6 your king reaches c7 in time. White's king stays shut in on a8.
+  - id: th-back-row
+    title: When a passive rook is enough
+    summary: Holding on the back row depends on which pawn it is.
+    minutes: 9
+    rating: [1400, 2000]
+    practice: rookEndgame
+    themes: [defense]
+    playOut: back-row-defense
+    steps:
+      - type: text
+        title: The last resort
+        fen: 1r4k1/R7/6PK/8/8/8/8/8 b - - 0 1
+        view: black
+        md: |
+          Sometimes you reach neither the Philidor position nor checks from the side. Your rook has to stay on the back row, next to your king.
+
+          Usually that loses, because White brings the rook around to the other side of the pawn. Against a **knight pawn** or a **rook pawn** it holds, because the board ends there and White's rook has no room on the short side.
+      - type: move
+        prompt: You are Black, and White has given a check. Where does the king go?
+        fen: 1r4k1/6R1/6PK/8/8/8/8/8 b - - 0 1
+        line: [Kh8]
+        only: true
+        hint: Stay in the corner, near the pawn.
+        wrong:
+          Kf8: You leave the corner. White plays Kh7, and the pawn can no longer be stopped.
+        explain: White has no way to make progress, because a rook on h7 would only give check and let your king back to g8. Now keep your rook on the back row.
+      - type: move
+        prompt: Now you are White, with a bishop pawn. Show the difference.
+        fen: 1r4k1/R7/5PK1/8/8/8/8/8 w - - 0 1
+        line: [Rg7+, Kf8, Rh7, Kg8, f7+]
+        good: [Rc7, Rd7, Re7, Rh7, Ra6, Ra5, Ra4, Ra3, Ra2, Ra1]
+        notes: ["The king went to the other side. You have a file left on the right.", "You threatened mate on h8. Now the pawn goes on with check."]
+        hint: Bring the rook to the other side of the pawn.
+        wrong:
+          f7+: Too early. Black's king steps to f8, in front of the pawn, and the win is gone.
+          Kh6: You leave the pawn, and Black's rook goes behind you to give checks.
+        explain: After Kf8, a check on h8 wins the rook on b8. The h-file gave your rook the room it needed.
+      - type: choice
+        prompt: Against which pawns does the passive rook on the back row hold?
+        options: ["Rook pawns and knight pawns", "Center pawns", "All pawns, if the king is in front"]
+        answer: 0
+        explain: With a bishop pawn or a center pawn, White has a file on the other side for the rook. Then you need the third row defense or checks from the side.
+  - id: th-connected
+    title: Two pawns against a rook
+    summary: Side by side on the sixth row, they are stronger than a rook.
+    minutes: 8
+    rating: [1300, 1900]
+    practice: rookEndgame
+    themes: [passedPawn, promotion, calculation]
+    playOut: connected-pawns
+    steps:
+      - type: text
+        title: Why the sixth row matters
+        fen: 8/8/PP6/8/2k5/8/r7/6K1 w - - 0 1
+        md: |
+          A rook can stop one pawn from behind. It can stop two pawns only while they are still far from promotion, or when its king helps.
+
+          The rule of thumb is that **two connected pawns on the sixth row beat a rook** when the enemy king is not close enough. One pawn goes ahead, the rook has to take it, and the other one promotes.
+      - type: move
+        prompt: Your king is far away. Win without it.
+        fen: 8/8/PP6/8/2k5/8/r7/6K1 w - - 0 1
+        line: [b7, Rb2, a7, Rxb7, a8=Q]
+        accept: [a7]
+        notes: ["The rook has to get behind the b-pawn. Push the other one.", "The rook could take only one of them."]
+        hint: Push one pawn. The rook cannot stop both.
+        wrong:
+          Kf1: The pawns do not need the king now. Black takes on a6, and the other pawn falls soon after.
+        explain: You have a queen for a rook. If the kings were closer, you would first have to count who is in time.
+      - type: move
+        prompt: Here one pawn stands a row further back. Which one moves?
+        fen: 8/8/1P6/P7/3k4/8/r7/6K1 w - - 0 1
+        line: [b7, Rb2, a6, Ke3, a7]
+        only: true
+        notes: ["The rook is behind the b-pawn. Bring up its neighbor.", "One more step, and the rook has to choose."]
+        hint: Black threatens to take on a5. Make a threat of your own.
+        explain: The pawn on b7 ties the rook to the b-file, so the a-pawn walks. The pawn that is further ahead sets the pace.
+      - type: choice
+        prompt: Your opponent has two connected passed pawns on the fourth row, and you have a rook. What is your best plan?
+        options: ["Stop them early, and bring your king in front of them", "Wait until they reach the sixth row, then attack them from behind", "Trade your rook for one of them right away"]
+        answer: 0
+        explain: The further back the pawns are, the easier it is. On the sixth row it is usually too late.
+  - id: th-rook-knight
+    title: Rook against knight
+    summary: Without pawns, a draw, as long as king and knight stay together.
+    minutes: 8
+    rating: [1400, 2000]
+    practice: endgame
+    themes: [defense, trappedPiece]
+    playOut: rook-against-knight
+    steps:
+      - type: text
+        title: Stay close to your king
+        fen: 3k4/8/3K4/3n4/8/8/8/R7 b - - 0 1
+        view: black
+        md: |
+          With no pawns on the board, rook against knight is usually a draw. The defender needs to keep two things in mind.
+
+          - The **knight stays near its king**. Far away, it gets caught.
+          - The **king stays out of the corner**, where king and knight get in each other's way.
+      - type: move
+        prompt: You are Black. White threatens mate on a8. Which way does the knight go?
+        fen: 3k4/8/3K4/3n4/8/8/8/R7 b - - 0 1
+        line: [Nb6]
+        accept: [Nc7]
+        hint: Guard the square where the mate would come.
+        wrong:
+          Nf4: The knight leaves its king, and the rook mates on a8.
+          Ne3: The knight leaves its king, and the rook mates on a8.
+        explain: Near the king, the knight covers the square that matters. Now White has nothing better than to try again.
+      - type: move
+        prompt: You are White, and Black's knight has strayed into the corner. Lock it in.
+        fen: 8/8/8/2K5/4k3/3R4/8/n7 w - - 0 1
+        line: [Rc3]
+        only: true
+        hint: From a1, a knight has only two squares. Which rook move covers both?
+        wrong:
+          Rd1: You attack the knight, but it gets out, either to c2 or to b3 with a check.
+          Rb3: The knight attacks b3 from the corner and simply takes your rook.
+        explain: The rook covers b3 and c2 at the same time. Your king walks up and takes the knight.
+  - id: th-rook-bishop
+    title: Rook against bishop
+    summary: Run to the right corner.
+    minutes: 8
+    rating: [1400, 2000]
+    practice: endgame
+    themes: [defense]
+    playOut: bishop-safe-corner
+    steps:
+      - type: text
+        title: One corner is safe
+        fen: R5bk/8/7K/8/8/8/8/8 b - - 0 1
+        view: black
+        highlight: [h8, a1]
+        shows: [stalemate]
+        md: |
+          Rook against bishop is a draw too, if the defender's king goes to a **corner that the bishop cannot reach**.
+
+          Here the bishop moves on light squares, and h8 is dark. The rook gave a check on the back row, and the bishop stepped in on g8. Now Black has no legal move, and that is **stalemate**. If White's king steps back to avoid it, Black's king gets out.
+
+          In a corner of the bishop's own color, this does not work.
+      - type: move
+        prompt: You are Black. Your bishop moves on dark squares, and h8 is dark. What now?
+        fen: 6k1/8/6K1/8/8/8/3b4/7R b - - 0 1
+        line: [Kf8]
+        only: true
+        hint: This is the wrong corner for you. Do not stay.
+        wrong:
+          Bc3: You wait, but your king is in the wrong corner. White's rook goes to work on the back row, and you cannot hold.
+        explain: The king runs toward the middle and, if it must, to a8 or h1. Those corners are light, so your bishop cannot get in the king's way there.
+      - type: choice
+        prompt: You have a light-squared bishop against a rook. Which corners are safe for your king?
+        options: ["a1 and h8", "a8 and h1", "All four"]
+        answer: 0
+        explain: Those corners are dark, and your bishop moves on light squares. The safe corner is always the one your bishop cannot reach.
+  - id: th-rook-bishop-rook
+    title: Rook and bishop against rook
+    summary: Hold the seventh row, and know the stalemate.
+    minutes: 11
+    rating: [1700, 2200]
+    practice: rookEndgame
+    themes: [defense, sacrifice]
+    playOut: second-row
+    steps:
+      - type: text
+        title: The second row defense
+        fen: 5k2/r7/5K2/5B2/8/8/8/6R1 w - - 0 1
+        view: black
+        highlight: [a7, b7, c7, d7, e7, f7, g7, h7]
+        md: |
+          This ending comes up even in games between grandmasters, and it is a draw. In practice, many defenders lose it, because it takes a long time.
+
+          The plan is called the **second row defense**. Your king stays on the edge, and your rook guards the row in front of it. White's king and bishop then have no square from which to finish the game.
+
+          The defense has a hidden point. When White comes too close, your rook can often **give itself up for stalemate**.
+      - type: move
+        prompt: You are Black, and White has given a check. Set up the defense.
+        fen: 8/6k1/8/4KB2/8/8/r7/6R1 b - - 0 1
+        line: [Kf8, Kf6, Ra7, Be6, Rf7+]
+        only: true
+        notes: ["White's king and rook are closing in. Bring your rook to its row.", "Now mate on g8 really is a threat. You have a way out."]
+        hint: Which square keeps your king next to the row that your rook will guard?
+        wrong:
+          Kh6: Your king walks to the side, away from the row where your rook could protect it. White wins.
+          Kf7: The bishop checks on e6, and the rook on a2 is attacked at the same time.
+        explain: If the bishop takes, it is stalemate. If the king steps back, your rook is free again.
+      - type: move
+        prompt: You are Black. White's rook, king and bishop have closed in on the corner. Only one move holds.
+        fen: 7k/r7/5K2/5B2/8/8/8/6R1 b - - 0 1
+        line: [Rf7+]
+        only: true
+        hint: Your king has no legal move. What does that allow?
+        wrong:
+          Ra6+: The bishop blocks on e6, and mate cannot be stopped for long.
+        explain: Taking the rook is stalemate, because h7, g7 and g8 are all covered. White cannot take, so your king gets room again.
+  - id: th-bishop-pawn
+    title: Bishop and pawn against bishop
+    summary: The same color of bishop, and one pawn. Can the defender stop the pawn?
+    minutes: 10
+    rating: [1500, 2100]
+    practice: bishopEndgame
+    themes: [defense, passedPawn, deflection]
+    playOut: bishop-pawn
+    steps:
+      - type: text
+        title: In front of the pawn, on the other color
+        fen: 3k4/8/3PK3/1B6/8/8/2b5/8 w - - 0 1
+        view: black
+        highlight: [d8]
+        md: |
+          Both bishops move on the same color. The first question is where the defender's king is.
+
+          If it stands **in front of the pawn on a square the bishops cannot reach**, nothing can ever drive it away. That is a draw.
+
+          If it cannot get there, the defender's bishop has to guard the pawn's path alone. Then the attacker offers a trade of bishops to push it off its diagonal.
+      - type: move
+        prompt: You are Black. Find the square from which nobody can chase you.
+        fen: 8/2k5/3PK3/1B6/8/8/2b5/8 b - - 0 1
+        line: [Kd8]
+        only: true
+        hint: Stand in front of the pawn, on a dark square.
+        wrong:
+          Kc8: White's bishop goes to d7 with check, or the pawn runs. This light square can be attacked.
+          Kb6: You step out of the way, and the pawn walks through.
+        explain: White's bishop moves only on light squares, so it can never give a check on d8. White cannot make progress.
+      - type: move
+        prompt: You are White. Black's bishop is one step from stopping your pawn. Take away its squares.
+        fen: 6K1/8/3k1P2/8/4b3/8/8/5B2 w - - 0 1
+        line: [Bc4, Bg6, Bf7]
+        only: true
+        notes: ["The bishop guards f7 from the other side. Offer a trade."]
+        hint: Black wants to guard f7. From which squares could the bishop do that?
+        wrong:
+          f7: Too fast. Black's bishop goes to d5 and pins the pawn to your king, and the game is a draw.
+        explain: If Black trades, your king takes back and the pawn promotes. If the bishop leaves, you keep chasing it until it runs out of squares.
+  - id: th-queen-pawn
+    title: Queen and pawn against queen
+    summary: Hide from the checks, or answer a check with a check.
+    minutes: 10
+    rating: [1500, 2200]
+    practice: queenEndgame
+    themes: [passedPawn, promotion]
+    playOut: queen-and-pawn
+    steps:
+      - type: text
+        title: Where the king should go
+        fen: 8/4P3/1q3K2/3k4/8/6Q1/8/8 w - - 0 1
+        md: |
+          The defender has one weapon, which is a long series of checks. The attacker has two answers.
+
+          - **Hide.** The king looks for a square where its own queen or pawn covers it.
+          - **Block with a check.** If the enemy king stands on a line with your queen's blocking square, your queen steps in between and gives check herself. Queens come off, and the pawn promotes.
+
+          That second trick is why the attacker's king often walks **toward** the enemy king, or onto the same row or diagonal.
+      - type: move
+        prompt: You are in check, and your pawn is one step from home. Only one square works.
+        fen: 8/4P3/1q3K2/3k4/8/6Q1/8/8 w - - 0 1
+        line: [Kg7]
+        only: true
+        hint: Go where your queen can protect you from checks on the file.
+        wrong:
+          Kf7: Your king stays in the open, and Black keeps checking.
+          Kf5: You walk away from the pawn, and Black can take it or go on checking.
+        explain: On g7 the king is close to the pawn, and your queen covers it on the g-file. Black runs out of good checks.
+      - type: move
+        prompt: Check again. This time you have something better than a king move.
+        fen: 7k/P7/8/2K5/6Q1/4q3/8/8 w - - 0 1
+        line: [Qd4+]
+        only: true
+        hint: Can you block and give check at the same time?
+        wrong:
+          Kb5: You step away, and the checks go on.
+        explain: Black's king stands on the long diagonal, so the block is also a check. After the trade of queens, the pawn promotes.
+      - type: move
+        prompt: White is in check again. Finish the game with the same idea.
+        fen: 2K5/P5k1/8/5q2/8/8/3Q4/8 w - - 0 1
+        line: [Qd7+]
+        only: true
+        hint: Black's king is on the seventh row.
+        wrong:
+          Kb7: Black goes on checking, and your king finds no shelter.
+        explain: Once you know this pattern, look at the enemy king whenever you are in check.
