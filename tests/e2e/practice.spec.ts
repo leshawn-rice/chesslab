@@ -357,7 +357,7 @@ test('square names can be drilled from either side', async () => {
 test('the thinking drills ask, judge and keep the best score', async () => {
   test.setTimeout(90000)
   const practice = () => page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
-  for (const [link, name] of [['Find threats', 'threats'], ['Picture moves', 'visualize']]) {
+  for (const [link, name] of [['Find threats', 'threats'], ['Pins and discovered attacks', 'pins'], ['Picture moves', 'visualize']]) {
     await practice()
     await page.getByRole('link', { name: link }).click()
     await page.getByRole('button', { name: 'Start', exact: true }).click()

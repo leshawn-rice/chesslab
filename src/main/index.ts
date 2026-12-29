@@ -855,7 +855,8 @@ function secureSession(): void {
 
 const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
 /** The window buttons are drawn over the app's own background. */
-const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
+const TITLE_BARS: Record<string, { color: string; symbolColor: string }> = { dark: { color: '#16181b', symbolColor: '#f2f3f4' }, light: { color: '#f2f3f1', symbolColor: '#1c2023' }, contrast: { color: '#000000', symbolColor: '#ffffff' } }
+const titleBar = () => ({ ...(TITLE_BARS[store.settings().theme ?? ''] ?? TITLE_BARS.dark), height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')

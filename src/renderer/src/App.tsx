@@ -112,6 +112,7 @@ export function App() {
           <Route path="/practice/attacks" element={<Attacks />} />
           <Route path="/practice/rebuild" element={<Rebuild />} />
           <Route path="/practice/threats" element={<Drill key="t" kind="threats" />} />
+          <Route path="/practice/pins" element={<Drill key="p" kind="pins" />} />
           <Route path="/practice/visualize" element={<Drill key="v" kind="visualize" />} />
           <Route path="/practice/think" element={<Calculate />} />
           <Route path="/practice/session" element={<PracticeSession />} />

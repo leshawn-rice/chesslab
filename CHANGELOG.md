@@ -10,6 +10,8 @@ In progress.
 - The ratings of the characters come from many more games. Tilda is now shown as 600, Hugo as 1250, Otto as 1900 and Vera as 2000.
 - The characters stop after a set number of positions instead of a set time, so they play as well on a slow computer as on a fast one. They also think no longer than their clock allows. From Felix up, they can checkmate a lone king with a queen or a rook.
 - **Check for updates** in Settings tells you when there is a newer version and what is new in it. ChessLab asks only when you press the button.
+- A high-contrast theme, under Theme in Settings.
+- A practice drill for pins and discovered attacks. You find them on the board without moving a piece.
 - The coach checks which piece does what to which, so it no longer shows an explanation such as "your bishop took a pawn" when it took a knight.
 - The coach never says that a move was better than itself, which could happen on a busy computer.
 - Weak spots and Statistics now count overloaded and deflected defenders: a piece that had to protect two things, or was lured or driven away from what it protected.

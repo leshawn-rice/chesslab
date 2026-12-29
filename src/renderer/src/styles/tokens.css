@@ -1,4 +1,4 @@
-/* Design tokens. Components use these variables only, so both themes stay in step.
+/* Design tokens. Components use these variables only, so all themes stay in step. tests/themes.test.ts checks their contrast.
  * Graphite surfaces and one gold accent; the board is the most colorful thing on screen. */
 
 :root,
@@ -130,7 +130,70 @@
   --scrollbar-hover: #a6ada4;
 }
 
-/* Scale tokens, the same in both themes. */
+/* High contrast: black, white and strong colors, with an edge around everything. app.css adds the rest at its end. */
+[data-theme='contrast'] {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --bg-elev: #000000;
+  --surface: #000000;
+  --surface-2: #1f1f1f;
+  --overlay: rgba(0, 0, 0, 0.85);
+
+  --border: #a6a6a6;
+  --border-mid: #d0d0d0;
+  --border-strong: #ffffff;
+
+  --text: #ffffff;
+  --text-2: #f0f0f0;
+  --text-3: #dcdcdc;
+
+  --accent: #ffd400;
+  --accent-ink: #000000;
+  --accent-soft: #332b00;
+  --accent-text: #ffd400;
+
+  --teal: #5cf2dc;
+  --teal-soft: #00302a;
+  --blue: #9ccbff;
+  --blue-soft: #0a2745;
+  --pink: #ffb0dc;
+  --pink-soft: #3d1029;
+  --green: #7dff8e;
+  --green-soft: #06330d;
+  --red: #ffaaa0;
+  --red-soft: #45100a;
+  --orange: #ffc078;
+  --orange-soft: #3b2100;
+
+  --sec-home: #7ad7ff;
+  --sec-play: #7dff8e;
+  --sec-coach: #ffd400;
+  --sec-games: #ffc48a;
+  --sec-analysis: #5cf2dc;
+  --sec-bots: #d3bbff;
+  --sec-lessons: #9ccbff;
+  --sec-videos: #ffaaa0;
+  --sec-notebooks: #e6f26a;
+  --sec-practice: #ffb0dc;
+  --sec-puzzles: #ffb87a;
+  --sec-stats: #7ae6fa;
+  --sec-settings: #dfe6ee;
+
+  --link: var(--blue);
+  --focus-color: #ffd400;
+  --plot-bg: #000000;
+
+  --shadow-sm: none;
+  --shadow: 0 0 0 1px #ffffff;
+  --shadow-lg: 0 0 0 2px #ffffff;
+
+  --selection: rgba(156, 203, 255, 0.45);
+  --scrollbar: #d0d0d0;
+  --scrollbar-hover: #ffffff;
+}
+
+/* Scale tokens, the same in all themes. */
 :root {
   /* Figtree is bundled (SIL OFL), so the app looks the same everywhere. */
   --font-ui: 'Figtree', 'Segoe UI', system-ui, sans-serif;
@@ -170,7 +233,7 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  /* Main buttons and the logo stay gold in both themes. */
+  /* Main buttons and the logo stay gold in all themes. */
   --primary: #f0bf4c;
   --primary-hover: #f7cd68;
   --primary-ink: #221a06;
