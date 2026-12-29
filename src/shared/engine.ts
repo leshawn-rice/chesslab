@@ -13,6 +13,8 @@ const KNIGHT = [-33, -31, -18, -14, 14, 18, 31, 33]
 const DIAG = [-17, -15, 15, 17]
 const ORTHO = [-16, -1, 1, 16]
 const ALL = [...DIAG, ...ORTHO]
+/** Where a pawn of each color stands when it attacks a square, seen from that square. */
+const PAWN_BELOW = [-17, -15], PAWN_ABOVE = [17, 15]
 
 // Random numbers that identify a position: one for each piece on each square, and a few for the rest.
 const NUMBERS = (() => { let x = 0x9e3779b9; return Int32Array.from({ length: 2 * (13 * 128 + 144) }, () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return x }) })()
@@ -104,7 +106,7 @@ export class Board {
 
   attacked(s: number, by: number): boolean {
     const b = this.sq
-    for (const d of by === 1 ? [-17, -15] : [17, 15]) if (!((s + d) & 0x88) && b[s + d] === by * P) return true
+    for (const d of by === 1 ? PAWN_BELOW : PAWN_ABOVE) if (!((s + d) & 0x88) && b[s + d] === by * P) return true
     for (const d of KNIGHT) if (!((s + d) & 0x88) && b[s + d] === by * N) return true
     for (const d of ALL) {
       const slider = d === -16 || d === -1 || d === 1 || d === 16 ? R : B
@@ -129,11 +131,11 @@ export class Board {
   pseudo(capturesOnly = false, first = 0, last = 127): Move[] {
     const out: Move[] = []
     const { sq: b, turn: me } = this
-    const add = (from: number, to: number, promo = 0, flag = Flag.None, captured = b[to]) => out.push({ from, to, promo, flag, captured })
-    const pawnTo = (from: number, to: number, flag = Flag.None, captured = b[to]) => {
+    const add = (from: number, to: number, promo: number, flag: Flag, captured: number) => { out.push({ from, to, promo, flag, captured }) }
+    const pawnTo = (from: number, to: number) => {
       const rank = to >> 4
-      if (rank === 0 || rank === 7) for (const p of [Q, R, B, N]) add(from, to, p, flag, captured)
-      else add(from, to, 0, flag, captured)
+      if (rank === 0 || rank === 7) for (let p = Q; p >= N; p--) add(from, to, p, Flag.None, b[to])
+      else add(from, to, 0, Flag.None, b[to])
     }
     for (let s = first; s <= last; s++) {
       if (s & 0x88) { s += 7; continue }
@@ -143,7 +145,7 @@ export class Board {
         const up = 16 * me
         if (!b[s + up] && (!capturesOnly || (s + up) >> 4 === (me === 1 ? 7 : 0))) {
           pawnTo(s, s + up)
-          if (!capturesOnly && s >> 4 === (me === 1 ? 1 : 6) && !b[s + 2 * up]) add(s, s + 2 * up, 0, Flag.Double)
+          if (!capturesOnly && s >> 4 === (me === 1 ? 1 : 6) && !b[s + 2 * up]) add(s, s + 2 * up, 0, Flag.Double, 0)
         }
         for (const d of [up - 1, up + 1]) {
           const t = s + d
@@ -158,7 +160,7 @@ export class Board {
         let t = s + d
         while (!(t & 0x88)) {
           if (b[t] * me > 0) break
-          if (b[t] || !capturesOnly) add(s, t)
+          if (b[t] || !capturesOnly) add(s, t, 0, Flag.None, b[t])
           if (b[t] || !slides) break
           t += d
         }
@@ -166,8 +168,8 @@ export class Board {
       if (piece === K && !capturesOnly) {
         const rights = me === 1 ? this.castling & 3 : this.castling >> 2
         if (rights && !this.attacked(s, -me)) {
-          if (rights & 1 && !b[s + 1] && !b[s + 2] && !this.attacked(s + 1, -me)) add(s, s + 2, 0, Flag.Castle)
-          if (rights & 2 && !b[s - 1] && !b[s - 2] && !b[s - 3] && !this.attacked(s - 1, -me)) add(s, s - 2, 0, Flag.Castle)
+          if (rights & 1 && !b[s + 1] && !b[s + 2] && !this.attacked(s + 1, -me)) add(s, s + 2, 0, Flag.Castle, 0)
+          if (rights & 2 && !b[s - 1] && !b[s - 2] && !b[s - 3] && !this.attacked(s - 1, -me)) add(s, s - 2, 0, Flag.Castle, 0)
         }
       }
     }
@@ -283,22 +285,13 @@ export function dead(b: Board): boolean {
   return minors < 2 || (!knights && (!light || light === minors))
 }
 
-/** Material, plus a little credit for centralized, advanced and safely placed pieces. */
-export function evaluate(b: Board): number {
-  let score = 0
-  let heavy = 0
-  for (let s = 0; s < 128; s++) if (!(s & 0x88)) { const k = Math.abs(b.sq[s]); if (k > P && k < K) heavy += VALUE[k] }
-  if (heavy <= 4 * VALUE[B] && dead(b)) return 0
-  const endgame = heavy < 2600
-  for (let s = 0; s < 128; s++) {
-    if (s & 0x88) { s += 7; continue }
-    const piece = b.sq[s]
-    if (!piece) continue
-    const side = piece > 0 ? 1 : -1
-    const kind = piece * side
-    const file = s & 7
-    const rank = side === 1 ? s >> 4 : 7 - (s >> 4)
-    const center = 3.5 - Math.max(Math.abs(file - 3.5), Math.abs((s >> 4) - 3.5)) // 0 edge .. 3 middle
+/** What each piece is worth on each square for White, first with many pieces on the board and then in the endgame. */
+const [MIDDLE, LATE] = [false, true].map((endgame) => {
+  const t = new Int16Array(7 * 128)
+  for (let kind = P; kind <= K; kind++) for (let s = 0; s < 128; s++) {
+    if (s & 0x88) continue
+    const file = s & 7, rank = s >> 4
+    const center = 3.5 - Math.max(Math.abs(file - 3.5), Math.abs(rank - 3.5)) // 0 edge .. 3 middle
     let v = VALUE[kind]
     if (kind === P) v += endgame ? rank * 10 : (file === 3 || file === 4 ? rank * 9 : rank * 2)
     else if (kind === N) v += center * 14 - (rank === 0 ? 12 : 0)
@@ -306,9 +299,29 @@ export function evaluate(b: Board): number {
     else if (kind === R) v += rank === 6 ? 20 : 0
     else if (kind === Q) v += endgame ? center * 6 : -rank * 2
     else v += endgame ? center * 12 : rank === 0 && (file <= 2 || file >= 6) ? 35 : -rank * 18
-    score += v * side
+    t[kind * 128 + s] = v
   }
-  return score * b.turn
+  return t
+})
+/** Turns the board around, so that one table serves both sides. */
+const TURNED = 0x70
+
+/** Material, plus a little credit for centralized, advanced and safely placed pieces. */
+export function evaluate(b: Board): number {
+  const { sq } = b
+  let middle = 0, late = 0, heavy = 0, pawns = 0
+  for (let s = 0; s < 128; s++) {
+    if (s & 0x88) { s += 7; continue }
+    const piece = sq[s]
+    if (!piece) continue
+    const kind = piece > 0 ? piece : -piece
+    if (kind === P) pawns++
+    else heavy += VALUE[kind]
+    if (piece > 0) { middle += MIDDLE[kind * 128 + s]; late += LATE[kind * 128 + s] }
+    else { middle -= MIDDLE[kind * 128 + (s ^ TURNED)]; late -= LATE[kind * 128 + (s ^ TURNED)] }
+  }
+  if (!pawns && heavy <= 4 * VALUE[B] && dead(b)) return 0
+  return (heavy < 2600 ? late : middle) * b.turn
 }
 
 export interface HouseLevel {
@@ -414,6 +427,18 @@ export function liking(b: Board, m: Move, style: Style, careful = false): number
 }
 
 class OutOfTime extends Error {}
+/** Half-moves after which a search stops, whatever is still hanging. */
+const DEEPEST = 30
+
+/** Brings the most promising move that is left to place `i`. Most of the time one of the first few is enough, so sorting all of them is wasted. */
+export function nextBest(moves: Move[], worth: number[], i: number): Move {
+  let top = i
+  for (let j = i + 1; j < moves.length; j++) if (worth[j] > worth[top]) top = j
+  const m = moves[top], w = worth[top]
+  moves[top] = moves[i]; worth[top] = worth[i]
+  moves[i] = m; worth[i] = w
+  return m
+}
 
 /** `seen` holds the position keys of the game so far, so that a bot that is winning does not repeat itself into a draw. */
 export function chooseMove(fen: string, level: HouseLevel, random: () => number = Math.random, seen: string[] = []): string | null {
@@ -436,15 +461,19 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
   const clock: Clock = { until: start + 4 * level.timeMs, past }
   const path: number[] = []
   let nodes = 0
-  const order = (ms: Move[]) =>
-    ms.map((m) => ({ m, v: (m.captured ? VALUE[Math.abs(m.captured)] * 10 - VALUE[Math.abs(b.sq[m.from])] : 0) + VALUE[m.promo] * 10 })).sort((x, y) => y.v - x.v).map((x) => x.m)
+  // Quiet moves that refuted something before are tried first. The order changes how long a search takes, not what it finds.
+  const killers = new Int32Array(2 * (DEEPEST + 1)), history = new Int32Array(128 * 128)
+  const code = (m: Move) => m.from * 128 + m.to
 
   const plain = (depth: number, alpha: number, beta: number, ply: number): number => {
     if ((++nodes & 1023) === 0 && Date.now() > clock.until) throw new OutOfTime()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
     const key = b.key()
-    if (b.half >= 4 && (past.has(key) || path.includes(key))) return 0
+    if (b.half >= 4) {
+      if (past.has(key)) return 0
+      for (let i = path.length - 2; i >= 0 && i >= path.length - b.half; i -= 2) if (path[i] === key) return 0
+    }
     const quiet = depth <= 0 && !check
     if (quiet) {
       if (!b.hasMove()) return 0
@@ -452,12 +481,16 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
       if (!level.quiesce || stand >= beta) return stand
       if (stand > alpha) alpha = stand
     }
-    if (ply > 30) return b.hasMove() ? evaluate(b) : check ? -MATE + ply : 0
+    if (ply > DEEPEST) return b.hasMove() ? evaluate(b) : check ? -MATE + ply : 0
     const me = b.turn
     let any = false
+    const moves = b.pseudo(quiet)
+    const worth = moves.map((m) => m.captured || m.promo ? 1e8 + VALUE[Math.abs(m.captured)] * 10 - VALUE[Math.abs(b.sq[m.from])] + VALUE[m.promo] * 10
+      : code(m) === killers[ply * 2] ? 9e7 : code(m) === killers[ply * 2 + 1] ? 8e7 : history[code(m)])
     path.push(key)
     try {
-      for (const m of order(b.pseudo(quiet))) {
+      for (let i = 0; i < moves.length; i++) {
+        const m = nextBest(moves, worth, i)
         const u = b.make(m)
         if (b.inCheck(me)) { b.unmake(m, u); continue }
         any = true
@@ -467,7 +500,13 @@ export function chooseMove(fen: string, level: HouseLevel, random: () => number 
         } finally {
           b.unmake(m, u)
         }
-        if (v >= beta) return v
+        if (v >= beta) {
+          if (!m.captured && !m.promo) {
+            if (killers[ply * 2] !== code(m)) { killers[ply * 2 + 1] = killers[ply * 2]; killers[ply * 2] = code(m) }
+            if (depth > 0) history[code(m)] += depth * depth
+          }
+          return v
+        }
         if (v > alpha) alpha = v
       }
     } finally { path.pop() }

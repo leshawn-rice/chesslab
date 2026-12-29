@@ -1,6 +1,6 @@
 // A faster search with a better evaluation, for the strongest house bots. It remembers positions it has seen,
 // tries likely moves first and skips hopeless ones, so it looks further in the same time.
-import { dead, type Board, type Move } from './engine'
+import { dead, nextBest, type Board, type Move } from './engine'
 
 // The same numbers as in engine.ts, which imports this file.
 const P = 1, N = 2, B = 3, R = 4, K = 6
@@ -13,13 +13,16 @@ const DIAG = [-17, -15, 15, 17]
 const ORTHO = [-16, -1, 1, 16]
 const PASSED = [0, 5, 10, 20, 40, 70, 110, 0]
 
+// Used again for every position, because making new ones took a good part of the time.
+const count = [new Int8Array(10), new Int8Array(10)]
+const back = [new Int8Array(10), new Int8Array(10)]
+
 /** Material, activity, pawn structure and king safety, from the mover's side. */
 export function judge(b: Board): number {
   const { sq } = b
-  // Pawns on each file, and how far back or forward they reach, for both sides.
-  const count = [new Int8Array(10), new Int8Array(10)]
-  const front = [new Int8Array(10).fill(-1), new Int8Array(10).fill(-1)]
-  const back = [new Int8Array(10).fill(8), new Int8Array(10).fill(8)]
+  // Pawns on each file, and how far back the last one is, for both sides.
+  for (const c of count) c.fill(0)
+  for (const r of back) r.fill(8)
   let heavy = 0
   let pawns = 0
   const bishops = [0, 0]
@@ -34,7 +37,6 @@ export function judge(b: Board): number {
       pawns++
       const f = (s & 7) + 1, r = i ? 7 - (s >> 4) : s >> 4
       count[i][f]++
-      if (r > front[i][f]) front[i][f] = r
       if (r < back[i][f]) back[i][f] = r
     } else if (kind !== K) { heavy += VALUE[kind]; force[i] += VALUE[kind]; if (kind === B) bishops[i]++ }
   }
@@ -92,6 +94,7 @@ export function judge(b: Board): number {
 }
 
 export class Halt extends Error {}
+const DEEPEST = 40
 
 /** When to stop, and the positions of the game so far, by key. */
 export interface Clock { until: number; past: ReadonlySet<number> }
@@ -99,7 +102,7 @@ export interface Clock { until: number; past: ReadonlySet<number> }
 export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: number, beta: number, ply: number) => number {
   const keys = new Float64Array(SIZE)
   const facts = new Int32Array(SIZE * 3) // score, move, depth * 4 + kind
-  const killers = new Int32Array(80)
+  const killers = new Int32Array(2 * (DEEPEST + 1))
   const history = new Int32Array(128 * 128)
   const path: number[] = []
   let nodes = 0
@@ -113,7 +116,7 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
     if (b.half >= 4 && clock.past.has(key)) return 0
     if (b.half >= 4) for (let i = path.length - 2; i >= 0 && i >= path.length - b.half; i -= 2) if (path[i] === key) return 0
     if (check) depth = Math.max(1, depth + 1)
-    if (ply > 40) return judge(b)
+    if (ply > DEEPEST) return judge(b)
     const quiet = depth <= 0
     let stand = 0
     if (quiet) {
@@ -155,12 +158,9 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
     path.push(key)
     try {
       for (let i = 0; i < moves.length; i++) {
-        let top = i
-        for (let j = i + 1; j < moves.length; j++) if (worth[j] > worth[top]) top = j
-        const m = moves[top], w = worth[top]
-        moves[top] = moves[i]; worth[top] = worth[i]
+        const m = nextBest(moves, worth, i), w = worth[i]
         // A capture that cannot bring the score back up is not worth following.
-        if (quiet && !m.promo && stand + VALUE[Math.abs(m.captured)] + 150 < alpha) continue
+        if (quiet && !m.promo && stand + VALUE[Math.abs(m.captured)] + 150 < alpha) { best = Math.max(best, stand + VALUE[Math.abs(m.captured)] + 150); continue }
         const u = b.make(m)
         if (b.inCheck(me)) { b.unmake(m, u); continue }
         tried++
