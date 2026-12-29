@@ -454,6 +454,7 @@ const handlers: Handlers = {
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
   'voice:prepare': (q) => voice.prepare(Array.isArray(q.parts) ? q.parts.slice(0, 40) : [], q.voice, q.speed),
   'games:list': () => store.ownGames(),
+  'games:unreadable': () => store.unreadableGames(),
   'games:save': (g) => store.saveGame(g),
   'games:delete': (id) => store.deleteGame(id),
   'games:export': async (id) => {

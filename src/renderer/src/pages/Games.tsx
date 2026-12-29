@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, FileText, Trash2, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
@@ -27,6 +27,8 @@ export function Games() {
   const [removing, setRemoving] = useState('')
   const [query, setQuery] = useState<GameQuery>(NO_FILTER)
   const [limit, setLimit] = useState(PAGE)
+  const [unreadable, setUnreadable] = useState(0)
+  useEffect(() => { void api('games:unreadable').then(setUnreadable).catch(() => {}) }, [games])
   const words = useMemo(() => new Map(games.map((g) => [g.id, searchable(g)])), [games])
   const found = useMemo(() => findGames(games, words, query), [games, words, query])
   const run = async (fn: () => Promise<void>) => { setMessage(null); try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } }
@@ -36,6 +38,7 @@ export function Games() {
         <Link className="btn" to="/games/import"><Upload size={17} /> Import games</Link>
       </PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}
+      {unreadable > 0 && <div className="note bad" role="status">{unreadable === 1 ? 'One game could not be read, because its record is damaged. It is not shown here, but it was not deleted.' : `${unreadable} games could not be read, because their records are damaged. They are not shown here, but they were not deleted.`}</div>}
       {games.length === 0 && <Empty title="No games yet"><p>Play a bot at your level, or import a game from Lichess or Chess.com.</p><Link className="btn primary" to="/play">Play your first game</Link></Empty>}
       {games.length > 0 && <GameFilter query={query} onChange={(q) => { setQuery(q); setLimit(PAGE) }} />}
       {isFiltered(query) && found.length > 0 && <p className="small muted" role="status">{found.length} of {games.length} games</p>}

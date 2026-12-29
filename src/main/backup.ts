@@ -29,6 +29,8 @@ const Game = z.looseObject({
   plan: z.looseObject({ opening: text.optional(), style: text.optional(), says: text }).optional()
 }).transform((g) => (g.evals && g.evals.length !== g.moves.length + 1 ? { ...g, evals: null } : g))
 
+export const isGame = (g: unknown): boolean => Game.safeParse(g).success
+
 /** Missing in backups from before reviews adapted. */
 const some = z.number().nonnegative().nullable().default(null)
 // A stability or difficulty outside the scheduler's range would break every later review.
@@ -38,6 +40,8 @@ export const DataSchema = z.object({
   settings: z.record(z.string(), text),
   bots: z.array(z.unknown()),
   games: z.array(Game),
+  /** Rows of games that could not be read when the backup was made. Restored as they are. */
+  damagedGames: z.array(z.object({ id: z.string(), created_at: z.string(), record: z.string() })).default([]),
   lessons: z.array(z.object({ lesson_id: text, step: count, done: flag })),
   puzzles: z.array(z.object({ puzzle_id: text, solved: flag, streak: count, due_at: when.nullable(), seen_at: when, ...adaptive })),
   /** Missing in backups from before people could add lines. */
@@ -107,7 +111,7 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
 
 /** What is left after clearing. Settings about how ChessLab looks and works outlive the progress, and so do the person's bots. */
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
-  const none = { games: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [], reviews: [], rivals: [] }
+  const none = { games: [], damagedGames: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [], reviews: [], rivals: [] }
   if (what === 'everything') return { ...none, settings: {}, bots: [] }
   const { puzzleRating: _p, playerName: _n, weekPlan: _w, placement, ...settings } = d.settings
   // Without its rating, the placement only says that the person has been asked before.
