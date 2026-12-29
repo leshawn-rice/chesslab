@@ -11,9 +11,13 @@ In progress.
 - The coach says so when it cannot judge something, such as a long-term plan or how safe a king is. Many more wrong explanations from a language model are caught before you see them.
 - You can report a wrong explanation. Reports stay on your computer, and you can copy or delete them in Settings.
 - The review has live engine lines. Click one to go on from there on the analysis board.
+- Two new endgame courses with 14 lessons, 13 more endgame positions to play out, and six more master games.
+- About 6,600 more puzzles, with eight new themes.
+- **Find weak spots** checks your opening repertoire for likely moves you have no answer to and for moves that Stockfish doubts.
 - Statistics count a mistake out of the chances there were to make it, show how sure the number is, and look back month by month.
 - The weekly plan says why it recommends something, keeps your days off free, and shows earlier weeks.
 - If your data or a single game is damaged, ChessLab leaves the file as it is and opens what it can.
+- ChessLab runs on Ubuntu 24.04, from a `.deb` package. Local models on a graphics card are untested there.
 - ChessLab is offered only under the AGPL. The separate paid license is gone.
 
 ## 0.8.0

@@ -34,13 +34,14 @@ import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, qualityOf, type Evaluation } from '@shared/review'
-import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData } from './backup'
+import { cleared, isLocked, lockBackup, mayReturn, newServers, readBackup, startOf, unlockBackup, writeBackup, type BackupData, modelPath } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { Trainer } from './practice'
+import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
 import { asidePath, openStore, setAside } from './open-store'
@@ -266,7 +267,7 @@ function swapData(d: BackupData): string[] {
   // The same goes for model files: those known here stay, others only if they are there.
   let models: Record<string, unknown> = {}
   try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth losing the backup for. */ }
-  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && /^[a-z]:\\.*\.gguf$/i.test(e[1]) && existsSync(e[1]))
+  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && modelPath(e[1]) && existsSync(e[1]))
   // Whether the graphics card works belongs to this computer, not to the backup.
   const { coachAlone } = store.settings()
   store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }), ...(coachAlone && { coachAlone }) } })
@@ -365,7 +366,7 @@ const handlers: Handlers = {
     return listBots()
   },
   'bots:pickProgram': async () => {
-    const r = await dialog.showOpenDialog(win!, { title: 'Choose a UCI chess engine', filters: [{ name: 'Programs', extensions: ['exe'] }], properties: ['openFile'] })
+    const r = await dialog.showOpenDialog(win!, { title: 'Choose a UCI chess engine', filters: process.platform === 'win32' ? [{ name: 'Programs', extensions: ['exe'] }] : [], properties: ['openFile'] })
     if (r.canceled || !r.filePaths[0]) return null
     picked.add(r.filePaths[0])
     return r.filePaths[0]
@@ -385,13 +386,10 @@ const handlers: Handlers = {
     if (file) store.setSetting('llamaModels', JSON.stringify({ ...savedModels(), [basename(file)]: file }))
     return { ...aiStatus(), picked: file && basename(file) }
   },
-  'ai:setKey': ({ url, key }) => {
+  'ai:setKey': async ({ url, key }) => {
     const { origin } = new URL(url)
     if (!key) store.setKey(origin, null)
-    else {
-      if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows could not encrypt the key, so it was not saved.')
-      store.setKey(origin, safeStorage.encryptString(key.trim()))
-    }
+    else await new Keys(store, safeStorage).save(origin, key.trim())
     return aiStatus()
   },
   'bots:move': async ({ botId, rating, startFen, moves, plan }) => {
@@ -882,7 +880,7 @@ function createWindow(): void {
 
 /** Opens the person's data. When that fails, the person decides what happens, because without this nothing would appear at all. */
 function openData(path: string): Store | null {
-  // Tests cannot press a button of a Windows dialog. They name it instead, and only when the app is not installed.
+  // Tests cannot press a button of a system dialog. They name it instead, and only when the app is not installed.
   const ask = (message: string, detail: string, buttons: string[]): string => {
     const test = app.isPackaged ? undefined : process.env.CHESSLAB_ANSWER
     if (test && buttons.includes(test)) return test
@@ -930,7 +928,7 @@ else {
     llama = new LlamaServer(llamaProgram())
     llmAccess.llama = (model) => { const file = modelFiles()[model]; return file ? llama.connect(file, model in coachSetup().files() && store.settings().coachAlone === 'on') : Promise.reject(new Error(model ? `ChessLab no longer knows where ${model} is. Choose it again.` : 'Choose a model file (GGUF) first.')) }
     llmAccess.offline = offline
-    llmAccess.key = (origin) => { const s = store.key(origin); return s && safeStorage.decryptString(Buffer.from(s)) }
+    llmAccess.key = (origin) => new Keys(store, safeStorage).read(origin)
     secureSession()
     for (const c of CHANNELS)
       ipcMain.handle(c, (e, ...args) => {
