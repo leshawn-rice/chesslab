@@ -20,8 +20,8 @@ describe("claims in the model's words", () => {
 
 describe('subjects ChessLab does not work out', () => {
   const start = new Chess().fen(), me = { color: 'w' as const, playing: false }
-  it.each(['does this move weaken my king and why', 'why is my king unsafe', 'what is my long-term plan', 'which is my worst piece', 'is my bishop better than their knight', 'who controls more space', 'do I have a weak square', 'who has the initiative'])('says so: %s', (q) => expect(openSubject(q, start, me)).toMatch(/^I cannot/))
-  it.each(['is my king safe', 'why was that bad', 'what should I play', 'can they take my knight', 'is it weak to play on the kingside', 'what is the best plan'])('does not say so: %s', (q) => expect(openSubject(q, start, me)).toBeNull())
+  it.each(['does this move weaken my king and why', 'why is my king unsafe', 'what is my long-term plan', 'which is my worst piece', 'is my bishop better than their knight', 'who controls more space', 'do I have a weak square', 'who has the initiative', 'did that weaken my kingside', 'does this open the king side', 'is my king position ok', 'who has the better pieces', 'is my bishop bad', 'what should my strategy be', 'am i behind in development'])('says so: %s', (q) => expect(openSubject(q, start, me)).toMatch(/^I cannot/))
+  it.each(['is my king safe', 'why was that bad', 'what should I play', 'can they take my knight', 'is it weak to play on the kingside', 'what is the best plan', 'is my bishop on c4 safe', 'is the d file open'])('does not say so: %s', (q) => expect(openSubject(q, start, me)).toBeNull())
   it('names doubled, isolated and passed pawns, and nothing else about the structure', () => {
     expect(pawnFacts(start, me)).toBe('Neither side has doubled, isolated or passed pawns. I cannot judge the pawn structure beyond that.')
     expect(pawnFacts('4k3/pp6/8/8/8/2P5/2P4P/4K3 w - - 0 1', me)).toBe("Your pawns on c2 and c3 are doubled. Your pawns on c2, c3 and h2 are isolated, with no pawn on the files beside them. Your pawn on h2 is passed. Your opponent's pawn on a7 is passed. I cannot judge how much that matters here.")

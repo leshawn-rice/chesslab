@@ -434,7 +434,7 @@ const handlers: Handlers = {
     const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     // The model would only guess about these.
     const open = a.general ? null : openSubject(asked.question, g.fen(), q)
-    if (open) return say(`${open} ${plainAnswer(a)}`)
+    if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
       const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)

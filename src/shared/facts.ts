@@ -277,6 +277,20 @@ export function staysTrue(text: string, facts: string[], v: Company, about: { ve
   if (owned(text, v).some((o) => !have.some((h) => h.piece === o.piece && (o.who === 'either' || h.who === 'either' || h.who === o.who) && (!o.square || !h.square || h.square === o.square)))) return false
   const spots = [...placed(known), ...about.moves.flatMap((m) => [`${m.piece} ${m.from}`, `${m.piece} ${m.to}`])]
   if (placed(text).some((p) => !spots.includes(p))) return false
+  // Who attacks or pins what. "Your pawn attacks their knight" is wrong when it is the other way around.
+  const aims = (t: string) => [...t.matchAll(new RegExp(`\\b(?:(${OWNER}) )?(?:(${PIECE}) )?(?:on [a-h][1-8] )?(?:now |also )?(attack|pin|threaten)(?:s|ed|ing)? (?:(${OWNER}|the) )?(${PIECE})`, 'gi'))]
+    .map((m) => ({ by: m[2]?.toLowerCase(), whose: m[1] ? ownerOf(m[1], v) : 'either', at: m[5].toLowerCase(), of: m[4] && !/^the$/i.test(m[4]) ? ownerOf(m[4], v) : 'either', pin: /pin/i.test(m[3]) }))
+  // The facts say "the move attacks", so the piece that does it is the one that moved.
+  if (aims(text).some((a) => a.by && !about.moves.some((m) => m.piece === a.by && (a.whose === 'either' || m.by === a.whose) && (a.of === 'either' || m.by !== a.of)))) return false
+  // An even trade wins nothing, and what the facts call a loss is not to be praised.
+  if (/\bwin(?:s|ning)? (?:a|the) (?:queen|rook|bishop|knight)\b/i.test(text) && !/\bfor free\b|\bfor (?:your|my|white's|black's|their|your opponent's) \w+/i.test(known)) return false
+  if (/\b(?:quite|pretty|very|really) (?:good|nice|strong)\b/i.test(text)) return false
+  // Why something happened, or what comes of it, is only known if the facts give that reason themselves.
+  if (/\bbecause (?:the|your|their|my|his|her|your opponent['’]s|white['’]s|black['’]s) \w+\b.*\b(?:moved|left|went)\b|^\W*if\b/im.test(text)) return false
+  // An answer that can come next has not been played.
+  if (/\b(?:took|has taken|captured|won|gave|has given|checked|checkmated)\b/i.test(text)) {
+    for (const m of text.matchAll(new RegExp(`\\b(your opponent|the opponent|white|black|they|you|i)\\b(?!['’]s) (?:has |have |just )?(?:took|taken|captured|won)\\b`, 'gi'))) if (!about.captures.some((c) => c.when === 'played' && [c.by, 'either'].includes(ownerOf(m[1], v)))) return false
+  }
   // Whose piece stood in the way of what.
   const stood = (t: string) => [...t.matchAll(new RegExp(`\\b(${OWNER}) (${PIECE}) (?:is|was|had been|has been) (?:also )?(shield|block|protect|guard|defend|pin)`, 'gi'))].map((m) => `${ownerOf(m[1], v)} ${m[2]}`.toLowerCase())
   if (stood(text).some((x) => !x.startsWith('either') && !stood(known).includes(x))) return false
