@@ -33,7 +33,7 @@ function Report({ side }: { side: Side }) {
   const [report, setReport] = useState<RepReport | null>(null)
   const [error, setError] = useState('')
   /** The answer found for each gap, by its moves. */
-  const [answers, setAnswers] = useState<Record<string, { uci: string; san: string }>>({})
+  const [answers, setAnswers] = useState<Record<string, { uci: string; san: string; sound: boolean }>>({})
   const [added, setAdded] = useState<Record<string, string>>({})
   const [looked, setLooked] = useState(0)
   const [doubts, setDoubts] = useState<{ check: Check; judged: Judged }[]>([])
@@ -48,7 +48,7 @@ function Report({ side }: { side: Side }) {
       for (const g of r.gaps) {
         if (gone.current) return
         const j = await api('openings:judge', { moves: [...g.moves, g.uci, g.answer], color })
-        const found = sound(j) || !j.best ? { uci: g.answer, san: new Chess(g.fen).move(g.answer).san } : j.best
+        const found = sound(j) || !j.best ? { uci: g.answer, san: new Chess(g.fen).move(g.answer).san, sound: sound(j) } : { ...j.best, sound: true }
         if (!gone.current) setAnswers((a) => ({ ...a, [keyOf(g)]: found }))
       }
       for (const [i, check] of r.checks.entries()) {
@@ -92,7 +92,7 @@ function Report({ side }: { side: Side }) {
                   {g.games > 0 && `You met it in ${count(g.games, 'game')} and scored ${g.points} ${g.points === 1 ? 'point' : 'points'}.`}
                 </p>
                 {added[key] ? <p className="small" role="status">Added {added[key]} as your answer.</p>
-                  : a ? <p className="small">You could answer <b>{a.san}</b>{g.from && a.uci === g.answer ? `, as in the lines of the ${g.from}` : ', which Stockfish finds sound'}.</p>
+                  : a ? <p className="small">You could answer <b>{a.san}</b>{g.from && a.uci === g.answer ? `, as in the lines of the ${g.from}` : a.sound ? ', which Stockfish finds sound' : ', but Stockfish is not sure about it'}.</p>
                   : <p className="small faint">{stopped ? 'No suggestion.' : 'Looking for an answer…'}</p>}
                 <div className="row wrap">
                   {a && !added[key] && <button className="btn sm" onClick={() => void add(g)}><Plus size={14} /> Add {a.san}</button>}
@@ -103,6 +103,7 @@ function Report({ side }: { side: Side }) {
           )
         })}
       </div>
+      {report.moreGaps > 0 && <p className="small faint">There are {report.moreGaps} more. They show up here once you have answered some of these.</p>}
     </section>
     <section className="section" aria-labelledby="doubts">
       <h2 id="doubts">Moves that Stockfish doubts</h2>
@@ -126,11 +127,12 @@ function Report({ side }: { side: Side }) {
       <div className="stack">
         {report.strays.map((s) => (
           <div key={s.moves.join()} className="card row wrap" data-testid="stray">
-            <div className="grow"><h3>{s.line ? `After ${s.line}` : 'On your first move'}</h3><p className="small muted">Your repertoire has {s.mine}. You played {s.played.map((p) => `${p.san}${p.times > 1 ? ` ${p.times} times` : ''}`).join(', ')} and scored {s.points} {s.points === 1 ? 'point' : 'points'} in {count(s.times, 'game')}.</p></div>
+            <div className="grow"><h3>{s.line ? `After ${s.line}` : 'On your first move'}</h3><p className="small muted">Your repertoire has {s.mine.join(' or ')}. You played {s.played.map((p) => `${p.san}${p.times > 1 ? ` ${p.times} times` : ''}`).join(', ')} and scored {s.points} {s.points === 1 ? 'point' : 'points'} in {count(s.times, 'game')}.</p></div>
             <Link className="btn sm" aria-label={`Open ${s.line || 'the first move'} on the board`} to={board(side, s.moves)}>Open on the board</Link>
           </div>
         ))}
       </div>
+      {report.moreStrays > 0 && <p className="small faint">There are {report.moreStrays} more places, where it happened less often or later in the game.</p>}
       {report.strays.length > 0 && <Link className="btn start" to={`/practice/repertoire/practice?side=${side}`}>Practice my repertoire</Link>}
     </section>
     <p className="small faint">How often a move is played comes from games on Lichess. A few games of your own say little about how good a line is.</p>

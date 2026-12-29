@@ -72,7 +72,7 @@ lessons:
 
           White needs his own rook on **b8** to open the door. Black's king wants to reach **c7**, where it keeps the door shut.
 
-          So everything depends on how far away Black's king is. When it reaches d7 or d6 in time, the game is a draw.
+          So everything depends on how far away Black's king is. If it is already on d7 or d6 when White starts, the game is a draw, because it can answer the rook on b8 by going to c7.
       - type: move
         prompt: Black's king is on e7. Only one move is fast enough.
         fen: K7/P3k3/8/8/8/8/1r6/7R w - - 0 1

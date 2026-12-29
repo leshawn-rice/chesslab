@@ -37,7 +37,20 @@ describe('the check of a repertoire', () => {
     ], 1200)
     expect([r.games, r.followed]).toEqual([4, 3])
     expect(r.gaps.find((g) => g.san === 'f6')).toMatchObject({ line: '1. e4 e5 2. Nf3', games: 2, points: 0.5 })
-    expect(r.strays.map((s) => [s.line, s.mine, s.played[0].san, s.times, s.points])).toEqual([['', 'e4', 'd4', 1, 1], ['1. e4 c5', 'Nf3', 'Nc3', 1, 0]])
+    expect(r.strays.map((s) => [s.line, s.mine, s.played[0].san, s.times, s.points])).toEqual([['', ['e4'], 'd4', 1, 1], ['1. e4 c5', ['Nf3'], 'Nc3', 1, 0]])
+  })
+  it('does not count another order of the same moves as leaving the repertoire', () => {
+    const qgd = movesOfPgn('1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3', 'white')
+    const r = reportOn(qgd, 'white', [game('c4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e3')], 1500)
+    expect([r.followed, r.strays]).toEqual([1, []])
+    // It goes on from there, so leaving later still counts.
+    expect(reportOn(qgd, 'white', [game('c4 e6 d4 d5 Nf3')], 1500).strays.map((s) => [s.mine, s.played[0].san])).toEqual([[['Nc3'], 'Nf3']])
+    expect(reportOn(qgd, 'white', [game('c4 e5 Nc3 Nf6')], 1500).strays).toHaveLength(1)
+  })
+  it('says how much it leaves out', () => {
+    const r = reportOn(movesOfPgn('1. e4', 'white'), 'white', [], 1200)
+    expect(r.moreGaps).toBe(0)
+    expect(r.gaps.length).toBeGreaterThan(3)
   })
   it('takes an answer from the opening trainer when it teaches one', () => {
     const { openings } = loadPractice('content')

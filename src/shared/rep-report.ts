@@ -22,7 +22,7 @@ export interface Gap {
   answer: string; from: string | null
 }
 /** A position where the person played something other than their own repertoire. */
-export interface Stray { moves: string[]; line: string; mine: string; played: { san: string; times: number }[]; times: number; points: number }
+export interface Stray { moves: string[]; line: string; /** The repertoire's moves here. */ mine: string[]; played: { san: string; times: number }[]; times: number; points: number }
 /** One of the person's moves, for Stockfish to look at. `moves` ends with it. */
 export interface Check { moves: string[]; line: string; san: string; comes: number }
 export interface RepReport {
@@ -32,12 +32,16 @@ export interface RepReport {
   games: number; followed: number
   gaps: Gap[]
   strays: Stray[]
+  /** How many more there are of each. */
+  moreGaps: number; moreStrays: number
   /** The likeliest first. `left` more are not looked at. */
   checks: Check[]; left: number
 }
 export const MOST_GAPS = 12, MOST_STRAYS = 8, MOST_CHECKS = 60
 /** An opponent's move counts as likely when it comes up in one game of a hundred. */
 const LIKELY = 1
+/** The person may play their moves in another order. A game that is back in the repertoire this soon did not leave it. */
+const BACK = 6
 /** After this many half-moves, a line may end without being called incomplete. */
 const LONG = 12
 
@@ -55,6 +59,7 @@ function taught(courses: OpeningCourse[], side: Side): Map<string, { uci: string
 
 export function reportOn(all: RepMove[], side: Side, played: PlayedGame[], rating: number, courses: OpeningCourse[] = []): RepReport {
   const mine = all.filter((m) => m.side === side), from = movesFrom(mine)
+  const reached = new Set(mine.map((m) => m.to))
   const answers = (key: string) => !!from.get(key)?.some(isMine)
 
   // How often each position comes up, in a hundred games, following the opening book and the person's own moves.
@@ -85,15 +90,18 @@ export function reportOn(all: RepMove[], side: Side, played: PlayedGame[], ratin
   let followed = 0
   for (const { game } of games) {
     const g = new Chess(), won = points(game, color)
+    const keys = [positionKey(g.fen())], sans: string[] = []
+    // Openings are over long before move 40.
+    try { for (const uci of game.moves.slice(0, 80)) { sans.push(g.move(uci).san); keys.push(positionKey(g.fen())) } } catch { /* The game is read up to the move that is not legal. */ }
     let own = 0
-    for (const uci of game.moves) {
-      const key = positionKey(g.fen()), my = g.turn() === color, list = from.get(key)
+    for (let i = 0; i < sans.length; i++) {
+      const key = keys[i], my = key.split(' ')[1] === color, list = from.get(key), uci = game.moves[i], san = sans[i]
       if (!list && (my || !way.has(key))) break
-      let san: string
-      try { san = g.move(uci).san } catch { break }
-      const known = from.has(positionKey(g.fen())) || list?.some((m) => m.uci === uci)
+      const known = from.has(keys[i + 1]) || list?.some((m) => m.uci === uci)
       if (my) own += known ? 1 : 0
       if (known) continue
+      const back = my ? keys.findIndex((k, n) => n > i + 1 && n <= i + BACK && reached.has(k)) : -1
+      if (back > 0) { own++; i = back - 1; continue }
       if (my) {
         const s = left.get(key) ?? { times: 0, points: 0, by: new Map() }
         s.times++; s.points += won; s.by.set(san, (s.by.get(san) ?? 0) + 1)
@@ -132,7 +140,7 @@ export function reportOn(all: RepMove[], side: Side, played: PlayedGame[], ratin
 
   const strays: Stray[] = [...left].map(([key, s]) => {
     const { moves, sans } = start(key)
-    return { moves, line: inWords(sans), mine: from.get(key)![0].san, played: [...s.by].map(([san, times]) => ({ san, times })).sort((a, b) => b.times - a.times), times: s.times, points: s.points }
+    return { moves, line: inWords(sans), mine: from.get(key)!.map((m) => m.san), played: [...s.by].map(([san, times]) => ({ san, times })).sort((a, b) => b.times - a.times), times: s.times, points: s.points }
   }).sort((a, b) => b.times - a.times || a.moves.length - b.moves.length)
 
   const own = [...way.keys()].flatMap((key) => (from.get(key) ?? []).filter(isMine).map((m) => ({ key, m })))
@@ -140,5 +148,5 @@ export function reportOn(all: RepMove[], side: Side, played: PlayedGame[], ratin
     const { moves, sans } = start(key)
     return { moves: [...moves, m.uci], line: inWords([...sans, m.san]), san: m.san, comes: comes.get(key)! }
   }).sort((a, b) => b.comes - a.comes)
-  return { own: own.length, games: games.length, followed, gaps: gaps.slice(0, MOST_GAPS), strays: strays.slice(0, MOST_STRAYS), checks: checks.slice(0, MOST_CHECKS), left: Math.max(0, checks.length - MOST_CHECKS) }
+  return { own: own.length, games: games.length, followed, gaps: gaps.slice(0, MOST_GAPS), strays: strays.slice(0, MOST_STRAYS), moreGaps: Math.max(0, gaps.length - MOST_GAPS), moreStrays: Math.max(0, strays.length - MOST_STRAYS), checks: checks.slice(0, MOST_CHECKS), left: Math.max(0, checks.length - MOST_CHECKS) }
 }
