@@ -52,7 +52,7 @@ lessons:
         hint: You already have one pawn in the center. Bring its neighbor.
         wrong:
           g3: There is no hurry to put the bishop on g2. Black has given you a chance in the center.
-          Ng5: One piece cannot attack alone. Black plays h6 and you have wasted two moves.
+          Ng5: Black's e-pawn has moved, so the queen sees g5. She simply takes your knight.
         explain: This is the Philidor Defense. If Black takes on d4, your knight or queen takes back and stands beautifully in the middle.
       - type: move
         prompt: White supported d4 with a pawn and has just pushed it. You took, and White took back with the pawn. What does the bishop on c5 do?
@@ -128,8 +128,8 @@ lessons:
         good: [d4, O-O, d3]
         hint: The pawn on e4 is attacked. Protect it with a new piece.
         wrong:
-          Nxe5: Black plays Qxg2 and your rook is under fire.
-        explain: Four of your pieces will be out before Black's second one. The next plan is d4 and castling.
+          Nxe5: Black gets the pawn back with Qxe4+ or Qxg2, and your lead in development shrinks.
+        explain: Three of your pieces are out, and Black has only the queen. The next plan is d4 and castling.
       - type: choice
         prompt: You can castle, or move your developed knight a second time to chase a bishop. There is no tactic. Which is usually better?
         options: ["Castle", "Chase the bishop", "It makes no difference"]
@@ -188,7 +188,7 @@ lessons:
         wrong:
           Qe7: This guards f7, but you can do far better than defend.
           d6: Now f7 falls with check, and you have nothing for it.
-        explain: The queen must keep running, and the bishop on f7 or the corner on a1 will fall. White has moved the queen four times and nothing else is out.
+        explain: The queen must keep running, and the bishop on f7 or the corner on a1 will fall. White has moved the queen four times, and only the bishop has helped her.
   - id: op-king
     title: The king in the center
     summary: Castle early, or suffer.
@@ -255,7 +255,7 @@ lessons:
           Bxf6: That trades one of your attackers and lets Black breathe.
         explain: All of White's pieces take part. Black's bishop on f8 and rook on h8 never moved. That is what a lead in development means.
       - type: move
-        prompt: And the finish, one move later. Give up the queen for mate.
+        prompt: And the finish, two moves later. Give up the queen for mate.
         fen: 4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16
         line: [Qb8+, Nxb8, Rd8#]
         only: true
@@ -310,7 +310,7 @@ lessons:
         hint: The d-file has just opened.
         wrong:
           Bxf7+: Too soon. The king takes, and your knight has no follow-up strong enough.
-          Ng5: Black simply takes the knight.
+          Ng5: Black takes the knight. You get the piece back with Qh5, but Qd5 wins a whole piece.
         explain: The threat is mate on f7, and Black must give up a piece to stop it. The knight on d7 and the bishop on e7 are in their own king's way.
       - type: move
         prompt: Black tried taking back with the knight instead. White traded on e5. Now fork.
@@ -350,7 +350,7 @@ lessons:
         hint: Trade off Black's only developed piece.
         wrong:
           Nxe5: This walks into Qg5, attacking the knight and g2.
-        explain: After the trade, Black has spent three moves on a knight that is gone, and you have a lead in development.
+        explain: After the trade, Black has spent two moves on a knight that is gone, and you have a lead in development.
       - type: move
         prompt: You are White against the Englund Gambit. Black's queen has eaten the pawn on b2 and attacks your rook. Stay calm.
         after: 1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2
@@ -406,12 +406,12 @@ lessons:
         hint: Which diagonal has White just opened?
         explain: The quickest checkmate there is. The f- and g-pawns are the king's front door.
       - type: move
-        prompt: Black to move. White has attacked your knight with a pawn.
+        prompt: Black to move. White has just moved the knight from d4 to b5.
         after: 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Bc5 5. Be3 Qf6 6. Nb5
         line: [Bxe3, fxe3, Qh4+, g3, Qxe4]
         only: true
         notes: ["White took back with the f-pawn. What does that open?", "Black's queen has two targets. Take the one in the center."]
-        hint: The knight left d4. Which white piece has lost its protection?
+        hint: The knight left d4. Which line did it open?
         explain: You trade on e3, check on h4 and win the pawn on e4, with White's king in a draft.
       - type: move
         prompt: White to move. Black hopes you will take on d4 or e5 without thinking.
