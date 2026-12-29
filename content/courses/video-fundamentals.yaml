@@ -19,7 +19,7 @@ lessons:
         url: https://www.youtube.com/watch?v=Ao9iOeK_jvU
         description: "Scanning the board for undefended pieces."
         watchFor: ["In your last game, which of your pieces had no protector?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vf-2
     title: "Coordination"
     summary: "Getting pieces to work together."
@@ -31,7 +31,7 @@ lessons:
         url: https://www.youtube.com/watch?v=TWJ6751RRis
         description: "Getting pieces to work together."
         watchFor: ["Which of your pieces is doing the least?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vf-3
     title: "Typical Mistakes"
     summary: "Mistakes that come up again and again."
@@ -44,7 +44,7 @@ lessons:
         url: https://www.youtube.com/watch?v=I5o2d9slUCM
         description: "Mistakes that come up again and again."
         watchFor: ["Which of these mistakes do you make?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vf-4
     title: "Pawn Play"
     summary: "Using pawns well."
@@ -57,7 +57,7 @@ lessons:
         url: https://www.youtube.com/watch?v=h-JGqEiNs-I
         description: "Using pawns well."
         watchFor: ["Before a pawn move, which squares will it stop guarding?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vf-5
     title: "Trades"
     summary: "Deciding when to exchange pieces."
@@ -69,4 +69,4 @@ lessons:
         url: https://www.youtube.com/watch?v=8kdjSqNcViw
         description: "Deciding when to exchange pieces."
         watchFor: ["Who is helped by this trade, and why?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

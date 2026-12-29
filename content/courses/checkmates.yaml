@@ -47,7 +47,7 @@ lessons:
         url: https://www.youtube.com/watch?v=Djsduvpk2Sw
         description: Back-rank mates and how to avoid them.
         watchFor: [When should you make an escape square?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-queen
     title: King and queen against king
     summary: The ending you will win most often.
@@ -74,7 +74,7 @@ lessons:
         url: https://www.youtube.com/watch?v=B4R3gF6pylc
         description: The whole method, step by step.
         watchFor: [When does the king start to help?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-rook
     title: King and rook against king
     summary: Slower than the queen, and just as certain.
@@ -105,7 +105,7 @@ lessons:
         url: https://www.youtube.com/watch?v=QNYyv4CZYpY
         description: The rook ending from start to finish.
         watchFor: [What is a waiting move for?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-famous
     title: Two famous mates
     summary: The quick one and the pretty one.
@@ -135,7 +135,7 @@ lessons:
         url: https://www.youtube.com/watch?v=48i1112zy3w
         description: Three classic versions of the pattern.
         watchFor: [How do you get the enemy pieces to block their own king?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-pawn
     title: Turn a pawn into a queen
     summary: King and pawn against king.
@@ -160,4 +160,4 @@ lessons:
         url: https://www.youtube.com/watch?v=JySK4_6x6Q4
         description: The most important idea in pawn endings.
         watchFor: [Who has to move when the kings face each other?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

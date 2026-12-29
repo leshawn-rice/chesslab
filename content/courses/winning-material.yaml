@@ -60,7 +60,7 @@ lessons:
         url: https://www.youtube.com/watch?v=foX9cljqIv8
         description: An international master on counting material.
         watchFor: [How do you decide whether a trade is good for you?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: wm-fork
     title: Forks
     summary: Attack two things at once.
@@ -99,7 +99,7 @@ lessons:
         url: https://www.youtube.com/watch?v=mbiR0tcdqBY
         description: An overview of the different kinds of fork.
         watchFor: [Which pieces can fork?, What makes a target easy to fork?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: wm-pin
     title: Pins
     summary: Freeze a piece, then attack it.
@@ -138,7 +138,7 @@ lessons:
         url: https://www.youtube.com/watch?v=VjwSudAqLn8
         description: Four kinds of pin and how to use them.
         watchFor: [What is the difference between an absolute and a relative pin?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: wm-skewer
     title: Skewers and discovered attacks
     summary: Two more ways to win a piece along a line.
@@ -183,7 +183,7 @@ lessons:
         url: https://www.youtube.com/watch?v=ZexQ1kow1MM
         description: Two kinds of skewer with examples.
         watchFor: [Which pieces can skewer?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: wm-safety
     title: Look before you move
     summary: A short habit that saves pieces.
@@ -236,4 +236,4 @@ lessons:
         url: https://www.youtube.com/watch?v=Ao9iOeK_jvU
         description: How to scan the board for undefended pieces.
         watchFor: [Which of your own pieces are undefended right now?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
