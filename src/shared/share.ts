@@ -11,6 +11,8 @@ import type { SiteAccount } from './sites'
 /** Where games go, and what holds there. Null until that server exists: then the app shows nothing about sharing, and sends nothing. */
 export interface ShareServer { url: string; /** Each month's games go into one file. This many months later the server deletes it. */ months: number }
 export const SHARE_SERVER: ShareServer | null = null
+/** What the page promises about publishing. */
+export const PUBLISHED = 'Only such totals are ever published, never single games.'
 /** What was agreed to. Raise it when a promise on the page changes. A change of the format counts too. Everyone who shares is then asked again. */
 export const SHARE_TERMS = `${GAME_FORMAT}.1`
 /** What has to be typed to turn it on. */

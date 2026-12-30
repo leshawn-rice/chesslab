@@ -75,6 +75,12 @@ describe('sharing', () => {
     expect(sent).toEqual([])
     expect(store.shared().map((r) => r.id)).toEqual(['a'])
   })
+  it('starts the wait again for a game with a damaged date', async () => {
+    const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status()
+    store.markShared('g', 'waiting', 'x', '9.9.9')
+    expect(s.status().waiting).toEqual([])
+    expect(s.status().waiting).toMatchObject([{ id: 'g', sends: new Date(now.getTime() + 24 * HOUR).toISOString() }])
+  })
   it('waits while the internet is off or missing, and a day when the server is busy', async () => {
     const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status(); pass(25)
     off = true; await s.tick(); expect(sent).toHaveLength(0)

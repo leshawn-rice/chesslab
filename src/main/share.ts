@@ -28,11 +28,11 @@ export class Sharer {
   }
   private save(s: Sharing | null): void { this.deps.store().setSetting('sharing', s ? JSON.stringify(s) : '') }
 
-  /** Puts finished games on the list, and takes deleted ones off it. */
+  /** Puts finished games on the list, and takes deleted ones and those with a damaged date off it. */
   private note(s: Sharing) {
     const store = this.deps.store(), games = store.ownGames(), byId = new Map(games.map((g) => [g.id, g]))
     let list = store.shared()
-    const known = new Set(list.map((r) => r.id)), fresh = games.filter((g) => !known.has(g.id) && g.createdAt >= s.since && canShare(g)), gone = list.filter((r) => r.state === 'waiting' && !(byId.has(r.id) && canShare(byId.get(r.id)!)))
+    const known = new Set(list.map((r) => r.id)), fresh = games.filter((g) => !known.has(g.id) && g.createdAt >= s.since && canShare(g)), gone = list.filter((r) => r.state === 'waiting' && !(byId.has(r.id) && canShare(byId.get(r.id)!) && !Number.isNaN(Date.parse(r.at))))
     if (fresh.length || gone.length) {
       store.together(() => { for (const g of fresh) store.markShared(g.id, 'waiting', this.now().toISOString(), this.deps.app); for (const r of gone) store.unmarkShared(r.id) })
       list = store.shared()

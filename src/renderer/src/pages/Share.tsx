@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SHARE_WAIT, SHARE_WORD, type ShareStatus } from '@shared/share'
+import { PUBLISHED, SHARE_WAIT, SHARE_WORD, type ShareStatus } from '@shared/share'
 import { api } from '../api'
 import { PageHeader } from '../components/ui'
 
@@ -48,7 +48,7 @@ export function SharePage() {
       <section className="card stack">
         <h2>Where it goes, and for how long</h2>
         <p>To <b>{host}</b>, a server run by the developers of ChessLab. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and does not save it. It mixes all games of a month together, so nothing shows on which day a game arrived or which games came together.</p>
-        <p>The games of a month are deleted {months} months later. After that only totals for each bot are left, such as how many games it won. Only such totals are ever published, never single games. Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
+        <p>The games of a month are deleted {months} months later. After that only totals for each bot are left, such as how many games it won. {PUBLISHED} Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
       </section>
       <section className="card stack">
         <h2>Why</h2>
