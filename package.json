@@ -54,6 +54,8 @@
       "output": "release",
       "buildResources": "build"
     },
+    "afterPack": "./scripts/compress.cjs",
+    "afterAllArtifactBuild": "./scripts/compress.cjs",
     "files": [
       "out/{main,preload,renderer}/**",
       "package.json",
@@ -117,6 +119,7 @@
           "filter": [
             "llama-server.exe",
             "*.dll",
+            "!llama-{batched-bench,bench,cli,completion,fit-params,perplexity,quantize}-impl.dll",
             "LICENSE*"
           ]
         }
@@ -139,6 +142,7 @@
           "filter": [
             "llama-server",
             "*.so*",
+            "!libllama-{batched-bench,bench,cli,completion,fit-params,perplexity,quantize}-impl.so*",
             "LICENSE*"
           ]
         }
@@ -159,6 +163,7 @@
     "publish": null,
     "nsis": {
       "packElevateHelper": false,
+      "differentialPackage": false,
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
