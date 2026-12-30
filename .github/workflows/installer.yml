@@ -1,4 +1,4 @@
-# Builds the Windows installer and the Linux package, installs each over an older version, and runs the app tests on what was installed.
+# Builds the Windows installer and the Linux package, installs each over an older version, runs the app tests on what was installed, and removes it again.
 # The AppImage holds the same app as the Linux package. It is started as it is, and the main app tests run in it.
 # Only a release (see release.yml) and a manual start keep the installers. Otherwise just the lists of what is in them are kept.
 name: Installer
@@ -6,7 +6,7 @@ on:
   push:
     branches: [main, development]
     # The version changes in package.json, so each new version is tried.
-    paths: [package.json, scripts/check-package.mjs, scripts/fetch-*.mjs, scripts/testable-copy.mjs, scripts/build-shared.mjs, scripts/try-shared.mjs, scripts/export-maia3.py, scripts/maia3-requirements.txt, tests/e2e/older.spec.ts, tests/e2e/together.spec.ts, tests/e2e/long.spec.ts, .github/workflows/installer.yml]
+    paths: [package.json, scripts/check-package.mjs, scripts/compress.cjs, scripts/fetch-*.mjs, scripts/testable-copy.mjs, scripts/build-shared.mjs, scripts/try-shared.mjs, scripts/export-maia3.py, scripts/maia3-requirements.txt, tests/e2e/older.spec.ts, tests/e2e/together.spec.ts, tests/e2e/long.spec.ts, .github/workflows/installer.yml]
   # GitHub offers manual starts only once this file is on the default branch.
   workflow_dispatch:
   workflow_call:
@@ -20,9 +20,9 @@ permissions: {}
 
 # The version that is updated here, with the checksums that GitHub shows for its files.
 env:
-  OLD: 0.9.0
-  OLD_EXE: 680806bad1b6696a03387e3c9ebd38be8cfe22b8f1d1027beedd5d0259d447a8
-  OLD_DEB: 21d3dfea97615f8cb0554d8648540b63396fc03cc6779cd0c7611783282479f1
+  OLD: 0.10.0
+  OLD_EXE: e1315bcb685ab1cc1db5788764375d42afb95ef6acbeb451cf251c6f1f1b73b8
+  OLD_DEB: 1cf4970aae4e2d69b1cf4e45e3e0e37aede3cc844a3018c5b4c45526425cc9fe
   # How long the app is kept open and busy in one test.
   CHESSLAB_LONG: 15
 
@@ -119,6 +119,12 @@ jobs:
           if ($p.ExitCode) { throw "The installer ended with code $($p.ExitCode)." }
           $exe = "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe"
           if (!(Test-Path $exe)) { throw 'ChessLab was not installed where it should be.' }
+          # Every file arrived as it was built.
+          $built = "$PWD\release\win-unpacked"
+          foreach ($f in Get-ChildItem $built -Recurse -File) {
+            $there = $f.FullName.Replace($built, (Split-Path $exe))
+            if (!(Test-Path $there) -or (Get-FileHash $there).Hash -ne (Get-FileHash $f.FullName).Hash) { throw "$there is missing or different." }
+          }
           # One entry in the list of installed programs, with the new version.
           $version = (Get-Content package.json | ConvertFrom-Json).version
           $listed = @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'ChessLab*')
@@ -142,6 +148,16 @@ jobs:
       # YouTube did not play its video on GitHub's computers, so that test only runs at home.
       - name: Run the app tests on that copy
         run: npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"
+      - name: Remove it
+        run: |
+          $folder = Split-Path $env:INSTALLED
+          $p = Start-Process "$folder\Uninstall ChessLab.exe" '/currentuser /S' -Wait -PassThru
+          if ($p.ExitCode) { throw "The uninstaller ended with code $($p.ExitCode)." }
+          # It goes on in a copy of itself.
+          foreach ($i in 1..60) { if (!(Test-Path $folder)) { break }; Start-Sleep 1 }
+          if (Test-Path $folder) { throw "These files are left: $(Get-ChildItem $folder -Recurse -Name)" }
+          if (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'ChessLab*') { throw 'ChessLab is still in the list of installed programs.' }
+          if (!(Get-ChildItem $env:APPDATA\ChessLab -Filter *.sqlite* -Recurse)) { throw 'The games and progress are gone.' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contents
@@ -270,6 +286,10 @@ jobs:
             echo -n test | gnome-keyring-daemon --unlock --components=secrets
             CHESSLAB_UPDATE=after npx --no-install playwright test older --workers 1 --trace off &&
             npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"'
+      - name: Remove it
+        run: |
+          sudo apt-get remove -y chesslab
+          if [ -e /opt/ChessLab ] || [ -e /usr/bin/chesslab ]; then ls -R /opt/ChessLab; exit 1; fi
       # Ubuntu allows a sandbox only to installed programs. There the AppImage has to stop with a message, and not run without one.
       - name: The AppImage does not run without a sandbox
         run: |

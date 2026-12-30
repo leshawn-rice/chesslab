@@ -8,6 +8,7 @@ In progress.
 
 - "Played like" in a review is closer to the players' ratings. It now compares each move with what people of every rating do in similar positions, from 62,272 Lichess games. A single game moves the number less than before.
 - When the coach's setup finishes, its card can no longer say that the coach is off although it is on.
+- The Windows installer is 9% smaller, and the `.deb` is smaller too. The app is the same, only better compressed, so installing takes a few seconds longer.
 - Each release has one more file, `chesslab-shared-<version>.tgz`. It is for ChessLab's website, and the app does not need it.
 
 ## 0.10.0
