@@ -18,7 +18,7 @@ const count = z.number().int().min(0)
 const flag = z.number().int().min(0).max(1)
 const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
 /** A new setting has to be listed here, or this does not compile. */
-const SETTINGS: Record<Exclude<keyof Settings, 'coachAlone'>, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, textSize: true, coachUrl: true, coachModel: true, coachOffer: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, weekPlan: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true, offline: true }
+const SETTINGS: Record<Exclude<keyof Settings, 'coachAlone' | 'sharing'>, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, textSize: true, coachUrl: true, coachModel: true, coachOffer: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, weekPlan: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true, offline: true }
 
 // Loose, so that fields added to games later are kept.
 const Game = z.looseObject({
@@ -145,9 +145,9 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
   return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
 }
 
-/** The settings of a backup as they may come back. Where model files are, and whether the graphics card works, is decided on this computer. */
+/** The settings of a backup as they may come back. Where model files are, and whether the graphics card works, is decided on this computer. Sharing games never comes back by itself. */
 export function settingsFrom(saved: Settings, now: Settings): Settings {
-  const { llamaModels: _m, coachAlone: _a, ...rest } = saved
+  const { llamaModels: _m, coachAlone: _a, sharing: _s, ...rest } = saved
   return { ...rest, ...(now.llamaModels && { llamaModels: now.llamaModels }), ...(now.coachAlone && { coachAlone: now.coachAlone }) }
 }
 /** Names of model files in a backup that have to be chosen again, first those that the coach and the bots use. `here` are the names known on this computer. */

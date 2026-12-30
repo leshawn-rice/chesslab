@@ -42,6 +42,8 @@ import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
+import { Sharer } from './share'
+import { SHARE_SERVER } from '@shared/share'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
@@ -322,6 +324,9 @@ async function tryCoach(file: string): Promise<{ text: string; seconds: number }
 /** The newest version found by the last check. */
 let newest: string | null = null
 let checking: AbortController | null = null
+/** Does nothing unless the person turned sharing on. */
+const sharer = new Sharer({ store: () => store, server: testHost ? { url: `${testHost}/v1/games`, months: 12 } : SHARE_SERVER, app: app.getVersion(), net: (url, init) => net.fetch(url, init), offline })
+const share = () => { if (!quitting) void sharer.tick().catch((e) => { if (!quitting) console.error('Games could not be shared:', e) }) }
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
@@ -512,7 +517,7 @@ const handlers: Handlers = {
   'voice:prepare': (q) => voice.prepare(Array.isArray(q.parts) ? q.parts.slice(0, 40) : [], q.voice, q.speed),
   'games:list': () => store.ownGames(),
   'data:unreadable': () => store.unreadable(),
-  'games:save': (g) => store.saveGame(g),
+  'games:save': (g) => { store.saveGame(g); if (g.result !== '*') share() },
   'games:delete': (id) => store.deleteGame(id),
   'games:export': async (id) => {
     const g = store.game(id)
@@ -784,6 +789,10 @@ const handlers: Handlers = {
     return { copy }
   }),
   'progress:get': () => store.progress(),
+  'share:status': () => sharer.status(),
+  'share:start': (word) => sharer.start(word),
+  'share:stop': () => sharer.stop(),
+  'share:skip': (id) => sharer.skip(z.string().max(100).parse(id)),
   'update:version': () => app.getVersion(),
   'update:check': async () => {
     if (offline()) throw new Error(OFFLINE)
@@ -799,7 +808,7 @@ const handlers: Handlers = {
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
-    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
     if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved
@@ -948,6 +957,8 @@ else {
       { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }, ...(app.isPackaged ? [] : [{ role: 'reload' } as const, { role: 'toggleDevTools' } as const])] }
     ]))
     createWindow()
+    setTimeout(share, 60_000)
+    setInterval(share, 3600_000)
     // Loading the voice takes a few seconds, so when "read aloud" is on it is loaded before the first lesson.
     setTimeout(() => {
       // A request that arrives while ChessLab closes must not fail on the closed database, because the error would keep it from closing.
@@ -958,5 +969,5 @@ else {
   })
   app.on('web-contents-created', (_e, c) => c.on('will-attach-webview', (e) => e.preventDefault()))
   app.on('window-all-closed', () => app.quit())
-  app.on('will-quit', () => { quitting = true; tableDownload().stop(); coachSetup().pause(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
+  app.on('will-quit', () => { quitting = true; sharer.cancel(); tableDownload().stop(); coachSetup().pause(); voice?.close(); bots?.close(); maia?.close(); llama?.stop(); store?.close() })
 }
