@@ -63,3 +63,18 @@ describe('the opening book', () => {
     expect(pickUsual([{ uci: 'a', share: 90 }, { uci: 'b', share: 10 }], () => 0.95)).toBe('b')
   })
 })
+
+describe('the opening book after the same pieces came back', () => {
+  const after = (line: string) => { const g = new Chess(); for (const m of line.split(' ')) g.move(m); return { fen: g.fen(), moves: g.history({ verbose: true }).map((m) => m.lan), legal: g.moves({ verbose: true }).map((m) => m.lan) } }
+  it('does not castle once the king or the rook has moved', () => {
+    const usual = after('e4 e5 Nf3 Nc6 Bc4 Bc5')
+    expect(usualMoves(usual.moves, 1500).map((m) => m.uci)).toContain('e1g1')
+    for (const walk of ['Ke2 Ke7 Ke1 Ke8', 'Rg1 Rb8 Rh1 Ra8']) {
+      const { fen, moves, legal } = after(`e4 e5 Nf3 Nc6 Bc4 Bc5 ${walk}`)
+      for (const list of [usualMoves(moves, 1500), usualMovesAt(fen, 1500)]) {
+        expect(list.length).toBeGreaterThan(2)
+        for (const m of list) expect(legal, walk).toContain(m.uci)
+      }
+    }
+  })
+})

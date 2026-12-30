@@ -60,7 +60,7 @@ describe('repetition', () => {
   // White is far behind, but Qe8+ and Qh5+ give perpetual check.
   it.each([false, true])('saves a lost game by perpetual check (strong: %s)', (strong) => {
     const b = new Board('6k1/6p1/8/7Q/8/8/qr4PP/7K w - - 0 1')
-    if (strong) expect(Math.abs(deepSearch(b, { until: Infinity, past: new Set() })(7, -Infinity, Infinity, 0))).toBe(0)
+    if (strong) expect(Math.abs(deepSearch(b, { until: Infinity, left: Infinity, past: new Set() })(7, -Infinity, Infinity, 0))).toBe(0)
     expect(chooseMove('6k1/6p1/8/7Q/8/8/qr4PP/7K w - - 0 1', { depth: 7, quiesce: true, noise: 0, blunder: 0, timeMs: 20000, strong })).toBe('h5e8')
   }, 60000)
   it.each([false, true])('a winning side does not let the other side repeat (strong: %s)', (strong) => {
@@ -78,7 +78,7 @@ describe('repetition', () => {
     // Every move goes back to a position that was on the board before.
     const now = new Board('7k/8/8/8/8/8/R7/1R4K1 w - - 10 1')
     const past = [...now.legal()].map((m) => { const u = now.make(m); const k = now.key(); now.unmake(m, u); return k })
-    const look = (seen: number[]) => Math.abs(deepSearch(now, { until: Infinity, past: new Set(seen) })(1, -Infinity, Infinity, 0))
+    const look = (seen: number[]) => Math.abs(deepSearch(now, { until: Infinity, left: Infinity, past: new Set(seen) })(1, -Infinity, Infinity, 0))
     expect(look(past)).toBe(0)
     expect(look([])).toBeGreaterThan(500)
   })

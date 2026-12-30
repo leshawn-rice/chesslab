@@ -11,7 +11,7 @@ An app for learning chess, from the first move to a rating of about 2000. It nee
 
 In the lessons you move the pieces yourself, get feedback on wrong tries, and play some endings out. There are also video courses, with puzzles to match.
 
-You can play ten bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
+You can play thirteen bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
 
 The coach plays at the level you pick, talks about each move, and helps in reviews. It works out the facts with Stockfish. With a language model it also answers questions and understands what you ask to practice, and ChessLab checks what the model says against those facts. It can speak, using voices that run on your computer. In games against other bots it stays silent.
 

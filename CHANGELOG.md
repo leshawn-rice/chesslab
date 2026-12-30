@@ -6,6 +6,9 @@ What is new in each version. The Release workflow puts the part about a version 
 
 In progress.
 
+- The characters you play against have more personality. Each has favorite openings and a style of their own, and those up to Dana overlook certain kinds of moves, as people do. Rosa, Felix and Dana are new.
+- The ratings of the characters come from many more games. Tilda is now shown as 600, Hugo as 1250, Otto as 1900 and Vera as 2000.
+- The characters stop after a set number of positions instead of a set time, so they play as well on a slow computer as on a fast one. They also think no longer than their clock allows. From Felix up, they can checkmate a lone king with a queen or a rook.
 - **Check for updates** in Settings tells you when there is a newer version and what is new in it. ChessLab asks only when you press the button.
 - A high-contrast theme, under Theme in Settings.
 - A practice drill for pins and discovered attacks. You find them on the board without moving a piece.
