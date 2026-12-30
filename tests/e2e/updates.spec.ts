@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test'
 import { launchApp } from './launch'
 
 test('Settings can look for a newer version', async () => {
+  test.skip(!!process.env.CHESSLAB_EXE, 'A finished ChessLab only asks GitHub itself, which tests should leave alone.')
   test.setTimeout(90000)
   const seen: Array<{ url: string; headers: IncomingHttpHeaders }> = []
   let answer = '[{"tag_name":"v0.0.1","body":"Old."}]'
