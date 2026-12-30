@@ -1,7 +1,7 @@
 // Works out a rating from many games of one player, by how good the moves are, and measures how far off that is.
 //
 //   node scripts/rate-play.mjs prepare out/lichess-evals.jsonl out/plays.jsonl        looks at each move of a sample from sample-human-games.mjs
-//   node scripts/rate-play.mjs fit out/plays.jsonl [--pace rapid]                     writes what it learned to scripts/human-play.json
+//   node scripts/rate-play.mjs fit out/plays.jsonl [--pace rapid]                     writes what it learned to src/shared/human-play.json
 //   node scripts/rate-play.mjs test out/plays.jsonl [--pace rapid]                    how far off it is for players it has not seen
 //   node scripts/rate-play.mjs rate out/plays.jsonl out/bots.json... [--pace rapid]   the bots, from play-reviewed-games.mjs
 //   node scripts/rate-play.mjs places out/plays.jsonl out/places.json                 the bots, from measure-positions.mjs
@@ -139,7 +139,7 @@ if (!run) { /* Only its parts are wanted. */ } else if (what === 'prepare') {
   const line = (pts) => { const x = mean(pts.map((p) => p[0])), y = mean(pts.map((p) => p[1])), s = pts.reduce((a, p) => a + (p[0] - x) * (p[1] - y), 0) / pts.reduce((a, p) => a + (p[0] - x) ** 2, 0); return (v) => y + s * (v - x) }
   console.log(pace, seen.map((s, b) => `${FROM + b * WIDE}: ${Math.round(s.reduce((a, v) => a + v, 0) / 1000)}k moves`).join(', '))
   if (what === 'fit') {
-    const FILE = 'scripts/human-play.json', saved = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+    const FILE = 'src/shared/human-play.json', saved = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
     const check = [5, 10, 20].map((n) => { const own = [...players.values()].filter((l) => l.length >= n).map((l) => ({ rating: mean(l.slice(0, n).map((x) => x.rating)), guess: rate(l.slice(0, n)) })), off = own.map((p) => p.guess - p.rating); return { games: n, players: own.length, lean: Math.round(mean(off)), typical: Math.round(mid(off.map(Math.abs), 0.5)), most: Math.round(mid(off.map(Math.abs), 0.9)) } })
     saved[pace] = { games, moves: seen.map((s) => Math.round(s.reduce((a, v) => a + v, 0))), check, curves }
     writeFileSync(FILE, JSON.stringify(saved, (k, v) => v).replaceAll('],[', '],\n[') + '\n')

@@ -1,5 +1,5 @@
 // Works out how a single game's moves say what rating somebody played like, from the many Lichess games in out/plays.jsonl, and compares it
-// with the formula in src/shared/game-rating.ts.
+// with the formula that the app had until 0.10.0.
 //
 //   node scripts/fit-played-like.mjs out/plays.jsonl [out/reviewed.json ...] [--pace rapid] [--lines 1000000]
 //
@@ -16,8 +16,12 @@ setPriority(constants.priority.PRIORITY_LOW)
 const named = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const files = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !all[i - 1]?.startsWith('--')), PACE = named('pace', 'rapid'), LINES = Number(named('lines', Infinity)), EACH = 5
 for (const name of ['game-rating', 'played-like']) await build({ entryPoints: [`src/shared/${name}.ts`], outfile: `out/${name}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
-const { estimate, playOf, terms, FEWEST, FORM, PEOPLE, SPREAD, WEIGHTS } = await import('../out/game-rating.mjs')
+const { estimate, playOf, FEWEST, FORM, PEOPLE } = await import('../out/game-rating.mjs')
 const { likely, situations, tablesOf } = await import('../out/played-like.mjs')
+
+/** The app's formula until 0.10.0, fitted to 540 games between people. It used the engine's first choice, which Lichess's scores do not say. */
+const terms = ({ moves, loss, best }) => [1, Math.log((loss * moves + 20) / (moves + 4) + 1), (best * moves + 1.5) / (moves + 4)]
+const WEIGHTS = [3371, -1759, 3128], SPREAD = { always: 400, perMove: 1800 }
 
 /** How many moves gave up at least 0.5, 1.5, 3, 6, 12, 20 and 35 winning chances. */
 const count = (moves) => { const n = new Float64Array(KINDS); for (const m of moves) n[m % KINDS]++; for (let k = KINDS - 2; k > 0; k--) n[k] += n[k + 1]; return n }
@@ -70,7 +74,7 @@ function spreadOf(list, guess) {
   return { always: Math.sqrt(Math.max(0, my - slope * mx)), perMove: Math.sqrt(slope) }
 }
 /** By how often people of each rating make such moves in such situations. Moves of one game depend on each other, so each counts for less than one. */
-const tables = tablesOf(JSON.parse(readFileSync('scripts/human-play.json', 'utf8'))[PACE].curves)
+const tables = tablesOf(JSON.parse(readFileSync('src/shared/human-play.json', 'utf8'))[PACE].curves)
 const byTables = (counts) => (r, known) => likely(r.moves, known === null ? PEOPLE : { middle: known, width: FORM }, tables, counts)
 /** As the app does it: pulled toward what is known about the player, more so in short games. */
 const pulled = (guess, spread) => (r, known) => {
@@ -97,6 +101,7 @@ show('always the middle', test, (r, known) => known ?? PEOPLE.middle)
 for (const m of made) show(m.name, test, pulled(m.guess, m.spread))
 for (const t of [1, 0.8, 0.6, 0.45, 0.35]) show(`tables, counting ${t}`, test, byTables(t))
 
+const old = (r) => terms(r.play).reduce((s, t, i) => s + t * WEIGHTS[i], 0)
 for (const f of files.slice(1)) {
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', rows = []
   for (const g of JSON.parse(readFileSync(f, 'utf8'))) {
@@ -105,8 +110,9 @@ for (const f of files.slice(1)) {
   }
   head(`${f}, the app's reviews`, rows.length)
   show('always the middle', rows, (r, known) => known ?? PEOPLE.middle)
-  show('the app today', rows, (r, known) => estimate(r.play, known))
-  show('the app today, honest spread', rows, pulled((r) => terms(r.play).reduce((s, t, i) => s + t * WEIGHTS[i], 0), { always: 514, perMove: 3019 }))
+  show('the app', rows, (r, known) => estimate(r.moves, known))
+  show('the app until 0.10.0', rows, pulled(old, SPREAD))
+  show('the same, honest spread', rows, pulled(old, { always: 514, perMove: 3019 }))
   for (const m of made) { show(m.name, rows, pulled(m.guess, m.spread)); show(`${m.name}, the app's spread`, rows, pulled(m.guess, SPREAD)) }
   for (const t of [1, 0.8, 0.6, 0.45, 0.35]) show(`tables, counting ${t}`, rows, byTables(t))
   console.log('shares over each step', Array.from({ length: KINDS - 1 }, (_, k) => (rows.reduce((s, r) => s + r.over[k + 1], 0) / rows.reduce((s, r) => s + r.n, 0)).toFixed(3)).join(' '))

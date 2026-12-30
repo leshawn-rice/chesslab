@@ -25,7 +25,7 @@ const games = arg('games', 'out/pool.json').split(',').filter(existsSync).flatMa
 const strength = fit(PLAYERS, games), wide = ranges(PLAYERS, games)
 const played = (key) => games.filter(([a, b]) => a === key || b === key).length
 
-const human = read('scripts/human-play.json')[PACE], { rate, spread } = rater(expand(human.curves))
+const human = read('src/shared/human-play.json')[PACE], { rate, spread } = rater(expand(human.curves))
 const places = existsSync(arg('places', 'out/places.json')) ? read(arg('places', 'out/places.json')) : []
 const answers = (of) => places.flatMap((d) => {
   const uci = of(d)
@@ -141,7 +141,7 @@ node scripts/measure-bots.mjs --maia --within 20 --weak 40 --workers 10 --minute
 node scripts/report-bots.mjs
 \`\`\`
 
-The tables for people are in \`scripts/human-play.json\`, made by \`scripts/rate-play.mjs\` from these files of the [Lichess database](https://database.lichess.org) (CC0):
+The tables for people are in \`src/shared/human-play.json\`, made by \`scripts/rate-play.mjs\` from these files of the [Lichess database](https://database.lichess.org) (CC0):
 
 ${table(['File', 'SHA-256', 'Read from the start'], read('scripts/human-games-sources.json').map((s) => [s.file, `\`${s.sha256}\``, `${s.gigabytes} GB`]))}
 `)

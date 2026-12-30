@@ -13,7 +13,7 @@ for (const name of ['game-rating', 'played-like']) await build({ entryPoints: [`
 const { playOf } = await import('../out/game-rating.mjs')
 const { likely, situations, tablesOf } = await import('../out/played-like.mjs')
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', FEWEST_GAMES = 10
-const saved = JSON.parse(readFileSync('scripts/human-play.json', 'utf8')), tables = tablesOf(saved.rapid.curves)
+const saved = JSON.parse(readFileSync('src/shared/human-play.json', 'utf8')), tables = tablesOf(saved.rapid.curves)
 
 /** Games by pace and by 200 points of rating. */
 const cells = (file) => {

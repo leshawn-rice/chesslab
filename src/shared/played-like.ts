@@ -1,6 +1,6 @@
 // How strong the play in one game looks, from how often people of each rating give up this much in such situations.
 // scripts/rate-play.mjs makes the curves from Lichess games, and scripts/fit-played-like.mjs measures how far off this is.
-// Not used in the app yet: src/shared/game-rating.ts still has the formula that is.
+// src/shared/game-rating.ts turns it into the number that the app shows.
 import { openingAt } from './opening-names'
 import { winChance, type Evaluation } from './review'
 
@@ -66,7 +66,7 @@ export interface Known { middle: number; width: number }
 export function likely(moves: number[], known: Known, tables: Float64Array[], counts: number): number {
   const at = tables.map((t) => moves.reduce((s, m) => s + t[m], 0) * counts), top = Math.max(...at)
   let sum = 0, all = 0
-  for (let v = 300; v <= 2700; v += 50) {
+  for (let v = 100; v <= 2700; v += 50) {
     const x = Math.max(0, Math.min(BANDS - 1, (v - FROM) / WIDE)), b = Math.min(BANDS - 2, Math.floor(x))
     const p = Math.exp(at[b] + (x - b) * (at[b + 1] - at[b]) - top - (v - known.middle) ** 2 / (2 * known.width ** 2))
     sum += p * v

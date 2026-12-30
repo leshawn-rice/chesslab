@@ -1,8 +1,10 @@
 // An estimate of how well each side played in one reviewed game. It never changes the ChessLab rating.
 import type { GameRecord } from './api'
+import human from './human-play.json'
 import { myColor } from './insights'
 import { openingAt } from './opening-names'
 import { readPlacement } from './placement'
+import { likely, situations, tablesOf } from './played-like'
 import { ratingHistory } from './rating'
 import { winChance, type Evaluation } from './review'
 
@@ -30,30 +32,24 @@ export function playOf(startFen: string, moves: string[], evals: Evaluation[], f
   return sides.map((s) => { const n = Math.max(1, s.moves); return { moves: s.moves, loss: s.loss / n, best: s.best / n } }) as [Play, Play]
 }
 
-/** Terms of the fit. Four average moves are mixed in, so that a few lucky ones count for less. scripts/fit-game-rating.mjs works out the weights from 540 Lichess games between people rated 400 to 2200, so estimates are on Lichess's scale. */
-export const terms = ({ moves, loss, best }: Play) => [1, Math.log((loss * moves + 20) / (moves + 4) + 1), (best * moves + 1.5) / (moves + 4)]
-export const WEIGHTS = [3371, -1759, 3128]
-/** How far off the play alone is: a part that stays, and a part that shrinks with more moves. The fit gives 514 and 3019, but that counts a
- * player's good and bad days as error. Lower numbers let one game stand out from the player's rating. */
-export const SPREAD = { always: 400, perMove: 1800 }
 /** How far a player's form in one game may be from their rating. */
 export const FORM = 300
 /** Where players' ratings are, for someone nothing is known about. Wider than the 495 measured, so that weak and strong players are pulled less to the middle. */
 export const PEOPLE = { middle: 1300, width: 700 }
+/** The moves of one game depend on each other, so each counts only as this much of one. Higher numbers let a single game stand out more, but scripts/fit-played-like.mjs then finds it further from the players' ratings. */
+export const COUNTS = 0.6
+const tables = tablesOf(human.rapid.curves)
 
-/** The rating that play looks like, pulled toward the rating the player is known to have, more so in short games. */
-export function estimate(p: Play, known: number | null, weights = WEIGHTS): number | null {
-  if (p.moves < FEWEST) return null
-  const seen = terms(p).reduce((sum, t, i) => sum + t * weights[i], 0)
-  const off = SPREAD.always ** 2 + SPREAD.perMove ** 2 / p.moves
-  const [middle, width] = known === null ? [PEOPLE.middle, PEOPLE.width] : [known, FORM]
-  const mixed = middle + (width ** 2 / (width ** 2 + off)) * (seen - middle)
-  return Math.round(Math.max(100, Math.min(2500, mixed)) / 50) * 50
+/** The rating that moves from `situations` look like on Lichess, starting from the rating the player is known to have. */
+export function estimate(moves: number[], known: number | null): number | null {
+  if (moves.length < FEWEST) return null
+  const like = likely(moves, known === null ? PEOPLE : { middle: known, width: FORM }, tables, COUNTS)
+  return Math.round(Math.max(100, Math.min(2500, like)) / 50) * 50
 }
 
 /** Both sides' estimates for a reviewed game, White first, or null where there is too little to go on. */
 export function gameRatings(g: Pick<GameRecord, 'startFen' | 'moves' | 'drill'>, evals: Evaluation[], known: [number | null, number | null]): [number | null, number | null] {
-  const [w, b] = playOf(g.startFen, g.moves, evals, g.drill?.from)
+  const [w, b] = situations(g.startFen, g.moves, evals, g.drill?.from)
   return [estimate(w, known[0]), estimate(b, known[1])]
 }
 

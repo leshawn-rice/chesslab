@@ -2,6 +2,12 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.11.0
+
+In progress.
+
+- "Played like" in a review is closer to the players' ratings. It now compares each move with what people of every rating do in similar positions, from 62,272 Lichess games. A single game moves the number less than before.
+
 ## 0.10.0
 
 The characters you play against have more personality, the coach can judge a position in more ways, more lessons say what they teach, and ChessLab can tell you when there is a newer version.

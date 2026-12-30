@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
 import { likely, situations, tablesOf } from '@shared/played-like'
+import human from '@shared/human-play.json'
 import type { Evaluation } from '@shared/review'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const even = (n: number): Evaluation[] => Array.from({ length: n + 1 }, () => ({ cp: 0, best: null }))
 const KINDS = 8, cell = (m: number) => Math.floor(m / KINDS), phase = (m: number) => Math.floor(cell(m) / 20)
-const tables = tablesOf(JSON.parse(readFileSync('scripts/human-play.json', 'utf8')).rapid.curves)
+const tables = tablesOf(human.rapid.curves)
 
 describe('what a game was played like', () => {
   it('sorts moves by situation and by what they gave up', () => {
@@ -40,5 +40,7 @@ describe('what a game was played like', () => {
     expect(likely(clean, open, tables, 1)).toBeGreaterThan(likely(poor, open, tables, 1) + 300)
     expect(Math.abs(likely(clean, known, tables, 1) - 800)).toBeLessThan(likely(clean, open, tables, 1) - 800)
     expect(likely([], known, tables, 1)).toBeCloseTo(800, 0)
+    // The weakest bot is rated 100, below everyone in the tables.
+    expect(likely(clean.map((m) => m + 7), { middle: 100, width: 300 }, tables, 1)).toBeLessThan(450)
   })
 })

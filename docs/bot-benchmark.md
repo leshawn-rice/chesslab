@@ -141,7 +141,7 @@ node scripts/measure-bots.mjs --maia --within 20 --weak 40 --workers 10 --minute
 node scripts/report-bots.mjs
 ```
 
-The tables for people are in `scripts/human-play.json`, made by `scripts/rate-play.mjs` from these files of the [Lichess database](https://database.lichess.org) (CC0):
+The tables for people are in `src/shared/human-play.json`, made by `scripts/rate-play.mjs` from these files of the [Lichess database](https://database.lichess.org) (CC0):
 
 | File | SHA-256 | Read from the start |
 | --- | ---: | ---: |

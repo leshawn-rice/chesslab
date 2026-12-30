@@ -129,6 +129,13 @@ SPDX-FileCopyrightText = "NONE"
 SPDX-License-Identifier = "CC0-1.0"
 SPDX-FileComment = "Counted from https://database.lichess.org by scripts/build-opening-book.mjs"
 
+# How often people of each rating make each kind of move, counted in Lichess games
+[[annotations]]
+path = "src/shared/human-play.json"
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "CC0-1.0"
+SPDX-FileComment = "Counted from https://database.lichess.org by scripts/rate-play.mjs"
+
 # Move and capture sounds, trimmed
 [[annotations]]
 path = "src/shared/pieces-recorded.json"
