@@ -1,18 +1,20 @@
 // Sends finished games to ChessLab's server, only for people who turned that on. The page about it is Share.tsx.
 import type { Settings } from '../shared/api.ts'
 import { MOST_GAMES } from '../shared/game-format.ts'
-import { canShare, EXAMPLE, SHARE_TERMS, SHARE_WAIT, SHARE_WORD, sharedGame, type ShareServer, type ShareStatus } from '../shared/share.ts'
+import { canShare, EXAMPLE, SHARE_WAIT, SHARE_WORD, sharedGame, shareTerms, type ShareServer, type ShareStatus } from '../shared/share.ts'
 import type { Store } from './store.ts'
 
 const HOUR = 3600_000
-/** The server takes ten requests a day from one address, and more than one person may share an address. */
+/** Between two requests, also after one without an answer, which may have arrived all the same. The server takes ten a day from one address, and more than one person may share an address. */
 const GAP = 6 * HOUR
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
-/** Kept as one setting. `since` leaves out games from before sharing was turned on. */
-interface Sharing { terms: string; since: string; next?: string; problem?: string }
+/** Answers that say these games will never be taken. */
+const NEVER = [400, 413, 422]
+/** Kept as one setting. */
+interface Sharing { terms: string; /** Games sent since it was turned on. */ sent: number; /** The earliest time for the next request. */ next?: string; problem?: string }
 
 const read = (s: Settings): Sharing | null => {
-  try { const x = JSON.parse(s.sharing ?? '') as Sharing; return typeof x.terms === 'string' && !Number.isNaN(Date.parse(x.since)) ? x : null } catch { return null }
+  try { const x = JSON.parse(s.sharing ?? '') as Sharing; return typeof x.terms === 'string' && typeof x.sent === 'number' ? x : null } catch { return null }
 }
 
 export class Sharer {
@@ -23,34 +25,31 @@ export class Sharer {
   private now = (): Date => this.deps.now?.() ?? new Date()
   /** What was agreed to, if it still holds. */
   private agreed(): Sharing | null {
-    const s = this.deps.server && read(this.deps.store().settings())
-    return s && s.terms === SHARE_TERMS ? s : null
+    const { server, store } = this.deps, s = server && read(store().settings())
+    return s && s.terms === shareTerms(server) ? s : null
   }
   private save(s: Sharing | null): void { this.deps.store().setSetting('sharing', s ? JSON.stringify(s) : '') }
 
-  /** Puts finished games on the list, and takes deleted ones and those with a damaged date off it. */
-  private note(s: Sharing) {
-    const store = this.deps.store(), games = store.ownGames(), byId = new Map(games.map((g) => [g.id, g]))
-    let list = store.shared()
-    const known = new Set(list.map((r) => r.id)), fresh = games.filter((g) => !known.has(g.id) && g.createdAt >= s.since && canShare(g)), gone = list.filter((r) => r.state === 'waiting' && !(byId.has(r.id) && canShare(byId.get(r.id)!) && !Number.isNaN(Date.parse(r.at))))
-    if (fresh.length || gone.length) {
-      store.together(() => { for (const g of fresh) store.markShared(g.id, 'waiting', this.now().toISOString(), this.deps.app); for (const r of gone) store.unmarkShared(r.id) })
-      list = store.shared()
-    }
-    const accounts = store.accounts(), placement = store.settings().placement
-    return list.filter((r) => r.state === 'waiting').map((r) => {
-      const g = byId.get(r.id)!
-      return { id: r.id, bot: g.botName, at: g.createdAt, sends: new Date(Date.parse(r.at) + SHARE_WAIT * HOUR).toISOString(), text: JSON.stringify(sharedGame(g, { app: r.app, games, accounts, placement })) }
+  /** Puts newly finished games on the list, with the text that will be sent. Takes deleted ones and damaged rows off it. */
+  private note() {
+    const store = this.deps.store(), games = store.ownGames(), byId = new Map(games.map((g) => [g.id, g])), list = store.shared()
+    const known = new Set(list.map((r) => r.id)), fresh = games.filter((g) => !known.has(g.id) && canShare(g))
+    const gone = list.filter((r) => r.state === 'waiting' && !(byId.has(r.id) && r.text && !Number.isNaN(Date.parse(r.at))))
+    if (fresh.length || gone.length) store.together(() => {
+      const accounts = store.accounts(), { placement } = store.settings()
+      for (const g of fresh) store.markShared(g.id, 'waiting', this.now().toISOString(), JSON.stringify(sharedGame(g, { app: this.deps.app, games, accounts, placement })))
+      for (const r of gone) store.unmarkShared(r.id)
     })
+    return store.shared().filter((r) => r.state === 'waiting').map((r) => { const g = byId.get(r.id)!; return { id: r.id, bot: g.botName, at: g.createdAt, sends: new Date(Date.parse(r.at) + SHARE_WAIT * HOUR).toISOString(), text: r.text } })
   }
 
   status(): ShareStatus {
     const { server, store: from, app } = this.deps
     if (!server) return { server: null, on: false, asksAgain: false, waiting: [], sent: 0, problem: null, example: { text: '', own: false } }
-    const store = from(), s = this.agreed(), waiting = s ? this.note(s) : []
+    const store = from(), s = this.agreed(), waiting = s ? this.note() : []
     const games = store.ownGames(), last = games.filter(canShare).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
     return {
-      server: { host: new URL(server.url).host, months: server.months }, on: !!s, asksAgain: !s && !!read(store.settings()), waiting, sent: store.shared().filter((r) => r.state === 'sent').length, problem: s?.problem ?? null,
+      server: { host: new URL(server.url).host, months: server.months }, on: !!s, asksAgain: !s && !!read(store.settings()), waiting, sent: s?.sent ?? 0, problem: s?.problem ?? null,
       example: { own: !!last, text: JSON.stringify(last ? sharedGame(last, { app, games, accounts: store.accounts(), placement: store.settings().placement }) : { ...EXAMPLE, app }) }
     }
   }
@@ -58,9 +57,13 @@ export class Sharer {
   start(word: unknown): ShareStatus {
     if (!this.deps.server) throw new Error('This version of ChessLab cannot share games.')
     if (typeof word !== 'string' || word.trim().toUpperCase() !== SHARE_WORD) throw new Error(`Type ${SHARE_WORD} to turn it on.`)
-    // Games from an earlier time of sharing that never went out are not picked up again.
-    this.deps.store().dropWaiting()
-    this.save({ terms: SHARE_TERMS, since: this.now().toISOString() })
+    const store = this.deps.store()
+    this.cancel()
+    // Every game there is by now stays out, whatever its date says. That includes those from an earlier time of sharing that never went out.
+    store.dropWaiting()
+    const known = new Set(store.shared().map((r) => r.id))
+    store.together(() => { for (const g of store.ownGames()) if (!g.imported && !known.has(g.id)) store.markShared(g.id, 'skipped', this.now().toISOString()) })
+    this.save({ terms: shareTerms(this.deps.server), sent: 0 })
     return this.status()
   }
   /** Also forgets the games that were waiting. */
@@ -75,7 +78,7 @@ export class Sharer {
     // It may be on its way at this moment. Then the whole request is stopped, and the others go next time.
     this.cancel()
     const store = this.deps.store()
-    if (store.shared().some((r) => r.id === id && r.state === 'waiting')) store.markShared(id, 'skipped', this.now().toISOString(), this.deps.app)
+    if (store.shared().some((r) => r.id === id && r.state === 'waiting')) store.markShared(id, 'skipped', this.now().toISOString())
     return this.status()
   }
   cancel(): void { this.sending?.abort() }
@@ -85,7 +88,7 @@ export class Sharer {
     const { server, net, offline, patience = 30_000 } = this.deps
     let s = this.agreed()
     if (!server || !s) return
-    const due = this.note(s).filter((w) => Date.parse(w.sends) <= this.now().getTime()).slice(0, MOST_GAMES)
+    const due = this.note().filter((w) => Date.parse(w.sends) <= this.now().getTime()).slice(0, MOST_GAMES)
     if (!due.length || offline() || this.sending || (s.next && Date.parse(s.next) > this.now().getTime())) return
     const mine = (this.sending = new AbortController())
     let status = 0
@@ -94,18 +97,19 @@ export class Sharer {
       status = res.status
       void res.body?.cancel().catch(() => undefined)
     } catch { /* No connection. */ } finally { this.sending = null }
-    // Turned off, taken out or replaced in the meantime. What did arrive is still marked, so that it never goes out twice.
-    const store = this.deps.store(), taken = status >= 200 && status < 300, now = this.now(), later = (ms: number) => new Date(now.getTime() + ms).toISOString()
+    const store = this.deps.store(), now = this.now(), later = (ms: number) => new Date(now.getTime() + ms).toISOString()
+    // Turned off or replaced in the meantime.
     s = this.agreed()
     if (!s) return
-    if (taken) {
-      const still = new Set(store.shared().filter((r) => r.state === 'waiting').map((r) => r.id))
-      store.together(() => { for (const w of due) if (still.has(w.id)) store.markShared(w.id, 'sent', now.toISOString(), this.deps.app) })
-      this.save({ terms: s.terms, since: s.since, next: later(GAP) })
-    } else if (status >= 400 && status < 500 && status !== 429 && status !== 408) {
-      // The server will never take these.
-      store.together(() => { for (const w of due) store.markShared(w.id, 'skipped', now.toISOString(), this.deps.app) })
-      this.save({ terms: s.terms, since: s.since, next: later(24 * HOUR), problem: `The server did not accept ${due.length === 1 ? 'a game' : `${due.length} games`}. ChessLab will not send ${due.length === 1 ? 'it' : 'them'} again.` })
-    } else if (status) this.save({ terms: s.terms, since: s.since, next: later(24 * HOUR), problem: 'The server was not ready. ChessLab tries again in a day.' })
+    const mark = (state: 'sent' | 'skipped') => { const still = new Set(store.shared().filter((r) => r.state === 'waiting').map((r) => r.id)); store.together(() => { for (const w of due) if (still.has(w.id)) store.markShared(w.id, state, now.toISOString()) }) }
+    const { terms, sent } = s, one = due.length === 1
+    if (status >= 200 && status < 300) {
+      mark('sent')
+      this.save({ terms, sent: sent + due.length, next: later(GAP) })
+    } else if (NEVER.includes(status)) {
+      mark('skipped')
+      this.save({ terms, sent, next: later(24 * HOUR), problem: `The server did not accept ${one ? 'a game' : `${due.length} games`}. ChessLab will not send ${one ? 'it' : 'them'} again.` })
+    } else if (status) this.save({ terms, sent, next: later(24 * HOUR), problem: 'The server was not ready. ChessLab tries again in a day.' })
+    else this.save({ ...s, next: later(GAP) })
   }
 }

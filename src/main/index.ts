@@ -259,6 +259,7 @@ async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData;
 }
 /** Swaps all data for other data. Returns the engine bots and model files left out, because a file must not decide what runs, or how. */
 function swapData(d: BackupData): { bots: string[]; models: string[] } {
+  sharer.cancel()
   for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') { picked.add(b.command); trusted.add(startOf(b)) } }
   const allowed = mayReturn(d.bots, trusted)
   const models = modelsToChoose(d, Object.keys(modelFiles()))
@@ -518,7 +519,7 @@ const handlers: Handlers = {
   'games:list': () => store.ownGames(),
   'data:unreadable': () => store.unreadable(),
   'games:save': (g) => { store.saveGame(g); if (g.result !== '*') share() },
-  'games:delete': (id) => store.deleteGame(id),
+  'games:delete': (id) => { sharer.cancel(); store.deleteGame(id) },
   'games:export': async (id) => {
     const g = store.game(id)
     if (!g) return null

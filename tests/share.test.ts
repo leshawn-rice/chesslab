@@ -42,6 +42,8 @@ describe('sharing', () => {
     for (const w of ['', 'yes', true, null]) expect(() => s.start(w)).toThrow('SHARE')
     pass(100); await s.tick()
     expect(sent).toEqual([])
+    // Also a game with a date in the future, from a clock that was ahead.
+    store.saveGame(game('ahead', { createdAt: '2028-01-01T00:00:00.000Z' })); store.saveGame(game('open', { result: '*' }))
     now = new Date('2027-01-10T10:00:00Z')
     expect(s.start(' share ')).toMatchObject({ on: true, waiting: [] })
     pass(100); await s.tick()
@@ -58,6 +60,14 @@ describe('sharing', () => {
     expect(sent[0].init).toMatchObject({ method: 'POST', credentials: 'omit', redirect: 'error', headers: { 'User-Agent': 'ChessLab' } })
     expect(s.status()).toMatchObject({ sent: 1, waiting: [] })
   })
+  it('sends the text that was shown, whatever changes later', async () => {
+    const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); const [shown] = s.status().waiting
+    store.saveAccount({ site: 'lichess', username: 'somebody', from: null, through: null, checkedAt: null, history: [], ratings: [{ pace: 'Rapid', rating: 1500 }] })
+    store.saveGame(game('g', { result: '0-1' }))
+    expect(s.status().waiting[0].text).toBe(shown.text)
+    pass(25); await s.tick()
+    expect(sent[0].init.body).toBe(`[${shown.text}]`)
+  })
   it('sends at most 20 games at a time, with hours in between', async () => {
     const s = sharer(); s.start('SHARE'); for (let i = 0; i < 25; i++) store.saveGame(game(`g${i}`)); s.status(); pass(25)
     await s.tick(); pass(1); await s.tick()
@@ -73,23 +83,31 @@ describe('sharing', () => {
     // Turning it on again does not bring them back.
     s.start('SHARE'); s.status(); pass(25); await s.tick()
     expect(sent).toEqual([])
-    expect(store.shared().map((r) => r.id)).toEqual(['a'])
+    expect(store.shared().map((r) => [r.id, r.state])).toEqual([['a', 'skipped'], ['c', 'skipped']])
   })
   it('starts the wait again for a game with a damaged date', async () => {
     const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status()
-    store.markShared('g', 'waiting', 'x', '9.9.9')
+    store.markShared('g', 'waiting', 'x', '{}')
     expect(s.status().waiting).toEqual([])
     expect(s.status().waiting).toMatchObject([{ id: 'g', sends: new Date(now.getTime() + 24 * HOUR).toISOString() }])
   })
   it('waits while the internet is off or missing, and a day when the server is busy', async () => {
     const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status(); pass(25)
     off = true; await s.tick(); expect(sent).toHaveLength(0)
-    off = false; answer = async () => { throw new Error('no network') }; await s.tick()
-    answer = async () => new Response(null, { status: 503 }); await s.tick(); expect(s.status().problem).toContain('in a day')
+    off = false; answer = async () => { throw new Error('no network') }; await s.tick(); pass(5); await s.tick()
+    expect(sent).toHaveLength(1)
+    answer = async () => new Response(null, { status: 503 }); pass(1); await s.tick(); expect(s.status().problem).toContain('in a day')
     pass(23); await s.tick(); expect(sent).toHaveLength(2)
     answer = async () => new Response(null, { status: 202 }); pass(1); await s.tick()
     expect(sent).toHaveLength(3)
     expect(s.status()).toMatchObject({ sent: 1, problem: null })
+  })
+  it('keeps games when the address is missing or closed', async () => {
+    for (const status of [403, 404]) {
+      const s = sharer(); s.start('SHARE'); store.saveGame(game(`g${status}`)); s.status(); pass(25); answer = async () => new Response(null, { status })
+      await s.tick()
+      expect(s.status().waiting).toHaveLength(1)
+    }
   })
   it('does not send again what the server refuses', async () => {
     const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status(); pass(25); answer = async () => new Response(null, { status: 400 })
@@ -104,11 +122,14 @@ describe('sharing', () => {
     expect(s.status()).toMatchObject({ on: false, waiting: [], sent: 0 })
   })
   it('asks again when what is sent has changed', async () => {
-    const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status(); pass(25)
-    store.setSetting('sharing', JSON.stringify({ terms: '0.1', since: '2027-01-10T10:00:00.000Z' }))
-    await s.tick()
+    sharer().start('SHARE'); store.saveGame(game('g')); sharer().status(); pass(25)
+    for (const server of [{ url: 'https://other.test/v1/games', months: 12 }, { url: 'https://share.test/v1/games', months: 24 }]) {
+      const s = sharer(server)
+      await s.tick()
+      expect(s.status()).toMatchObject({ on: false, asksAgain: true, waiting: [] })
+    }
     expect(sent).toEqual([])
-    expect(s.status()).toMatchObject({ on: false, asksAgain: true, waiting: [] })
+    expect(sharer().status().on).toBe(true)
   })
   it('does nothing without a server, and never comes with a backup', async () => {
     const s = sharer(null)

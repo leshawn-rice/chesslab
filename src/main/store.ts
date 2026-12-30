@@ -71,8 +71,8 @@ export const MIGRATIONS = [
   'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);',
   // What the coach said that the person reported as wrong.
   'CREATE TABLE reports (id TEXT PRIMARY KEY, record TEXT NOT NULL);',
-  // Games that wait to be shared, were shared or were taken out, for people who turned sharing on. Not in backups.
-  'CREATE TABLE shared (game_id TEXT PRIMARY KEY, state TEXT NOT NULL, at TEXT NOT NULL, app TEXT NOT NULL);'
+  // For people who turned sharing on: games that wait, with the text that is sent, and games that are not to be sent (again). Not in backups.
+  'CREATE TABLE shared (game_id TEXT PRIMARY KEY, state TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -97,7 +97,7 @@ const COLUMNS = { games: ['id', 'record', 'id'], custom_bots: ['id', 'config', '
 const cell = (v: unknown): Cell => (v === null || typeof v === 'string' || Number.isFinite(v) ? (v as Cell) : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : typeof v === 'bigint' ? { integer: String(v) } : String(v))
 const uncell = (v: Cell) => (v === null || typeof v !== 'object' ? v : 'integer' in v ? BigInt.asIntN(64, BigInt(v.integer)) : Buffer.from(v.base64, 'base64'))
 type Row = Record<string, unknown>
-export interface SharedRow { id: string; state: 'waiting' | 'sent' | 'skipped'; at: string; app: string }
+export interface SharedRow { id: string; state: 'waiting' | 'sent' | 'skipped'; at: string; /** Exactly what is sent about the game, while it waits. */ text: string }
 
 /** Whether games are shared is decided on each computer, so it stays out of backups. */
 const withoutSharing = ({ sharing: _s, ...rest }: Settings) => rest as Record<string, string>
@@ -195,11 +195,11 @@ export class Store {
     this.db.prepare('DELETE FROM reports WHERE id = ?').run(id)
   }
   shared(): SharedRow[] {
-    return this.db.prepare('SELECT game_id id, state, at, app FROM shared ORDER BY rowid').all() as unknown as SharedRow[]
+    return this.db.prepare('SELECT game_id id, state, at, text FROM shared ORDER BY rowid').all() as unknown as SharedRow[]
   }
   /** `at` is when the game was put on the list, sent or taken out. */
-  markShared(id: string, state: SharedRow['state'], at: string, app: string): void {
-    this.db.prepare('INSERT INTO shared VALUES (?, ?, ?, ?) ON CONFLICT(game_id) DO UPDATE SET state = excluded.state, at = excluded.at, app = excluded.app').run(id, state, at, app)
+  markShared(id: string, state: SharedRow['state'], at: string, text = ''): void {
+    this.db.prepare('INSERT INTO shared VALUES (?, ?, ?, ?) ON CONFLICT(game_id) DO UPDATE SET state = excluded.state, at = excluded.at, text = excluded.text').run(id, state, at, text)
   }
   unmarkShared(id: string): void {
     this.db.prepare('DELETE FROM shared WHERE game_id = ?').run(id)

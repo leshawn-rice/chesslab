@@ -9,12 +9,14 @@ import { START_FEN } from './position'
 import type { SiteAccount } from './sites'
 
 /** Where games go, and what holds there. Null until that server exists: then the app shows nothing about sharing, and sends nothing. */
-export interface ShareServer { url: string; /** Each month's games go into one file. This many months later the server deletes it. */ months: number }
+export interface ShareServer { url: string; /** How long the server keeps a file of games after making it. */ months: number }
 export const SHARE_SERVER: ShareServer | null = null
 /** What the page promises about publishing. */
-export const PUBLISHED = 'Only such totals are ever published, never single games.'
-/** What was agreed to. Raise it when a promise on the page changes. A change of the format counts too. Everyone who shares is then asked again. */
-export const SHARE_TERMS = `${GAME_FORMAT}.1`
+export const PUBLISHED = 'The games themselves stay private: they are not put online for others to download. Only the totals are published.'
+/** Raise this when a promise on the page changes. */
+const PROMISES = 1
+/** What someone agrees to. When any of it changes, sharing stops until they agree again. */
+export const shareTerms = (server: ShareServer) => [GAME_FORMAT, PROMISES, server.url, server.months].join(' ')
 /** What has to be typed to turn it on. */
 export const SHARE_WORD = 'SHARE'
 /** Hours between the end of a game and sending it, so that there is time to look at it and take it out. */
@@ -61,6 +63,7 @@ export interface ShareStatus {
   /** Sharing was on, but what is sent has changed since. */
   asksAgain: boolean
   waiting: ShareWaiting[]
+  /** Since it was turned on. */
   sent: number
   problem: string | null
   /** What would be sent about the latest game that qualifies, or a made-up one. */

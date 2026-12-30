@@ -26,7 +26,7 @@ export function SharePage() {
       <section className="card stack">
         <div className="row"><h2 className="grow">{s.on ? 'Sharing is on' : 'Sharing is off'}</h2>{s.on && <button className="btn" onClick={() => run(api('share:stop'))}>Turn off</button>}</div>
         {s.on
-          ? <p className="small muted" role="status">{s.sent === 0 ? 'No games have been sent yet.' : s.sent === 1 ? '1 game has been sent.' : `${s.sent} games have been sent.`} Turning it off also forgets the games that are waiting below.</p>
+          ? <p className="small muted" role="status">{s.sent === 0 ? 'No games have been sent since you turned it on.' : `${s.sent} ${s.sent === 1 ? 'game has' : 'games have'} been sent since you turned it on.`} Turning it off also forgets the games that are waiting below.</p>
           : <p className="small muted">ChessLab works the same either way. Unless you turn this on, no game leaves your computer this way.</p>}
         {s.problem && <div className="note bad">{s.problem}</div>}
       </section>
@@ -42,13 +42,13 @@ export function SharePage() {
             <li>the version of ChessLab</li>
           </ul>
         </div>
-        <p><b>Never sent:</b> your name or usernames, when you played, anything about your computer, reviews, or what you wrote to the coach. There is also no number that stands for you, so nothing says which games come from the same person.</p>
+        <p><b>Never sent:</b> your name or usernames, when you played, anything about your computer, reviews, or what you wrote to the coach. There is also no number that stands for you, so no game says that it comes from the same person as another. With few people sharing, similar ratings could still hint at it.</p>
         <p><b>It can still be recognized</b> if you post the same game somewhere else, because the moves are the same.</p>
       </section>
       <section className="card stack">
         <h2>Where it goes, and for how long</h2>
-        <p>To <b>{host}</b>, a server run by the developers of ChessLab. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and does not save it. It mixes all games of a month together, so nothing shows on which day a game arrived or which games came together.</p>
-        <p>The games of a month are deleted {months} months later. After that only totals for each bot are left, such as how many games it won. {PUBLISHED} Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
+        <p>To <b>{host}</b>, a server run by the developers of ChessLab. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and does not save it. Once a month it mixes the new games into one file. After that, nothing shows on which day a game arrived or which games came together.</p>
+        <p>Each file is deleted {months} months after it is made. When few games arrive, they wait for a later month’s file. Once a file is deleted, only totals for each bot are left, such as how many games it won. {PUBLISHED} Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
       </section>
       <section className="card stack">
         <h2>Why</h2>
