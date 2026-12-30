@@ -76,11 +76,13 @@ writeFileSync(join(out, 'README.md'), `# @chesslab/shared
 
 Parts of the chess app ChessLab that its website uses too. It is made by \`scripts/build-shared.mjs\` in https://github.com/leshawn-rice/chesslab and comes with each release there. This one is from version ${version}.
 
-It is made for that website, so anything in it may change with a new version.
+It is made for that website, so anything in it may change with a new version. \`tokens.css\` names the font Figtree but does not load it. For that, write an \`@font-face\` rule with the file in \`fonts\`.
 `)
 writeFileSync(join(out, 'package.json'), JSON.stringify({
   name: '@chesslab/shared',
   version,
+  // Keeps it from being published to npm by accident.
+  private: true,
   description: 'Parts of ChessLab that its website uses too',
   author: 'Leshawn Rice',
   repository: 'github:leshawn-rice/chesslab',
