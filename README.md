@@ -11,7 +11,7 @@ An app for learning chess, from the first move to a rating of about 2000. It nee
 
 In the lessons you move the pieces yourself, get feedback on wrong tries, and play some endings out. There are also video courses, with puzzles to match.
 
-You can play ten bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
+You can play thirteen bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
 
 The coach plays at the level you pick, talks about each move, and helps in reviews. It works out the facts with Stockfish. With a language model it also answers questions and understands what you ask to practice, and ChessLab checks what the model says against those facts. It can speak, using voices that run on your computer. In games against other bots it stays silent.
 
@@ -101,7 +101,7 @@ Each model chose a move in 24 positions and wrote three coach comments. This is 
 | Qwen3-8B | 5.0 GB | 24 of 24 | 2.7 pawns | 0.2 s | Mixed up threats and pieces more often |
 | chess-commnet-qwen3-8b-ft | 5.0 GB | 22 of 24 | 3.6 pawns | 0.2 s | Short, with wrong claims |
 
-For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are weak players.
+For comparison, Pip lost about 2.7 and Nadia 0.6 when this was measured, before version 0.10.0 changed the bots. Small language models are weak players.
 
 ## Tests
 
@@ -111,6 +111,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are wea
 | `npm test` | Rules engine, bots, courses, puzzles, ratings and storage |
 | `npm run test:e2e` | The real app, clicked through. One test plays a YouTube video, so it needs the internet |
 | `npx vite-node -c vitest.config.ts scripts/check-chess-sites.ts` | Imports from the real Chess.com and Lichess, with public accounts and about eight requests. Run it by hand, and not often. It lists what changed on a site |
+| `node scripts/check-videos.mjs` | Asks YouTube whether every linked video still exists and has the title and channel the lesson gives. `--update` writes the date into the courses |
 
 GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last two steps of a release may write, and only a version tag starts it, so a pull request never can.
 
@@ -143,7 +144,7 @@ Dependabot opens pull requests with package updates into `development` every wee
 
 "Played like" in a review is a rough estimate from that game's moves, fitted to 540 Lichess games between people rated 400 to 2200. On other games it was typically off by about 350 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it stays within about 150 points of it.
 
-Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. [The bot benchmark](docs/bot-benchmark.md) has the latest measurements and their limits. The lowest ones are the least certain.
+Bot ratings are approximate. Those of our own bots come from about 73,000 games between them, Maia and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. [The bot benchmark](docs/bot-benchmark.md) has the latest measurements and their limits. The lowest ones are the least certain.
 
 ## License
 

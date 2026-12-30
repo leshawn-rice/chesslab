@@ -19,7 +19,7 @@ lessons:
         url: https://www.youtube.com/watch?v=ZXzE98529e8
         description: "Two heavy pieces against a king."
         watchFor: ["What do you do when the king attacks a rook?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: ve-2
     title: "King and queen"
     summary: "The queen ending, step by step."
@@ -32,7 +32,7 @@ lessons:
         url: https://www.youtube.com/watch?v=B4R3gF6pylc
         description: "The queen ending, step by step."
         watchFor: ["How is stalemate avoided?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: ve-3
     title: "King and rook"
     summary: "The rook ending, step by step."
@@ -45,7 +45,7 @@ lessons:
         url: https://www.youtube.com/watch?v=QNYyv4CZYpY
         description: "The rook ending, step by step."
         watchFor: ["When is a waiting move needed?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: ve-4
     title: "The opposition"
     summary: "The key to pawn endings."
@@ -58,7 +58,7 @@ lessons:
         url: https://www.youtube.com/watch?v=JySK4_6x6Q4
         description: "The key to pawn endings."
         watchFor: ["Who has the opposition?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: ve-5
     title: "The Philidor position"
     summary: "How to hold a draw a pawn down."
@@ -71,7 +71,7 @@ lessons:
         url: https://www.youtube.com/watch?v=FXxgPK5AceU
         description: "How to hold a draw a pawn down."
         watchFor: ["When does the rook leave its rank?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: ve-6
     title: "The Lucena position"
     summary: "How to win a pawn up."
@@ -84,7 +84,7 @@ lessons:
         url: https://www.youtube.com/watch?v=7-LUSW1HX-w
         description: "How to win a pawn up."
         watchFor: ["What shelters the king from checks?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: ve-7
     title: "Lucena and Philidor in depth"
     summary: "A grandmaster lecture on both positions."
@@ -97,4 +97,4 @@ lessons:
         url: https://www.youtube.com/watch?v=yrdgbB_dhg0
         description: "A grandmaster lecture on both positions."
         watchFor: ["Set up each position and play it out from memory."]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

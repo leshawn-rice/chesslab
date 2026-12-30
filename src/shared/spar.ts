@@ -125,10 +125,10 @@ export function stepOf(games: GameRecord[]): number {
 
 /**
  * Bots that bring a problem up clearly more often than the usual bot for the level, counted in games by scripts/check-sparring.mjs.
- * Hugo's knights cost a stand-in about 1.5 times as many pieces, in two batches of games. No other habit made a difference that held up:
- * not the queen for forks and pins, which looked good in the first batch only, nor trades for endgames, nor bishops for pins.
+ * Hugo overlooks long lines, so there are about 1.8 times as many pins to find against him, in two batches of games with 677 in all.
+ * No other habit made a difference that held up. His knights used to cost a stand-in more pieces, but not since the bots were tuned.
  */
-const BRINGS: Partial<Record<SparKey, string[]>> = { 'area:safety': ['hugo'], 'detail:allowed:hanging': ['hugo'] }
+const BRINGS: Partial<Record<SparKey, string[]>> = { 'detail:missed:pin': ['hugo'] }
 /** A bot further away than this would be too easy or too hard, whatever its habits. */
 const NEAR = 250
 /** The bot that brings the problem up, if there is one close to a rating, or else the usual bot. Every bot keeps its measured strength. */

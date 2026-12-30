@@ -19,7 +19,7 @@ export const STYLES: Array<{ id: Style; name: string; says: string }> = [
   { id: 'grab', name: 'Grab material', says: 'grabbing whatever I can' },
   { id: 'pawns', name: 'Push pawns', says: 'pushing my pawns' }
 ]
-/** Our own bots are the only ones that can be given a style, and this is the best of them. */
+/** Our own bots are the only ones that can be given a style. This is between Otto and Vera, near the best of them. */
 export const STYLE_LIMIT = 1950
 
 /** Openings people ask for that the bots do not play by themselves. */

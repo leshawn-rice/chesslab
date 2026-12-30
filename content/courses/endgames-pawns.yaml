@@ -10,6 +10,7 @@ lessons:
   - id: ep-square
     title: Can the king catch the pawn?
     summary: The rule of the square.
+    objective: tell at a glance whether a king can catch a pawn
     minutes: 7
     rating: [600, 1200]
     practice: pawnEndgame
@@ -32,14 +33,22 @@ lessons:
         line: [Ke6, a5, Kd7, a6, Kc7, a7, Kb7]
         accept: [Ke5, Ke4]
         notes: ["You are in. Stay in as the square shrinks.", "Keep going.", "One more step."]
+        shows: [passed a4]
+        leads: [piece k b7 black]
         hint: The square reaches as far as the e-file.
+        wrong:
+          Kf6: You are still outside the square. The pawn runs, and you are one step short.
         explain: Any move to the e-file enters the square. The diagonal route is the simplest.
       - type: move
         prompt: You are White. Count the square, then decide what to move.
         fen: 8/8/8/8/P4k2/8/8/K7 w - - 0 1
         line: [a5]
         only: true
+        shows: [passed a4]
+        leads: [passed a5]
         hint: Your king is too far away to help. Does the pawn need help?
+        wrong:
+          Kb2: Black's king steps into the square and catches the pawn.
         explain: After this step the black king is outside the square and never catches up. Any slower move would have let it in.
   - id: ep-opposition
     title: The opposition
@@ -59,13 +68,18 @@ lessons:
 
           In king and pawn endings, put your king **in front of** the pawn and fight for the opposition.
       - type: move
-        prompt: Black has the opposition. Step aside to the d-file, then use a pawn move to take it back.
-        fen: 8/8/8/4k3/8/4K3/4P3/8 w - - 0 1
-        line: [Kd3, Kd5, e3, Ke5, Kc4]
-        good: [Kf3]
-        notes: ["Black faces you again. You have a spare move.", "Black had to give way. Go around."]
-        hint: Your pawn can wait one move. Black has nothing to wait with.
-        explain: The spare pawn move passed the turn to Black. Do not push the pawn early, because you may need that move.
+        prompt: Take the opposition, and use it to get past Black's king.
+        fen: 8/8/4k3/8/8/3KP3/8/8 w - - 0 1
+        line: [Ke4, Kd6, Kf5]
+        only: true
+        shows: [passed e3]
+        leads: [piece k f5 white, passed e3]
+        notes: ["Black had to give way. Go around on the other side."]
+        hint: Put your king in front of the pawn, with one square between the kings.
+        wrong:
+          Kd4: Black answers Kd6 and has the opposition. Now you have to give way.
+          e4: The pawn takes the square that your king needs. Black stops in front of it.
+        explain: Black had to move, and any move let you through. Your king leads, and the pawn follows.
       - type: choice
         prompt: White's king is on the sixth row directly in front of its own pawn. Does it matter whose move it is?
         fen: 4k3/8/4K3/8/4P3/8/8/8 w - - 0 1
@@ -75,6 +89,7 @@ lessons:
   - id: ep-key-squares
     title: Key squares
     summary: Reach one of three squares, and the pawn promotes.
+    objective: bring your king to a key square before you push the pawn
     minutes: 9
     rating: [900, 1500]
     practice: pawnEndgame
@@ -97,6 +112,8 @@ lessons:
         line: [Kd4, Ke6, Kc5, Kd7, Kb6]
         only: true
         notes: ["Black hurries over. Keep going around the pawn.", "Black guards c6 and d6. Which key square is left?"]
+        shows: [passed c4]
+        leads: [piece k b6 white, passed c4]
         hint: Go forward, toward the square in front of the pawn.
         wrong:
           c5: The pawn runs ahead of its king, and Black walks up and stops it.
@@ -109,6 +126,8 @@ lessons:
         line: [Kc4, Ke6, Kc5, Kd7, Kd5]
         only: true
         notes: ["Next to the pawn, on the side away from the black king.", "Take the opposition. Black will have to step aside."]
+        shows: [passed d4]
+        leads: [piece k d5 white, passed d4]
         hint: Go around the pawn on the side where the black king is not.
         wrong:
           Ke4: On this side Black simply steps in front of you with Ke6.
@@ -121,6 +140,7 @@ lessons:
   - id: ep-hold
     title: Hold the draw
     summary: One king against king and pawn.
+    objective: draw with a lone king against a king and a pawn
     minutes: 9
     rating: [900, 1500]
     practice: pawnEndgame
@@ -133,6 +153,8 @@ lessons:
         line: [Ke8, Kd6, Kd8, e7+, Ke8]
         only: true
         notes: ["Now face the white king.", "Block the pawn. White can protect it only by stalemating you."]
+        shows: [passed e6]
+        leads: [piece k e8 black]
         hint: Go straight back, so that you can face the white king wherever it comes.
         wrong:
           Kd8: White answers Kd6 and has the opposition. The pawn goes through.
@@ -143,6 +165,8 @@ lessons:
         fen: 2k5/8/K7/P7/8/8/8/8 b - - 0 1
         line: [Kb8]
         accept: [Kc7]
+        shows: [passed a5]
+        leads: [piece k b8 black]
         hint: Keep access to a8, or keep the white king locked in front of its own pawn.
         explain: Against a rook pawn the defender draws by reaching the corner. The white king has only one side to go around, and no room there.
       - type: choice
@@ -153,6 +177,7 @@ lessons:
   - id: ep-distant
     title: The distant opposition
     summary: Take the opposition from far away.
+    objective: take the opposition from far away
     minutes: 8
     rating: [1200, 1800]
     practice: pawnEndgame
@@ -174,6 +199,7 @@ lessons:
         line: [Kd4, Ke7, Ke5]
         only: true
         notes: ["Black comes closer. Now take the normal opposition."]
+        leads: [piece k e5 white, piece k e7 black]
         hint: Which square leaves exactly three squares between the kings?
         wrong:
           f4: The pawn is not in a hurry. Without the king in front of it, this is only a draw.
@@ -184,6 +210,7 @@ lessons:
         fen: 8/1k6/8/8/8/8/K3P3/8 w - - 0 1
         line: [Kb3]
         only: true
+        leads: [piece k b3 white, piece k b7 black]
         hint: Look for a square on the same line as the black king, with an odd number of squares between.
         wrong:
           e4: Black's king gets in front of the pawn in time.
@@ -191,6 +218,7 @@ lessons:
   - id: ep-outside
     title: The outside passed pawn
     summary: Use a pawn as a decoy.
+    objective: use a far passed pawn to pull the enemy king away
     minutes: 8
     rating: [1100, 1700]
     practice: pawnEndgame
@@ -206,11 +234,26 @@ lessons:
         line: [a5, Kd6, Kd4, Kc6, Ke5, Kb5, Kf6, Kxa5, Kxg6]
         good: [Kd4]
         notes: ["Black has to go toward the pawn. Follow, but aim for the center.", "Black heads for the pawn. Go the other way.", "Now the pawns on the kingside.", "Take."]
+        shows: [passed a4]
+        leads: [not passed a5, piece k g6 white]
         hint: Start running with the pawn.
+        wrong:
+          g4: You open lines for Black's pawns. Let the a-pawn do the work.
         explain: Black needs far too long to come back. Your g- and f-pawns decide.
+      - type: move
+        prompt: Fewer pawns, but the same plan. Black's king is close to both sides. What pulls it away?
+        fen: 8/8/8/3k2p1/P5P1/4K3/8/8 w - - 0 1
+        line: [a5, Kc5, Ke4, Kb5, Kf5, Kxa5, Kxg5]
+        good: [Kf3, Kd3, Ke2, Kf2, Kd2]
+        shows: [passed a4]
+        leads: [passed g4, piece k g5 white]
+        notes: ["Black goes after the pawn. Head for the other side.", "Keep going. The pawn on g5 is the target.", "The bait is gone. Take the pawn that matters."]
+        hint: The pawn that is far away from everything else should move first.
+        explain: Black's king is on the a-file, and your g-pawn has a free road. The outside pawn did its work by being taken.
   - id: ep-breakthrough
     title: The breakthrough
     summary: Three pawns against three, and one gets through.
+    objective: give up two pawns so that the third one gets through
     minutes: 7
     rating: [1100, 1700]
     practice: pawnEndgame
@@ -223,8 +266,22 @@ lessons:
         line: [b6, axb6, c6, bxc6, a6]
         only: true
         notes: ["Black took with the a-pawn. Now the pawn on the other side."]
+        shows: [not passed a5, not passed b5, not passed c5]
+        leads: [passed a6]
         hint: Start with the pawn in the middle.
         explain: If Black takes with the c-pawn first, you play a6 instead and the c-pawn goes through. Always check for this before you trade into a pawn endgame.
+      - type: move
+        prompt: Now you are Black, and your pawns are the ones further ahead. White takes with the other pawn this time.
+        fen: 1k6/8/8/1K6/5ppp/8/5PPP/8 b - - 0 1
+        view: black
+        line: [g3, fxg3, h3, gxh3, f3]
+        only: true
+        leads: [passed f3]
+        notes: ["White took with the f-pawn. Now push the pawn on the other side."]
+        hint: The pawn in the middle goes first again.
+        wrong:
+          f3: White takes with the g-pawn. You take back, but White's king is close enough to catch the pawn.
+        explain: Whichever way White takes, one of your pawns is left without anyone in front of it.
       - type: choice
         prompt: You are Black in the same position, and it is your move. What stops the breakthrough?
         fen: 8/ppp5/8/PPP5/6k1/8/8/6K1 b - - 0 1
@@ -235,6 +292,7 @@ lessons:
   - id: ep-zugzwang
     title: Who has to move?
     summary: Locked pawns, spare moves and the right way in.
+    objective: arrange that your opponent has to move at the wrong moment
     minutes: 9
     rating: [1200, 1800]
     practice: pawnEndgame
@@ -253,6 +311,7 @@ lessons:
         line: [Kf6, Kd4, Kf5]
         only: true
         notes: ["Black attacks your pawn. Now step in."]
+        leads: [piece k f5 white, piece k d4 black]
         hint: If you go to f5 at once, Black answers Kd4. Whose move is it then?
         wrong:
           Kf5: Black plays Kd4, and it is your move. You lose your pawn and the game.
@@ -269,6 +328,7 @@ lessons:
         line: [d3, Kd6, Kd4]
         good: [Kd4]
         notes: ["Black has to give way. Step in front of your pawn."]
+        leads: [piece p d3 white, piece k d4 white]
         hint: Your king has to get in front of the pawn. Leave it room.
         wrong:
           d4: Black has to move here too, but the pawn is so far up that Kd6 holds the draw. The two-step is gone, and so is your spare move.
@@ -276,6 +336,7 @@ lessons:
   - id: ep-triangulation
     title: Lose a move on purpose
     summary: Triangulation and zugzwang.
+    objective: lose a move on purpose, so that your opponent has to give way
     minutes: 9
     rating: [1400, 2000]
     practice: pawnEndgame
@@ -294,11 +355,28 @@ lessons:
         line: [Kc4, Kd8, Kd4, Kc8, Kd5, Kc7, Kc5]
         good: [Kd4]
         notes: ["Black has fewer safe squares. Take a second step.", "Now go back to d5. It is Black's turn.", "The same position as before, but Black used the move. Go in."]
+        shows: [passed c6]
+        leads: [piece k c5 white, piece k c7 black]
         hint: Use the squares c4 and d4. Black cannot copy both.
+        wrong:
+          c7: The pawn goes too early. Black's king takes it, and the win is gone.
         explain: Black will have to let your king reach b6 or d6. You used three moves to do what Black must do in two.
+      - type: move
+        prompt: This time Black's king went straight to c7. Your king is on c4. Do you still need the triangle?
+        fen: 8/2k5/p1P5/P7/2K5/8/8/8 w - - 0 1
+        line: [Kc5, Kc8, Kb6, Kb8, Kxa6]
+        good: [Kd5]
+        shows: [passed c6]
+        leads: [passed a5, passed c6]
+        notes: ["Black has to step back. Go in.", "Black guards nothing any more. Collect the pawn."]
+        hint: Black's king stands on c7, and after your move it will be Black's turn.
+        wrong:
+          Kd4: Now Black can answer Kd6, and the pawn on c6 is lost.
+        explain: Black walked into the position you were trying to reach. Always look at whose move it is before you start a triangle.
   - id: ep-reti
     title: One move, two purposes
     summary: How a king that is far too late still makes a draw.
+    objective: walk toward two goals at once with your king
     minutes: 8
     rating: [1200, 2000]
     practice: pawnEndgame
@@ -318,10 +396,25 @@ lessons:
         line: [Kg7, h4, Kf6, Kb6, Ke5, h3, Kd6, h2, c7, Kb7, Kd7]
         only: true
         notes: ["Stay on the diagonal.", "Black had to deal with your pawn. One more step on the diagonal.", "Black runs. Now your own pawn needs you.", "Both pawns are close to promoting.", "Protect the pawn."]
+        shows: [passed c6, passed h5]
+        leads: [piece k d7 white, passed c7]
         hint: Every step must bring you closer to both pawns.
         wrong:
           c7: Black's king takes the pawn, and yours is too far from the h-pawn.
         explain: Both sides promote, and the game is a draw. If Black takes your pawn on the way, your king catches his.
+      - type: move
+        prompt: Black attacks your pawn, and the pawn on e5 is free to run. Save the draw.
+        fen: 8/2K5/6Pk/4p3/8/8/8/8 w - - 0 1
+        line: [Kd6, e4, Ke5, e3, Kf6, e2, g7, Kh7, Kf7]
+        only: true
+        shows: [passed g6, passed e5]
+        leads: [passed g7, piece k f7 white]
+        notes: ["The pawn ran. Keep both pawns in sight.", "Now help your own pawn.", "Push. Black has to stop.", "Guard the square where your pawn promotes."]
+        hint: Find the step that comes closer to both pawns.
+        wrong:
+          g7: Black's king takes the pawn, and yours is too far from the e-pawn.
+          Kd7: You come closer to your own pawn only. Black's king takes it, and yours is too late to stop the e-pawn.
+        explain: Both pawns promote, and the game is a draw. If Black had taken on g6, your king would have taken on e5.
       - type: choice
         prompt: What is the lesson for your own games?
         options: ["Look for king moves that do two jobs at once", "Always run straight at the enemy pawn", "Push your own pawn as fast as you can"]

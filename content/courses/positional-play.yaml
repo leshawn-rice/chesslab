@@ -15,6 +15,7 @@ lessons:
     rating: [1400, 2000]
     practice: endgame
     themes: [trading, technique, pieceActivity]
+    playOut: ruy-exchange-majority
     steps:
       - type: text
         title: Judge the position after the trade
@@ -144,6 +145,7 @@ lessons:
     rating: [1500, 2100]
     practice: quietMove
     themes: [bishopPair, pawnBreak, pieceActivity]
+    playOut: bishop-pair-four-knights
     steps:
       - type: text
         title: Together they cover everything
@@ -360,6 +362,7 @@ lessons:
     rating: [1500, 2200]
     practice: quietMove
     themes: [defense, center, pawnBreak]
+    playOut: scheveningen-counterplay
     steps:
       - type: text
         title: Pawns do not go back
@@ -410,6 +413,7 @@ lessons:
     rating: [1500, 2100]
     practice: sacrifice
     themes: [closedCenter, planning, pawnChain, space]
+    playOut: kings-indian-queenside
     steps:
       - type: text
         title: Follow the chain

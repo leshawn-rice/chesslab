@@ -10,6 +10,7 @@ lessons:
   - id: tp-deflection
     title: Lure the defender away
     summary: Deflection and overloaded pieces.
+    objective: find a defender with two jobs, and pull it away from one of them
     minutes: 10
     practice: deflection
     themes: [overload, sacrifice]
@@ -26,7 +27,10 @@ lessons:
         line: [Qg3+, Kf1, Nxe3+, Qxe3, Qxe3]
         only: true
         notes: ["The king has left e3 behind. Take with check."]
+        leads: [ahead black 1]
         hint: Your rook on g8 protects the square g3.
+        wrong:
+          Nxe3+: The queen takes back, and you have only a pawn for your knight.
         explain: With the king gone, only the queen guarded e3. She had to take the knight, and you took her.
       - type: move
         prompt: White's queen is guarded by the rook on e1. Break that connection.
@@ -34,7 +38,10 @@ lessons:
         line: [Rf1+, Rxf1, Qxe6]
         only: true
         notes: ["The rook left the e-file. Collect."]
+        leads: [ahead black 4]
         hint: Offer your rook on the back row with check.
+        wrong:
+          Qxe6: White's rook takes back, and you have only traded queens.
         explain: The king could not take the rook, because your queen protected it down the f-file. The white rook had to leave the queen.
       - type: move
         prompt: One white rook guards e1 and f2 at the same time. Make it choose.
@@ -42,6 +49,7 @@ lessons:
         line: [Qxf2+, Rxf2, Rxe1+, Rf1, Rexf1#]
         only: true
         notes: ["The rook took the queen and stopped guarding e1."]
+        leads: [checkmate]
         hint: Which of the two squares can you capture on with check?
         explain: The rook on e2 was overloaded. After it took on f2, the back row collapsed.
       - type: move
@@ -50,11 +58,13 @@ lessons:
         line: [g4+, Kxh4, Rxh6#]
         only: true
         notes: ["The king had only one move, and it was the wrong one."]
+        leads: [checkmate]
         hint: A pawn check that gives up the bishop.
         explain: Deflection works on kings too. On h4 the king has nowhere left to go.
   - id: tp-attraction
     title: Drag a piece in
     summary: Sacrifice to put the target where you want it.
+    objective: pull a piece onto a square where a fork or a mate is waiting
     minutes: 10
     practice: attraction
     themes: [sacrifice, fork]
@@ -68,7 +78,10 @@ lessons:
         line: [Qxf2+, Kxf2, Ne4+, Kf3, Nxg5+]
         only: true
         notes: ["The king is on f2, and the bishop on g5 is loose. Fork them."]
+        leads: [ahead black 2]
         hint: Trade queens so that the king ends up on f2.
+        wrong:
+          Ne4: The king on g1 is not in check, so White has time to trade queens and save the bishop.
         explain: An ordinary trade became an attraction. You won a whole bishop.
       - type: move
         prompt: Prepare a fork on d7 with a rook sacrifice.
@@ -76,7 +89,11 @@ lessons:
         line: [Rf8+, Kxf8, Nd7+, Ke7, Nxb6]
         only: true
         notes: ["The king took. Now fork king and queen."]
+        shows: [piece q b6 black]
+        leads: [ahead white 1]
         hint: Where must the king stand for a knight on d7 to give check?
+        wrong:
+          Nd7: You attack the queen without a check. She goes to d8, where she also guards the back row.
         explain: You gave a rook and won a queen.
       - type: move
         prompt: This time the target square is c7. Win the bishop on c1.
@@ -84,6 +101,7 @@ lessons:
         line: [Nxc7, Kxc7, Rc3+, Kd8, Rxc1]
         only: true
         notes: ["King and bishop now stand on the same file."]
+        leads: [ahead white 2]
         hint: A trade puts the king on the c-file.
         explain: The rook checked the king and attacked the bishop behind your own lines.
       - type: move
@@ -92,11 +110,13 @@ lessons:
         line: [Qxb1+, Kxb1, Rc1#]
         only: true
         notes: ["Two rooks on one file are waiting."]
+        leads: [checkmate]
         hint: Give the most valuable piece you have.
         explain: The rook on c1 is protected by its twin on c8. On b1 the king had no way out.
   - id: tp-discovered
     title: Discovered attacks with a sting
     summary: Move one piece with check and win with another.
+    objective: uncover an attack with a move that gives check
     minutes: 9
     practice: discoveredAttack
     steps:
@@ -109,6 +129,7 @@ lessons:
         line: [Rd8+, Rxd8, Qxb7]
         only: true
         notes: ["Black had to deal with the check. Take the queen."]
+        leads: [ahead white 2]
         hint: Which rook move is a check?
         explain: The queen on f3 was looking at b7 all along.
       - type: move
@@ -117,7 +138,10 @@ lessons:
         line: [Bxh2+, Kxh2, Qxd3]
         only: true
         notes: ["The king took the bishop, and the white queen is loose."]
+        leads: [ahead black 3]
         hint: The bishop can leave with check.
+        wrong:
+          Bc7: The bishop leaves without a check, so White takes your queen first.
         explain: White had no time to save the queen, because a check has to be answered first.
       - type: move
         prompt: Your rook on d8 is aimed at the white king. Uncover it and hit something else.
@@ -125,6 +149,7 @@ lessons:
         line: [Nf5+, Kc2, Nxe7]
         only: true
         notes: ["The king moved. Take the rook."]
+        leads: [ahead black 5]
         hint: Which knight move attacks the rook on e7?
         explain: A discovered check lets the front piece do almost anything it likes for free.
       - type: move
@@ -133,6 +158,7 @@ lessons:
         line: [Nh6+, gxh6, Rxf6]
         only: true
         notes: ["The file is open."]
+        leads: [ahead white 2]
         hint: The knight needs a check. It does not matter if it gets captured.
         explain: A queen for a knight.
       - type: text
@@ -147,11 +173,13 @@ lessons:
         line: [Rxg7+, Kh8, Rxf7+, Kg8, Rg7+, Kh8, Rxb7+, Kg8, Rg7+, Kh8, Rg5+, Kh7, Rxh5]
         only: true
         notes: ["The rook can go anywhere now, and the bishop gives check. Take something.", "Back to g7, and the wheel turns again.", "Another discovered check. What is left to take?", "Once more.", "Now uncover the check on a square that attacks the queen."]
+        leads: [ahead white 8]
         hint: Your bishop guards g7.
         explain: Two pawns, a bishop and then the queen, and Black never had a free move. Before you take the biggest prize, see what else the windmill can pick up.
   - id: tp-pin
     title: Use the pin
     summary: A pinned piece is a poor defender.
+    objective: use a pin to win a piece, or a square it no longer guards
     minutes: 10
     practice: pin
     themes: [sacrifice]
@@ -168,7 +196,10 @@ lessons:
         line: [Qh3+, Ke2, Rg2, Ke3, Rxf2]
         only: true
         notes: ["King and queen are side by side on the second row. Pin.", "Take her."]
+        leads: [ahead black 7]
         hint: Start with a check from h3.
+        wrong:
+          Qxf2+: The king takes back, and you have only traded queens.
         explain: The queen could not leave the row without exposing the king.
       - type: move
         prompt: White's pawn on g2 is pinned. Use the square it only pretends to guard.
@@ -176,6 +207,7 @@ lessons:
         line: [Nf3+, Kh1, Qe1#]
         only: true
         notes: ["The pawn could not take. Now the back row."]
+        leads: [checkmate]
         hint: Your queen pins the g-pawn to the king on h2.
         explain: A pinned pawn guards nothing.
       - type: move
@@ -184,6 +216,7 @@ lessons:
         line: [Rxd4, Qxd4, Bc5, Qxc5, Nxc5]
         only: true
         notes: ["The queen now stands in front of her king. Pin her."]
+        leads: [ahead black 4]
         hint: Give the rook for the bishop so that the queen has to come to d4.
         explain: Attraction plus pin. You gave a rook and a bishop and received a bishop and a queen.
       - type: move
@@ -192,11 +225,13 @@ lessons:
         line: [Rxc6, Qc1+, Rxc1]
         only: true
         notes: ["Black has only a desperate check. Take."]
+        leads: [ahead white 7]
         hint: Which black piece does the b7 pawn seem to protect?
         explain: The pawn could not take back, and Black also had to stop mate on b7.
   - id: tp-trap
     title: Trap a piece
     summary: Count its escape squares, then close them.
+    objective: count a piece's escape squares, and take the last one away
     minutes: 8
     practice: trappedPiece
     themes: [openingTrap]
@@ -210,6 +245,8 @@ lessons:
         line: [Bb7, Qa7, Ra8, Qxa8+, Bxa8]
         only: true
         notes: ["She has one square left, and it is not safe either."]
+        shows: [piece q a8 white]
+        leads: [piece b a8 black]
         hint: Attack the queen with a move that also clears the back row.
         explain: White gets only a rook for the queen. A queen should have a way back before she goes hunting.
       - type: move
@@ -217,6 +254,8 @@ lessons:
         fen: r1b1k1nr/ppp2pbp/3p1qp1/4p3/2BnP3/N2P2QP/PPP2PP1/R1B1K2R w KQkq - 0 10
         line: [Bg5]
         only: true
+        shows: [piece q f6 black]
+        leads: [piece b g5 white]
         hint: Attack her with a protected piece.
         explain: Every square she could reach is covered or occupied by her own army.
       - type: move
@@ -225,11 +264,16 @@ lessons:
         line: [c4, Ba4, b5, Bxb5, axb5]
         only: true
         notes: ["One more pawn move finishes the job."]
+        shows: [piece b b3 white]
+        leads: [ahead black 2]
         hint: You know this idea from the Noah's Ark trap.
+        wrong:
+          b5: The wrong pawn first. White plays c3, and the bishop can go back to c2.
         explain: The bishop took a pawn on the way out, but you are a clear piece better off.
   - id: tp-between
     title: The in-between move
     summary: Do not recapture on autopilot.
+    objective: look for a stronger move before you take back
     minutes: 9
     rating: [1300, 1900]
     practice: deflection
@@ -244,6 +288,7 @@ lessons:
         line: [Qxe1+, Qf1, Qxf1+]
         only: true
         notes: ["The queen had to come home. The danger is over, so trade."]
+        leads: [check, ahead black 13]
         hint: Take something with check.
         explain: The check gave White no time for the mate, and you kept the extra rook.
       - type: move
@@ -252,6 +297,7 @@ lessons:
         line: [Qxa7, Rxa7, Rxc1+, Ke2, Rxh1]
         only: true
         notes: ["The rook left a1. What was it protecting?"]
+        leads: [ahead black 6]
         hint: White's rook will have to leave the back row to take your queen.
         explain: You did not hurry to look at a7. The check on c1 came first, and it won both the bishop and the other rook.
       - type: move
@@ -260,6 +306,7 @@ lessons:
         line: [Bxf7+, Kxf7, Ne6, dxe6, Qxd8]
         only: true
         notes: ["The guard of e6 has been removed. Use the square."]
+        leads: [ahead white 4]
         hint: Pull a defender away from e6.
         explain: The bishop sacrifice removed the guard of e6. The queen on d8 was trapped by her own pieces.
       - type: text
@@ -272,6 +319,7 @@ lessons:
         prompt: Your bishop has no way out, and the king is about to take it. Get the most for it.
         fen: 8/Bkp2pp1/1p2n2p/8/PP2K3/6P1/5P1P/8 w - - 0 30
         line: [Bxb6]
+        leads: [ahead white 1]
         hint: The bishop can reach only one black pawn.
         wrong:
           Kd5: Black simply takes the bishop, and you have nothing for it.
@@ -280,6 +328,7 @@ lessons:
   - id: tp-promotion
     title: Tactics that make a queen
     summary: A pawn on the seventh row changes everything.
+    objective: clear the way for a pawn that is close to promoting
     minutes: 8
     rating: [1200, 1800]
     practice: promotion
@@ -294,7 +343,11 @@ lessons:
         line: [Bxf7, Bxf7, a8=Q]
         only: true
         notes: ["The guard has left the long diagonal."]
+        shows: [passed a7]
+        leads: [ahead white 3]
         hint: Offer your bishop on a square where Black's bishop has to respond.
+        wrong:
+          a8=Q: Black's bishop takes the new queen.
         explain: If Black does not take, your bishop takes on d5 and the pawn still promotes.
       - type: move
         prompt: Clear the way for the d-pawn.
@@ -302,7 +355,11 @@ lessons:
         line: [Rxg8, Qxg8, d8=Q+, Qxd8, Rxd8]
         only: true
         notes: ["The rook that guarded d8 is gone. Promote with check."]
+        shows: [passed d7]
+        leads: [no-queens, ahead white 6]
         hint: Which black piece guards d8? Trade it.
+        wrong:
+          d8=Q+: Black's rook takes the new queen, because it still guards d8.
         explain: The black king takes the rook on d8. Then all the big pieces are gone, and you have a winning pawn ending with an extra pawn.
       - type: move
         prompt: Two sacrifices and a new queen, with mate.
@@ -310,5 +367,6 @@ lessons:
         line: [c7+, Kc8, Bd7+, Kxd7, c8=Q#]
         only: true
         notes: ["The king blocks the pawn. Drag it off."]
+        leads: [checkmate]
         hint: Push first. Then remove the king from c8.
         explain: The king was attracted to d7, where the new queen, the rook and the bishop on a3 cover every exit.

@@ -20,18 +20,37 @@ function load(): Map<string, Page> {
   walk(book as unknown as Page, [...START], 0)
   return (pages = found)
 }
-const read = (key: string, rating: number): BookMove[] =>
-  Object.entries((pages ?? load()).get(key) ?? {}).map(([uci, e]) => ({ uci, share: (e as number[])[band(rating)] || 0 })).filter((m) => m.share > 0).sort((a, b) => b.share - a.share)
+const read = (board: string[], turn: number, rating: number, allowed: (uci: string) => boolean): BookMove[] =>
+  Object.entries((pages ?? load()).get(board.join('') + turn) ?? {}).map(([uci, e]) => ({ uci, share: (e as number[])[band(rating)] || 0 })).filter((m) => m.share > 0 && allowed(m.uci)).sort((a, b) => b.share - a.share)
 
-/** What players of a rating choose after these moves from the usual start. Empty once the game has left the book. */
+/** The corner that a castling king goes toward, and null for any other move. */
+const corner = (board: string[], uci: string) => (/^e[18][gc][18]$/.test(uci) && /k/i.test(board[4 + 8 * (Number(uci[1]) - 1)]) ? (uci[2] === 'g' ? 'h' : 'a') + uci[1] : null)
+/** Whether a move takes in passing: a pawn changes its file and nothing stands where it goes. */
+function passes(board: string[], uci: string): boolean {
+  const at = (s: string) => board[s.charCodeAt(0) - 97 + 8 * (Number(s[1]) - 1)]
+  return uci[0] !== uci[2] && /p/i.test(at(uci)) && at(uci.slice(2)) === ' '
+}
+
+/** What players of a rating choose after these moves from the usual start. Empty once the game has left the book.
+ *  Positions are compared by their pieces alone, so moves that the game so far has ruled out are left out here. */
 export function usualMoves(history: string[], rating: number): BookMove[] {
   const board = [...START]
-  return history.every((m) => play(board, m)) ? read(board.join('') + (history.length % 2), rating) : []
+  if (!history.every((m) => play(board, m))) return []
+  const last = history.at(-1) ?? '', touched = (square: string) => history.some((m) => m.startsWith(square) || m.slice(2, 4) === square)
+  return read(board, history.length % 2, rating, (uci) => {
+    const rook = corner(board, uci)
+    if (rook) return !touched(uci.slice(0, 2)) && !touched(rook)
+    return !passes(board, uci) || last === uci[2] + (uci[3] === '6' ? '7' : '2') + uci[2] + uci[1]
+  })
 }
 export function usualMovesAt(fen: string, rating: number): BookMove[] {
-  const [rows, turn] = fen.split(' ')
-  const board = rows.split('/').reverse().join('').replace(/\d/g, (n) => ' '.repeat(+n))
-  return read(board + (turn === 'w' ? 0 : 1), rating)
+  const [rows, turn, castling = '-', ep = '-'] = fen.split(' ')
+  const board = [...rows.split('/').reverse().join('').replace(/\d/g, (n) => ' '.repeat(+n))]
+  return read(board, turn === 'w' ? 0 : 1, rating, (uci) => {
+    const rook = corner(board, uci)
+    if (rook) { const side = rook[0] === 'h' ? 'k' : 'q'; return castling.includes(turn === 'w' ? side.toUpperCase() : side) }
+    return !passes(board, uci) || ep === uci.slice(2, 4)
+  })
 }
 /** One of these moves, as often as people play it. */
 export function pickUsual(moves: BookMove[], random: () => number = Math.random): string | null {

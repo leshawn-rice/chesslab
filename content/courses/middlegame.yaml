@@ -84,6 +84,7 @@ lessons:
     minutes: 13
     practice: rookEndgame
     themes: [openFile, seventhRank, pieceActivity]
+    playOut: open-e-file
     steps:
       - type: text
         title: Rooks need roads
@@ -152,6 +153,7 @@ lessons:
     rating: [1300, 2000]
     practice: sacrifice
     themes: [kingAttack, pawnStorm, sicilianDefense]
+    playOut: dragon-white
     steps:
       - type: text
         title: Throw the pawns
@@ -285,6 +287,7 @@ lessons:
     rating: [1400, 2000]
     practice: discoveredAttack
     themes: [isolatedPawn, pawnBreak, pawnStructure]
+    playOut: isolated-pawn-attack
     steps:
       - type: text
         title: Two sides of one pawn
@@ -344,6 +347,7 @@ lessons:
     minutes: 12
     rating: [1500, 2000]
     themes: [minorityAttack, pawnStructure, queensGambit]
+    playOut: minority-attack
     steps:
       - type: text
         title: Attack where you are outnumbered
