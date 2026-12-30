@@ -9,7 +9,7 @@ import { START_FEN } from './position'
 import type { SiteAccount } from './sites'
 
 /** Where games go, and what holds there. Null until that server exists: then the app shows nothing about sharing, and sends nothing. */
-export interface ShareServer { url: string; /** How long the server keeps a file of games after making it. */ months: number }
+export interface ShareServer { url: string; /** About how long the server keeps a game, counted from its arrival: up to 92 days waiting and 270 days in a file. */ months: number }
 export const SHARE_SERVER: ShareServer | null = null
 /** What the page promises about publishing. */
 export const PUBLISHED = 'The games themselves stay private: they are not put online for others to download. Only the totals are published.'

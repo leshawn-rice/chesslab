@@ -34,7 +34,7 @@ test('games are shared only after typing the word, and exactly as shown', async 
 
     const box = page.getByTestId('share'), field = box.getByLabel('type SHARE'), button = box.getByRole('button', { name: 'Share my games' })
     await expect(box.getByRole('heading', { name: 'Sharing is off' })).toBeVisible()
-    await expect(box.getByText('is deleted 12 months after it is made')).toBeVisible()
+    await expect(box.getByText('deleted within about 12 months of arriving')).toBeVisible()
     await expect(box.getByTestId('share-text')).toContainText('"bot":"milo"')
     await snap('off')
     await field.fill('yes')
