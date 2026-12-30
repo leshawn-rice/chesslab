@@ -32,12 +32,15 @@ exports.afterAllArtifactBuild = ({ artifactPaths }) => {
   if (artifactPaths.some((f) => f.endsWith('.exe')) && !used) throw new Error('The installer was not compressed with scripts/compress.cjs.')
   // A .deb is an ar archive of three files. The one with the app is compressed again, because the tool that makes it only knows the levels of xz.
   for (const deb of artifactPaths.filter((f) => f.endsWith('.deb'))) execFileSync('bash', ['-euo', 'pipefail', '-c', `
-    cd "$(mktemp -d)"
-    before=$(ar t "$1")
-    ar p "$1" data.tar.xz | xz -dc | tee >(sha256sum > before) | xz -T0 --lzma2=preset=9e,${NUMBERS} > data.tar.xz
-    ar r "$1" data.tar.xz
-    test "$(ar t "$1")" = "$before"
-    ar p "$1" data.tar.xz | xz -dc | sha256sum | cmp - before
-    rm -r "$PWD"`, 'compress', resolve(deb)], { stdio: 'inherit' })
+    dir=$(mktemp -d)
+    cd "$dir"
+    cp "$1" new.deb
+    ar p new.deb data.tar.xz | xz -dc | tee >(sha256sum > before) | xz -T0 --lzma2=preset=9e,${NUMBERS} > data.tar.xz
+    ar r new.deb data.tar.xz
+    test "$(ar t new.deb)" = "$(ar t "$1")"
+    ar p new.deb data.tar.xz | xz -dc | sha256sum | cmp - before
+    mv new.deb "$1"
+    cd /
+    rm -r "$dir"`, 'compress', resolve(deb)], { stdio: 'inherit' })
   return []
 }
