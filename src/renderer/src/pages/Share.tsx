@@ -39,7 +39,7 @@ export function SharePage() {
             <li>the clock you picked, but not how long you thought</li>
             <li>your ChessLab rating to the nearest 100, if you have one</li>
             <li>if you linked Lichess or Chess.com, one rating from there to the nearest 100, and which site and time control it is for</li>
-            <li>the version of ChessLab</li>
+            <li>the version of ChessLab, and that it comes from the app</li>
           </ul>
         </div>
         <p><b>Never sent:</b> your name or usernames, when you played, anything about your computer, reviews, or what you wrote to the coach. There is also no number that stands for you, so no game says that it comes from the same person as another. With few people sharing, similar ratings could still hint at it.</p>
@@ -47,7 +47,7 @@ export function SharePage() {
       </section>
       <section className="card stack">
         <h2>Where it goes, and for how long</h2>
-        <p>To <b>{host}</b>, a server run by the developers of ChessLab. It stores the games on Microsoft Azure in the United States. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and keeps a scrambled copy in memory for up to a day. The address is not saved with the games or written to a log. Once a month it mixes the new games into one file. After that, nothing shows on which day a game arrived or which games came together.</p>
+        <p>To <b>{host}</b>, a server run by the developers of ChessLab. It stores the games on Microsoft Azure in the United States. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and keeps a scrambled copy in memory for up to a day. The address is not saved with the games or written to a log. Microsoft, as the host, may keep its own technical records. Once a month the server mixes the new games into one file. After that, nothing shows on which day a game arrived or which games came together.</p>
         <p>Every game is deleted within {months} months of arriving. If few games arrive, they can wait up to three months to be put into a file, and may be deleted without being used. After a file is deleted, only totals for each bot are left, such as how many games it won. {PUBLISHED} Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
         <p className="small muted">The privacy policy at freechesslab.com/privacy covers this too, and says how to reach the developers.</p>
       </section>

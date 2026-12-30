@@ -5,7 +5,10 @@ import { canShare, EXAMPLE, SHARE_WAIT, SHARE_WORD, sharedGame, shareTerms, type
 import type { Store } from './store.ts'
 
 const HOUR = 3600_000
-/** Between two requests, also after one without an answer, which may have arrived all the same. Full requests this far apart stay within what the server takes in a day. */
+/**
+ * Between two requests. Full requests this far apart stay within what the server takes in a day. The app looks once an hour, so in practice it is
+ * up to an hour more. When games arrive but the answer comes too late, they are sent again and count twice. The server may then say no until the next day.
+ */
 const GAP = 24 / Math.floor(MOST_GAMES_A_DAY / MOST_GAMES) * HOUR
 /** After the first try without an answer. The server stops when nobody needs it, and can take more than a minute to start. */
 const SOON = 5 * 60_000
