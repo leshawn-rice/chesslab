@@ -10,6 +10,7 @@ lessons:
   - id: cm-back-rank
     title: The back rank
     summary: When a king's own pawns lock it in.
+    objective: mate on the back row, and give your own king a way out
     minutes: 7
     practice: backRankMate
     steps:
@@ -17,12 +18,14 @@ lessons:
         prompt: Checkmate in one.
         fen: 6k1/5ppp/8/8/8/8/1Q3PPP/6K1 w - - 0 1
         line: [Qb8#]
+        leads: [checkmate]
         hint: Reach the eighth rank.
         explain: The pawns on f7, g7 and h7 are meant to protect the king. Here they trap it.
       - type: move
         prompt: Black guards the back rank twice. Mate in two.
         fen: 1r1r2k1/5ppp/8/8/8/8/3R1PPP/3R2K1 w - - 0 1
         line: [Rxd8+, Rxd8, Rxd8#]
+        leads: [checkmate]
         hint: You attack d8 twice. Start trading there.
         explain: Two attackers against one real defender. The last rook delivers mate.
       - type: move
@@ -32,6 +35,7 @@ lessons:
         line: [h3]
         accept: [h4, g3, g4, f3, f4]
         good: [Kf1]
+        leads: [piece p h3 white]
         hint: Move a pawn in front of your king.
         wrong:
           Rc7: Then rook to d1 is checkmate.
@@ -43,7 +47,7 @@ lessons:
         url: https://www.youtube.com/watch?v=Djsduvpk2Sw
         description: Back-rank mates and how to avoid them.
         watchFor: [When should you make an escape square?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-queen
     title: King and queen against king
     summary: The ending you will win most often.
@@ -70,7 +74,7 @@ lessons:
         url: https://www.youtube.com/watch?v=B4R3gF6pylc
         description: The whole method, step by step.
         watchFor: [When does the king start to help?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-rook
     title: King and rook against king
     summary: Slower than the queen, and just as certain.
@@ -101,10 +105,11 @@ lessons:
         url: https://www.youtube.com/watch?v=QNYyv4CZYpY
         description: The rook ending from start to finish.
         watchFor: [What is a waiting move for?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-famous
     title: Two famous mates
     summary: The quick one and the pretty one.
+    objective: recognize two mates that come up again and again
     minutes: 6
     practice: smotheredMate
     steps:
@@ -112,12 +117,14 @@ lessons:
         prompt: "The four-move checkmate: finish it."
         fen: r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4
         line: [Qxf7#]
+        leads: [checkmate]
         hint: The square f7 is guarded only by the king.
         explain: Try it once or twice for fun, but it fails against anyone who has seen it. Developing your pieces works against everybody.
       - type: move
         prompt: "The smothered mate: checkmate with a lone knight."
         fen: 6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1
         line: [Nf7#]
+        leads: [checkmate]
         hint: The black king has no free squares, and a knight's check cannot be blocked.
         wrong:
           Nxh7: The king can take the knight. Look for a check that nothing can answer.
@@ -128,7 +135,7 @@ lessons:
         url: https://www.youtube.com/watch?v=48i1112zy3w
         description: Three classic versions of the pattern.
         watchFor: [How do you get the enemy pieces to block their own king?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: cm-pawn
     title: Turn a pawn into a queen
     summary: King and pawn against king.
@@ -153,4 +160,4 @@ lessons:
         url: https://www.youtube.com/watch?v=JySK4_6x6Q4
         description: The most important idea in pawn endings.
         watchFor: [Who has to move when the kings face each other?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

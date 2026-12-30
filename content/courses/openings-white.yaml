@@ -10,9 +10,11 @@ lessons:
   - id: ow-italian
     title: The Italian Game
     summary: Quick development and a slow squeeze.
+    objective: develop quickly in the Italian Game, and prepare the center
     minutes: 14
     practice: fork
     themes: [italianGame, e4e5]
+    playOut: italian-center
     steps:
       - type: text
         title: The idea
@@ -28,6 +30,7 @@ lessons:
         after: 1. e4 e5
         line: [Nf3, Nc6, Bc4, Bc5, c3, Nf6, d3]
         notes: ["Black protects the pawn. Bring out the bishop.", "Black copies you. Now prepare the push d4 with a pawn.", "Black attacks e4. Protect it quietly."]
+        leads: [piece b c4 white, piece p c3 white]
         hint: "Knight, bishop, then the two small pawn moves."
         explain: This is called the Giuoco Pianissimo, the very quiet game. Next come castling, Re1, and often the knight trip b1-d2-f1-g3.
       - type: choice
@@ -43,6 +46,7 @@ lessons:
         line: [Nxe4, Nxe4, d5]
         good: [Bc5, Bb4]
         notes: ["White took back. Now fork two pieces with a pawn."]
+        leads: [piece p d5 black, piece b c4 white, piece n e4 white]
         hint: Take on e4 first. Then look for a pawn move that attacks two pieces.
         explain: The pawn attacks the bishop and the knight, so you regain the piece and own the center. Watch for this trick when you play White.
       - type: move
@@ -50,6 +54,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb6
         line: [e5]
         good: [d5]
+        leads: [piece p e5 white]
         hint: Both center pawns can attack a knight.
         wrong:
           Bxf7+: The attack is not ready. Your center is worth more than this check.
@@ -60,6 +65,7 @@ lessons:
         line: [Re1]
         accept: [h3, a4, Bb3, Nbd2]
         good: [Bg5, b4]
+        leads: [piece r e1 white, piece k g1 white]
         hint: Bring a rook to the center, or make room for the bishop.
         wrong:
           d4: Too early. After the trade on d4, your pawn on e4 needs help.
@@ -67,10 +73,12 @@ lessons:
   - id: ow-ruy
     title: The Ruy Lopez
     summary: Pressure that lasts all game.
+    objective: play the main line of the Ruy Lopez, and know its traps
     minutes: 15
     rating: [1200, 2000]
     practice: trappedPiece
     themes: [ruyLopez, e4e5]
+    playOut: ruy-center
     steps:
       - type: text
         title: The idea
@@ -86,6 +94,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6
         line: [Bb5, a6, Ba4, Nf6, O-O, Be7, Re1, b5, Bb3, d6, c3]
         notes: ["Black asks the bishop a question. Keep it, but step back.", "Black attacks e4. You can castle, because taking there is risky for Black.", "Now e4 does need protection.", "The bishop is attacked again. One more step.", "Black supports e5. Prepare d4, and give the bishop a home."]
+        leads: [piece b b3 white, piece p c3 white]
         hint: Bishop to b5, back to a4, then castle.
         explain: This position has been played for more than a century. White will play h3 and d4.
       - type: move
@@ -94,6 +103,7 @@ lessons:
         line: [Qd4, Nf3, Qxe4+]
         good: [Qg5]
         notes: ["The knight retreats and attacks you, but there is something to take with check."]
+        leads: [level]
         hint: Find a queen move that attacks both the knight and the pawn on e4.
         wrong:
           Bd6: You attack the knight, but it simply moves away, and you are still a pawn down. Look for a double attack with the queen.
@@ -103,6 +113,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. d4 b5 6. Bb3 Nxd4 7. Nxd4 exd4 8. Qxd4
         line: [c5, Qd5, Be6, Qc6+, Bd7, Qd5, c4]
         notes: ["White threatens mate on f7 and the rook on a8. Block and hit the queen.", "A check. Block it and hit the queen once more.", "The checks are over. Close the door."]
+        leads: [piece p c4 black, piece b b3 white]
         hint: Push the c-pawn with an attack on the queen.
         explain: The bishop has no way out. White should not take on d4 with the queen here.
       - type: move
@@ -110,6 +121,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Ne7
         line: [O-O]
         accept: [Nc3, c3, Bc4, Ba4, Nbd2, d4, c4, h3]
+        leads: [piece k g1 white]
         hint: If you take the pawn, what does c6 do?
         wrong:
           Nxe5: Black plays c6 and attacks your bishop. When it moves, Qa5 with check wins the knight.
@@ -120,6 +132,7 @@ lessons:
         line: [Qa5+, Nc3, Qxe5]
         only: true
         notes: ["The check is blocked. The knight has no defender."]
+        leads: [ahead black 2]
         hint: Find a queen move that attacks along the row, with check.
         wrong:
           d5: A good move in many positions, but there is a whole piece to win.
@@ -130,11 +143,13 @@ lessons:
         line: [Re1, Nd6, Nxe5]
         good: [d4]
         notes: ["The knight has gone back and attacks your bishop. Take in the center."]
+        leads: [level]
         hint: A rook belongs on the open file.
         explain: You have your pawn back, and the open file is yours. The sharper d4 leads to the famous Berlin endgame.
   - id: ow-queens-gambit
     title: The Queen's Gambit
     summary: Offer a pawn that Black cannot keep.
+    objective: win back the pawn in the Queen's Gambit, and take the center
     minutes: 15
     practice: fork
     themes: [queensGambit, d4d5]
@@ -154,12 +169,15 @@ lessons:
         line: [Nc3, Nf6, Bg5, Be7, e3, O-O, Nf3]
         good: [Nf3]
         notes: ["Black protects d5 again. Pin the defender.", "Black breaks the pin. Open the way for your other bishop.", "Black has castled. Finish with the last knight."]
+        shows: [tension c4 d5]
+        leads: [tension c4 d5]
         hint: Add pressure to d5, first with the knight and then by pinning Black's knight.
         explain: White has easy development. The next moves are Rc1, Bd3 and castling, with pressure on d5 and the c-file.
       - type: move
         prompt: Black took the pawn and tried to hold on to it. Punish that.
         after: 1. d4 d5 2. c4 dxc4 3. e3 b5 4. a4 c6 5. axb5 cxb5
         line: [Qf3]
+        leads: [piece q f3 white]
         hint: The long diagonal to a8 has just opened.
         explain: The rook on a8 cannot be saved without giving up a piece. Black should let the pawn on c4 go.
       - type: move
@@ -167,6 +185,7 @@ lessons:
         after: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Nbd7 5. cxd5 exd5 6. Nxd5
         line: [Nxd5, Bxd8, Bb4+, Qd2, Bxd2+, Kxd2, Kxd8]
         notes: ["White took the queen. You have a check that wins her back.", "White had only one way to block. Take with check.", "Now collect the bishop."]
+        leads: [ahead black 2]
         hint: Take the knight, even though it leaves your queen hanging.
         explain: You come out a full piece ahead. A piece pinned to the queen can still move if the threat is big enough.
       - type: move
@@ -174,6 +193,7 @@ lessons:
         after: 1. d4 d5 2. c4 Nf6 3. cxd5 Nxd5
         line: [e4]
         good: [Nf3]
+        leads: [piece p d4 white, piece p e4 white]
         hint: The knight on d5 has no pawn to hold it there.
         explain: White has the ideal center, and the knight has to move again. Nf3 first, stopping e5, is even more careful. Support d5 with a pawn when you play Black.
       - type: move
@@ -182,6 +202,7 @@ lessons:
         line: [Nxd5, cxd5, Bc7]
         only: true
         notes: ["Black took the knight, and the c-file is open. Where is the queen?"]
+        leads: [piece b c7 white]
         hint: The pawn on c6 protects d5, but it also keeps the c-file closed for your rook.
         wrong:
           Bxe4: This gives up your good bishop, and Black gets a strong pawn on e4.
@@ -192,14 +213,17 @@ lessons:
         after: 1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6
         line: [Bxc4, c5, O-O]
         notes: ["Black attacks your center. King first."]
+        leads: [level, piece k g1 white]
         hint: Your bishop's road is open.
         explain: You have the pawn back, a safe king and one more center pawn than Black. You will play for e4.
   - id: ow-london
     title: The London System
     summary: One setup against almost everything.
+    objective: set up the London, and use its knight on e5
     minutes: 13
     rating: [900, 1700]
     themes: [londonSystem, d4d5]
+    playOut: london-attack
     steps:
       - type: text
         title: The pyramid
@@ -216,6 +240,7 @@ lessons:
         line: [Bf4, Nf6, e3, c5, c3, Nc6, Nd2, e6, Ngf3]
         good: [Nf3, c4]
         notes: ["The bishop is out. Now you may close the door behind it.", "Black attacks d4. Support the pyramid.", "Develop the queen's knight, but do not block the c3 pawn.", "And the other knight."]
+        leads: [piece b f4 white, piece p e3 white, piece p c3 white]
         hint: Bishop first, then the small pawn moves.
         explain: Next come Bd3 and castling. A knight on e5, backed by the pawn on f4 or by the bishop, is the start of an attack on the king.
       - type: choice
@@ -229,6 +254,7 @@ lessons:
         after: 1. d4 d5 2. Bf4 Nf6 3. e3 e6 4. Nf3 Bd6 5. Bg3 O-O 6. Bd3 b6 7. Nbd2 Bb7
         line: [Ne5]
         good: [O-O, c3, Qe2, a4]
+        leads: [piece n e5 white]
         hint: Which central square do your pawn and bishop both cover?
         wrong:
           Bxh7+: Black's knight on f6 takes back and also guards h5, so your queen cannot join. You are only giving up a bishop.
@@ -238,6 +264,7 @@ lessons:
         after: 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. Nf3 Nc6 5. Nbd2 Qb6
         line: [dxc5, Qxb2, Rb1]
         notes: ["Black took the pawn. Hit the queen."]
+        leads: [piece r b1 white]
         hint: There is a pawn you can take with an attack on the queen.
         wrong:
           Rb1: Your rook is stuck guarding a pawn, and Black takes over the center.
@@ -249,6 +276,7 @@ lessons:
         line: [Nxd7, Qxd7, Ne5]
         good: [h5, Ng5]
         notes: ["Your other knight takes over, and gains time."]
+        leads: [piece n e5 white, not piece n d7 black]
         hint: Two knights want the square e5, but only one is needed there.
         wrong:
           Bxe4: This gives up your attacking bishop, and Black's pawn chases your knight.
@@ -257,6 +285,7 @@ lessons:
   - id: ow-sicilian
     title: Facing the Sicilian
     summary: Open the center and use your lead in development.
+    objective: open the center against the Sicilian, and use your lead in development
     minutes: 14
     rating: [1200, 2000]
     practice: pin
@@ -276,6 +305,7 @@ lessons:
         line: [Nf3, d6, d4, cxd4, Nxd4, Nf6, Nc3]
         good: [Nc3, c3]
         notes: ["Now strike in the center.", "Take back with the knight.", "Black attacks e4. Protect it and develop."]
+        leads: [piece n d4 white, half-open-file d white]
         hint: Bring out the knight, then push the queen pawn two squares.
         explain: Nearly every main line starts here. Your plans include castling queenside and pushing the g- and h-pawns.
       - type: move
@@ -283,6 +313,7 @@ lessons:
         after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Ng4
         line: [Bb5+, Bd7, Qxg4]
         notes: ["The bishop blocked, but it was guarding something, and now it is pinned."]
+        leads: [ahead white 3]
         hint: Start with a check on the diagonal to e8.
         explain: The bishop on d7 is pinned to the king, so it cannot take your queen. You have won a knight.
       - type: choice
@@ -296,6 +327,7 @@ lessons:
         line: [e5, dxe5, Qxd8+, Nxd8, Nb5]
         good: [O-O, Bf4]
         notes: ["Black took the pawn. Now trade queens. It costs Black the right to castle or a move with the knight.", "Two threats at once. Look at c7."]
+        leads: [no-queens, piece n b5 white]
         hint: A pawn sacrifice opens the d-file.
         wrong:
           Ng5: Black closes the diagonal with e6, and your knight is misplaced.
@@ -305,6 +337,7 @@ lessons:
         after: 1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 e5
         line: [Nb5]
         good: [Nf3]
+        leads: [piece n b5 white]
         hint: Black can no longer guard d6 with a pawn.
         explain: The threat is a check on d6. After d6, White has a lasting grip on the d5 square.
       - type: move
@@ -312,11 +345,14 @@ lessons:
         after: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e6 7. f3 Be7 8. Qd2 O-O 9. O-O-O Nc6
         line: [g4]
         good: [h4, Kb1, Nxc6]
+        shows: [opposite-castling]
+        leads: [piece p g4 white]
         hint: Your pawns on the kingside have no king to protect.
         explain: This is the English Attack. Next come g5, chasing the knight, and h4-h5.
   - id: ow-french-caro
     title: Facing the French and Caro-Kann
     summary: Take space with e5, then look after d4.
+    objective: take space with e5, and protect the chain behind it
     minutes: 14
     rating: [1100, 1900]
     practice: discoveredAttack
@@ -337,6 +373,7 @@ lessons:
         line: [e5, c5, c3, Nc6, Nf3]
         good: [Nc3, Nd2]
         notes: ["Black hits the base of the chain. Support it.", "Another attacker on d4. Add a defender."]
+        leads: [chain d4 e5]
         hint: Push the king pawn past Black's pawn.
         explain: Your center holds. You will look for play on the kingside, where your pawn on e5 points.
       - type: move
@@ -344,6 +381,7 @@ lessons:
         after: 1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Bd3 cxd4 7. cxd4 Nxd4 8. Nxd4 Qxd4
         line: [Bb5+, Bd7, Qxd4]
         notes: ["Black blocks the check. The way to the queen is open."]
+        leads: [ahead white 8]
         hint: Move the bishop with check. What stands behind it?
         explain: A discovered attack. Your bishop left the d-file with check, and your queen took theirs.
       - type: move
@@ -352,6 +390,7 @@ lessons:
         line: [e5, Bf5, Nf3, e6, Be2]
         good: [Nc3, exd5, Nd2]
         notes: ["Black's bishop gets out, unlike in the French. Develop.", "Prepare to castle."]
+        leads: [chain d4 e5]
         hint: The same push as against the French.
         explain: This is the Short Variation. White castles and keeps a small, lasting space advantage.
       - type: move
@@ -360,6 +399,8 @@ lessons:
         line: [g4, Be4, f3, Bg6, h5]
         only: true
         notes: ["The bishop is running. Chase it with a pawn.", "One more push. Count the bishop's squares."]
+        shows: [chain d4 e5]
+        leads: [piece p h5 white, piece b g6 black]
         hint: Use your kingside pawns, one after the other.
         wrong:
           Bd3: Black trades bishops and has no problems.
@@ -370,6 +411,7 @@ lessons:
         after: 1. e4 e6 2. d4 d5 3. Nc3 Bb4
         line: [e5, c5, a3, Bxc3+, bxc3]
         notes: ["Black hits d4. Ask the bishop what it wants.", "Take back toward the center."]
+        leads: [chain d4 e5]
         hint: The same push as in the other lines.
         wrong:
           f3: "This opens the diagonal to your own king. Black takes on e4, and a check on h4 follows."
@@ -380,11 +422,13 @@ lessons:
         line: [Nf3, Nf6, Bd3, Be7, O-O]
         good: [Bd3, Nc3, c4, Bf4]
         notes: ["Next, the bishop toward h7.", "And the king."]
+        leads: [piece k g1 white]
         hint: Simple development is enough.
         explain: The position is even and open. The side that develops with more purpose will be better.
   - id: ow-kings-pawn-others
     title: Facing the Scandinavian, Pirc and Modern
     summary: Space, quick development, and a few sharp traps.
+    objective: meet the Scandinavian, the Pirc and the Modern with quick development
     minutes: 14
     rating: [900, 1800]
     practice: fork
@@ -404,6 +448,7 @@ lessons:
         after: 1. e4 d5
         line: [exd5, Qxd5, Nc3, Qa5, d4, Nf6, Nf3]
         notes: ["Attack the queen.", "Now take the center.", "Develop toward castling."]
+        leads: [piece q a5 black, piece n c3 white]
         hint: Take first, then use the queen as a target.
         wrong:
           e5: It is playable, but Black gets a French with the bishop outside. Accept the gift instead.
@@ -414,6 +459,7 @@ lessons:
         line: [g4, Bg6, Ne5]
         good: [b4, Bd2]
         notes: ["The knight is free. Put it where it threatens the bishop and eyes c4."]
+        leads: [piece n e5 white]
         hint: Push the pawn at the bishop.
         wrong:
           Be2: Safe, and it ends the pin, but you miss the chance to win time.
@@ -423,6 +469,8 @@ lessons:
         after: 1. e4 d5 2. exd5 Qxd5 3. Nc3 Qe5+
         line: [Be2]
         good: [Nge2]
+        shows: [check]
+        leads: [piece b e2 white]
         hint: The knight on g1 would like to come to f3 with an attack on the queen.
         wrong:
           Qe2: A queen trade throws away your lead in development.
@@ -433,6 +481,7 @@ lessons:
         line: [d4, Nxd5, c4]
         good: [Nf3, Bb5+, Be2, Nc3]
         notes: ["The knight stands in the center without support."]
+        leads: [piece p c4 white, piece p d4 white]
         hint: Do not cling to the extra pawn.
         explain: White has a broad center and easy moves. Continue with Nf3 and Be2.
       - type: move
@@ -441,6 +490,7 @@ lessons:
         line: [Nc3, g6, Be3, Bg7, Qd2]
         good: [Bd3, f3]
         notes: ["Black's plan is clear. Yours is Be3 and Qd2.", "Line up with the bishop."]
+        leads: [piece q d2 white, piece b e3 white]
         hint: Protect e4 first.
         wrong:
           e5: Too early. After dxe5 and a queen trade you have no more than equality.
@@ -450,6 +500,7 @@ lessons:
         after: 1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Be3 Bg7 5. Qd2 Ng4
         line: [Bg5]
         good: [Bf4]
+        leads: [piece b g5 white]
         hint: The bishop can step to a square where it attacks something.
         wrong:
           O-O-O: You allow Black to take the bishop you need for the attack.
@@ -460,6 +511,7 @@ lessons:
         line: [Bxf7+, Kxf7, Ng5+, Kf6, Qf3#]
         only: true
         notes: ["The king took. Bring the knight.", "The king went forward. Finish it."]
+        leads: [checkmate]
         hint: Black's queen has no squares, and neither has the king.
         explain: If the king goes back to e8 or f8, Ne6 wins the queen. Remember this whenever Black puts a knight on d7 too early.
       - type: choice
@@ -470,6 +522,7 @@ lessons:
   - id: ow-more
     title: "Evans Gambit, Four Knights and Catalan"
     summary: Three more openings, from a sharp gambit to quiet pressure.
+    objective: give a pawn for fast play, and win it back at the right moment
     minutes: 14
     rating: [900, 1900]
     practice: fork
@@ -487,6 +540,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4
         line: [c3, Ba5, d4]
         notes: ["The bishop has moved three times. Use the time."]
+        leads: [piece p c3 white, piece p d4 white]
         hint: "Chase the bishop with a pawn, and then use the center."
         explain: "White has a broad center and open lines. The computer calls it about level, and Black has to be careful."
       - type: move
@@ -495,6 +549,7 @@ lessons:
         line: [Qh5, g6, Qxe5]
         good: [Qb3]
         notes: ["The mate is stopped. What else did the queen look at?"]
+        leads: [level]
         hint: "Your bishop looks at f7. Which queen move threatens mate there, and attacks something else?"
         wrong:
           Qxd8+: "Trading queens ends your attack, and you are still a pawn behind."
@@ -513,6 +568,7 @@ lessons:
         line: [Nxe5, Nxe5, d4]
         good: [Bc4, Bb5, Be2]
         notes: ["The knight took back. Now attack the knight and the bishop with one pawn."]
+        leads: [piece p d4 white, piece n e5 black, piece b c5 black]
         hint: "Give a knight for a moment, and get a piece back with a pawn."
         explain: "The pawn attacks the bishop and the knight. This is called the fork trick, and Black can use it as well."
       - type: move
@@ -521,6 +577,7 @@ lessons:
         line: [Ne7+, Kh8, Bxg7+, Kxg7, Qg5+, Kh8, "Qf6#"]
         only: true
         notes: ["Open the king up.", "The queen joins with check.", "Finish it."]
+        leads: [checkmate]
         hint: "Do not take the bishop on f3. Which of your pieces can give check?"
         explain: "White moves first, so White's attack comes first. A check has to be answered, and cannot be copied."
       - type: text
@@ -536,6 +593,7 @@ lessons:
         after: 1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O dxc4 7. Qc2 b5 8. a4 c6 9. axb5 cxb5
         line: [Ng5]
         only: true
+        leads: [piece n g5 white]
         hint: "Open the long diagonal for your bishop. What does your queen look at?"
         wrong:
           Ne5: "The diagonal is open, but there is no threat against the king, so Black can block with the knight on d5."

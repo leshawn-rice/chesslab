@@ -19,7 +19,7 @@ lessons:
         url: https://www.youtube.com/watch?v=nYKFuKWIU98
         description: "Finding targets."
         watchFor: ["Pause and find every unprotected piece."]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-2
     title: "Forks"
     summary: "The different kinds of fork."
@@ -32,7 +32,7 @@ lessons:
         url: https://www.youtube.com/watch?v=mbiR0tcdqBY
         description: "The different kinds of fork."
         watchFor: ["Which two targets are attacked?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-3
     title: "Pins"
     summary: "Four kinds of pin."
@@ -45,7 +45,7 @@ lessons:
         url: https://www.youtube.com/watch?v=VjwSudAqLn8
         description: "Four kinds of pin."
         watchFor: ["What stands behind the pinned piece?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-4
     title: "Skewers"
     summary: "Winning the piece at the back."
@@ -58,7 +58,7 @@ lessons:
         url: https://www.youtube.com/watch?v=ZexQ1kow1MM
         description: "Winning the piece at the back."
         watchFor: ["How is this different from a pin?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-5
     title: "Discovered attacks"
     summary: "Two threats from one move."
@@ -71,7 +71,7 @@ lessons:
         url: https://www.youtube.com/watch?v=nMADfn1scbI
         description: "Two threats from one move."
         watchFor: ["Which piece uncovers the attack?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-6
     title: "Double attacks"
     summary: "Seeing double attacks before they happen."
@@ -84,7 +84,7 @@ lessons:
         url: https://www.youtube.com/watch?v=g5eAKfi7-k8
         description: "Seeing double attacks before they happen."
         watchFor: ["Could you have prevented it a move earlier?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-7
     title: "Double check"
     summary: "A check that only a king move can answer."
@@ -97,7 +97,7 @@ lessons:
         url: https://www.youtube.com/watch?v=yaYdP9av-qU
         description: "A check that only a king move can answer."
         watchFor: ["Why must the king move?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-8
     title: "Back-rank mates"
     summary: "The most common mate of all."
@@ -110,7 +110,7 @@ lessons:
         url: https://www.youtube.com/watch?v=Djsduvpk2Sw
         description: "The most common mate of all."
         watchFor: ["Which defender can be lured away?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vt-9
     title: "Smothered mates"
     summary: "Mate with a lone knight."
@@ -123,4 +123,4 @@ lessons:
         url: https://www.youtube.com/watch?v=48i1112zy3w
         description: "Mate with a lone knight."
         watchFor: ["Which sacrifice comes first?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

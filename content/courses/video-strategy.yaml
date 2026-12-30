@@ -19,7 +19,7 @@ lessons:
         url: https://www.youtube.com/watch?v=K_-Yt2NxTU4
         description: "A simple order for looking at moves."
         watchFor: ["List every check and capture before unpausing."]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vs-2
     title: "Calculation techniques"
     summary: "Looking further ahead."
@@ -32,7 +32,7 @@ lessons:
         url: https://www.youtube.com/watch?v=-OoPm17P8xA
         description: "Looking further ahead."
         watchFor: ["Hold the final position in your head. Whose move is it?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vs-3
     title: "Candidate moves"
     summary: "Choosing which moves deserve your time."
@@ -45,7 +45,7 @@ lessons:
         url: https://www.youtube.com/watch?v=5rEqhhYYOrQ
         description: "Choosing which moves deserve your time."
         watchFor: ["Name three candidates before the answer is shown."]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vs-4
     title: "Weak squares and outposts"
     summary: "Squares that no pawn can defend."
@@ -57,7 +57,7 @@ lessons:
         url: https://www.youtube.com/watch?v=jEehFvnO3ZA
         description: "Squares that no pawn can defend."
         watchFor: ["Which squares can no longer be guarded by a pawn?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vs-5
     title: "Isolated pawns"
     summary: "Playing with and against a lone pawn."
@@ -69,7 +69,7 @@ lessons:
         url: https://www.youtube.com/watch?v=LV0vbgeRVtY
         description: "Playing with and against a lone pawn."
         watchFor: ["Which side wants to trade pieces?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vs-6
     title: "Pawn structure"
     summary: "A grandmaster lecture on pawn structure."
@@ -82,4 +82,4 @@ lessons:
         url: https://www.youtube.com/watch?v=yG7zRx-ZpKg
         description: "A grandmaster lecture on pawn structure."
         watchFor: ["What plan does the pawn structure suggest?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

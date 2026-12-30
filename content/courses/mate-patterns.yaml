@@ -10,6 +10,7 @@ lessons:
   - id: mp-rook-knight
     title: Rook and knight
     summary: Anastasia, the Arabian mate and the hook.
+    objective: mate with a rook and a knight that work together
     minutes: 11
     practice: anastasiaMate
     themes: [arabianMate, hookMate, anastasiaMate, checkmatePatterns]
@@ -28,6 +29,7 @@ lessons:
         line: [Qxh7+, Kxh7, Rh3#]
         only: true
         notes: ["The king is on the h-file, and the knight guards g6 and g8."]
+        leads: [checkmate]
         hint: Give up the queen.
         wrong:
           Rh3: A quiet move gives Black time to run. Make every move a check.
@@ -38,6 +40,7 @@ lessons:
         line: [Ne2+, Kh2, Rh8#]
         only: true
         notes: ["The king went to the edge."]
+        leads: [checkmate]
         hint: The knight goes to the square next to White's rooks, with check.
         explain: The knight on e2 covers g1 and g3, and the rook takes the file.
       - type: move
@@ -46,6 +49,7 @@ lessons:
         line: [Rxh7+, Kxh7, Qh3+, Qh5, Qxh5#]
         only: true
         notes: ["The king took. Bring the queen with check.", "Black can only block. Take."]
+        leads: [checkmate]
         hint: Sacrifice on h7.
         explain: It is Anastasia's mate again, with the queen on the h-file.
       - type: move
@@ -54,6 +58,7 @@ lessons:
         line: [Nf6+, Kh8, Rxh5+, Bh7, Rxh7#]
         only: true
         notes: ["The pawn on g7 is pinned by your rook, so it could not take.", "Black blocks. Take, and the knight protects you."]
+        leads: [checkmate]
         hint: Start with the knight on f6.
         explain: The rook on h7 is protected by the knight on f6, which also covers g8.
       - type: move
@@ -62,6 +67,7 @@ lessons:
         line: [Rh2+, Rxh2, Rxh2#]
         only: true
         notes: ["White had to take. The other rook repeats the move."]
+        leads: [checkmate]
         hint: The knight protects h2.
         explain: An Arabian mate on the edge of the board.
       - type: move
@@ -70,6 +76,7 @@ lessons:
         line: [Nxe1+, Rxe1, Rf2#]
         only: true
         notes: ["White took back. Your rook has a protected square."]
+        leads: [checkmate]
         hint: Which square does your pawn or knight protect?
         explain: The rook, the knight and the pawn support each other like links in a chain.
       - type: move
@@ -78,11 +85,13 @@ lessons:
         line: [Rg7+, Ke8, Rg8+, Kd7, Rd8#]
         only: true
         notes: ["The king ran to e8. Follow.", "It has one square left. Take it away."]
+        leads: [checkmate]
         hint: Start on the seventh row.
         explain: The knight protected the rook on d8. Remember the shape.
   - id: mp-bishops
     title: Mates with bishops
     summary: Boden, the opera and Pillsbury.
+    objective: use the long lines of your bishops to mate
     minutes: 11
     practice: bodenMate
     themes: [bodenMate, operaMate, morphysMate, pillsburysMate, checkmatePatterns]
@@ -100,6 +109,7 @@ lessons:
         line: [Rxc3+, bxc3, Ba3#]
         only: true
         notes: ["The pawn moved out of the way. Cross the diagonals."]
+        leads: [checkmate]
         hint: The pawn on b2 guards a3. Pull it away with a sacrifice on c3.
         explain: The bishops on a3 and h7 cut like a pair of scissors.
       - type: move
@@ -108,6 +118,7 @@ lessons:
         line: [Bxg6+, Ke7, Ba3+, c5, Bxc5#]
         only: true
         notes: ["The king has one way. The other bishop now.", "The pawn could not hold."]
+        leads: [checkmate]
         hint: Check with the bishop on d3 first.
         explain: The bishops cover everything around the king, and Black's own pieces do the rest.
       - type: move
@@ -116,6 +127,7 @@ lessons:
         line: [Nc7+, Rxc7, Rd8#]
         only: true
         notes: ["The rook took. What did it leave?"]
+        leads: [checkmate]
         hint: The knight opens the d-file with a check.
         wrong:
           Nb6: The knight move opens the file too, but it is not check, and Black has time.
@@ -126,6 +138,7 @@ lessons:
         line: [Qxg7+, Rxg7, Rxg7#]
         only: true
         notes: ["The rook had to take the queen."]
+        leads: [checkmate]
         hint: The bishop on d4 looks at g7.
         wrong:
           Rxa8: You win a rook, but you miss a mate.
@@ -136,6 +149,7 @@ lessons:
         line: [Rc7+, Kf8, Bd6#]
         only: true
         notes: ["The king stepped back to its row."]
+        leads: [checkmate]
         hint: The rook check comes first.
         explain: The rook covers the seventh row, and the bishop gives mate from d6.
       - type: move
@@ -144,11 +158,13 @@ lessons:
         line: [Rd1+, Kf2, Bc5+, Kg3, Rg1#]
         only: true
         notes: ["The king went up. Bring the bishop.", "It has to go on. Return with the rook."]
+        leads: [checkmate]
         hint: Start on the back row.
         explain: The bishop covers f2 and g1, and the rook mates from below.
   - id: mp-queen
     title: Mates with the queen
     summary: Dovetail, swallow's tail and epaulettes.
+    objective: mate with the queen when a king's own pieces block its way
     minutes: 10
     practice: dovetailMate
     themes: [dovetailMate, swallowstailMate, epauletteMate, checkmatePatterns]
@@ -166,6 +182,7 @@ lessons:
         fen: 8/1p4pk/p2Q4/5p2/1K3P2/P1P5/1P2q3/8 b - - 6 45
         line: [Qb5#]
         only: true
+        leads: [checkmate]
         hint: Look at the squares diagonally behind the white king. Who stands there?
         explain: White's own pawns blocked the exits, and your pawn protects the queen.
       - type: move
@@ -174,13 +191,17 @@ lessons:
         line: [Qd4+, Kf5, Qf4#]
         only: true
         notes: ["The king has fewer squares now. Go in front of it."]
+        leads: [checkmate]
         hint: Drive the king toward its own pieces.
+        wrong:
+          Qxe6+: The king takes back. The queens are gone, and Black is a pawn ahead.
         explain: Black's queen and pawns took the last squares from their own king.
       - type: move
         prompt: You are Black. A dovetail mate in one move.
         fen: 4Q3/3PK1pk/1q4pp/8/p1P3P1/P6P/8/8 b - - 8 55
         line: [Qf6#]
         only: true
+        leads: [checkmate]
         hint: Which square next to the king is diagonal and protected?
         explain: The pawn on g7 protects your queen, and White's own queen and pawn block the way out.
       - type: move
@@ -189,6 +210,7 @@ lessons:
         line: [Qd7+, Kg6, Qf7#]
         only: true
         notes: ["The king went up. Move next to it."]
+        leads: [checkmate]
         hint: Check along the seventh row.
         explain: The pawn on e6 protects your queen.
       - type: move
@@ -197,6 +219,7 @@ lessons:
         line: [Be5+, f4, Qxf4#]
         only: true
         notes: ["White blocked. Take the blocker."]
+        leads: [checkmate]
         hint: Check on the diagonal to h2.
         explain: The bishop protects your queen on f4. White's king is boxed in by its own pawns.
       - type: move
@@ -205,11 +228,13 @@ lessons:
         line: [h3+, Kg3, Qg1#]
         only: true
         notes: ["The king has stepped up. Slip behind it."]
+        leads: [checkmate]
         hint: Use the h-pawn.
         explain: White's own pawns on f2, f3 and h2 and your pawns on g5 and h3 leave nothing free.
   - id: mp-rooks
     title: Mates with rooks
     summary: The blind swine and other rook pairs.
+    objective: mate with two rooks on the seventh row or on neighboring files
     minutes: 8
     practice: blindSwineMate
     themes: [blindSwineMate, seventhRank, checkmatePatterns]
@@ -224,6 +249,7 @@ lessons:
         line: [Rh8+, Kg7, R1h7#]
         only: true
         notes: ["The king came forward. Follow with the other rook."]
+        leads: [checkmate]
         hint: Check on the back row first.
         explain: The first rook moved out of the way with a check, so the second one could mate.
       - type: move
@@ -232,6 +258,7 @@ lessons:
         line: [Rh8+, Kg7, R2h7#]
         only: true
         notes: ["Now the second rook."]
+        leads: [checkmate]
         hint: Only a check keeps Black busy.
         wrong:
           Rxg6+: Check, but the king escapes, and Black's attack arrives.
@@ -242,6 +269,7 @@ lessons:
         line: [Rxg3+, Kh2, Rhxh3#]
         only: true
         notes: ["The king went to the h-file."]
+        leads: [checkmate]
         hint: The pawn on f2 is pinned by your bishop.
         wrong:
           Rxh3: You take a bishop, but there is a mate if you take in the other order.

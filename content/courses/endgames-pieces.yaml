@@ -10,6 +10,7 @@ lessons:
   - id: em-wrong-bishop
     title: The wrong bishop
     summary: A bishop and a pawn ahead, and still a draw.
+    objective: reach the corner that the bishop does not control
     minutes: 8
     rating: [1200, 1800]
     practice: endgame
@@ -30,8 +31,24 @@ lessons:
         fen: 6k1/8/8/6KP/4B3/8/8/8 b - - 0 1
         line: [Kg7]
         accept: [Kh8]
+        shows: [passed h5]
+        leads: [piece k g7 black]
         hint: Stay next to h8.
         explain: Shuffle between g8, g7 and h8. White can only stalemate you.
+      - type: move
+        prompt: Black's king is further away this time. White's bishop moves on light squares, and h8 is dark. Get there in time.
+        fen: 8/8/8/3k3P/8/8/4B1K1/8 b - - 0 1
+        view: black
+        line: [Ke6, h6, Kf7, Bh5+, Kg8]
+        only: true
+        shows: [passed h5]
+        leads: [piece k g8 black]
+        notes: ["The pawn runs. One more step brings you next to it.", "White gives a check. Where do you want to go?"]
+        hint: Take the shortest way to the corner in front of the pawn.
+        wrong:
+          Kd6: One step behind. After h6 the pawn is faster than your king.
+          Ke5: This looks active, but the pawn goes to h6 and you are too late.
+        explain: The king reaches the dark corner, and White's bishop and pawn cannot drive it out.
       - type: text
         title: This is a fortress
         fen: 7k/8/8/6KP/4B3/8/8/8 w - - 0 1
@@ -48,6 +65,7 @@ lessons:
   - id: em-bishop-stops
     title: One bishop against passed pawns
     summary: A bishop stops a pawn from the other end of the board.
+    objective: stop a passed pawn with a bishop from far away
     minutes: 8
     rating: [1100, 1700]
     practice: bishopEndgame
@@ -65,6 +83,8 @@ lessons:
         fen: 4K3/8/8/B7/4k3/7p/8/8 w - - 0 1
         line: [Bc7]
         only: true
+        shows: [passed h3]
+        leads: [piece b c7 white]
         hint: The pawn has to cross h2. Which diagonal covers it?
         explain: The bishop covers h2 from c7. If the pawn steps there, you take it, and a lone king cannot win.
       - type: move
@@ -72,6 +92,8 @@ lessons:
         fen: 3K4/8/3B4/5k2/8/3p4/8/8 w - - 0 1
         line: [Bb4]
         only: true
+        shows: [passed d3]
+        leads: [piece b b4 white]
         hint: Cover d2, and stay where the king cannot reach you.
         wrong:
           Bf4: The king simply takes the bishop.
@@ -110,6 +132,7 @@ lessons:
   - id: em-opposite
     title: Opposite-colored bishops
     summary: A drawing weapon in the endgame, an attacking one before it.
+    objective: hold a draw with opposite-colored bishops by blocking the pawn
     minutes: 10
     rating: [1400, 2000]
     practice: endgame
@@ -129,13 +152,19 @@ lessons:
         fen: 8/4B3/5P2/1b6/8/2K5/8/6k1 b - - 0 1
         line: [Be8]
         only: true
+        shows: [opposite-bishops, passed f6]
+        leads: [piece b e8 black]
         hint: The pawn has to step on f7. What color is that square?
+        wrong:
+          Bd7: White pushes to f7, and your bishop is on the wrong side of the pawn.
         explain: The pawn must cross a light square, and White's dark-squared bishop can never chase yours away from it.
       - type: move
         prompt: The same idea against a b-pawn. You are Black.
         fen: 8/8/1P6/8/8/1b6/k4B1K/8 b - - 0 1
         line: [Bd5]
         only: true
+        shows: [opposite-bishops, passed b6]
+        leads: [piece b d5 black]
         hint: Which light square does the pawn have to cross?
         explain: From d5 the bishop guards b7. White can protect that square only with his king, and then you give up your bishop for the pawn.
       - type: choice
@@ -210,6 +239,7 @@ lessons:
   - id: em-knight-pawn
     title: Knight against a passed pawn
     summary: Blocks, forks and the trouble with rook pawns.
+    objective: stop a passed pawn with a knight, by a block or a fork
     minutes: 9
     rating: [1200, 1900]
     practice: knightEndgame
@@ -227,13 +257,19 @@ lessons:
         line: [Ng5, g1=Q, Nf3+]
         only: true
         notes: ["Let it promote. Then what?"]
+        shows: [passed g2]
+        leads: [check]
         hint: You cannot stop the pawn. From which square can the knight fork the king and g1?
+        wrong:
+          Kg3: Black promotes with check. Your knight has to be ready for that.
         explain: The new queen is lost to the fork. If Black does not promote, the knight comes to h3 or f3 and holds the pawn.
       - type: move
         prompt: The pawn is on e2, and Black's king is far away. Which square stops it?
         fen: 8/8/4K1k1/8/8/8/3Np3/8 w - - 0 1
         line: [Nf3]
         only: true
+        shows: [passed e2]
+        leads: [piece n f3 white]
         hint: The pawn has to go to e1. Cover that square.
         explain: The knight covers e1 from f3. If the pawn promotes, the knight takes it.
       - type: move
@@ -242,6 +278,7 @@ lessons:
         line: [Nc5, a2, Nb3#]
         only: true
         notes: ["Black has closed his own cage."]
+        leads: [checkmate]
         hint: Do not take away his last move. Which knight move prepares a check on b3?
         explain: A king shut in the corner by its own rook pawn can be mated by a knight, with the king's help.
       - type: choice
@@ -253,6 +290,7 @@ lessons:
   - id: em-two-bishops
     title: Mate with two bishops
     summary: Drive the king to a corner as a team.
+    objective: drive a king into the corner with two bishops, and avoid stalemate
     minutes: 9
     rating: [1300, 2000]
     practice: mateIn2
@@ -273,11 +311,24 @@ lessons:
         fen: 1k6/8/1K6/5B2/3B4/8/8/8 w - - 0 1
         line: [Be5+, Ka8, Be4#]
         notes: ["The corner. Now the other bishop."]
+        shows: [no-queens]
+        leads: [checkmate]
         hint: Your light-squared bishop already guards c8. Check with the other one.
         explain: Your king covers a7 and b7, and the bishops do the rest.
+      - type: move
+        prompt: The other corner. Mate in two, but be careful. One natural move ends the game at once.
+        fen: 8/8/8/8/8/B7/2K5/k4B2 w - - 0 1
+        line: [Bb2+, Ka2, Bc4#]
+        leads: [checkmate]
+        notes: ["The king has one square. Now the other bishop."]
+        hint: Black's king must always have a move, unless it is in check.
+        wrong:
+          Bc4: The king is not in check and has nowhere to go. That is stalemate, and the game is a draw.
+        explain: Check first, and close the last diagonal afterward. With two bishops, stalemate is the main danger near the corner.
   - id: em-bishop-knight
     title: Mate with bishop and knight
     summary: The hardest of the basic mates, in three stages.
+    objective: mate with a bishop and a knight in the corner of the right color
     minutes: 12
     rating: [1500, 2000]
     practice: mateIn3
@@ -311,7 +362,10 @@ lessons:
         fen: 2B5/k2K4/8/8/1N6/8/8/8 w - - 0 1
         line: [Kc7, Ka8, Bb7+, Ka7, "Nc6#"]
         notes: ["Your king takes b8 and b6 away. The corner is all that is left.", "Now a7 is the only square, and your knight can reach a check there."]
+        leads: [checkmate]
         hint: Your king guards b6 and b8 from one square.
+        wrong:
+          Bb7: The king simply takes the bishop, and a knight alone cannot mate.
         explain: Bishop, knight and king each guard something, and nothing is left over. Every mate with these pieces needs all three.
       - type: text
         title: The knight draws a W
@@ -326,6 +380,7 @@ lessons:
         fen: 5k2/5N2/5K2/5B2/8/8/8/8 w - - 0 1
         line: [Bh7, Ke8, Ne5, Kd8, Ke6]
         notes: ["The king can no longer step to g8. It has to leave.", "Black tries to run away. Your king keeps up on the sixth row."]
+        leads: [piece k e6 white]
         hint: The king would like to go to g8. Which of your pieces can guard that square from a distance?
         explain: Black is on the way to the other side, and your pieces go along. If the king had turned back to f8, the mate would only have come sooner.
       - type: move
@@ -333,6 +388,7 @@ lessons:
         fen: 8/2k4B/4K3/4N3/8/8/8/8 w - - 0 1
         line: [Nd7, Kb7, Bd3]
         notes: ["The next point of the W. The knight guards b6, and also b8 and c5."]
+        leads: [piece b d3 white]
         hint: Continue the W with the knight first. Then put the bishop where it guards a6, b5 and c4.
         explain: This is the moment that decides it. The king looks free, but your three pieces hold every way out. It has to go back to the edge, and then to a8.
       - type: text
@@ -349,6 +405,7 @@ lessons:
   - id: em-two-knights
     title: Two knights are not enough
     summary: Why the last mate cannot be forced, and how to hold the draw.
+    objective: step away from the one square where two knights can mate
     minutes: 5
     rating: [1200, 2000]
     practice: knightEndgame
@@ -371,10 +428,24 @@ lessons:
         view: white
         line: [Kf8]
         only: true
+        shows: [check]
+        leads: [piece k f8 black]
         hint: Where can the other knight give checkmate?
         wrong:
           Kh8: White plays the knight to f7, and it is checkmate.
         explain: Out of the corner, and the danger is over. Whenever you have the choice, step away from the corner.
+      - type: move
+        prompt: Check again, this time on the other side of the board. You are Black. Where does the king go?
+        fen: 8/8/8/2N5/8/2N5/k1K5/8 b - - 0 1
+        view: black
+        line: [Ka3]
+        only: true
+        shows: [check]
+        leads: [piece k a3 black]
+        hint: Look at what the knights can do next if you go to the corner.
+        wrong:
+          Ka1: The corner is the trap. White mates at once with Nb3.
+        explain: Along the edge you are safe. Two knights can mate only if you walk into the corner yourself.
       - type: text
         title: When a pawn hurts
         md: |
