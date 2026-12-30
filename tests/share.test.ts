@@ -122,12 +122,15 @@ describe('sharing', () => {
   it('waits while the internet is off or missing, and a day when the server is busy', async () => {
     const s = sharer(); s.start('SHARE'); store.saveGame(game('g')); s.status(); pass(25)
     off = true; await s.tick(); expect(sent).toHaveLength(0)
-    off = false; answer = async () => { throw new Error('no network') }; await s.tick(); pass(5); await s.tick()
+    off = false; answer = async () => { throw new Error('no network') }; expect(await s.tick()).toBe(5 * 60_000); await s.tick()
     expect(sent).toHaveLength(1)
-    answer = async () => new Response(null, { status: 503 }); pass(3); await s.tick(); expect(s.status().problem).toContain('in a day')
-    pass(23); await s.tick(); expect(sent).toHaveLength(2)
+    // One more try soon, and then hours later.
+    pass(0.1); expect(await s.tick()).toBeUndefined(); pass(7); await s.tick()
+    expect(sent).toHaveLength(2)
+    answer = async () => new Response(null, { status: 503 }); pass(1); await s.tick(); expect(s.status().problem).toContain('in a day')
+    pass(23); await s.tick(); expect(sent).toHaveLength(3)
     answer = async () => new Response(null, { status: 202 }); pass(1); await s.tick()
-    expect(sent).toHaveLength(3)
+    expect(sent).toHaveLength(4)
     expect(s.status()).toMatchObject({ sent: 1, problem: null })
   })
   it('keeps games when the server does not answer in time', async () => {
@@ -135,6 +138,8 @@ describe('sharing', () => {
     answer = () => new Promise((_, no) => sent.at(-1)!.init.signal!.addEventListener('abort', () => no(new Error('too slow'))))
     await s.tick()
     expect(s.status().waiting).toHaveLength(1)
+    answer = async () => new Response(null, { status: 504 }); pass(0.1); await s.tick()
+    expect(s.status()).toMatchObject({ problem: null, waiting: [{ id: 'g' }] })
     answer = async () => new Response(null, { status: 202 }); pass(8); await s.tick()
     expect(s.status()).toMatchObject({ sent: 1, waiting: [] })
   })

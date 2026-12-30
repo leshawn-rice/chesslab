@@ -7,11 +7,15 @@ import type { Store } from './store.ts'
 const HOUR = 3600_000
 /** Between two requests, also after one without an answer, which may have arrived all the same. Full requests this far apart stay within what the server takes in a day. */
 const GAP = 24 / Math.floor(MOST_GAMES_A_DAY / MOST_GAMES) * HOUR
+/** After the first try without an answer. The server stops when nobody needs it, and can take more than a minute to start. */
+const SOON = 5 * 60_000
+/** A gateway in front of the server gave up on it. */
+const UNANSWERED = [0, 502, 504]
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 /** Answers that say these games will never be taken. */
 const NEVER = [400, 413, 422]
 /** Kept as one setting. */
-interface Sharing { terms: string; /** Games sent since it was turned on. */ sent: number; /** The earliest time for the next request. */ next?: string; problem?: string }
+interface Sharing { terms: string; /** Games sent since it was turned on. */ sent: number; /** The earliest time for the next request. */ next?: string; /** The last try had no answer. */ silent?: boolean; problem?: string }
 
 const read = (s: Settings): Sharing | null => {
   try { const x = JSON.parse(s.sharing ?? '') as Sharing; return typeof x.terms === 'string' && typeof x.sent === 'number' ? x : null } catch { return null }
@@ -83,9 +87,9 @@ export class Sharer {
   }
   cancel(): void { this.sending?.abort() }
 
-  /** Sends what is due, at most one request. Called now and then. */
-  async tick(): Promise<void> {
-    const { server, net, offline, patience = 30_000 } = this.deps
+  /** Sends what is due, at most one request. Called now and then. Returns how many milliseconds later to call it again, if that is soon. */
+  async tick(): Promise<number | void> {
+    const { server, net, offline, patience = 90_000 } = this.deps
     let s = this.agreed()
     if (!server || !s) return
     const due = this.note().filter((w) => Date.parse(w.sends) <= this.now().getTime()).slice(0, MOST_GAMES)
@@ -109,7 +113,11 @@ export class Sharer {
     } else if (NEVER.includes(status)) {
       mark('skipped')
       this.save({ terms, sent, next: later(24 * HOUR), problem: `The server did not accept ${one ? 'a game' : `${due.length} games`}. ChessLab will not send ${one ? 'it' : 'them'} again.` })
-    } else if (status) this.save({ terms, sent, next: later(24 * HOUR), problem: 'The server was not ready. ChessLab tries again in a day.' })
-    else this.save({ ...s, next: later(GAP) })
+    } else if (!UNANSWERED.includes(status)) this.save({ terms, sent, next: later(24 * HOUR), problem: 'The server was not ready. ChessLab tries again in a day.' })
+    else {
+      const again = !s.silent
+      this.save({ ...s, silent: again, next: later(again ? SOON : GAP) })
+      if (again) return SOON
+    }
   }
 }

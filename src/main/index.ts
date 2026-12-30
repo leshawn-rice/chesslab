@@ -327,7 +327,7 @@ let newest: string | null = null
 let checking: AbortController | null = null
 /** Does nothing unless the person turned sharing on. */
 const sharer = new Sharer({ store: () => store, server: testHost ? { url: `${testHost}/v1/games`, months: 12 } : SHARE_SERVER, app: app.getVersion(), net: (url, init) => net.fetch(url, init), offline })
-const share = () => { if (!quitting) void sharer.tick().catch((e) => { if (!quitting) console.error('Games could not be shared:', e) }) }
+const share = () => { if (!quitting) void sharer.tick().then((soon) => { if (soon) setTimeout(share, soon + 1000).unref() }).catch((e) => { if (!quitting) console.error('Games could not be shared:', e) }) }
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
