@@ -47,8 +47,9 @@ export function SharePage() {
       </section>
       <section className="card stack">
         <h2>Where it goes, and for how long</h2>
-        <p>To <b>{host}</b>, a server run by the developers of ChessLab. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and does not save it. Once a month it mixes the new games into one file. After that, nothing shows on which day a game arrived or which games came together.</p>
-        <p>Every game is deleted within about {months} months of arriving. If few games arrive, they can wait up to three months to be put into a file, and may be deleted without being used. After a file is deleted, only totals for each bot are left, such as how many games it won. {PUBLISHED} Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
+        <p>To <b>{host}</b>, a server run by the developers of ChessLab. It stores the games on Microsoft Azure in the United States. Like any server, it sees your internet address when games arrive. It uses the address only to limit how much one sender can send, and keeps a scrambled copy in memory for up to a day. The address is not saved with the games or written to a log. Once a month it mixes the new games into one file. After that, nothing shows on which day a game arrived or which games came together.</p>
+        <p>Every game is deleted within {months} months of arriving. If few games arrive, they can wait up to three months to be put into a file, and may be deleted without being used. After a file is deleted, only totals for each bot are left, such as how many games it won. {PUBLISHED} Because nothing says which games are yours, a game that was sent cannot be found and deleted earlier.</p>
+        <p className="small muted">The privacy policy at freechesslab.com/privacy covers this too, and says how to reach the developers.</p>
       </section>
       <section className="card stack">
         <h2>Why</h2>

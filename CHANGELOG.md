@@ -6,6 +6,7 @@ What is new in each version. The Release workflow puts the part about a version 
 
 In progress.
 
+- You can share your finished games against the bots with ChessLab's developers, to help get the bots' ratings right. It is off until you turn it on. The page about it is under **Privacy** in Settings, in "What ChessLab sends, and when". It says what is sent, where and for how long, and shows each game's exact text for a day before it goes out.
 - "Played like" in a review is closer to the players' ratings. It now compares each move with what people of every rating do in similar positions, from 62,272 Lichess games. A single game moves the number less than before.
 - When the coach's setup finishes, its card can no longer say that the coach is off although it is on.
 - The Windows installer is 9% smaller, and the `.deb` 10%. The app is the same, only better compressed, so installing takes a few seconds longer.

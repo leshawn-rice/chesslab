@@ -34,7 +34,7 @@ test('games are shared only after typing the word, and exactly as shown', async 
 
     const box = page.getByTestId('share'), field = box.getByLabel('type SHARE'), button = box.getByRole('button', { name: 'Share my games' })
     await expect(box.getByRole('heading', { name: 'Sharing is off' })).toBeVisible()
-    await expect(box.getByText('deleted within about 12 months of arriving')).toBeVisible()
+    await expect(box.getByText('deleted within 12 months of arriving')).toBeVisible()
     await expect(box.getByTestId('share-text')).toContainText('"bot":"milo"')
     await snap('off')
     await field.fill('yes')
@@ -87,7 +87,7 @@ test('games are shared only after typing the word, and exactly as shown', async 
   }
 })
 
-test('a version without a server says nothing about sharing', async () => {
+test('the app as it is released names the real server, and puts no game on the list by itself', async () => {
   const profile = mkdtempSync(join(tmpdir(), 'chesslab-share-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
   delete env.ELECTRON_RUN_AS_NODE
@@ -96,13 +96,15 @@ test('a version without a server says nothing about sharing', async () => {
   try {
     const page = await app.firstWindow()
     await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.evaluate(() => { location.hash = '/settings' })
-    await page.getByText('What ChessLab sends, and when').click()
-    await expect(page.getByText('ChessLab has no accounts')).toBeVisible()
-    await expect(page.getByText('Sharing games')).toHaveCount(0)
+    await save(page, 'one')
     await page.evaluate(() => { location.hash = '/settings/share' })
-    await expect(page.getByText('This version of ChessLab cannot share games.')).toBeVisible()
-    await expect(page.getByLabel('type SHARE')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Sharing is off' })).toBeVisible()
+    await expect(page.getByText('api.freechesslab.com')).toBeVisible()
+    // Nothing is turned on in this test, because the server is real.
+    expect(await page.evaluate(() => (window as any).chesslab.invoke('share:status'))).toMatchObject({ on: false, asksAgain: false, waiting: [], sent: 0 })
+    const db = new DatabaseSync(join(profile, 'chesslab.sqlite'))
+    expect(db.prepare('SELECT count(*) n FROM shared').get()).toEqual({ n: 0 })
+    db.close()
   } finally {
     await app.close()
     rmSync(profile, { recursive: true, force: true })

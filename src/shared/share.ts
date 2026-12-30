@@ -8,9 +8,9 @@ import { CLOCKS, GAME_FORMAT, MOST_MOVES, type SharedGame } from './game-format'
 import { START_FEN } from './position'
 import type { SiteAccount } from './sites'
 
-/** Where games go, and what holds there. Null until that server exists: then the app shows nothing about sharing, and sends nothing. */
-export interface ShareServer { url: string; /** About how long the server keeps a game, counted from its arrival: up to 85 days waiting and 270 days in a file. */ months: number }
-export const SHARE_SERVER: ShareServer | null = null
+/** Where games go, and what holds there. The page about sharing and https://freechesslab.com/privacy have to say the same. With null, the app shows nothing about sharing and sends nothing. */
+export interface ShareServer { url: string; /** How long the server keeps a game at most, counted from its arrival: up to 85 days waiting and 270 days in a file. */ months: number }
+export const SHARE_SERVER: ShareServer | null = { url: 'https://api.freechesslab.com/v1/games', months: 12 }
 /** What the page promises about publishing. */
 export const PUBLISHED = 'The games themselves stay private: they are not put online for others to download. Only the totals are published.'
 /** Raise this when a promise on the page changes. */

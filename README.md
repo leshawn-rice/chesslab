@@ -5,7 +5,7 @@
 >
 > ChessLab is and always will be free, open-source software.
 
-An app for learning chess, from the first move to a rating of about 2000. It needs no account, and your games and progress stay on your computer. It is free software under the AGPL.
+An app for learning chess, from the first move to a rating of about 2000. It needs no account, and your games and progress stay on your computer unless you choose to send something. It is free software under the AGPL.
 
 ## What is in it
 
@@ -59,7 +59,9 @@ To copy another player, open **Play** and choose **Copy a player**. ChessLab sen
 
 Games, progress and settings are in the file `chesslab.sqlite`. On Windows it is in `%APPDATA%\chesslab`, and on Linux in `~/.config/chesslab`. API keys are encrypted for your account. On Linux that takes a password store such as GNOME Keyring or KWallet, and without one ChessLab does not save keys. Nothing else is encrypted, so turn on disk encryption if your computer could be lost.
 
-ChessLab uses the internet for videos, online models, importing games and downloading endgame tables. **Privacy** in Settings lists what is sent to an online model, and has a switch to turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
+ChessLab uses the internet for videos, online models, importing games and downloading endgame tables. **Privacy** in Settings lists what is sent and when, and has a switch to turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
+
+You can share your finished games against the built-in bots with ChessLab's developers, who use them to check how strong the bots are. This is off, and ChessLab never asks for it. To read what is sent, where it goes and how long it is kept, open **What ChessLab sends, and when** under **Privacy** in Settings. The page behind the link there shows the exact text of each game, and turns sharing on only after you type a word.
 
 **Backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** under **Reset ChessLab**. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
 
