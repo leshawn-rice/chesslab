@@ -30,5 +30,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The package for ChessLab's website. A release publishes it.
+      - run: npm run shared
       # Every file has to name its author and license in REUSE.toml.
       - run: pipx run --spec 'reuse[charset-normalizer]==6.3.0' reuse lint

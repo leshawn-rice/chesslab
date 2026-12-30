@@ -53,9 +53,10 @@ for (const course of courses)
             if (s.type === 'move') {
               const g = new Chess(s.fen)
               for (const [ply, san] of s.line.entries()) {
+                // The other side answers by itself, and on a busy computer that can be over before anyone looks.
+                if (ply % 2) { g.move(san); continue }
                 await expect.poll(fen, { message: `${at} before ${san}` }).toBe(g.fen())
                 const m = g.move(san)
-                if (ply % 2) continue
                 await click(m.from)
                 await click(m.to)
                 if (m.promotion) await page.getByRole('button', { name: { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' }[m.promotion as string] }).click()

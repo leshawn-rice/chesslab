@@ -1,7 +1,6 @@
 // A finished game against one of ChessLab's bots, as the app and the website send it. The website and the server use this file as well, so it
 // needs nothing from the rest of the app but types.
-import type { Ending } from './ending'
-import type { Pace, Site } from './sites'
+import type { Ending, Pace, Site } from './game-words'
 
 /** Raise this when a field is added or changed. */
 export const GAME_FORMAT = 1

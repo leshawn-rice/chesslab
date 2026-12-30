@@ -1,12 +1,13 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
-import { BOOK_FROM, coachOpponent, type Bot, type CustomBot } from '@shared/bots'
+import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
 import { positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } from '@shared/review'
 import { RANK, UciEngine, type OpenEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
+import type { HouseTask } from './house-worker'
 import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
 const START = new Chess().fen()
@@ -36,7 +37,7 @@ export class BotManager {
     this.explorer = new UciEngine(paths.stockfish, true)
   }
 
-  private house(fen: string, level: HouseLevel, seen: string[]): Promise<string | null> {
+  private house(task: HouseTask): Promise<string | null> {
     if (!this.worker) {
       const w = new Worker(this.paths.houseWorker)
       const fail = (e: Error) => {
@@ -52,7 +53,7 @@ export class BotManager {
     const id = this.nextId++
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject })
-      this.worker!.postMessage({ id, fen, level, seen })
+      this.worker!.postMessage({ id, task })
     })
   }
 
@@ -72,7 +73,7 @@ export class BotManager {
     const legal = game.moves({ verbose: true }).map((m) => m.lan)
     const fen = game.fen()
 
-    const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && (rating ?? bot.rating ?? 1500) >= BOOK_FROM) || (bot.kind === 'stockfish' && !bot.full)
+    const usesBook = bot.kind === 'maia' || (bot.kind === 'stockfish' && !bot.full)
     if (usesBook && startFen === START) {
       const book = bookMove(moves, bot.openings, Math.random, rating ?? bot.rating ?? 1500)
       if (book) return { uci: book }
@@ -80,10 +81,10 @@ export class BotManager {
 
     // With a clock running, no move takes more than a small part of what is left.
     const within = (ms: number) => (left === undefined ? ms : Math.round(Math.min(ms, Math.max(30, left / 40))))
-    const own = (level: HouseLevel) => this.house(fen, { ...level, timeMs: within(level.timeMs) }, seen)
+    const own = (level: HouseLevel) => this.house({ fen, level: { ...level, timeMs: within(level.timeMs) }, seen })
     let uci: string | null = null
     let note: string | undefined
-    if (bot.kind === 'house') uci = await own(bot.level)
+    if (bot.kind === 'house') uci = await this.house({ bot: { name: bot.name, rating: rating ?? bot.rating ?? 1500, openings: bot.openings, level: { ...bot.level, timeMs: within(bot.level.timeMs) } }, moves, startFen })
     else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await own(OFF_BOOK)
     else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {

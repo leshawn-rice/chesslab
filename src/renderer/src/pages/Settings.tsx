@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { canUseModel } from '@shared/bots'
 import { QUALITIES, qualityOf, type Quality } from '@shared/review'
 import { useApp } from '../state'
-import { BOARD_COLORS } from '../components/Board'
+import { BOARD_COLORS, boardColors } from '@shared/board-colors'
 import { AudioSettings } from '../components/AudioSettings'
 import { UpdateSettings } from '../components/UpdateSettings'
 import { BackupSettings } from '../components/BackupSettings'
@@ -14,7 +14,8 @@ import { ReportSettings } from '../components/ReportSettings'
 import { ResetSettings } from '../components/ResetSettings'
 import { CoachSetup } from '../components/CoachSetup'
 import { MiniBoard } from '../components/MiniBoard'
-import { PIECE_SETS, SETS, type PieceSet } from '../components/pieces'
+import { PIECE_SETS, type PieceSet } from '../components/piece-sets'
+import { SETS } from '../components/pieces'
 import { useArrows } from '../components/useArrows'
 import { PageHeader, Segmented } from '../components/ui'
 
@@ -32,7 +33,7 @@ export function SettingsPage() {
   const board = settings.board ?? 'green'
   const pieces = settings.pieces ?? 'rounded'
   const quality = qualityOf(settings.analysis)
-  const colors = BOARD_COLORS[board] ?? BOARD_COLORS.green
+  const colors = boardColors(board)
   return (
     <div className="page narrow">
       <PageHeader title="Settings" section="settings" />

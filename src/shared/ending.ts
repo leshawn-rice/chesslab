@@ -1,7 +1,8 @@
 import type { GameRecord } from './api'
+import type { Ending } from './game-words'
 
-export const ENDINGS = ['Checkmate', 'Time', 'Resignation', 'Abandoned', 'Stalemate', 'Agreement', 'Repetition', '50-move rule', 'Insufficient material', 'Unfinished'] as const
-export type Ending = (typeof ENDINGS)[number]
+export { ENDINGS, type Ending } from './game-words'
+
 const WORDS: Array<[RegExp, Ending]> = [
   [/^Checkmate$/, 'Checkmate'], [/^Out of time/, 'Time'], [/ resigned$/, 'Resignation'], [/ left the game$/, 'Abandoned'], [/^Stalemate$/, 'Stalemate'],
   [/^Draw agreed$| accepted your draw offer$/, 'Agreement'], [/^Threefold repetition$/, 'Repetition'], [/^Fifty moves/, '50-move rule'], [/^Not enough pieces/, 'Insufficient material']
