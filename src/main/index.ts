@@ -384,11 +384,11 @@ const handlers: Handlers = {
     else await new Keys(store, safeStorage).save(origin, key.trim())
     return aiStatus()
   },
-  'bots:move': async ({ botId, rating, startFen, moves, plan }) => {
+  'bots:move': async ({ botId, rating, startFen, moves, plan, left }) => {
     const bot = findBot(botId)
     const own = bot.kind === 'double' && startFen === START_FEN ? trainer.doubleMove(botId, moves) : null
     if (own) return { uci: own.uci, note: botId === 'double' ? `From your games: you played this ${timesOf(own)} you were here.` : `From their games: ${bot.name} played this ${timesOf(own)} they were here.` }
-    return bots.move(bot, rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) })
+    return bots.move(bot, rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }, left)
   },
   'engine:hint': (fen) => bots.hint(fen),
   'engine:review': async (id, how) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coachOpponent } from '@shared/bots'
+import { BUILT_IN_BOTS, coachOpponent } from '@shared/bots'
 import { Chess } from 'chess.js'
 import { afterLead, closing, commentPrompt, factsOf, leadOf, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, topicsOf } from '@shared/answers'
@@ -18,7 +18,8 @@ describe('coach', () => {
     const blunders = [400, 500, 600, 700, 800, 900].map((r) => { const { bot } = coachOpponent(r); return bot.kind === 'house' ? bot.level.blunder : 0 })
     // Close to Otto it looks as far ahead as Otto does.
     const { bot } = coachOpponent(1900, 'attack')
-    expect(bot.kind === 'house' && bot.level.depth).toBe(6)
+    const otto = BUILT_IN_BOTS.find((b) => b.id === 'otto')!
+    expect(bot.kind === 'house' && otto.kind === 'house' && bot.level.depth === otto.level.depth).toBe(true)
     expect([...blunders].sort((a, b) => b - a)).toEqual(blunders)
   })
 
