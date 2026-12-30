@@ -18,6 +18,8 @@ In progress.
 - Stockfish runs in a process of ChessLab's own, so the option to run ChessLab as plain Node is off.
 - For Linux systems other than Ubuntu there is an AppImage, a single file that runs without being installed.
 - Ask the coach how safe a king is, who has more space, which squares are weak or which piece stands badly. It answers from the position on the board and gives its reasons.
+- Fifteen more middlegame positions to play out, and four newer master games, from the world championships of 2021, 2023 and 2024.
+- About 75 more lessons on tactics, openings and endgames say what you will learn, and their exercises are checked against that. Many lessons end with a position to play out against a bot.
 
 ## 0.9.0
 

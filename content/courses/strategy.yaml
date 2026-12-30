@@ -13,6 +13,7 @@ lessons:
     objective: find a square that no pawn can attack, and put a piece there
     minutes: 13
     themes: [outpost, weakSquares, pieceActivity]
+    playOut: najdorf-hole
     steps:
       - type: text
         title: A square no pawn can guard
@@ -346,6 +347,7 @@ lessons:
     minutes: 14
     rating: [1400, 2000]
     themes: [space, planning, kingsIndian, pawnBreak]
+    playOut: maroczy-bind
     steps:
       - type: text
         title: Room to move

@@ -41,6 +41,7 @@ lessons:
   - id: eq-cross-check
     title: Answer a check with a check
     summary: How the side with the pawn gets out of the checks.
+    objective: answer a check with a check that trades the queens
     minutes: 8
     rating: [1400, 2000]
     practice: queenEndgame
@@ -58,7 +59,11 @@ lessons:
         line: [Qe3+, Qxe3+, Kxe3, Kf6, c7]
         only: true
         notes: ["Take back.", "Black's king is too far away. Run."]
+        shows: [check]
+        leads: [no-queens, passed c7]
         hint: Block the check with your queen, and look at g5.
+        wrong:
+          Kg2: Black keeps giving checks, and you do not get out of them.
         explain: Without the queens, the pawn cannot be caught.
       - type: move
         prompt: In check again. The pawn is one step away.
@@ -66,6 +71,8 @@ lessons:
         line: [Qe2+, Qxe2+, Kxe2, Kd6, e8=Q]
         only: true
         notes: ["Take back.", "Black attacks the pawn, one move too late."]
+        shows: [check]
+        leads: [ahead white 9]
         hint: Which square blocks the check and attacks the black king along the e-file?
         explain: Every king move would have allowed a draw by more checks. The block with check wins.
       - type: choice
@@ -76,6 +83,7 @@ lessons:
   - id: em-queen-pawn
     title: Queen against a pawn on the seventh
     summary: A win against most pawns, a draw against four.
+    objective: stop a pawn on the seventh row with your queen, and know when it is a draw
     minutes: 10
     rating: [1400, 2000]
     practice: endgame
@@ -96,6 +104,8 @@ lessons:
         fen: 7Q/8/8/8/6K1/8/4p3/3k4 w - - 0 1
         line: [Qd4+, Kc2, Qe3, Kd1, Qd3+, Ke1, Kf3]
         notes: ["Pin down the pawn.", "Check, so that the king has to go to e1.", "The pawn is blocked. Use the moment."]
+        shows: [passed e2]
+        leads: [piece k f3 white, piece q d3 white]
         hint: Start with a check on the d-file.
         explain: Black's king stood in the pawn's way for one move, and that was enough. Now the pawn falls or you mate.
       - type: move
@@ -103,6 +113,8 @@ lessons:
         fen: 8/8/8/5K2/8/1Q6/2p5/1k6 b - - 0 1
         line: [Ka1]
         only: true
+        shows: [check, passed c2]
+        leads: [piece k a1 black]
         hint: What happens if the queen takes the pawn?
         wrong:
           Kc1: In front of the pawn you give White the free move he needs to bring his king.
@@ -112,6 +124,8 @@ lessons:
         fen: 8/K7/8/8/8/8/k1p5/5Q2 w - - 0 1
         line: [Qc1]
         only: true
+        shows: [passed c2]
+        leads: [piece q c1 white]
         hint: Stand in front of the pawn.
         explain: The queen blocks the pawn, and Black cannot chase her away without help. Now your king has all the time it needs.
       - type: choice
@@ -122,6 +136,7 @@ lessons:
   - id: eq-queen-rook
     title: Queen against rook
     summary: Separate the rook from its king, then fork them.
+    objective: separate the rook from its king, and win it with a fork
     minutes: 11
     rating: [1500, 2000]
     practice: queenRookEndgame
@@ -141,6 +156,7 @@ lessons:
         fen: 1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1
         line: [Qe5+, Ka8, Qa1+, Kb8, Qa5]
         notes: ["Now to the corner, with check.", "Back to a5, and it is Black's move."]
+        leads: [piece q a5 white, piece r b7 black]
         hint: "Go around with checks: e5, a1, and back to a5."
         explain: The same position as before, but now Black has to move. He has to give up the protection of the rook or walk into mate.
       - type: move
@@ -149,6 +165,7 @@ lessons:
         line: [Qe5+, Ka8, Qa1+, Kb8, Qb1+, Ka8, Qxh7]
         good: [Qb5+, Qd8+, Qb4+, Qd5]
         notes: ["Check again, closer to the target.", "Now one square covers both the king and h7."]
+        leads: [ahead white 9]
         hint: Use checks to reach the diagonal from b1 to h7.
         explain: The rook was far from its king, so it could not be protected. Queen against king is an easy win.
       - type: move
@@ -157,5 +174,8 @@ lessons:
         line: [Rg3+, Kb2, Rxa3]
         only: true
         notes: ["The king had to step off the row."]
+        leads: [ahead black 5]
         hint: The king and the queen are on the same row.
+        wrong:
+          Rb8: You only wait, and White is winning again. Your rook can do much more here.
         explain: A skewer. The defender should always look for checks like this one, and the attacker should keep the king and queen off the same line.

@@ -18,7 +18,7 @@ lessons:
         url: https://www.youtube.com/watch?v=3-n1TNsXi4Q
         description: "The board, the pieces and how to set them up."
         watchFor: ["Which corner is a light square?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vr-2
     title: "How the pieces move"
     summary: "How each piece moves and captures."
@@ -30,7 +30,7 @@ lessons:
         url: https://www.youtube.com/watch?v=6WD2NOJN4TQ
         description: "How each piece moves and captures."
         watchFor: ["How does a pawn capture?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vr-3
     title: "Special moves"
     summary: "Promotion, castling and en passant."
@@ -43,7 +43,7 @@ lessons:
         url: https://www.youtube.com/watch?v=0EqJeujhrpM
         description: "Promotion, castling and en passant."
         watchFor: ["When is castling not allowed?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vr-4
     title: "Your first game"
     summary: "Following along with a first game."
@@ -56,4 +56,4 @@ lessons:
         url: https://www.youtube.com/watch?v=cqa8Z2GSR80
         description: "Following along with a first game."
         watchFor: ["Pause before each move. What would you play?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

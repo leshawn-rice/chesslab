@@ -111,6 +111,7 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are wea
 | `npm test` | Rules engine, bots, courses, puzzles, ratings and storage |
 | `npm run test:e2e` | The real app, clicked through. One test plays a YouTube video, so it needs the internet |
 | `npx vite-node -c vitest.config.ts scripts/check-chess-sites.ts` | Imports from the real Chess.com and Lichess, with public accounts and about eight requests. Run it by hand, and not often. It lists what changed on a site |
+| `node scripts/check-videos.mjs` | Asks YouTube whether every linked video still exists and has the title and channel the lesson gives. `--update` writes the date into the courses |
 
 GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last two steps of a release may write, and only a version tag starts it, so a pull request never can.
 

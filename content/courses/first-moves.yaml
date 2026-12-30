@@ -43,7 +43,7 @@ lessons:
         url: https://www.youtube.com/watch?v=3-n1TNsXi4Q
         description: A master introduces the board and the pieces.
         watchFor: [Which corner square should be light?, Where does the queen start?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: fm-lines
     title: Rook, bishop and queen
     summary: The three pieces that slide.
@@ -122,7 +122,7 @@ lessons:
         url: https://www.youtube.com/watch?v=6WD2NOJN4TQ
         description: All of the moves again, shown by a teacher.
         watchFor: [How does a pawn capture?, Which piece can jump?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: fm-check
     title: Check, and three ways out
     summary: What to do when your king is attacked.
@@ -249,7 +249,7 @@ lessons:
         url: https://www.youtube.com/watch?v=0EqJeujhrpM
         description: The three special moves, demonstrated.
         watchFor: [When is castling not allowed?]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: fm-win
     title: Win your first ending
     summary: Two rooks against a lone king.

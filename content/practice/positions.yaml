@@ -548,3 +548,138 @@
   brief: Your position is solid. Finish developing and free your game.
   plan: [Develop the knight to f6 and castle., Break with c5 when your pieces are ready., Trade pieces if you feel short of space.]
   moves: e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7 h5 Bh7 Bd3 Bxd3 Qxd3 e6 Bf4
+- id: open-e-file
+  title: Fight for the open file
+  kind: middlegame
+  side: white
+  level: 900
+  goal: play
+  brief: The e-file is open, and nobody owns it yet. The rest of the position is the same for both sides.
+  plan: [Bring a rook to e1 before Black uses the file., Trade pieces only when you keep the file., Look for a square on e5 for your knight.]
+  moves: e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6 O-O O-O Bg5 Bg4 Nbd2 Nbd7 c3 c6
+- id: philidor-space
+  title: Use more space
+  kind: middlegame
+  side: white
+  level: 800
+  goal: play
+  brief: Your pieces have more room than Black's. Do not trade without a reason.
+  plan: [Support e4 and push f4., Put a bishop on f3 and a rook on e1., "Keep pieces on the board, because Black is short of room."]
+  moves: e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Be2 O-O O-O Re8
+- id: bishop-pair-four-knights
+  title: Play with the bishop pair
+  kind: middlegame
+  side: white
+  level: 1100
+  goal: play
+  brief: You have two bishops, and your c-pawns are doubled. Open the position for the bishops.
+  plan: [Prepare d4 with a rook on e1., Keep both bishops., Move the bishop back when a knight attacks it.]
+  moves: e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 O-O O-O d3 d6 Bg5 Bxc3 bxc3 Qe7
+- id: ruy-exchange-majority
+  title: An early queen trade
+  kind: middlegame
+  side: white
+  level: 1400
+  goal: play
+  brief: The queens are gone. You have four pawns against three on the kingside, and Black has the two bishops.
+  plan: [Bring the pieces out and connect the rooks., "Trade bishops when you can, because Black's pair is strong.", Push your kingside pawns later to make a passed pawn.]
+  moves: e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4 c5 Nb3 Qxd1 Rxd1 Bg4 f3 Be6
+- id: french-space-attack
+  title: Attack with a space advantage
+  kind: middlegame
+  side: white
+  level: 1500
+  goal: play
+  brief: Your pawn on e5 takes the square f6 away from Black. The kings are on different sides.
+  plan: [Push h4 or bring the queen toward the kingside., Take on c5 if it gives your knight the square d4., "Watch Black's pawns on the queenside, and count who is faster."]
+  moves: e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 Bxe7 Qxe7 f4 O-O Nf3 c5 Qd2 Nc6 O-O-O a6
+- id: nimzo-doubled-pawns
+  title: Attack doubled pawns
+  kind: middlegame
+  side: black
+  level: 1500
+  goal: play
+  brief: White has the two bishops and a big center. The front pawn on c4 cannot be protected by another pawn.
+  plan: ["Put a knight on a5 and a bishop on a6, both aimed at c4.", Keep the center closed so that the bishops have little to do., "Stop White's kingside attack in time, with f5 or f6."]
+  moves: d4 Nf6 c4 e6 Nc3 Bb4 a3 Bxc3+ bxc3 c5 e3 Nc6 Bd3 O-O Ne2 b6 e4 Ne8 O-O Ba6 f4
+- id: maroczy-bind
+  title: Hold a bind
+  kind: middlegame
+  side: white
+  level: 1600
+  goal: play
+  brief: Your pawns on c4 and e4 keep Black from playing d5. Make that count.
+  plan: [Develop with a rook on c1 or d1 and the queen on d2., Answer trades calmly. The bind stays on the board., Push c5 or play Nd5 when it wins something.]
+  moves: e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6 c4 Bg7 Be3 Nf6 Nc3 O-O Be2 d6 O-O Bd7
+- id: kings-indian-queenside
+  title: Break through on the queenside
+  kind: middlegame
+  side: white
+  level: 1600
+  goal: play
+  brief: The center is closed. Black will attack your king, so you have to be faster on the other side.
+  plan: [Prepare c5 with b4 or with a knight on d3., Open the c-file and bring a rook there., Look at Black's kingside pawns before every slow move.]
+  moves: d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6 d5 Ne7
+- id: scheveningen-counterplay
+  title: Counterplay on the c-file
+  kind: middlegame
+  side: black
+  level: 1600
+  goal: play
+  brief: White is getting ready to attack your king. Your chances are on the queenside and in the center.
+  plan: [Trade on d4 and push b5., Use the c-file and look at the pawn on c2., Answer an attack on the wing with a break in the center.]
+  moves: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e6 Be2 Qc7 O-O Be7 f4 O-O Kh1 Nc6 Qe1
+- id: stonewall-e4
+  title: Settle on e4
+  kind: middlegame
+  side: black
+  level: 1500
+  goal: play
+  brief: Your pawns hold e4 but leave a hole on e5. Use your square before White uses the other one.
+  plan: [Put a knight on e4., "Find work for the bishop on c8, on b7 or by way of d7 and e8.", Attack on the kingside when White's pieces are busy elsewhere.]
+  moves: d4 f5 g3 Nf6 Bg2 e6 Nf3 d5 O-O Bd6 c4 c6 b3 Qe7 Ne5 O-O Bb2
+- id: against-hanging-pawns
+  title: Play against hanging pawns
+  kind: middlegame
+  side: white
+  level: 1700
+  goal: play
+  brief: Black's pawns on c5 and d5 stand side by side, with no pawn to protect them.
+  plan: [Line up rooks against the two pawns., Trade pieces that protect them., "Push e4 or b3 at the right moment, to make one pawn move."]
+  moves: d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bg5 h6 Bh4 O-O e3 b6 cxd5 Nxd5 Bxe7 Qxe7 Nxd5 exd5 Rc1 Be6 Qa4 c5 Qa3 Rc8 Bb5 a6 dxc5 bxc5 O-O Ra7
+- id: grunfeld-center
+  title: Attack a big center
+  kind: middlegame
+  side: black
+  level: 1700
+  goal: play
+  brief: White owns the center. Your pieces are placed to attack it.
+  plan: ["Aim everything at d4: the bishop, the knight and the c-pawn.", Trade on d4 and use the open c-file., "Provoke the pawns to move forward, and then attack what they leave behind."]
+  moves: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Bc4 c5 Ne2 Nc6 Be3 O-O O-O
+- id: benoni-majority
+  title: Push a queenside majority
+  kind: middlegame
+  side: black
+  level: 1800
+  goal: play
+  brief: You have three pawns against two on the queenside, and White has more pawns in the center.
+  plan: [Prepare b5 with a6 and a rook on b8., Press the pawn on e4 along the e-file., Watch out for White's push to e5.]
+  moves: d4 Nf6 c4 c5 d5 e6 Nc3 exd5 cxd5 d6 e4 g6 Nf3 Bg7 Be2 O-O O-O Re8 Nd2 Nbd7 a4
+- id: queens-gambit-big-center
+  title: Build a center with f3 and e4
+  kind: middlegame
+  side: white
+  level: 1800
+  goal: play
+  brief: The c-file is half open, but this time you play in the center. The knight on e2 leaves the f-pawn free.
+  plan: ["Push f3, and then e4 when it is well supported.", Bring the rooks behind the center pawns., Do not hurry with e4 if your d-pawn becomes weak.]
+  moves: d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 Nbd7 Nge2 Re8 O-O Nf8
+- id: hedgehog
+  title: Wait, then strike
+  kind: middlegame
+  side: black
+  level: 1800
+  goal: play
+  brief: White has more space, but your small pawns leave nothing to attack. Keep still until you can break.
+  plan: [Place the queen on c7 or b8 and the rooks on c8 and e8., Prepare b5 or d5. One of them will free you., Do not push without a reason.]
+  moves: c4 c5 Nf3 Nf6 g3 b6 Bg2 Bb7 O-O e6 Nc3 Be7 d4 cxd4 Qxd4 d6 Rd1 a6 b3 Nbd7 e4
