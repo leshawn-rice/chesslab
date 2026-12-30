@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import { SHARED_BOTS } from '@shared/bots'
-import { GAME_FORMAT, MOST_MOVES } from '@shared/game-format'
+import { CLOCKS, GAME_FORMAT, MOST_GAMES_A_DAY, MOST_MOVES } from '@shared/game-format'
 import { canShare, EXAMPLE, sharedGame } from '@shared/share'
 import { settingsFrom } from '../src/main/backup'
 import { Sharer } from '../src/main/share'
@@ -11,11 +11,11 @@ import { Store } from '../src/main/store'
 const moves = EXAMPLE.moves, HOUR = 3600_000
 const game = (id: string, over: Partial<GameRecord> = {}): GameRecord => ({
   id, createdAt: '2027-01-10T12:00:00.000Z', updatedAt: '2027-01-10T12:30:00.000Z', botId: 'milo', botName: 'Milo', botRating: 800, playerColor: 'w', startFen: new Chess().fen(), moves, result: '1-0', ending: 'Milo resigned',
-  clock: { minutes: 10, increment: 5 }, timeLeft: [123456, 654321], assisted: false, evals: null, ...over
+  clock: { minutes: 10, increment: 0 }, timeLeft: [123456, 654321], assisted: false, evals: null, ...over
 })
 let store: Store, now: Date, sent: Array<{ url: string; init: RequestInit }>, answer: () => Promise<Response>, off: boolean
-const sharer = (server: { url: string; months: number } | null = { url: 'https://share.test/v1/games', months: 12 }) =>
-  new Sharer({ store: () => store, server, app: '9.9.9', offline: () => off, now: () => now, net: (url, init) => { sent.push({ url, init }); return answer() } })
+const sharer = (server: { url: string; months: number } | null = { url: 'https://share.test/v1/games', months: 12 }, patience = 30_000) =>
+  new Sharer({ store: () => store, server, app: '9.9.9', offline: () => off, now: () => now, patience, net: (url, init) => { sent.push({ url, init }); return answer() } })
 const pass = (hours: number) => { now = new Date(now.getTime() + hours * HOUR) }
 beforeEach(() => { now = new Date('2027-01-10T10:00:00Z'); store = new Store(':memory:', () => now); sent = []; off = false; answer = async () => new Response(null, { status: 202 }) })
 afterEach(() => store.close())
@@ -26,7 +26,7 @@ describe('what is shared', () => {
   })
   it('has these fields and no others', () => {
     const text = JSON.stringify(sharedGame(game('secret-id'), { app: '9.9.9', games: [], placement: undefined, accounts: [{ site: 'lichess', username: 'somebody', from: 0, through: 0, checkedAt: null, history: [], ratings: [{ pace: 'Blitz', rating: 1449 }, { pace: 'Rapid', rating: 1551 }] }] }))
-    expect(JSON.parse(text)).toEqual({ v: GAME_FORMAT, source: 'app', app: '9.9.9', bot: 'milo', botRating: 800, color: 'w', moves, result: '1-0', ending: 'Resignation', clock: { minutes: 10, increment: 5 }, rating: null, site: { name: 'lichess', pace: 'Rapid', rating: 1600 } })
+    expect(JSON.parse(text)).toEqual({ v: GAME_FORMAT, source: 'app', app: '9.9.9', bot: 'milo', botRating: 800, color: 'w', moves, result: '1-0', ending: 'Resignation', clock: { minutes: 10, increment: 0 }, rating: null, site: { name: 'lichess', pace: 'Rapid', rating: 1600 } })
     expect(text).not.toMatch(/secret|somebody|2027|123456/)
     expect(Object.keys(EXAMPLE).sort()).toEqual(Object.keys(JSON.parse(text)).sort())
   })
@@ -35,6 +35,11 @@ describe('what is shared', () => {
     const drill = { id: 'x', title: '', goal: 'win', area: 'endgame', brief: '', plan: [], from: 0 } as unknown as GameRecord['drill']
     for (const over of [{ result: '*' }, { assisted: true }, { botId: 'custom-1' }, { botId: 'coach' }, { botId: 'double' }, { botId: 'rival:x' }, { botId: 'imported' }, { drill }, { moves: moves.slice(0, 19) }, { moves: Array(MOST_MOVES + 1).fill('e2e4') }, { startFen: '4k3/8/8/8/8/8/8/4K2R w K - 0 1' }, { imported: { site: 'pgn', whiteRating: null, blackRating: null } }] as Partial<GameRecord>[])
       expect(canShare(game('a', over)), JSON.stringify(over).slice(0, 80)).toBe(false)
+  })
+  it('has no clock but those the server takes', () => {
+    for (const clock of [null, ...CLOCKS]) expect(canShare(game('a', { clock }))).toBe(true)
+    for (const clock of [{ minutes: 10, increment: 5 }, { minutes: 47, increment: 0 }]) expect(canShare(game('a', { clock }))).toBe(false)
+    expect(canShare(game('a', { ending: 'Something else' }))).toBe(false)
   })
 })
 
@@ -76,8 +81,27 @@ describe('sharing', () => {
     const s = sharer(); s.start('SHARE'); for (let i = 0; i < 25; i++) store.saveGame(game(`g${i}`)); s.status(); pass(25)
     await s.tick(); pass(1); await s.tick()
     expect(sent.map((x) => JSON.parse(x.init.body as string).length)).toEqual([20])
-    pass(6); await s.tick()
+    pass(7); await s.tick()
     expect(sent.map((x) => JSON.parse(x.init.body as string).length)).toEqual([20, 5])
+  })
+  it('gets many games through within what the server takes in a day, also when someone else uses the same address', async () => {
+    const s = sharer(); s.start('SHARE'); for (let i = 0; i < 500; i++) store.saveGame(game(`g${i}`)); s.status(); pass(25)
+    for (const others of [0, 30]) {
+      const taken = new Map<string, number>(), got: number[] = []
+      let refused = 0
+      answer = async () => {
+        const day = now.toISOString().slice(0, 10), n = JSON.parse(sent.at(-1)!.init.body as string).length, sum = (taken.get(day) ?? others) + n
+        if (sum > MOST_GAMES_A_DAY) { refused++; return new Response(null, { status: 429 }) }
+        taken.set(day, sum); got.push(n)
+        return new Response(null, { status: 202 })
+      }
+      const before = s.status().waiting.length
+      for (let h = 0; h < 24 * (others ? 30 : 4); h++) { await s.tick(); pass(1) }
+      if (others) expect(s.status().waiting).toEqual([])
+      else expect([refused, got.length]).toEqual([0, 12])
+      expect(got.reduce((a, b) => a + b, 0)).toBe(before - s.status().waiting.length)
+    }
+    expect(s.status().sent).toBe(500)
   })
   it('never sends a game that was taken out or deleted, or anything after it is turned off', async () => {
     const s = sharer(); s.start('SHARE'); for (const id of ['a', 'b', 'c']) store.saveGame(game(id)); s.status()
@@ -100,14 +124,22 @@ describe('sharing', () => {
     off = true; await s.tick(); expect(sent).toHaveLength(0)
     off = false; answer = async () => { throw new Error('no network') }; await s.tick(); pass(5); await s.tick()
     expect(sent).toHaveLength(1)
-    answer = async () => new Response(null, { status: 503 }); pass(1); await s.tick(); expect(s.status().problem).toContain('in a day')
+    answer = async () => new Response(null, { status: 503 }); pass(3); await s.tick(); expect(s.status().problem).toContain('in a day')
     pass(23); await s.tick(); expect(sent).toHaveLength(2)
     answer = async () => new Response(null, { status: 202 }); pass(1); await s.tick()
     expect(sent).toHaveLength(3)
     expect(s.status()).toMatchObject({ sent: 1, problem: null })
   })
-  it('keeps games when the address is missing or closed', async () => {
-    for (const status of [403, 404]) {
+  it('keeps games when the server does not answer in time', async () => {
+    const s = sharer(undefined, 20); s.start('SHARE'); store.saveGame(game('g')); s.status(); pass(25)
+    answer = () => new Promise((_, no) => sent.at(-1)!.init.signal!.addEventListener('abort', () => no(new Error('too slow'))))
+    await s.tick()
+    expect(s.status().waiting).toHaveLength(1)
+    answer = async () => new Response(null, { status: 202 }); pass(8); await s.tick()
+    expect(s.status()).toMatchObject({ sent: 1, waiting: [] })
+  })
+  it('keeps games after an answer that is not about them', async () => {
+    for (const status of [403, 404, 411, 429, 500, 503]) {
       const s = sharer(); s.start('SHARE'); store.saveGame(game(`g${status}`)); s.status(); pass(25); answer = async () => new Response(null, { status })
       await s.tick()
       expect(s.status().waiting).toHaveLength(1)

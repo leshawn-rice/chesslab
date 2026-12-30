@@ -32,7 +32,7 @@ export function SharePage() {
       </section>
       <section className="card stack">
         <h2>What is sent</h2>
-        <p>Finished games against the built-in bots that you play after turning this on, from ten moves each. Not sent: games where you took a hint or a move back, practice positions, imported games, and games with the coach, with a copy of a player or with a bot you added.</p>
+        <p>Finished games against the built-in bots that you play after turning this on, from ten moves each. Not sent: games where you took a hint or a move back, practice positions, imported games, games with a custom clock, because a rare one could point to you, and games with the coach, with a copy of a player or with a bot you added.</p>
         <div><b>For each game</b>
           <ul>
             <li>the bot and its level, your color, all moves, the result and how the game ended</li>

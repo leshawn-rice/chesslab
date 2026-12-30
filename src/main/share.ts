@@ -1,12 +1,12 @@
 // Sends finished games to ChessLab's server, only for people who turned that on. The page about it is Share.tsx.
 import type { Settings } from '../shared/api.ts'
-import { MOST_GAMES } from '../shared/game-format.ts'
+import { MOST_GAMES, MOST_GAMES_A_DAY } from '../shared/game-format.ts'
 import { canShare, EXAMPLE, SHARE_WAIT, SHARE_WORD, sharedGame, shareTerms, type ShareServer, type ShareStatus } from '../shared/share.ts'
 import type { Store } from './store.ts'
 
 const HOUR = 3600_000
-/** Between two requests, also after one without an answer, which may have arrived all the same. The server takes ten a day from one address, and more than one person may share an address. */
-const GAP = 6 * HOUR
+/** Between two requests, also after one without an answer, which may have arrived all the same. Full requests this far apart stay within what the server takes in a day. */
+const GAP = 24 / Math.floor(MOST_GAMES_A_DAY / MOST_GAMES) * HOUR
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 /** Answers that say these games will never be taken. */
 const NEVER = [400, 413, 422]

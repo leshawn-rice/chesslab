@@ -1,12 +1,10 @@
 import { useRef, useState } from 'react'
 import type { GameRecord } from '@shared/api'
+import { CLOCKS } from '@shared/game-format'
 import { useArrows } from './useArrows'
 
 export type Clock = GameRecord['clock']
-const PRESETS: Array<[string, Clock]> = [
-  ['No clock', null], ['1 min', { minutes: 1, increment: 0 }], ['3 + 2', { minutes: 3, increment: 2 }], ['5 min', { minutes: 5, increment: 0 }],
-  ['10 min', { minutes: 10, increment: 0 }], ['15 + 10', { minutes: 15, increment: 10 }], ['30 min', { minutes: 30, increment: 0 }]
-]
+const PRESETS: Array<[string, Clock]> = [['No clock', null], ...CLOCKS.map((c): [string, Clock] => [c.increment ? `${c.minutes} + ${c.increment}` : `${c.minutes} min`, c])]
 const within = (text: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(text)) || min))
 
 /** Common time controls, or any other in minutes and seconds added per move. */

@@ -70,6 +70,9 @@ test('games are shared only after typing the word, and exactly as shown', async 
     await expect.poll(() => seen.length).toBe(1)
     expect(seen[0]).toMatchObject({ method: 'POST', url: '/v1/games', body: `[${shown}]` })
     expect(seen[0].headers['user-agent']).toBe('ChessLab')
+    // The server needs the length, and takes a request with an origin for one from a website.
+    expect(seen[0].headers['content-length']).toBe(String(Buffer.byteLength(seen[0].body)))
+    expect(seen[0].headers).not.toHaveProperty('origin')
     expect(JSON.stringify(seen[0].headers)).not.toMatch(/electron|chrome|windows|linux|cookie/i)
     await page.evaluate(() => { location.hash = '/settings/share' })
     await expect(page.getByText('1 game has been sent since you turned it on.')).toBeVisible()

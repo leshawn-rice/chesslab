@@ -4,7 +4,7 @@ import type { GameRecord } from './api'
 import { SHARED_BOTS } from './bots'
 import { endingWord } from './ending'
 import { knownRatings } from './game-rating'
-import { GAME_FORMAT, MOST_MOVES, type SharedGame } from './game-format'
+import { CLOCKS, GAME_FORMAT, MOST_MOVES, type SharedGame } from './game-format'
 import { START_FEN } from './position'
 import type { SiteAccount } from './sites'
 
@@ -24,9 +24,10 @@ export const SHARE_WAIT = 24
 /** Shorter games say little about a bot. In half-moves. */
 const FEWEST_MOVES = 20
 
-/** Only whole games against the built-in bots, played without help. */
+const namedClock = ({ clock }: GameRecord) => !clock || CLOCKS.some((c) => c.minutes === clock.minutes && c.increment === clock.increment)
+/** Only whole games against the built-in bots, played without help. The server takes the same ones, and skips others without a word. */
 export const canShare = (g: GameRecord): boolean =>
-  SHARED_BOTS.includes(g.botId) && g.result !== '*' && !g.assisted && !g.drill && !g.imported && !g.plan && g.startFen === START_FEN && g.moves.length >= FEWEST_MOVES && g.moves.length <= MOST_MOVES
+  SHARED_BOTS.includes(g.botId) && g.result !== '*' && !g.assisted && !g.drill && !g.imported && !g.plan && g.startFen === START_FEN && g.moves.length >= FEWEST_MOVES && g.moves.length <= MOST_MOVES && endingWord(g) !== null && namedClock(g)
 
 const round = (rating: number) => Math.round(rating / 100) * 100
 /** Lichess first, because the bots are compared with people there, and then the pace that says most about games like these. */

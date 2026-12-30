@@ -6,6 +6,12 @@ import type { Ending, Pace, Site } from './game-words'
 export const GAME_FORMAT = 1
 /** What the server takes: games in one request, and half-moves in one game. */
 export const MOST_GAMES = 20, MOST_MOVES = 600
+/** What the server takes in a day from one internet address. */
+export const MOST_GAMES_A_DAY = 60
+/** The clocks that can be picked by name. The server takes no others, because a clock that hardly anyone uses could point to a person. */
+export const CLOCKS: ReadonlyArray<{ minutes: number; increment: number }> = [
+  { minutes: 1, increment: 0 }, { minutes: 3, increment: 2 }, { minutes: 5, increment: 0 }, { minutes: 10, increment: 0 }, { minutes: 15, increment: 10 }, { minutes: 30, increment: 0 }
+]
 
 export interface SharedGame {
   v: number

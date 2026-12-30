@@ -15,7 +15,7 @@ execFileSync('tar', ['-xzf', `../../release/chesslab-shared-${version}.tgz`, '--
 writeFileSync(join(at, 'use.ts'), `
 import { BOARD_COLORS, useArrows, useBoardKeys, useNoPieceStops, type BoardColor } from '@chesslab/shared/board'
 import { HOUSE_BOTS, PORTRAITS, SHARED_BOTS, type HouseBot } from '@chesslab/shared/bots'
-import { GAME_FORMAT, type SharedGame } from '@chesslab/shared/game-format'
+import { CLOCKS, GAME_FORMAT, type SharedGame } from '@chesslab/shared/game-format'
 import { openingAt, type OpeningName } from '@chesslab/shared/openings'
 import { PIECE_ART, PIECE_SETS, type PieceSet } from '@chesslab/shared/pieces'
 import { houseMove } from '@chesslab/shared/play'
@@ -24,7 +24,7 @@ const bot: HouseBot = HOUSE_BOTS[0], move: string = houseMove(bot, ['e2e4'], () 
 const ending: SharedGame['ending'] = 'Checkmate', rating: number = bot.rating
 // @ts-expect-error A rating is a number. This fails when the types of the package cannot be found.
 const wrong: string = bot.rating
-export const all = [move, BOARD_COLORS[color].light, PIECE_ART[set].wK, PIECE_SETS[set], synthesize(sound), GAME_FORMAT, PORTRAITS[bot.id].piece, SHARED_BOTS, ending, rating, wrong, useArrows, useBoardKeys, useNoPieceStops]
+export const all = [move, BOARD_COLORS[color].light, PIECE_ART[set].wK, PIECE_SETS[set], synthesize(sound), GAME_FORMAT, CLOCKS[0].minutes, PORTRAITS[bot.id].piece, SHARED_BOTS, ending, rating, wrong, useArrows, useBoardKeys, useNoPieceStops]
 export const named: OpeningName | null = openingAt(['e2e4', 'c7c5'])
 `)
 writeFileSync(join(at, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', moduleResolution: 'Bundler', lib: ['ES2023', 'DOM', 'DOM.Iterable'], jsx: 'react-jsx', strict: true, noEmit: true, types: [] }, files: ['use.ts'] }))
@@ -59,6 +59,7 @@ for (const id of [...bots.HOUSE_BOTS.map((b) => b.id), 'maia', 'stockfish', 'sto
 assert.equal(openings.openingAt(['e2e4', 'c7c5']).family, 'Sicilian Defense')
 assert(sounds.synthesize('capture').some((x) => Math.abs(x) > 0.05))
 assert.equal(typeof format.GAME_FORMAT, 'number')
+assert(format.CLOCKS.length > 0)
 const Keys = () => {
   const { wrap, extras } = board.useBoardKeys({ fen: new Chess().fen(), orientation: 'white', active: true, selected: null, targets: [], click() {}, clear() {}, play() {} })
   return createElement('div', wrap, extras)
