@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
+import { boardColors } from '@shared/board-colors'
 import { placementOf } from '@shared/position'
 import { useNamedSquare } from '../audio'
 import { useApp } from '../state'
@@ -11,15 +12,6 @@ import { useBoardKeys, useNoPieceStops } from './useBoardKeys'
 import { useMoveSound } from './useMoveSound'
 import { VerdictIcon, type Mark } from './VerdictIcon'
 
-export const BOARD_COLORS: Record<string, { name: string; light: string; dark: string }> = {
-  green: { name: 'Green', light: '#ecedd4', dark: '#74965a' },
-  wood: { name: 'Wood', light: '#edd9b7', dark: '#b28560' },
-  blue: { name: 'Blue', light: '#e4eaf0', dark: '#7394b4' },
-  slate: { name: 'Slate', light: '#d3d7da', dark: '#79858d' },
-  walnut: { name: 'Walnut', light: '#e3c69d', dark: '#9c6b45' },
-  purple: { name: 'Purple', light: '#ece6f3', dark: '#8f7bb8' },
-  contrast: { name: 'Contrast', light: '#ffffff', dark: '#6f8fa8' }
-}
 export type Arrow = { from: string; to: string; color?: string }
 
 /** Where a square's top right corner is, kept inside the board. */
@@ -62,7 +54,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const outside = useOutside()
   const pieces = usePieces()
   useMoveSound(fen, lastMove)
-  const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
+  const colors = boardColors(settings.board)
   const [selected, setSelected] = useState<string | null>(null)
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
   /** Squares marked red with the right button. */

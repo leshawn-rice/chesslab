@@ -3,7 +3,8 @@ import { compareBoards, FEWEST_PIECES, lookFor, MOST_PIECES, nextPieces, pieceNa
 import { piecesOf, START_FEN, type Pieces } from '@shared/position'
 import { api } from '../api'
 import { playSound } from '../audio'
-import { Board, BOARD_COLORS } from '../components/Board'
+import { boardColors } from '@shared/board-colors'
+import { Board } from '../components/Board'
 import { useArrows } from '../components/useArrows'
 import { usePieces } from '../components/pieces'
 import { Back, Bar } from '../components/ui'
@@ -72,7 +73,7 @@ export function Rebuild() {
   }
   const pieces = !running ? {} : phase === 'build' ? got : want
   const marks = result && running && phase === 'checked' ? [...Object.keys(want).map((s) => (result.missing.includes(s) ? 'Y' : 'G') + s), ...result.extra.map((s) => `R${s}`)] : []
-  const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
+  const colors = boardColors(settings.board)
   return (
     <div className="table">
       <div><Board fen={START_FEN} empty={Object.fromEntries(Object.entries(pieces).map(([s, pieceType]) => [s, { pieceType }]))} marks={marks} onSquare={running && phase === 'build' ? click : undefined} /></div>

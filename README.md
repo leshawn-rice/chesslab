@@ -117,10 +117,10 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 
 | Workflow | When | What it does |
 | --- | --- | --- |
-| Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
+| Tests | Every push and pull request | Type check, unit tests, a build, the package for the website, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
 | Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos. It also builds and tries the AppImage |
-| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the three files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the installer, both Linux files and the package for the website with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
 
 Dependabot opens pull requests with package updates into `development` every week. Stockfish, llama.cpp and the models are updated by hand.
 
@@ -139,6 +139,7 @@ Dependabot opens pull requests with package updates into `development` every wee
 | `src/main` | Storage, bots and engines |
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
+| `src/package` | What ChessLab's website uses from here. `npm run shared` makes a package of it, `@chesslab/shared`, and tries it |
 
 ### How the ratings are estimated
 
