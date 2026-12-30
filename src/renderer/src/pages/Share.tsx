@@ -22,7 +22,7 @@ export function SharePage() {
   return (
     <div className="page narrow" data-testid="share">
       {head}
-      {s.asksAgain && <div className="note info">What is shared has changed, so ChessLab stopped sharing your games. Read this page again before you turn it back on.</div>}
+      {s.asksAgain && <div className="note info">What is shared, where it goes or how long it is kept has changed, so ChessLab stopped sharing your games. Read this page again before you turn it back on.</div>}
       <section className="card stack">
         <div className="row"><h2 className="grow">{s.on ? 'Sharing is on' : 'Sharing is off'}</h2>{s.on && <button className="btn" onClick={() => run(api('share:stop'))}>Turn off</button>}</div>
         {s.on
