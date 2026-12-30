@@ -10,7 +10,7 @@ import { newTree, readTree, treeToPgn } from '@shared/tree'
 import { api } from '../api'
 import { freshBoard, keepBoard, keptBoard, openGame } from '../analysis'
 import { useApp } from '../state'
-import { BOARD_COLORS } from '../components/Board'
+import { boardColors } from '@shared/board-colors'
 import { useArrows } from '../components/useArrows'
 import { usePieces } from '../components/pieces'
 import { Coordinates, useOutside } from '../components/Coordinates'
@@ -53,7 +53,7 @@ export function SetupPage() {
   const fen = `${placement} ${setup.turn} ${castling || '-'} ${setup.rest}`
   const problem = useMemo(() => problemWith(fen), [fen])
   const over = useMemo(() => !problem && new Chess(fen).isGameOver(), [fen, problem])
-  const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
+  const colors = boardColors(settings.board)
 
   const load = () => {
     setPlaying(false)
