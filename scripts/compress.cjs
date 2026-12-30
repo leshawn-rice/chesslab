@@ -1,7 +1,8 @@
 // Compresses the installer and the .deb better than electron-builder does by itself. The files inside are the same.
 // The networks are the largest part, and they consist of numbers with four bytes each. With lp=2, LZMA takes that into account.
 const { execFileSync } = require('node:child_process')
-const { rmSync, writeFileSync } = require('node:fs')
+const { rmSync } = require('node:fs')
+const { resolve } = require('node:path')
 const { exec } = require('builder-util')
 const { getPath7za } = require('app-builder-lib/out/toolsets/7zip')
 const seven = require('app-builder-lib/out/targets/archive')
@@ -11,8 +12,6 @@ let used = false
 
 /** electron-builder calls this before it makes the installers. It has no option for these settings, so its 7-Zip step is replaced. */
 exports.afterPack = async ({ electronPlatformName: system }) => {
-  // tar starts xz for the .deb, and xz reads this.
-  if (system === 'linux') process.env.XZ_OPT = `-T0 --lzma2=preset=9e,${NUMBERS}`
   if (system !== 'win32') return
   if (typeof seven.archive !== 'function') throw new Error('electron-builder makes its archives in another way now. See scripts/compress.cjs.')
   seven.archive = async (format, file, folder, options) => {
@@ -27,15 +26,18 @@ exports.afterPack = async ({ electronPlatformName: system }) => {
   }
 }
 
-/** Stops the build when a new version of electron-builder went another way, because the installer would just be larger. */
+/** electron-builder calls this at the end. */
 exports.afterAllArtifactBuild = ({ artifactPaths }) => {
+  // A new version of electron-builder could go another way, and then the installer would just be larger.
   if (artifactPaths.some((f) => f.endsWith('.exe')) && !used) throw new Error('The installer was not compressed with scripts/compress.cjs.')
-  for (const deb of artifactPaths.filter((f) => f.endsWith('.deb'))) {
-    const data = `${deb}.data.tar.xz`
-    writeFileSync(data, execFileSync('ar', ['p', deb, 'data.tar.xz'], { maxBuffer: 2 ** 30 }))
-    const about = execFileSync('xz', ['-lvv', data], { encoding: 'utf8' })
-    rmSync(data)
-    if (!about.includes('lp=2')) throw new Error(`The .deb was not compressed with the settings in scripts/compress.cjs.\n${about}`)
-  }
+  // A .deb is an ar archive of three files. The one with the app is compressed again, because the tool that makes it only knows the levels of xz.
+  for (const deb of artifactPaths.filter((f) => f.endsWith('.deb'))) execFileSync('bash', ['-euo', 'pipefail', '-c', `
+    cd "$(mktemp -d)"
+    before=$(ar t "$1")
+    ar p "$1" data.tar.xz | xz -dc | tee >(sha256sum > before) | xz -T0 --lzma2=preset=9e,${NUMBERS} > data.tar.xz
+    ar r "$1" data.tar.xz
+    test "$(ar t "$1")" = "$before"
+    ar p "$1" data.tar.xz | xz -dc | sha256sum | cmp - before
+    rm -r "$PWD"`, 'compress', resolve(deb)], { stdio: 'inherit' })
   return []
 }
