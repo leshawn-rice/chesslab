@@ -25,7 +25,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const file = `models/voice/${name.split('/')[1]}`
     if (existsSync(file)) return
     console.log(`Downloading ${name}`)
-    await curl(['-fsSL', '--retry', '5', '-o', `${file}.part`, BASE + name])
+    await curl(['-fsSL', '--retry', '5', '--retry-all-errors', '-o', `${file}.part`, BASE + name])
     const hash = createHash('sha256')
     await pipeline(createReadStream(`${file}.part`), hash)
     const got = hash.digest('hex')

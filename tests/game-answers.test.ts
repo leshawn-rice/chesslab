@@ -136,3 +136,14 @@ describe('answers about the whole game', { timeout: 60000 }, () => {
     expect(await answerNow(q, { look: (f) => bots.look(f), among: (f, m) => bots.among(f, m) })).toMatch(/so far/)
   })
 })
+
+it('never says a move was better than itself, even when two searches disagree', () => {
+  // Every move was Stockfish's choice before it was played, and looks bad afterward, as on a very busy computer.
+  const g = new Chess(), swings = [[0, -300], [250, -250], [600, 40], [-700, 700]]
+  const evals: Evaluation[] = [...LOST, null].map((best, i) => { const [a, b] = swings[(i >> 1) % swings.length], cp = i % 2 ? b : a; if (best) g.move(best); return { cp, best: best ?? undefined, line: best ? [best] : [] } as Evaluation })
+  const questions = ['Did I make any mistakes?', 'What was my biggest mistake?', 'Where did I start losing?', 'When was I worse?', 'Was I ever losing?', 'Did I miss any wins?', 'Which phase was weakest?', 'How was my opening?', 'What was the turning point?', 'Summarize the game', 'What should I learn from this game?', 'Why did I lose?', 'Could I have drawn this?', 'Was this game close?', 'Who played better?']
+  for (const color of ['w', 'b', null] as const) for (const result of ['0-1', '1-0', '1/2-1/2'] as const) for (const question of questions) {
+    const said = answerGame({ startFen: START, question, color, playing: false }, { moves: LOST, result, ending: 'Resignation', from: 0 }, evals) ?? ''
+    expect(said, question).not.toMatch(/was better\)|undefined|null|NaN/)
+  }
+})

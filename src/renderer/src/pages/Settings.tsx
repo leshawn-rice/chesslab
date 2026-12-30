@@ -6,6 +6,7 @@ import { QUALITIES, qualityOf, type Quality } from '@shared/review'
 import { useApp } from '../state'
 import { BOARD_COLORS } from '../components/Board'
 import { AudioSettings } from '../components/AudioSettings'
+import { UpdateSettings } from '../components/UpdateSettings'
 import { BackupSettings } from '../components/BackupSettings'
 import { TableSettings } from '../components/TableSettings'
 import { PrivacySettings } from '../components/Privacy'
@@ -39,7 +40,7 @@ export function SettingsPage() {
         <h2 style={{ marginBottom: 4 }}>Appearance</h2>
         <div className="setting">
           <div><b>Theme</b><p className="small muted">Changes the whole app.</p></div>
-          <Segmented label="Theme" value={theme} onChange={(v) => void setSetting('theme', v)} options={[['dark', 'Dark'], ['light', 'Light']]} />
+          <Segmented label="Theme" value={theme} onChange={(v) => void setSetting('theme', v)} options={[['dark', 'Dark'], ['light', 'Light'], ['contrast', 'High contrast']]} />
         </div>
         <div className="setting looks">
           <div className="stack" style={{ gap: 18 }}>
@@ -96,6 +97,7 @@ export function SettingsPage() {
       <ReportSettings />
       <PrivacySettings />
       <TableSettings />
+      <UpdateSettings />
       <BackupSettings />
       <ResetSettings />
       <section className="card">

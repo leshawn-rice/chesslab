@@ -2,6 +2,29 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.10.0
+
+The characters you play against have more personality, the coach can judge a position in more ways, more lessons say what they teach, and ChessLab can tell you when there is a newer version.
+
+- Each character has favorite openings and a style of its own. Those up to Dana overlook certain kinds of moves, as people do. Rosa, Felix and Dana are new.
+- The ratings of the characters come from many more games. Tilda is now shown as 600, Hugo as 1250, Otto as 1900 and Vera as 2000.
+- The characters stop after a set number of positions instead of a set time, so they play as well on a slow computer as on a fast one. They also think no longer than their clock allows. From Felix up, they can checkmate a lone king with a queen or a rook.
+- Ask the coach how safe a king is, who has more space, which squares are weak or which piece stands badly. It answers from the position on the board and gives its reasons.
+- The coach checks which piece does what to which, so it no longer shows an explanation such as "your bishop took a pawn" when it took a knight. It also never says that a move was better than itself, which could happen on a busy computer.
+- Weak spots and Statistics now count overloaded and deflected defenders: a piece that had to protect two things, or was lured or driven away from what it protected.
+- A practice drill for pins and discovered attacks. You find them on the board without moving a piece.
+- About 75 more lessons on tactics, openings and endgames say what you will learn, and their exercises are checked against that. Many lessons end with a position to play out against a bot.
+- Fifteen more middlegame positions to play out, and four newer master games, from the world championships of 2021, 2023 and 2024.
+- **Check for updates** in Settings tells you when there is a newer version and what is new in it. ChessLab asks only when you press the button.
+- A high-contrast theme, under Theme in Settings.
+- For Linux systems other than Ubuntu there is an AppImage, a single file that runs without being installed.
+- Stockfish runs in a separate process of ChessLab, and ChessLab can no longer be used to run other programs' code as plain Node.
+- A restored backup no longer decides which model files on your computer are used. You may have to choose a model again.
+
+You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.10.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.10.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
+
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay.
+
 ## 0.9.0
 
 The coach is easier to set up and shows what its explanations rest on, there are more lessons and puzzles, and ChessLab now also runs on Linux.

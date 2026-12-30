@@ -10,6 +10,7 @@ lessons:
   - id: ta-calculation
     title: Calculate forcing lines
     summary: Checks first, and see it through to the end.
+    objective: follow checks and threats to the end before you play the first move
     minutes: 12
     practice: mateIn3
     themes: [calculation, kingSafety]
@@ -29,7 +30,10 @@ lessons:
         line: [Bc4+, Kf8, Rc8+, Rd8, Rxd8#]
         only: true
         notes: ["The king is on the back row. So is your next move."]
+        leads: [checkmate]
         hint: Your quiet bishop on f1 has the first check.
+        wrong:
+          Rc8+: The black king steps up to f7. Your bishop has to take that square away first.
         explain: Black could change the order of the blocks, but not the result.
       - type: move
         prompt: Black's queen has just captured on f6. Count the king's squares and mate.
@@ -37,6 +41,7 @@ lessons:
         line: [Qh7+, Kf8, Qh8+, Ke7, Nd5#]
         only: true
         notes: ["Keep checking.", "The king has walked into the center. Which piece has not joined yet?"]
+        leads: [checkmate]
         hint: Queen and knight are the best attacking pair.
         explain: The last move brought in the knight that had done nothing so far. Look for the piece that is not playing.
       - type: move
@@ -45,6 +50,7 @@ lessons:
         line: [fxg2+, Kg1, Qd4+, Rf2, Qxf2#]
         only: true
         notes: ["The queen is still attacked, so move her with check."]
+        leads: [checkmate]
         hint: The pawn on f3 gives the first check.
         explain: Forcing moves let you ignore a threat, as long as you never run out of them.
       - type: move
@@ -53,11 +59,13 @@ lessons:
         line: [Qc2+, Ka1, Rxa3+, bxa3, Qa2#]
         only: true
         notes: ["The b2 pawn is all that is holding White together."]
+        leads: [checkmate]
         hint: The pawn on b3 supports two squares next to the king.
         explain: The rook sacrifice pulled the b-pawn off the second row.
   - id: ta-quiet
     title: The quiet move
     summary: Sometimes the strongest move is not a check.
+    objective: find a quiet move that makes a threat nobody can stop
     minutes: 9
     rating: [1600, 2100]
     practice: quietMove
@@ -72,6 +80,7 @@ lessons:
         line: [Bb7, Rf3, Rxd8]
         only: true
         notes: ["White stopped the mate on g2. Take what is left."]
+        leads: [ahead black 3]
         hint: One developing move opens your back row and the long diagonal.
         explain: The bishop threatened mate on g2 and uncovered the rook on a8. White could answer only one threat.
       - type: move
@@ -80,6 +89,7 @@ lessons:
         line: [f5, Qxh2+, Qxh2]
         only: true
         notes: ["Black had nothing better than to give up the queen."]
+        leads: [ahead white 7]
         hint: Which of your pawns blocks the diagonal to c7?
         explain: The small pawn step threatened mate on c7, and Black had no good defense.
       - type: move
@@ -88,11 +98,16 @@ lessons:
         line: [Bc6, Ra6, d7, Rxc6, d8=Q+]
         only: true
         notes: ["The bishop is attacked. Do not save it."]
+        shows: [passed d6]
+        leads: [ahead white 4]
         hint: Take control of the square in front of the pawn.
+        wrong:
+          d7: Too early. The rook on a7 simply takes the pawn.
         explain: The bishop guarded d7 just long enough. Pushing at once would have let the rook take the pawn.
   - id: ta-greek-gift
     title: The Greek gift
     summary: The classic bishop sacrifice on h7.
+    objective: give a bishop on h7 when a knight and the queen can follow
     minutes: 12
     rating: [1400, 2000]
     practice: sacrifice
@@ -115,7 +130,11 @@ lessons:
         fen: rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 0 1
         line: [Bxh7+, Kxh7, Ng5+, Kg8, Qh5, Re8, Qxf7+, Kh8, Qh5+, Kg8, Qh7+, Kf8, Qh8+, Ke7, Qxg7#]
         notes: ["The king is out. Bring the knight.", "The king went back. Now the queen threatens mate on h7.", "Black made room to run. Take the pawn that covers the exit.", "Return with check.", "Now go in on h7.", "Keep checking.", "The knight still guards the way out. Finish."]
+        shows: [piece b d3 white, piece p e5 white]
+        leads: [checkmate]
         hint: Bishop, knight, queen, in that order.
+        wrong:
+          Ng5: Without the sacrifice, Black has time for g6, and the king stays behind its pawns.
         explain: Memorize this one. Taking on f7 first took away the king's escape through e7.
       - type: move
         prompt: Black tries the braver defense, king to g6. Keep the attack going.
@@ -123,6 +142,8 @@ lessons:
         after: 1. Bxh7+ Kxh7 2. Ng5+ Kg6
         line: [h4]
         good: [Qg4, Qd3+]
+        shows: [piece k g6 black]
+        leads: [piece p h4 white, piece r h1 white]
         hint: Bring one more attacker. Your rook on h1 can support a pawn.
         explain: The threat is h5 with check, which drives the king further out. Queen moves to g4 and d3 also win, but more slowly. This is the line to calculate before you sacrifice, because the king survives longer here.
       - type: choice
@@ -133,6 +154,7 @@ lessons:
   - id: ta-combinations
     title: Combine the patterns
     summary: Two ideas in one line.
+    objective: put two tactical ideas together in one line
     minutes: 10
     rating: [1600, 2100]
     practice: attraction
@@ -144,7 +166,10 @@ lessons:
         line: [Qxf7+, Kxf7, Rd7#]
         only: true
         notes: ["Both your rook and your bishop are aimed at the king now."]
+        leads: [checkmate]
         hint: Your bishop on a2 and rook on d5 are lined up toward f7.
+        wrong:
+          Rd7: You open the line to your own queen, and Black takes her.
         explain: In a double check the king has to move, so nothing Black could capture would help.
       - type: move
         prompt: A back-row weakness decides, even though f2 is protected by the rook.
@@ -152,6 +177,7 @@ lessons:
         line: [Qxf2+, Kh1, Qxf1#]
         only: true
         notes: ["White did not take, but the rook is still tied to the back row."]
+        leads: [checkmate]
         hint: What happens on e1 if the rook takes your queen?
         explain: Taking the queen would have allowed the rook to mate on e1. Overload and back rank together.
       - type: move
@@ -160,6 +186,7 @@ lessons:
         line: [Rxf1+, Kxf1, Qf2#]
         only: true
         notes: ["The square f2 is free, and your knight guards it."]
+        leads: [checkmate]
         hint: Your own rook stands on the mating square.
         explain: "Two ideas: attraction, and clearing a square for a stronger piece."
       - type: move
@@ -168,11 +195,16 @@ lessons:
         line: [Ne3, Nxe3, a1=Q+]
         only: true
         notes: ["The guard is gone."]
+        shows: [passed a2]
+        leads: [ahead black 4]
         hint: Offer your knight to the piece that guards a1.
+        wrong:
+          a1=Q: White's knight takes the new queen.
         explain: Deflection in an endgame. The pawn would never have made it alone.
   - id: ta-smothered
     title: Hunt the king
     summary: Smothered mates and mating nets.
+    objective: drive a king to a square where it has no way out
     minutes: 9
     practice: smotheredMate
     themes: [kingAttack, sacrifice]
@@ -186,6 +218,7 @@ lessons:
         line: [Qf7+, Kh8, Qf8+, Ng8, Nf7#]
         only: true
         notes: ["The king is in the corner. Check again.", "The knight blocked and filled the last square."]
+        leads: [checkmate]
         hint: Your knight will deliver the mate on f7.
         explain: Every square around the king was taken by Black's own army.
       - type: move
@@ -194,6 +227,7 @@ lessons:
         line: [Rxf8+, Rxf8, Qg8+, Rxg8, Nf7#]
         only: true
         notes: ["Now the rook has to take you on g8."]
+        leads: [checkmate]
         hint: Take the queen first, then offer yours.
         explain: Your queen forced the rook onto g8, and the king had no air left.
       - type: move
@@ -202,11 +236,15 @@ lessons:
         line: [Rg2+, Kh3, g4+, Kh4, Nf3#]
         only: true
         notes: ["Drive the king to the edge with the pawn.", "Which piece has not moved yet?"]
+        leads: [checkmate]
         hint: Start with the rook, which the knight protects.
+        wrong:
+          Nd3: You attack the rook, but White gets time to free the king. Start with a check.
         explain: White was counting on the e-pawn. In endgames, mates are easy to overlook.
   - id: ta-defense
     title: Defend like a tactician
     summary: Stay calm, and find the only move.
+    objective: look for your own checks and threats when you are under attack
     minutes: 9
     rating: [1500, 2000]
     practice: defensiveMove
@@ -226,7 +264,10 @@ lessons:
         line: [Nxe4, Qh4+, Nf2]
         only: true
         notes: ["Here is the check. Block it with something useful."]
+        leads: [ahead white 2]
         hint: Look one move past the check.
+        wrong:
+          d3: Black gives a check on h4, and after g3 the knight takes on g3.
         explain: The knight comes back to f2 and everything holds. You are a piece ahead.
       - type: move
         prompt: Your king looks to be in more danger than Black's. Prove the opposite.
@@ -234,6 +275,7 @@ lessons:
         line: [Qf6, Qd2+, g5]
         only: true
         notes: ["Block the check, and keep your own threat."]
+        leads: [piece q f6 white, piece p g5 white]
         hint: You have a square next to the black king.
         explain: You threaten mate on g7, and Black has run out of checks.
       - type: move
@@ -242,5 +284,7 @@ lessons:
         line: [Kxe5, Kxg7, Ke6, Kf8, Kf6]
         only: true
         notes: ["Your last pawn needs an escort. Step to the right side.", "Face the king directly."]
+        shows: [passed f5, passed g7]
+        leads: [passed f5, piece k f6 white]
         hint: After the captures you need to get your king in front of the pawn.
         explain: You have the opposition and the pawn will queen. The pawn endgame course shows why.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coachOpponent } from '@shared/bots'
+import { BUILT_IN_BOTS, coachOpponent } from '@shared/bots'
 import { Chess } from 'chess.js'
 import { afterLead, closing, commentPrompt, factsOf, leadOf, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, topicsOf } from '@shared/answers'
@@ -18,7 +18,8 @@ describe('coach', () => {
     const blunders = [400, 500, 600, 700, 800, 900].map((r) => { const { bot } = coachOpponent(r); return bot.kind === 'house' ? bot.level.blunder : 0 })
     // Close to Otto it looks as far ahead as Otto does.
     const { bot } = coachOpponent(1900, 'attack')
-    expect(bot.kind === 'house' && bot.level.depth).toBe(6)
+    const otto = BUILT_IN_BOTS.find((b) => b.id === 'otto')!
+    expect(bot.kind === 'house' && otto.kind === 'house' && bot.level.depth === otto.level.depth).toBe(true)
     expect([...blunders].sort((a, b) => b - a)).toEqual(blunders)
   })
 
@@ -158,6 +159,7 @@ describe('coach', () => {
     it('finds the move that is meant', () => {
       const q = (question: string, playing = false, color: 'w' | null = 'w') => askedAbout({ ...view(['e2e4', 'e7e5', 'g1f3', 'b8c6'], playing), color, question, earlier: [] })
       expect([q('Why was that bad?'), q('Why was that bad?', true), q('Was my move ok?'), q('Why did you play that?', true), q('What about e4?'), q('Why Nf3?'), q('Why?', false, null), q('Explain the last move', true)]).toEqual([4, 3, 3, 4, 1, 3, 4, 4])
+      expect([q("Was my opponent's last move good?", true), q("Why was my opponent's move bad?", true), q('My opponent played Nc6, was my last move wrong?', true), q('Was my last move good?')]).toEqual([4, 4, 4, 3])
     })
 
     it.each([

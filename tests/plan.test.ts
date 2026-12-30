@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
-import { coachOpponent } from '@shared/bots'
+import { BUILT_IN_BOTS, coachOpponent, type Bot } from '@shared/bots'
 import { leftOpening, momentOf, plainRest } from '@shared/coach'
 import { bookView, describePlan, ideasFor, openingChoices, planMove, planPrompt, readPlan, settleSide, sideFor, SUGGESTED, type PlanDraft } from '@shared/plan'
 import { loadPractice } from '../src/main/content'
@@ -93,7 +93,7 @@ describe('coach game plans', () => {
   it('describes the game that the plan starts', () => {
     expect(describePlan({ ...none, opening: 'Caro-Kann Defense' }, choices, practice, 900)).toBe("We'll play the Caro-Kann Defense, and you have Black. I'll play at about 900. It starts 1. e4 c6 2. d4 d5.")
     expect(describePlan({ ...none, style: 'attack', level: 2000 }, choices, practice, 900)).toContain('about 1950, going for your king')
-    const { bot } = coachOpponent(1950, 'attack')
-    expect(bot.kind === 'house' && bot.level).toMatchObject({ depth: 6, style: 'attack', noise: 10, blunder: 0 })
+    const { level: otto, rating } = BUILT_IN_BOTS.find((b) => b.id === 'otto') as Extract<Bot, { kind: 'house' }>, { bot } = coachOpponent(rating!, 'attack')
+    expect(bot.kind === 'house' && bot.level).toMatchObject({ ...otto, style: 'attack', taste: 70 })
   })
 })

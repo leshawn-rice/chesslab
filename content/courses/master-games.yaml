@@ -5,7 +5,7 @@ order: 10.6
 level: 1300 to 2100
 area: middlegame
 rating: [1300, 2100]
-summary: Fourteen complete games, from Rubinstein and Capablanca to Kasparov, Polgár and Carlsen. The game stops at the important moments and asks what you see.
+summary: Eighteen complete games, from Rubinstein and Capablanca to Carlsen, Ding and Gukesh. The game stops at the important moments and asks what you see.
 lessons:
   - id: mg-rotlewi-rubinstein
     title: Rubinstein's bishops
@@ -1486,3 +1486,315 @@ lessons:
           - Improve your worst piece first. The bishop from f1 found new life on h3.
           - When your opponent takes a pawn, ask at once what the piece no longer protects.
           - With your own king in danger, look at every check. The winning move was one of them.
+
+  - id: mg-nepo-carlsen
+    title: Carlsen traps a bishop
+    summary: Dubai, 2021. White wins a pawn with the bishop, and one pawn move shuts the door behind it.
+    minutes: 14
+    rating: [1300, 1900]
+    practice: trappedPiece
+    themes: [trappedPiece, activity, space]
+    steps:
+      - type: game
+        white: Ian Nepomniachtchi
+        black: Magnus Carlsen
+        event: World Championship, Dubai, 2021, game 9
+        result: 0-1
+        ending: White resigned.
+        view: black
+        intro: |
+          Carlsen led the match by two points after eight games. Nepomniachtchi needed a win and chose a sharp opening with the c-pawn.
+
+          For twenty-six moves the game was a real fight. Then a single careless pawn move decided it. Watch the light-squared bishop.
+        moves: |
+          1. c4 e6 2. g3 d5 3. Bg2 d4 {Black takes space in the center.} 4. Nf3 Nc6 5. O-O Bc5
+          6. d3 Nf6 7. Nbd2 a5 8. Nb3 Be7 9. e3 dxe3 10. Bxe3 Ng4 {The knight goes after White's dark-squared bishop.}
+          11. Bc5 O-O 12. d4 a4 13. Bxe7 Qxe7 14. Nc5 a3 15. bxa3 Rd8
+          16. Nb3 Nf6 17. Re1 Qxa3 {Black has the pawn back, and White's a-pawn is alone.} 18. Qe2 h6 19. h4 Bd7 20. Ne5 Be8
+          21. Qe3 Qb4 22. Reb1 Nxe5 23. dxe5 Ng4 24. Qe1 Qxe1+ 25. Rxe1 h5
+          26. Bxb7 {White takes a pawn and attacks the rook. The bishop has gone deep into Black's side of the board.}
+          Ra4 27. c5 {This saves the pawn and loses the game. White looked at the pawn and forgot the bishop.}
+          c6 28. f3 Nh6 29. Re4 Ra7 30. Rb4 Rb8
+          31. a4 Raxb7 32. Rb6 Rxb6 33. cxb6 Rxb6 34. Nc5 Nf5 {Black is a piece ahead. White's only hope is the a-pawn.}
+          35. a5 Rb8 36. a6 Nxg3 37. Na4 c5 38. a7 Rd8 39. Nxc5 Ra8
+        stops:
+          - at: 14... a3
+            ask: why
+            prompt: Black pushes the a-pawn once more and gives it up. What does Black get for it?
+            options:
+              - White's queenside pawns are broken up, and the pawn on a3 will be easy to win back
+              - The rook on a8 can go to a3 at once
+              - The knight on c5 is attacked
+            answer: 0
+            explain: After White takes, the pawns on a2 and a3 stand on the same file with no neighbor to protect them. Black wins the pawn back three moves later.
+          - at: 26... Ra4
+            ask: move
+            prompt: The bishop attacks your rook. Find a square where the rook does more than run away.
+            hint: One of White's pawns has lost its protector.
+            explain: From a4 the rook attacks the pawn on c4. It also watches a6, and that will matter in a moment.
+          - at: 27... c6
+            ask: move
+            prompt: White has just pushed the pawn to c5. What is wrong with that move?
+            hint: Count the squares the bishop on b7 can go to.
+            explain: The pawn closes the long diagonal, and the bishop is trapped. The rooks cover a6, a8 and c8, and the pawn on c6 is protected by the bishop on e8.
+          - at: 30... Rb8
+            ask: move
+            prompt: White protects the bishop with the rook. How do you add pressure?
+            hint: Attack the bishop a second time.
+            explain: A trapped piece does not run away, so you have time to bring one more attacker. Two rooks attack the bishop now, and White cannot keep it.
+          - at: 39... Ra8
+            ask: move
+            prompt: White's pawn is one step from becoming a queen. What do you play?
+            hint: Stand in front of it.
+            explain: The rook blocks the pawn, and nothing in White's position can chase it away. White is a piece down and resigned. Carlsen won the match two games later.
+      - type: text
+        title: What to take with you
+        fen: 3rb1k1/1B3pp1/2p1p3/2P1P2p/r5nP/1N4P1/P4P2/R3R1K1 w - - 0 28
+        view: black
+        md: |
+          - Before you take a pawn deep in enemy territory, find the way back.
+          - A piece on the edge of the board can be shut in by one pawn.
+          - When a piece is trapped, do not hurry. Bring one more attacker first.
+
+  - id: mg-ding-nepo
+    title: Ding's mating net
+    summary: Astana, 2023. A quiet opening ends with four white pieces around the black king.
+    minutes: 17
+    rating: [1500, 2100]
+    practice: quietMove
+    themes: [attack, outpost, activity]
+    steps:
+      - type: game
+        white: Ding Liren
+        black: Ian Nepomniachtchi
+        event: World Championship, Astana, 2023, game 6
+        result: 1-0
+        ending: Black resigned.
+        view: white
+        intro: |
+          Nepomniachtchi was a point ahead after five games. Ding answered with the London System, an opening that many club players use.
+
+          At the end Black has a pawn one step away from becoming a queen. White does not even stop it.
+        moves: |
+          1. d4 Nf6 2. Nf3 d5 3. Bf4 c5 4. e3 Nc6 5. Nbd2 cxd4
+          6. exd4 Bf5 7. c3 e6 8. Bb5 Bd6 9. Bxd6 Qxd6 10. O-O O-O
+          11. Re1 h6 12. Ne5 Ne7 13. a4 a6 14. Bf1 Nd7 15. Nxd7 Qxd7
+          16. a5 {The pawn fixes Black's queenside. If the b-pawn moves now, White can take it.}
+          Qc7 17. Qf3 Rfc8 18. Ra3 {The rook enters along the third rank. It guards c3 and can go to b3 later.}
+          Bg6 19. Nb3 Nc6 20. Qg3 Qe7 21. h4 {White gains space near the king and prepares to chase the bishop.}
+          Re8 22. Nc5 e5 {Black tries to free the position by giving up a pawn.} 23. Rb3 Nxa5 24. Rxe5 Qf6 25. Ra3 Nc4
+          26. Bxc4 dxc4 27. h5 Bc2 28. Nxb7 Qb6 29. Nd6 Rxe5 30. Qxe5 Qxb2
+          31. Ra5 Kh7 32. Rc5 {White goes for the pawn on c4 and keeps the rook active.}
+          Qc1+ 33. Kh2 f6 34. Qg3 a5 35. Nxc4 a4 {Black's hope is this pawn. From here on it is a race.}
+          36. Ne3 Bb1 37. Rc7 {The rook reaches the seventh rank and looks at g7.}
+          Rg8 38. Nd5 Kh8 39. Ra7 a3 40. Ne7 Rf8 41. d5 a2
+          42. Qc7 Kh7 43. Ng6 Rg8 44. Qf7
+        stops:
+          - at: 14. Bf1
+            ask: why
+            prompt: Black attacks the bishop with the a-pawn. White moves it all the way back. Why?
+            options:
+              - White wants to protect the king from an attack
+              - White keeps the bishop, and on f1 it does not stand in the way of the rook or the queen
+              - Every other bishop move loses a piece
+            answer: 1
+            explain: The bishop is not needed anywhere special yet. On f1 it is safe, the e-file stays open for the rook, and White can still use it later.
+          - at: 22. Nc5
+            ask: move
+            prompt: Find a better square for your knight.
+            hint: Your pawns on d4 and a5 control the squares around it.
+            explain: The knight is protected by the pawn on d4 and attacks b7 and a6. If Black chases it with the b-pawn, White's a-pawn can take.
+          - at: 24. Rxe5
+            ask: move
+            prompt: Black has taken your a-pawn. What do you take in return?
+            hint: Choose the capture that attacks something.
+            explain: The rook takes the pawn and attacks the queen on e7. The pawn on d4 and the queen protect the rook.
+          - at: 27. h5
+            ask: move
+            prompt: The bishop on g6 is the last helper of Black's king. What would you do about it?
+            hint: A pawn can ask it to leave.
+            explain: The bishop has to go, and it never gets back to the king. The pawn on h5 also takes the square g6 from Black, and White's knight will use that square on move 43.
+          - at: 28. Nxb7
+            ask: move
+            prompt: Something on the queenside is loose. What do you play?
+            hint: Your knight has looked at it since it came to c5.
+            explain: The knight takes a pawn, and it has a fine square on d6 for its next move.
+          - at: 41. d5
+            ask: why
+            prompt: Black's pawn is two steps from queening, and White makes a quiet pawn move. What is it for?
+            options:
+              - White wants to make a queen before Black does
+              - It protects the knight on e7
+              - It takes the square e6 away from Black's king, which will soon try to run
+            answer: 2
+            explain: White is already thinking of mate on f8. Without this pawn the king could escape by way of f7 and e6. An attack often needs one quiet move that closes the last door.
+          - at: 43. Ng6
+            ask: move
+            prompt: Bring one more piece to the king.
+            hint: Which square did the pawn on h5 prepare?
+            explain: The knight attacks the rook and covers f8 and h8. The pawn on h5 protects it.
+          - at: 44. Qf7
+            ask: move
+            prompt: Black will make a queen on the next move. Find the move that lets White finish first.
+            hint: The rook on g8 holds everything together.
+            explain: The threat is to take the rook on g8, give check with the rook on a8 and mate on the back row. A new black queen on a1 does not help, because White's rook takes it and the threat is still there. Black resigned, and the match was level again. Ding became world champion two weeks later.
+      - type: text
+        title: What to take with you
+        fen: 6r1/R4Qpk/5pNp/3P3P/8/2P5/p4PPK/1bq5 b - - 5 44
+        view: white
+        md: |
+          - Improve your pieces one at a time. The attack comes when they are all in place.
+          - Drive away the pieces that protect the king.
+          - Before the last blow, look for the square where the king could escape and close it.
+          - In a race, count exactly. A threat of mate is faster than a new queen.
+
+  - id: mg-ding-gukesh-squeeze
+    title: Ding's squeeze
+    summary: Singapore, 2024. White takes space, square by square, until Black has no useful move left.
+    minutes: 15
+    rating: [1500, 2100]
+    practice: promotion
+    themes: [space, passedPawn, outpost]
+    steps:
+      - type: game
+        white: Ding Liren
+        black: Gukesh Dommaraju
+        event: World Championship, Singapore, 2024, game 12
+        result: 1-0
+        ending: Black resigned.
+        view: white
+        intro: |
+          Ding had lost the game before and was a point behind with three to play. He opened with the c-pawn and took his time.
+
+          Nothing dramatic happens for a long while. White only gains a little space on each move, and that is the lesson.
+        moves: |
+          1. c4 e6 2. g3 d5 3. Bg2 Nf6 4. Nf3 d4 5. O-O Nc6
+          6. e3 Be7 7. d3 dxe3 8. Bxe3 e5 9. Nc3 O-O 10. Re1 h6
+          11. a3 a5 12. h3 {White keeps a knight or bishop out of g4 before starting anything.}
+          Be6 13. Kh2 Rb8 14. Qc2 Re8 15. Nb5 {The knight settles where no black pawn can chase it easily.}
+          Bf5 16. Rad1 Nd7 17. Qd2 Bg6 18. d4 {All of White's pieces are ready, so the center can open.}
+          e4 19. Ng1 Nb6 20. Qc3 Bf6
+          21. Qc2 a4 22. Ne2 Bg5 23. Nf4 Bxf4 24. Bxf4 {White has the two bishops now, and the pawn on c7 needs constant care.}
+          Rc8 25. Qc3 Nb8 26. d5 Qd7 27. d6 c5 28. Nc7 Rf8
+          29. Bxe4 Nc6 30. Bg2 Rcd8 31. Nd5 Nxd5 32. cxd5 Nb8
+          33. Qxc5 Rc8 34. Qd4 Na6 35. Re7 Qb5 36. d7 Rc4
+          37. Qe3 Rc2 38. Bd6 f6 39. Rxg7+
+        stops:
+          - at: 26. d5
+            ask: move
+            prompt: Black's knight has gone back to b8. Which pawn move takes more space?
+            hint: The pawn on d4 has room in front of it.
+            explain: The pawn takes c6 and e6 from Black's pieces, and it is ready to go one step further. Black's knight on b8 has no good square.
+          - at: 28. Nc7
+            ask: move
+            prompt: Black has pushed the c-pawn past your knight. Which square has this opened?
+            hint: Your pawn on d6 protects it.
+            explain: The knight attacks the rook on e8 from a square where it cannot be chased. Pawns that move forward leave squares behind.
+          - at: 29. Bxe4
+            ask: move
+            prompt: The rook has left the e-file. What is no longer protected well enough?
+            hint: Count attackers and defenders of the pawn on e4.
+            explain: Only the bishop on g6 still protects the pawn, and White attacks it with the bishop and the rook. White wins a pawn and keeps all the pressure.
+          - at: 31. Nd5
+            ask: why
+            prompt: White offers to trade the strong knight. What is the idea?
+            options:
+              - The knight on c7 was trapped
+              - After the trade, a white pawn on d5 attacks Black's other knight, and the pawn on c5 falls
+              - White wants a draw
+            answer: 1
+            explain: When White takes back with the c-pawn, the knight on c6 has to move and the c-file is open for the queen. A strong piece may be traded when you get something better for it.
+          - at: 35. Re7
+            ask: move
+            prompt: Your pawn on d6 supports a square in Black's position. Use it.
+            hint: Put a rook on the seventh rank.
+            explain: The rook attacks the queen, and the pawn on d6 protects it. Black's queen has to give way to the passed pawn.
+          - at: 36. d7
+            ask: move
+            prompt: How do you make use of the passed pawn?
+            hint: It can move with an attack.
+            explain: The pawn attacks the rook on c8 and is one step from queening. The square d6 is also free for the bishop now.
+          - at: 39. Rxg7+
+            ask: move
+            prompt: Every white piece is in place. Finish it.
+            hint: Black's king has only pawns around it. Take one with check.
+            explain: If the king takes the rook, White's bishop takes on f8 with check. After the king takes back, the d-pawn becomes a queen with check. Black resigned, and the match was level with two games to play.
+      - type: text
+        title: What to take with you
+        fen: 2r2rk1/1p2Rpp1/n2P2bp/1q1P4/p2Q1B2/P5PP/1P3PBK/3R4 w - - 5 36
+        view: white
+        md: |
+          - Space is worth something even without a threat. It takes squares from the enemy knights.
+          - Look at the squares a pawn leaves behind when it moves.
+          - A protected pawn deep in the enemy position supports your rooks and knights.
+          - You do not have to hurry when your opponent has nothing to do.
+
+  - id: mg-ding-gukesh-title
+    title: The trade that decided a title
+    summary: Singapore, 2024. An even endgame, one careless rook move, and the youngest world champion.
+    minutes: 16
+    rating: [1300, 1900]
+    practice: pawnEndgame
+    themes: [endgame, simplification, opposition]
+    steps:
+      - type: game
+        white: Ding Liren
+        black: Gukesh Dommaraju
+        event: World Championship, Singapore, 2024, game 14
+        result: 0-1
+        ending: White resigned.
+        view: black
+        intro: |
+          The score was level, and this was the last game before a tiebreak. Gukesh was eighteen years old.
+
+          Black has one extra pawn, but all the pawns are on the same side, and such endgames are usually drawn. Black keeps playing anyway, because White still has to find good moves.
+        moves: |
+          1. Nf3 d5 2. g3 c5 3. Bg2 Nc6 4. d4 e6 5. O-O cxd4
+          6. Nxd4 Nge7 7. c4 Nxd4 8. Qxd4 Nc6 9. Qd1 d4 10. e3 Bc5
+          11. exd4 Bxd4 12. Nc3 O-O 13. Nb5 Bb6 14. b3 a6 15. Nc3 Bd4
+          16. Bb2 e5 17. Qd2 Be6 18. Nd5 b5 {Black attacks the pawns that hold White's knight in the center.}
+          19. cxb5 axb5 20. Nf4 {White offers a string of trades and hopes to reach a safe endgame.}
+          exf4 21. Bxc6 Bxb2 22. Qxb2 Rb8 23. Rfd1 Qb6 24. Bf3 fxg3 25. hxg3 b4
+          26. a4 bxa3 {Black takes in passing.} 27. Rxa3 g6 28. Qd4 Qb5 29. b4 {White gives up a pawn to trade the queens.}
+          Qxb4 30. Qxb4 Rxb4 31. Ra8 Rxa8 32. Bxa8 {Three pawns against two on one side, with rooks and bishops. With careful play White should hold.}
+          g5 33. Bd5 Bf5 34. Rc1 Kg7 35. Rc7 Bg6
+          36. Rc4 Rb1+ 37. Kg2 Re1 38. Rb4 h5 39. Ra4 Re5 40. Bf3 Kh6
+          41. Kg1 Re6 42. Rc4 g4 43. Bd5 Rd6 44. Bb7 Kg5 {Black moves forward slowly and takes no risks.}
+          45. f3 f5 46. fxg4 hxg4 47. Rb4 Bf7 48. Kf2 Rd2+ 49. Kg1 Kf6 50. Rb6+ Kg5
+          51. Rb4 Be6 52. Ra4 Rb2 53. Ba8 Kf6 54. Rf4 Ke5
+          55. Rf2 {White offers the rooks. It looks like one more step to a draw, and it loses.}
+          Rxf2 56. Kxf2 Bd5 57. Bxd5 Kxd5 58. Ke3 Ke5
+        stops:
+          - at: 53... Kf6
+            ask: piece
+            prompt: Look at White's pieces before you go on. Which one has the fewest good squares?
+            options:
+              - The king on g1
+              - The rook on a4
+              - The bishop on a8
+            answer: 2
+            explain: The bishop stands in the corner, and only one diagonal leads out. That does no harm yet, but it is worth remembering.
+          - at: 55... Rxf2
+            ask: move
+            prompt: White offers to trade rooks. What do you play?
+            hint: Look two moves ahead. What will your bishop be able to do once the rooks are gone?
+            explain: Trading rooks is right here only because of the next move. Always work out the endgame before you trade into it.
+          - at: 56... Bd5
+            ask: move
+            prompt: Now find the point of the trade.
+            hint: The bishop in the corner has only one way out.
+            explain: Your bishop closes the diagonal. White's bishop can take, or it can be taken on b7 or c6. Either way the bishops leave the board, and the pawn endgame is won.
+          - at: 58... Ke5
+            ask: move
+            prompt: White's king comes closer. Which king move wins?
+            hint: Take the opposition.
+            explain: The kings face each other with one square between them, and White has to give way. This is the only move that wins. Other king moves lead to a draw or even lose the pawns. White resigned, and Gukesh became the youngest world champion.
+      - type: text
+        title: What to take with you
+        fen: B7/8/8/3bkp2/6p1/6P1/5K2/8 w - - 1 57
+        view: black
+        md: |
+          - Keep playing when you can press without risk. Your opponent has to solve problems on every move.
+          - Before each trade, picture the board after it and ask who wins that position.
+          - A bishop in the corner can be forced into a trade.
+          - Pawn endgames are exact. Know the opposition, and many of them become easy.

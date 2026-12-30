@@ -1,6 +1,6 @@
 // A faster search with a better evaluation, for the strongest house bots. It remembers positions it has seen,
 // tries likely moves first and skips hopeless ones, so it looks further in the same time.
-import { dead, type Board, type Move } from './engine'
+import { dead, nextBest, type Board, type Move } from './engine'
 
 // The same numbers as in engine.ts, which imports this file.
 const P = 1, N = 2, B = 3, R = 4, K = 6
@@ -13,13 +13,16 @@ const DIAG = [-17, -15, 15, 17]
 const ORTHO = [-16, -1, 1, 16]
 const PASSED = [0, 5, 10, 20, 40, 70, 110, 0]
 
+// Used again for every position, because making new ones took a good part of the time.
+const count = [new Int8Array(10), new Int8Array(10)]
+const back = [new Int8Array(10), new Int8Array(10)]
+
 /** Material, activity, pawn structure and king safety, from the mover's side. */
 export function judge(b: Board): number {
   const { sq } = b
-  // Pawns on each file, and how far back or forward they reach, for both sides.
-  const count = [new Int8Array(10), new Int8Array(10)]
-  const front = [new Int8Array(10).fill(-1), new Int8Array(10).fill(-1)]
-  const back = [new Int8Array(10).fill(8), new Int8Array(10).fill(8)]
+  // Pawns on each file, and how far back the last one is, for both sides.
+  for (const c of count) c.fill(0)
+  for (const r of back) r.fill(8)
   let heavy = 0
   let pawns = 0
   const bishops = [0, 0]
@@ -34,7 +37,6 @@ export function judge(b: Board): number {
       pawns++
       const f = (s & 7) + 1, r = i ? 7 - (s >> 4) : s >> 4
       count[i][f]++
-      if (r > front[i][f]) front[i][f] = r
       if (r < back[i][f]) back[i][f] = r
     } else if (kind !== K) { heavy += VALUE[kind]; force[i] += VALUE[kind]; if (kind === B) bishops[i]++ }
   }
@@ -92,32 +94,33 @@ export function judge(b: Board): number {
 }
 
 export class Halt extends Error {}
+const DEEPEST = 40
 
-/** When to stop, and the positions of the game so far, by key. */
-export interface Clock { until: number; past: ReadonlySet<number> }
+/** When to stop, by the clock and by the number of positions left to look at, the positions of the game so far, by key, and the answers to its own move that the bot fails to see. */
+export interface Clock { until: number; left: number; past: ReadonlySet<number>; /** Asked after the answer was made on the board. */ unseen?: (m: Move) => boolean }
 /** Searches below the root. */
-export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: number, beta: number, ply: number) => number {
+export function deepSearch(b: Board, clock: Clock, value: (b: Board) => number = judge): (depth: number, alpha: number, beta: number, ply: number) => number {
   const keys = new Float64Array(SIZE)
   const facts = new Int32Array(SIZE * 3) // score, move, depth * 4 + kind
-  const killers = new Int32Array(80)
+  const killers = new Int32Array(2 * (DEEPEST + 1))
   const history = new Int32Array(128 * 128)
   const path: number[] = []
   let nodes = 0
   const code = (m: Move) => m.from | (m.to << 7) | (m.promo << 14)
 
   const search = (depth: number, alpha: number, beta: number, ply: number, skip = false): number => {
-    if ((++nodes & 1023) === 0 && Date.now() > clock.until) throw new Halt()
+    if (--clock.left < 0 || ((++nodes & 1023) === 0 && Date.now() > clock.until)) throw new Halt()
     const check = b.inCheck()
     if (b.half >= 100 && (!check || b.hasMove())) return 0
     const key = b.key()
     if (b.half >= 4 && clock.past.has(key)) return 0
     if (b.half >= 4) for (let i = path.length - 2; i >= 0 && i >= path.length - b.half; i -= 2) if (path[i] === key) return 0
     if (check) depth = Math.max(1, depth + 1)
-    if (ply > 40) return judge(b)
+    if (ply > DEEPEST) return value(b)
     const quiet = depth <= 0
     let stand = 0
     if (quiet) {
-      stand = judge(b)
+      stand = value(b)
       if (stand >= beta) return b.hasMove() ? stand : 0
       if (stand > alpha) alpha = stand
     }
@@ -134,10 +137,10 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
       }
     }
     // Passing the turn: if even that is good enough, a real move is too. Not safe with only pawns left.
-    if (!quiet && !check && !skip && depth >= 3 && beta < MATE - 200 && b.officers(b.turn) && judge(b) >= beta) {
+    if (!quiet && !check && !skip && depth >= 3 && beta < MATE - 200 && b.officers(b.turn) && value(b) >= beta) {
       const ep = b.pass()
-      const v = -search(depth - 3, -beta, 1 - beta, ply + 1, true)
-      b.unpass(ep)
+      let v: number
+      try { v = -search(depth - 3, -beta, 1 - beta, ply + 1, true) } finally { b.unpass(ep) }
       if (v >= beta) return v > MATE - 200 ? beta : v
     }
     const me = b.turn
@@ -151,18 +154,16 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
     const from = alpha
     let best = quiet ? stand : -Infinity
     let bestMove = 0
-    let tried = 0
+    let tried = 0, missed = false
     path.push(key)
     try {
       for (let i = 0; i < moves.length; i++) {
-        let top = i
-        for (let j = i + 1; j < moves.length; j++) if (worth[j] > worth[top]) top = j
-        const m = moves[top], w = worth[top]
-        moves[top] = moves[i]; worth[top] = worth[i]
+        const m = nextBest(moves, worth, i), w = worth[i]
         // A capture that cannot bring the score back up is not worth following.
-        if (quiet && !m.promo && stand + VALUE[Math.abs(m.captured)] + 150 < alpha) continue
+        if (quiet && !m.promo && stand + VALUE[Math.abs(m.captured)] + 150 < alpha) { best = Math.max(best, stand + VALUE[Math.abs(m.captured)] + 150); continue }
         const u = b.make(m)
         if (b.inCheck(me)) { b.unmake(m, u); continue }
+        if (ply === 1 && clock.unseen?.(m)) { b.unmake(m, u); missed = true; continue }
         tried++
         let v: number
         try {
@@ -184,6 +185,8 @@ export function deepSearch(b: Board, clock: Clock): (depth: number, alpha: numbe
         }
       }
     } finally { path.pop() }
+    // Whatever was missed, the other side is not expected to be worse off for it.
+    if (missed) return Math.max(best, value(b))
     if (!tried) {
       if (!quiet) return check ? ply - MATE : 0
       return b.hasMove() ? best : 0

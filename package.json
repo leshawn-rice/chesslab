@@ -1,7 +1,7 @@
 {
   "name": "chesslab",
   "productName": "ChessLab",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "ChessLab",
   "author": "Leshawn Rice",
   "homepage": "https://github.com/leshawn-rice/chesslab",
@@ -97,7 +97,7 @@
     ],
     "npmRebuild": false,
     "electronFuses": {
-      "runAsNode": true,
+      "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,
       "enableEmbeddedAsarIntegrityValidation": true,
@@ -123,7 +123,8 @@
     },
     "linux": {
       "target": [
-        "deb"
+        "deb",
+        "AppImage"
       ],
       "icon": "build/icon.png",
       "executableName": "chesslab",
@@ -147,6 +148,12 @@
         "libvulkan1"
       ],
       "artifactName": "ChessLab-${version}-linux-x64.${ext}"
+    },
+    "appImage": {
+      "artifactName": "ChessLab-${version}-linux-x64.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
     },
     "publish": null,
     "nsis": {

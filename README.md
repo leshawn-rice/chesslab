@@ -11,7 +11,7 @@ An app for learning chess, from the first move to a rating of about 2000. It nee
 
 In the lessons you move the pieces yourself, get feedback on wrong tries, and play some endings out. There are also video courses, with puzzles to match.
 
-You can play ten bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
+You can play thirteen bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
 
 The coach plays at the level you pick, talks about each move, and helps in reviews. It works out the facts with Stockfish. With a language model it also answers questions and understands what you ask to practice, and ChessLab checks what the model says against those facts. It can speak, using voices that run on your computer. In games against other bots it stays silent.
 
@@ -29,8 +29,9 @@ Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releas
 
 - **Windows 10 or 11, 64-bit:** download `ChessLab-Setup-<version>.exe` and run it. The installer is not signed, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
 - **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
+- **Other Linux systems, 64-bit:** download `ChessLab-<version>-linux-x64.AppImage`, make it executable with `chmod +x` and start it. Nothing is installed. It is tested on GitHub's computers only, not on other Linux systems. It needs `fusermount3`, from the package `fuse3`. ChessLab shows web pages only in a sandbox, so it does not start where the system forbids that. On Ubuntu, use the `.deb`.
 
-To update, install a newer version over the old one. Your games and settings stay.
+To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
 
 Stockfish, Maia, llama.cpp and the coach's voices are included. Language models are not, because they are large.
 
@@ -64,7 +65,7 @@ ChessLab uses the internet for videos, online models, importing games and downlo
 
 ## Run it from the source
 
-You need Node.js 22 or newer.
+You need Node.js 22.12 or newer.
 
 ```powershell
 npm install
@@ -77,7 +78,7 @@ The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
-`npm run package` makes an installer in `release`: a setup program on Windows, a `.deb` on Linux.
+`npm run package` makes an installer in `release`: a setup program on Windows, a `.deb` and an AppImage on Linux.
 
 ## Add your own bots
 
@@ -100,7 +101,7 @@ Each model chose a move in 24 positions and wrote three coach comments. This is 
 | Qwen3-8B | 5.0 GB | 24 of 24 | 2.7 pawns | 0.2 s | Mixed up threats and pieces more often |
 | chess-commnet-qwen3-8b-ft | 5.0 GB | 22 of 24 | 3.6 pawns | 0.2 s | Short, with wrong claims |
 
-For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are weak players.
+For comparison, Pip lost about 2.7 and Nadia 0.6 when this was measured, before version 0.10.0 changed the bots. Small language models are weak players.
 
 ## Tests
 
@@ -109,15 +110,19 @@ For comparison, Pip loses about 2.7 and Nadia 0.6. Small language models are wea
 | `npm run typecheck` | Types |
 | `npm test` | Rules engine, bots, courses, puzzles, ratings and storage |
 | `npm run test:e2e` | The real app, clicked through. One test plays a YouTube video, so it needs the internet |
+| `npx vite-node -c vitest.config.ts scripts/check-chess-sites.ts` | Imports from the real Chess.com and Lichess, with public accounts and about eight requests. Run it by hand, and not often. It lists what changed on a site |
+| `node scripts/check-videos.mjs` | Asks YouTube whether every linked video still exists and has the title and channel the lesson gives. `--update` writes the date into the courses |
 
-GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last step of a release may write, and only a version tag starts it, so a pull request never can.
+GitHub runs four workflows from `.github/workflows`. None of them uses secrets. Only the last two steps of a release may write, and only a version tag starts it, so a pull request never can.
 
 | Workflow | When | What it does |
 | --- | --- | --- |
 | Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
-| Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos |
-| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes both files with their checksums and the notes from `CHANGELOG.md` |
+| Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos. It also builds and tries the AppImage |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the three files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
+
+Dependabot opens pull requests with package updates into `development` every week. Stockfish, llama.cpp and the models are updated by hand.
 
 ## Where things are
 
@@ -125,6 +130,8 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 | --- | --- |
 | `content/courses` | Courses, one YAML file each. Tests check that every position and move is legal, and that the positions show what each lesson claims. `scripts/check-lessons.mjs` asks Stockfish whether the answers are right |
 | `content/practice` | Opening lines and positions to practice. `scripts/check-practice.mjs` checks them with Stockfish, and with `--changed` only what differs from `development` |
+| `content/knowledge.yaml` | The coach's checked answers to general questions about chess |
+| `content/tablebases` | Endgame tables for up to 4 pieces |
 | `content/puzzles.csv` | Built by `scripts/fetch-puzzles.mjs` |
 | `vendor/llama`, `local-ai` | llama.cpp and model files, from `scripts/fetch-local-ai.mjs`. Not kept in git |
 | `models/voice` | The coach voices, from `scripts/fetch-voice.mjs`. Not kept in git |
@@ -137,7 +144,7 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 
 "Played like" in a review is a rough estimate from that game's moves, fitted to 540 Lichess games between people rated 400 to 2200. On other games it was typically off by about 350 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it stays within about 150 points of it.
 
-Bot ratings are approximate. Those of our own bots come from about 1,500 games between them and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. The lowest ones are the least certain.
+Bot ratings are approximate. Those of our own bots come from about 73,000 games between them, Maia and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. [The bot benchmark](docs/bot-benchmark.md) has the latest measurements and their limits. The lowest ones are the least certain.
 
 ## License
 

@@ -382,6 +382,19 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
   .bar > i, .ticks i, .lives i, .week i, .eval, .eval i, .wdl span, .board-wrap, .mini, .swatch i, .swatch span, .palette .btn, .verdict, .chip, .turn .king, .cursor { forced-color-adjust: none; }
 }
 
+/* The high-contrast theme: what is chosen gets a thick edge, and what was only a tint gets a line. */
+[data-theme='contrast'] {
+  :focus-visible { outline-width: 3px; }
+  :is(.btn.on, .card.selected, .nav-item.active, .moves button.on, .tree-move button.on, button.lesson-row[aria-pressed='true']) { outline: 2px solid var(--accent); outline-offset: -2px; }
+  :is(.btn.on, .card.selected, .nav-item.active, .moves button.on, .tree-move button.on, button.lesson-row):focus-visible { outline: 3px solid var(--text); }
+  :is(.note, .tag, .coach, .accuracy > div, .exact, .bar, .medal) { border: 1px solid currentColor; }
+  /* An empty bar must not look like a full one. */
+  .bar { height: 10px; background: var(--bg); }
+  .btn:disabled { opacity: 0.65; }
+  .btn.quiet { text-decoration: underline; text-underline-offset: 3px; }
+  .empty .art { opacity: 1; }
+}
+
 /* The words being read aloud. */
 ::highlight(spoken) { background-color: var(--accent-soft); color: var(--text); text-decoration: underline 2px var(--accent); }
 .voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; align-self: flex-start; }

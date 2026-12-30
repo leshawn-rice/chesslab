@@ -18,7 +18,7 @@ lessons:
         url: https://www.youtube.com/watch?v=gpsZAim-mYc
         description: "Why the four middle squares matter."
         watchFor: ["Which moves fight for the center?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vo-2
     title: "Develop your pieces"
     summary: "Bringing your pieces into the game."
@@ -30,7 +30,7 @@ lessons:
         url: https://www.youtube.com/watch?v=6mDzYUE_zqo
         description: "Bringing your pieces into the game."
         watchFor: ["How many pieces has each side developed?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vo-3
     title: "Keep the king safe"
     summary: "Making king safety a priority."
@@ -43,7 +43,7 @@ lessons:
         url: https://www.youtube.com/watch?v=FyvJMCDeeT4
         description: "Making king safety a priority."
         watchFor: ["When would you castle in each example?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"
   - id: vo-4
     title: "The principles together"
     summary: "A second teacher's view of the same ideas."
@@ -55,4 +55,4 @@ lessons:
         url: https://www.youtube.com/watch?v=kURU67G98O8
         description: "A second teacher's view of the same ideas."
         watchFor: ["Which principle do you break most often?"]
-        verified: "2026-12-27"
+        verified: "2026-12-29"

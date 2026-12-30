@@ -1,5 +1,5 @@
 # Publishes a release when a version tag is pushed, for example v0.8.0. The tag has to be on main and match package.json,
-# and CHANGELOG.md has to say what is new. The Windows installer and the Linux package are built, installed and tested first, exactly as in installer.yml.
+# and CHANGELOG.md has to say what is new. The Windows installer, the Linux package and the AppImage are built, installed and tested first, exactly as in installer.yml.
 name: Release
 on:
   push:
@@ -42,9 +42,44 @@ jobs:
     with:
       keep: true
 
-  # The only job that may write. It runs nothing from packages: it takes the finished files and publishes them, both or none.
-  publish:
+  # Signs a record of where the files were built. Anyone can then check with `gh attestation verify` that a file came from this commit.
+  attest:
     needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer
+          path: installer
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installer-linux
+          path: installer
+      # A signed record cannot be taken back, so what would stop the release is looked at first.
+      - name: All files are there, and the tag has not moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test -f "installer/ChessLab-Setup-$version.exe"
+          test -f "installer/ChessLab-$version-linux-x64.deb"
+          test -f "installer/ChessLab-$version-linux-x64.AppImage"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" -q .sha)" = "$GITHUB_SHA"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            installer/*.exe
+            installer/*.deb
+            installer/*.AppImage
+
+  # The only job that may change the repository. It runs nothing from packages: it takes the finished files and publishes them, all or none.
+  publish:
+    needs: attest
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -66,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          files="ChessLab-Setup-$version.exe ChessLab-$version-linux-x64.deb"
+          files="ChessLab-Setup-$version.exe ChessLab-$version-linux-x64.deb ChessLab-$version-linux-x64.AppImage"
           for file in $files; do test -f "installer/$file"; done
           # The tag must still be where it was when the build began.
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" -q .sha)" = "$GITHUB_SHA"

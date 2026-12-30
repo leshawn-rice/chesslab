@@ -1,19 +1,19 @@
 import { Worker } from 'node:worker_threads'
 import { Chess } from 'chess.js'
-import { coachOpponent, type Bot, type CustomBot } from '@shared/bots'
+import { BOOK_FROM, coachOpponent, type Bot, type CustomBot } from '@shared/bots'
 import { positionKey, type HouseLevel, type Style } from '@shared/engine'
 import { planMove, type OpeningChoice } from '@shared/plan'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } from '@shared/review'
-import { RANK, UciEngine, type Rank, type UciCommand } from './uci'
+import { RANK, UciEngine, type OpenEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
 import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
 
 const START = new Chess().fen()
-const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, timeMs: 500 }
+const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, nodes: 20000, timeMs: 2000 }
 /** Maia-2 was trained without the first moves of games and can walk its king out on move two, so our own engine plays those. Maia-3 was trained with them. */
 const UNTRAINED = 10
-const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, timeMs: 800 }
+const OFF_BOOK: HouseLevel = { depth: 3, quiesce: true, noise: 35, blunder: 0, nodes: 80000, timeMs: 3000 }
 
 /** A fixed depth, so that the result does not depend on how busy the computer is. The time limit is only for very slow ones. */
 const goAt = (q: Quality) => `go depth ${QUALITIES[q].depth} movetime ${QUALITIES[q].ms}`
@@ -30,7 +30,7 @@ export class BotManager {
   private nextId = 1
   private closed = false
 
-  constructor(private readonly paths: { stockfish: UciCommand; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
+  constructor(private readonly paths: { stockfish: UciCommand | OpenEngine; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)
@@ -56,14 +56,14 @@ export class BotManager {
     })
   }
 
-  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }): Promise<{ uci: string; note?: string }> {
+  async move(bot: Bot, rating: number | undefined, startFen: string, moves: string[], plan?: { style?: Style; opening?: OpeningChoice }, /** What is left on the bot's clock, in milliseconds. */ left?: number): Promise<{ uci: string; note?: string }> {
     if (bot.kind === 'coach' || bot.kind === 'double') {
       const g = new Chess(startFen)
       for (const m of moves) g.move(m)
       const asked = plan?.opening && planMove(plan.opening, g.fen())
       if (asked) return { uci: asked }
       const as = coachOpponent(rating ?? 1000, plan?.style)
-      return this.move(as.bot, as.rating, startFen, moves)
+      return this.move(as.bot, as.rating, startFen, moves, undefined, left)
     }
     const game = new Chess(startFen)
     const seen: string[] = [], fens = [game.fen()]
@@ -72,25 +72,28 @@ export class BotManager {
     const legal = game.moves({ verbose: true }).map((m) => m.lan)
     const fen = game.fen()
 
-    const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && bot.level.blunder < 0.5) || (bot.kind === 'stockfish' && !bot.full)
+    const usesBook = bot.kind === 'maia' || (bot.kind === 'house' && (rating ?? bot.rating ?? 1500) >= BOOK_FROM) || (bot.kind === 'stockfish' && !bot.full)
     if (usesBook && startFen === START) {
       const book = bookMove(moves, bot.openings, Math.random, rating ?? bot.rating ?? 1500)
       if (book) return { uci: book }
     }
 
+    // With a clock running, no move takes more than a small part of what is left.
+    const within = (ms: number) => (left === undefined ? ms : Math.round(Math.min(ms, Math.max(30, left / 40))))
+    const own = (level: HouseLevel) => this.house(fen, { ...level, timeMs: within(level.timeMs) }, seen)
     let uci: string | null = null
     let note: string | undefined
-    if (bot.kind === 'house') uci = await this.house(fen, bot.level, seen)
-    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await this.house(fen, OFF_BOOK, seen)
+    if (bot.kind === 'house') uci = await own(bot.level)
+    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await own(OFF_BOOK)
     else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
-      uci = (await this.stockfish.search(startFen, moves, 'go movetime 700', limits)).best
-    } else if (bot.kind === 'uci') uci = (await this.custom(bot).search(startFen, moves, `go movetime ${bot.moveTimeMs}`, bot.options, bot.moveTimeMs + 60000)).best
+      uci = (await this.stockfish.search(startFen, moves, `go movetime ${within(700)}`, limits)).best
+    } else if (bot.kind === 'uci') uci = (await this.custom(bot).search(startFen, moves, `go movetime ${within(bot.moveTimeMs)}`, bot.options, bot.moveTimeMs + 60000)).best
     else {
       uci = await llmMove(bot, game)
       if (!uci) {
-        uci = await this.house(fen, FALLBACK, seen)
+        uci = await own(FALLBACK)
         note = `${bot.name} didn't give a legal move after three tries, so ChessLab chose this one.`
       }
     }

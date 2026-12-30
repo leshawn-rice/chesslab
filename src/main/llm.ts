@@ -33,12 +33,32 @@ class ServerError extends Error {
   }
 }
 
+/** Bytes. Even long lists of models stay far below this. */
+const MOST = 5_000_000
+/** A streamed answer wraps every word in a line of its own, so it gets more room. */
+const MOST_STREAMED = 20_000_000
+
+/** An answer piece by piece, given up when it gets too long. */
+async function* pieces(res: Response, most: number): AsyncGenerator<string> {
+  const decoder = new TextDecoder()
+  let read = 0
+  for await (const chunk of (res.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+    if ((read += chunk.length) > most) throw new Error('The model server sent far more than ChessLab expected, so it stopped reading.')
+    yield decoder.decode(chunk, { stream: true })
+  }
+  yield decoder.decode()
+}
+async function whole(res: Response): Promise<string> {
+  let text = ''
+  for await (const piece of pieces(res, MOST)) text += piece
+  return text
+}
+
 /** Reads a streamed answer, telling `onText` everything written so far. Servers that ignore `stream` send plain JSON instead. */
 async function readStream(res: Response, onText: (soFar: string) => void): Promise<string> {
-  const decoder = new TextDecoder()
   let text = '', rest = ''
-  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
-    const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n')
+  for await (const piece of pieces(res, MOST_STREAMED)) {
+    const lines = (rest + piece).split('\n')
     rest = lines.pop()!
     for (const line of lines) {
       const data = /^data:\s*(\{.*)/.exec(line)?.[1]
@@ -59,9 +79,9 @@ async function request(url: string, init: RequestInit, timeoutMs: number, stop?:
   } catch (e) {
     throw new Error((e as Error).name === 'TimeoutError' ? 'The model took too long to answer.' : `Nothing answered at ${new URL(url).origin}. Is the model server running?`)
   }
-  if (!res.ok) throw new ServerError(res.status, await res.text())
+  if (!res.ok) throw new ServerError(res.status, await whole(res))
   if (onText && res.headers.get('content-type')?.includes('event-stream')) return { choices: [{ message: { content: await readStream(res, onText) } }] }
-  return res.json()
+  return JSON.parse(await whole(res))
 }
 
 /** Any server or service that speaks the OpenAI chat format. `onText` hears the answer as it is written. */

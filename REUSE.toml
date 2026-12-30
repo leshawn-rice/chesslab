@@ -16,6 +16,7 @@ path = [
   ".gitignore",
   ".github/**",
   "*.md",
+  "docs/*.md",
   "*.ts",
   "package.json",
   "package-lock.json",
@@ -32,7 +33,7 @@ path = [
 SPDX-FileCopyrightText = "2026 Leshawn Rice"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
-# ChessLab's own lessons, practice positions, pieces, icon and screenshots.
+# ChessLab's own lessons, practice positions, pieces and icon.
 [[annotations]]
 path = [
   "content/courses/*.yaml",
@@ -40,7 +41,6 @@ path = [
   "content/practice/*.yaml",
   "src/renderer/src/components/pieces.json",
   "build/icon.png",
-  "docs/screenshots/*.png",
 ]
 SPDX-FileCopyrightText = "2026 Leshawn Rice"
 SPDX-License-Identifier = "AGPL-3.0-or-later"

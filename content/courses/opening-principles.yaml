@@ -10,6 +10,7 @@ lessons:
   - id: op-center
     title: Fight for the center
     summary: Put a pawn where it matters.
+    objective: take space in the center, and challenge it when your opponent has it
     minutes: 9
     themes: [center, openingPrinciples]
     steps:
@@ -26,6 +27,7 @@ lessons:
         fen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1
         line: [e4]
         accept: [d4]
+        leads: [piece p e4 white]
         hint: Move the king pawn or the queen pawn two squares.
         wrong:
           h4: This pawn does nothing for the center, and it weakens the side where you may want to castle.
@@ -35,6 +37,7 @@ lessons:
         prompt: Black has let you have the center. Take all of it.
         after: 1. e4 a6
         line: [d4]
+        leads: [piece p d4 white, piece p e4 white]
         hint: Your e-pawn would like a neighbor.
         explain: Two pawns side by side in the center control c5, d5, e5 and f5. When nobody stops you, build this.
       - type: move
@@ -42,6 +45,7 @@ lessons:
         after: 1. d4
         line: [d5]
         accept: [Nf6]
+        leads: [piece p d5 black]
         hint: Stop the pawn on e2 from comfortably reaching e4.
         explain: Both d5 and Nf6 stop White from playing e4 for free. You can fight for the center with pawns or with pieces.
       - type: move
@@ -49,6 +53,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 d6
         line: [d4]
         good: [Bc4, Nc3]
+        leads: [tension d4 e5]
         hint: You already have one pawn in the center. Bring its neighbor.
         wrong:
           g3: There is no hurry to put the bishop on g2. Black has given you a chance in the center.
@@ -59,6 +64,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4
         line: [Bb4+]
         only: true
+        leads: [check]
         hint: Your bishop is attacked. Can it leave with a threat?
         wrong:
           Bb6: Now White rolls forward with d5 or e5, chasing your knights around the board.
@@ -69,6 +75,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. e5
         line: [d5]
         only: true
+        leads: [piece p d5 black, piece b c4 white]
         hint: Do not move the knight. Attack the bishop on c4.
         wrong:
           Ng4: The knight has no future there. White takes on d4 with a huge center.
@@ -77,6 +84,7 @@ lessons:
   - id: op-develop
     title: Bring everyone out
     summary: Develop fast, and gain time when you can.
+    objective: bring out your pieces, with a threat when you can
     minutes: 12
     themes: [development, openingPrinciples]
     steps:
@@ -94,6 +102,7 @@ lessons:
         prompt: Develop a piece and attack something at the same time.
         after: 1. e4 e5
         line: [Nf3]
+        leads: [piece n f3 white]
         hint: Which knight move looks at the pawn on e5?
         wrong:
           Qh5: The queen attacks e5 too, but Nc6 protects it, and then Nf6 will chase her.
@@ -102,6 +111,8 @@ lessons:
         prompt: Black has brought the queen out early. Gain time.
         after: 1. e4 d5 2. exd5 Qxd5
         line: [Nc3]
+        shows: [piece q d5 black]
+        leads: [piece n c3 white]
         hint: Develop a piece so that it attacks the queen.
         wrong:
           Qf3: Offering a queen trade gives back your lead. Let your knight do the chasing.
@@ -117,6 +128,7 @@ lessons:
         line: [Nxe5, fxe5, Qh5+, Ke7, Qxe5+, Kf7, Bc4+]
         good: [d4, Bc4]
         notes: ["Black took the knight. Now the king has no pawn on f7 in front of it.", "Take a pawn with check.", "Bring in the bishop with another check."]
+        leads: [check, piece k f7 black]
         hint: Give up the knight for an open road to the king.
         wrong:
           h3: Too slow. Black has weakened the king, so look at checks and captures.
@@ -126,6 +138,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Qf6 3. Bc4 Qg6
         line: [Nc3]
         good: [d4, O-O, d3]
+        leads: [piece n c3 white]
         hint: The pawn on e4 is attacked. Protect it with a new piece.
         wrong:
           Nxe5: Black gets the pawn back with Qxe4+ or Qxg2, and your lead in development shrinks.
@@ -138,6 +151,7 @@ lessons:
   - id: op-early-queen
     title: Meet the four-move mate
     summary: Refute the most common beginner trick.
+    objective: stop the four-move mate, and gain time against an early queen
     minutes: 12
     rating: [400, 1000]
     practice: defensiveMove
@@ -155,6 +169,7 @@ lessons:
         line: [g6, Qf3, Nf6]
         good: [Qe7]
         notes: ["The queen is attacked. White renews the threat on f7 from f3."]
+        leads: [piece n f6 black, piece q f3 white]
         hint: Block the queen's line to f7 with a pawn that attacks her.
         wrong:
           Nf6: "This attacks the queen but forgets the threat: Qxf7 is checkmate."
@@ -164,6 +179,7 @@ lessons:
         prompt: Now you are White. Black forgot about the threat. Finish.
         after: 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6
         line: [Qxf7#]
+        leads: [checkmate]
         hint: Look at the square that only the king guards.
         wrong:
           Bxf7+: The bishop is alone there, and the king simply takes it. The queen has to go in, with the bishop behind her.
@@ -173,6 +189,7 @@ lessons:
         after: 1. e4 e5 2. Qh5
         line: [Nc6]
         good: [d6]
+        leads: [piece n c6 black]
         hint: Develop a piece that guards e5.
         wrong:
           g6: "Careful: the queen takes on e5 with check, and then takes the rook on h8."
@@ -184,6 +201,7 @@ lessons:
         line: [Nd4, Bxf7+, Ke7, Qc4, b5]
         only: true
         notes: ["White took with check. Step up, and the queen is still attacked.", "She is nearly out of squares. Push a pawn at her."]
+        leads: [piece p b5 black, piece q c4 white]
         hint: Your knight on c6 can jump forward and attack the queen.
         wrong:
           Qe7: This guards f7, but you can do far better than defend.
@@ -192,6 +210,7 @@ lessons:
   - id: op-king
     title: The king in the center
     summary: Castle early, or suffer.
+    objective: castle in time, and punish a king that stays in the center
     minutes: 12
     rating: [800, 1400]
     practice: sacrifice
@@ -202,6 +221,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
         line: [O-O]
         good: [c3, d3]
+        leads: [piece k g1 white]
         hint: One move tucks the king away and brings a rook toward the center.
         explain: Castling is safe and useful at any point here. Quiet center moves such as c3 and d3 are fine too, with castling next.
       - type: move
@@ -209,6 +229,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6
         line: [Nxe5, Bxd1, Bxf7+, Ke7, Nd5#]
         notes: ["Black took the queen. Now use your three developed pieces.", "The king has one square left. Which knight closes the net?"]
+        leads: [checkmate]
         hint: The knight on f3 is pinned to the queen, not to the king, so it is allowed to move.
         wrong:
           h3: Black just takes on f3 or steps back. You have something much stronger.
@@ -224,6 +245,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nf6 3. Nxe5
         line: [d6, Nf3, Nxe4]
         notes: ["The knight has gone home. Now the pawn is safe to take."]
+        leads: [level, piece n e4 black]
         hint: Chase the knight away before you take.
         wrong:
           Nxe4: White plays Qe2, and the e-file opens onto your king. You will lose at least a pawn.
@@ -235,6 +257,8 @@ lessons:
         line: [Nc6+, Be7, Nxd8]
         only: true
         notes: ["The check from your queen had to be answered. Collect."]
+        shows: [piece k e8 black]
+        leads: [ahead white 9]
         hint: Your queen and Black's king share the e-file, and your knight stands between them.
         wrong:
           Ng6+: A discovered check too, but it wins only a rook. Look for a bigger prize.
@@ -250,6 +274,8 @@ lessons:
         fen: 4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R w k - 0 14
         line: [Rd1]
         only: true
+        shows: [piece k e8 black]
+        leads: [piece r d1 white]
         hint: Your rook on h1 has not moved yet.
         wrong:
           Bxf6: That trades one of your attackers and lets Black breathe.
@@ -260,11 +286,13 @@ lessons:
         line: [Qb8+, Nxb8, Rd8#]
         only: true
         notes: ["The knight had to take. What did it stop guarding?"]
+        leads: [checkmate]
         hint: Pull the knight away from d7.
         explain: White mates with the last two pieces on the board. Morphy played this in Paris in 1858, against two opponents who worked together.
   - id: op-f7
     title: The weak square f7
     summary: The Fried Liver Attack, and how Black avoids it.
+    objective: attack f7 when only the king guards it, and defend it as Black
     minutes: 13
     rating: [900, 1500]
     practice: sacrifice
@@ -282,6 +310,7 @@ lessons:
         line: [Nxf7, Kxf7, Qf3+, Ke6, Nc3]
         good: [d4]
         notes: ["The king had to take, because the queen and rook were forked. Now check and hit d5 as well.", "The king steps up to hold the knight. Add another attacker to the pinned knight."]
+        leads: [piece k e6 black]
         hint: Give up the knight to bring the king into the open.
         explain: The knight on d5 is pinned to the king and attacked again and again. White has a strong attack for the piece. The calmer d4 is also good.
       - type: move
@@ -289,6 +318,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5
         line: [Na5, Bb5+, c6, dxc6, bxc6]
         notes: ["White keeps the pawn with a check. Block it with a pawn that also attacks."]
+        leads: [piece n a5 black]
         hint: Which knight move attacks the bishop on c4?
         explain: You are a pawn down, but White's pieces will be chased around while you develop quickly. This is the main line, and both sides are happy to play it.
       - type: move
@@ -296,6 +326,8 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5
         line: [d5]
         only: true
+        shows: [piece n g5 white, piece b c4 white]
+        leads: [piece p d5 black]
         hint: You cannot guard f7 again in time. Cut the bishop's line instead.
         wrong:
           Be7: White takes on f7 with the knight, forking queen and rook.
@@ -307,6 +339,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 d6 3. d4 Nd7 4. Bc4 Be7 5. dxe5 dxe5
         line: [Qd5]
         only: true
+        leads: [piece q d5 white]
         hint: The d-file has just opened.
         wrong:
           Bxf7+: Too soon. The king takes, and your knight has no follow-up strong enough.
@@ -317,6 +350,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 d6 3. d4 Nd7 4. Bc4 Be7 5. dxe5 Nxe5 6. Nxe5 dxe5
         line: [Qh5]
         only: true
+        leads: [piece q h5 white]
         hint: One queen move attacks f7 and e5.
         wrong:
           Qxd8+: A queen trade throws away the attack.
@@ -325,6 +359,7 @@ lessons:
   - id: op-greed
     title: Do not grab everything
     summary: A free pawn may be bait.
+    objective: check what a free pawn or piece really costs before you take it
     minutes: 11
     rating: [800, 1400]
     practice: smotheredMate
@@ -340,6 +375,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5
         line: [Qg5, Nxf7, Qxg2, Rf1, Qxe4+, Be2, Nf3#]
         notes: ["White takes again and forks queen and rook. Ignore that and go for the king.", "The rook is saved. Now a check.", "The bishop blocks, and the king has no squares at all."]
+        leads: [checkmate]
         hint: Find a queen move that attacks the knight on e5 and the pawn on g2.
         explain: A smothered mate in seven moves. White took two pawns and never castled.
       - type: move
@@ -347,6 +383,7 @@ lessons:
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4
         line: [Nxd4]
         good: [O-O]
+        leads: [ahead white 3]
         hint: Trade off Black's only developed piece.
         wrong:
           Nxe5: This walks into Qg5, attacking the knight and g2.
@@ -356,6 +393,8 @@ lessons:
         after: 1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2
         line: [Nc3]
         only: true
+        shows: [piece q b2 black]
+        leads: [piece n c3 white]
         hint: Protect the rook by developing.
         wrong:
           Bc3: The famous trap. Black plays Bb4, pins the bishop and wins material.
@@ -365,12 +404,14 @@ lessons:
         prompt: You are Black. White has just taken your bishop on b4. Do not take back.
         after: 1. d4 Nf6 2. c4 e5 3. dxe5 Ng4 4. Bf4 Nc6 5. Nf3 Bb4+ 6. Nbd2 Qe7 7. a3 Ngxe5 8. axb4
         line: [Nd3#]
+        leads: [checkmate]
         hint: The pawn on e2 is pinned by your queen.
         explain: The Budapest smothered mate. White grabbed a bishop when the king had no squares. Before you take anything, look at checks for the other side.
       - type: move
         prompt: White has just put a knight on g5, copying a trick from another opening. Is something free?
         after: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. Ng5
         line: [Qxg5]
+        leads: [ahead black 3]
         hint: Look along the diagonal of your queen.
         wrong:
           Nh6: You defend f7 against a knight that you could simply take.

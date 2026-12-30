@@ -37,7 +37,26 @@ export const OPENINGS: Array<{ name: string; line: string }> = [
   { name: 'Réti Opening', line: 'Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7 d3 O-O' }
 ]
 
-const lines = OPENINGS.map((o) => {
+/** More lines for the bots with favorite openings. The coach has its own list in plan.ts and does not name openings by these. */
+export const BOT_OPENINGS: Array<{ name: string; line: string }> = [
+  { name: 'Wayward Queen Attack', line: 'e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6 Ne2 Bg7' },
+  { name: 'Center Game', line: 'e4 e5 d4 exd4 Qxd4 Nc6 Qe3 Nf6 Nc3 Be7' },
+  { name: 'Italian Game, Knight Attack', line: 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5 Na5 Bb5 c6 dxc6 bxc6' },
+  { name: "Bishop's Opening", line: 'e4 e5 Bc4 Nf6 d3 Nc6 Nf3 Be7' },
+  { name: "King's Gambit", line: 'e4 e5 f4 exf4 Nf3 g5 Bc4 Bg7 O-O d6' },
+  { name: "King's Gambit, Declined", line: 'e4 e5 f4 Bc5 Nf3 d6 c3 Nf6' },
+  { name: 'Danish Gambit', line: 'e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 d5' },
+  { name: 'Evans Gambit', line: 'e4 e5 Nf3 Nc6 Bc4 Bc5 b4 Bxb4 c3 Ba5 d4 exd4 O-O' },
+  { name: 'Latvian Gambit', line: 'e4 e5 Nf3 f5 Nxe5 Qf6 d4 d6 Nc4 fxe4' },
+  { name: 'Albin Countergambit', line: 'd4 d5 c4 e5 dxe5 d4 Nf3 Nc6' },
+  { name: 'Budapest Gambit', line: 'd4 Nf6 c4 e5 dxe5 Ng4 Nf3 Nc6 e3 Ngxe5' },
+  { name: 'Stonewall Attack', line: 'd4 d5 e3 Nf6 Bd3 e6 f4 c5 c3 Nc6 Nf3 Bd6' },
+  { name: 'Stonewall Dutch', line: 'd4 f5 g3 Nf6 Bg2 e6 Nf3 d5 O-O Bd6 c4 c6' },
+  { name: 'French Defense, Advance', line: 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6' },
+  { name: "Queen's Gambit Declined, Exchange", line: 'd4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O' }
+]
+
+const lines = [...OPENINGS, ...BOT_OPENINGS].map((o) => {
   const game = new Chess()
   return { name: o.name, uci: o.line.split(' ').map((san) => game.move(san).lan) }
 })
@@ -48,12 +67,13 @@ export function bookMove(history: string[], names?: string[], random: () => numb
   const favorite = names ? fits.filter((l) => names.some((n) => l.name.toLowerCase().startsWith(n.toLowerCase()))) : []
   const usual = favorite.length ? null : pickUsual(usualMoves(history, rating), random)
   if (usual) return usual
-  const pool = favorite.length ? favorite : fits
+  // A line of somebody else's is only for a bot that likes it.
+  const pool = favorite.length ? favorite : fits.filter((l) => lines.indexOf(l) < OPENINGS.length)
   return pool.length ? pool[Math.floor(random() * pool.length)].uci[history.length] : null
 }
 
 export function openingName(history: string[]): string | null {
-  const scored = lines.map((l) => {
+  const scored = lines.slice(0, OPENINGS.length).map((l) => {
     let n = 0
     while (n < l.uci.length && n < history.length && l.uci[n] === history[n]) n++
     return { name: l.name, n }

@@ -3,19 +3,19 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { readFile } from 'node:fs/promises'
 import { basename, extname, join, sep } from 'node:path'
 import { Chess } from 'chess.js'
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, powerSaveBlocker, protocol, safeStorage, session, shell } from 'electron'
 import { z } from 'zod'
 import { TableDownload } from './table-download'
 import { CoachModelSetup } from './coach-model'
+import { newerVersions, RELEASES } from './updates'
 import { ModelDownload } from './model-download'
 import { Tablebase } from './tablebase'
 import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
 import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
 import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
-import { answerNow } from '@shared/ask'
+import { answerNow, asksHere, judgment } from '@shared/ask'
 import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
-import { openSubject } from '@shared/open-subjects'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
@@ -34,12 +34,13 @@ import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
 import { hasLines, qualityOf, type Evaluation } from '@shared/review'
-import { cleared, CustomBotSchema, isLocked, mayReturn, newServers, readBackup, saveBackup, startOf, unlockBackup, type BackupData, modelPath } from './backup'
+import { cleared, CustomBotSchema, isLocked, mayReturn, modelsToChoose, newServers, readBackup, saveBackup, settingsFrom, startOf, unlockBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
 import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
+import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
@@ -254,20 +255,15 @@ async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData;
   await saveBackup(copy, old, now)
   return { old, copy }
 }
-/** Swaps all data for other data. Returns the engine bots left out, because a file must not decide what runs, or how. */
-function swapData(d: BackupData): string[] {
+/** Swaps all data for other data. Returns the engine bots and model files left out, because a file must not decide what runs, or how. */
+function swapData(d: BackupData): { bots: string[]; models: string[] } {
   for (const b of store.customBots()) { bots.forget(b.id); if (b.kind === 'uci') { picked.add(b.command); trusted.add(startOf(b)) } }
   const allowed = mayReturn(d.bots, trusted)
-  // The same goes for model files: those known here stay, others only if they are there.
-  let models: Record<string, unknown> = {}
-  try { models = JSON.parse(d.settings.llamaModels ?? '{}') } catch { /* Not worth refusing the backup. */ }
-  const usable = Object.entries(models).filter((e): e is [string, string] => typeof e[1] === 'string' && modelPath(e[1]) && existsSync(e[1]))
-  // Whether the graphics card works belongs to this computer, not to the backup.
-  const { coachAlone } = store.settings()
-  store.load({ ...d, bots: allowed, settings: { ...d.settings, llamaModels: JSON.stringify({ ...Object.fromEntries(usable), ...savedModels() }), ...(coachAlone && { coachAlone }) } })
+  const models = modelsToChoose(d, Object.keys(modelFiles()))
+  store.load({ ...d, bots: allowed, settings: settingsFrom(d.settings, store.settings()) as BackupData['settings'] })
   trainer = new Trainer(store, allPuzzles)
   win?.setTitleBarOverlay(titleBar())
-  return d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name)
+  return { bots: d.bots.filter((b) => !allowed.includes(b)).map((b) => b.name), models }
 }
 
 /** Characters or bytes. */
@@ -323,6 +319,9 @@ async function tryCoach(file: string): Promise<{ text: string; seconds: number }
   }
   return null
 }
+/** The newest version found by the last check. */
+let newest: string | null = null
+let checking: AbortController | null = null
 const SiteWant = z.object({ site: z.enum(['chesscom', 'lichess']), username: z.string(), days: z.number().int().min(1).max(3660) })
 /** The games in these texts, or in files the person picks when there are none. Null when they picked nothing. */
 async function pgnsFrom(texts?: string[]): Promise<string[] | null> {
@@ -385,11 +384,11 @@ const handlers: Handlers = {
     else await new Keys(store, safeStorage).save(origin, key.trim())
     return aiStatus()
   },
-  'bots:move': async ({ botId, rating, startFen, moves, plan }) => {
+  'bots:move': async ({ botId, rating, startFen, moves, plan, left }) => {
     const bot = findBot(botId)
     const own = bot.kind === 'double' && startFen === START_FEN ? trainer.doubleMove(botId, moves) : null
     if (own) return { uci: own.uci, note: botId === 'double' ? `From your games: you played this ${timesOf(own)} you were here.` : `From their games: ${bot.name} played this ${timesOf(own)} they were here.` }
-    return bots.move(bot, rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) })
+    return bots.move(bot, rating, startFen, moves, plan && { style: plan.style, opening: openings().find((o) => o.name === plan.opening) }, left)
   },
   'engine:hint': (fen) => bots.hint(fen),
   'engine:review': async (id, how) => {
@@ -468,7 +467,7 @@ const handlers: Handlers = {
     // Most questions need no model.
     const checked = fromLessons(asked.question, knowledge())
     const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
-    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge()))) return lesson()
+    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
     const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
     if (own) return { text: await withVoice(own), by: 'checked' }
     if (checked && !tied(asked.question)) return lesson()
@@ -481,7 +480,7 @@ const handlers: Handlers = {
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
     const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
     // The model would only guess.
-    const open = a.general ? null : openSubject(asked.question, g.fen(), q)
+    const open = a.general ? null : await judgment(asked, look)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
@@ -768,7 +767,7 @@ const handlers: Handlers = {
     const skipped = swapData(offline() ? { ...chosen, settings: { ...chosen.settings, offline: 'on' } } : chosen)
     opened = null
     replaced = old
-    return { copy, skipped: [...skipped, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])] }
+    return { copy, skipped: [...skipped.bots, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])], models: skipped.models }
   }),
   'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')
@@ -785,11 +784,22 @@ const handlers: Handlers = {
     return { copy }
   }),
   'progress:get': () => store.progress(),
+  'update:version': () => app.getVersion(),
+  'update:check': async () => {
+    if (offline()) throw new Error(OFFLINE)
+    checking?.abort()
+    checking = new AbortController()
+    const newer = await newerVersions(app.getVersion(), (url, init) => net.fetch(url, init), testHost && `${testHost}/releases`, undefined, undefined, checking.signal)
+    newest = newer[0]?.version ?? null
+    return { mine: app.getVersion(), newer }
+  },
+  // The address is made here, so that an answer from outside cannot send anyone to another page.
+  'update:open': () => shell.openExternal(newest ? `${RELEASES}/tag/v${newest}` : RELEASES),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
-    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
     if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved
@@ -845,7 +855,8 @@ function secureSession(): void {
 
 const zoom = () => ({ large: 1.15, larger: 1.3 })[store.settings().textSize ?? ''] ?? 1
 /** The window buttons are drawn over the app's own background. */
-const titleBar = () => (store.settings().theme === 'light' ? { color: '#f2f3f1', symbolColor: '#1c2023', height: Math.round(36 * zoom()) } : { color: '#16181b', symbolColor: '#f2f3f4', height: Math.round(36 * zoom()) })
+const TITLE_BARS: Record<string, { color: string; symbolColor: string }> = { dark: { color: '#16181b', symbolColor: '#f2f3f4' }, light: { color: '#f2f3f1', symbolColor: '#1c2023' }, contrast: { color: '#000000', symbolColor: '#ffffff' } }
+const titleBar = () => ({ ...(TITLE_BARS[store.settings().theme ?? ''] ?? TITLE_BARS.dark), height: Math.round(36 * zoom()) })
 
 function createWindow(): void {
   const icon = join(app.getAppPath(), 'build', 'icon.png')
@@ -900,6 +911,14 @@ if (!app.requestSingleInstanceLock()) app.quit()
 else {
   app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.focus() })
   void app.whenReady().then(() => {
+    // Where the system does not allow a sandbox, the start script of the AppImage turns it off. Web pages such as YouTube's player should never run like that.
+    if (process.platform === 'linux' && app.isPackaged && app.commandLine.hasSwitch('no-sandbox')) {
+      const message = 'ChessLab cannot start safely here.', detail = 'It was started without a sandbox, which protects your computer from web pages such as the player for video lessons. The AppImage does that where the system does not allow a sandbox.\n\nOn Ubuntu, install the .deb package of ChessLab. On other systems, allow unprivileged user namespaces.'
+      console.error(`${message} ${detail}`)
+      dialog.showMessageBoxSync({ type: 'error', title: 'ChessLab cannot start', message, detail, buttons: ['Quit'] })
+      app.exit(1)
+      return
+    }
     const opened = openData(join(app.getPath('userData'), 'chesslab.sqlite'))
     if (!opened) { app.exit(1); return }
     store = opened
@@ -908,8 +927,7 @@ else {
     trainer = new Trainer(store, allPuzzles)
     maia = new MaiaProcess(join(__dirname, 'maia-worker.js'))
     bots = new BotManager({
-      // Stockfish runs as its own program: this executable, acting as plain Node.
-      stockfish: { command: process.execPath, args: [unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')], env: { ELECTRON_RUN_AS_NODE: '1' } },
+      stockfish: openStockfish(join(__dirname, 'stockfish-worker.js'), unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')),
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
       houseWorker: join(__dirname, 'house-worker.js'),
       maiaMove: maia.move

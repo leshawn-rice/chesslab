@@ -101,7 +101,8 @@ const ASK_SIDE = 'Choose which side was yours at the top of the review, so that 
 export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' | 'color' | 'playing'>, game: WholeGame, known: Evaluation[], topic = gameTopic(q.question)): string | null {
   if (!topic) return null
   const evals = withRepetition(q.startFen, game.moves, known)
-  const all = reviewGame(q.startFen, game.moves, evals)
+  // On a busy computer, the search after a move can disagree with the one that chose it. The best move still cost nothing, and nothing was better.
+  const all = reviewGame(q.startFen, game.moves, evals).map((m) => (m.uci === m.bestUci ? { ...m, loss: 0, bestSan: null, bestUci: null } : m))
   const sideOf = (m: ReviewedMove) => m.fenBefore.split(' ')[1] as Color
   const number = (m: ReviewedMove) => Number(m.fenBefore.split(' ')[5])
   const over = game.result !== '*' || new Chess(all.at(-1)?.fenBefore ?? q.startFen).isGameOver()

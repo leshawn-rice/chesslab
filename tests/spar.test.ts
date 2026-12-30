@@ -68,10 +68,11 @@ describe('the opponent', () => {
     }
   })
   it('is one that brings the problem up, where that was measured', () => {
-    expect(sparRival(BUILT_IN_BOTS, 1300, 'area:safety')).toMatchObject({ bot: { id: 'hugo' }, fits: true })
-    expect(sparRival(BUILT_IN_BOTS, 1000, 'detail:allowed:hanging')).toMatchObject({ bot: { id: 'hugo' }, fits: true })
+    expect(sparRival(BUILT_IN_BOTS, 1300, 'detail:missed:pin')).toMatchObject({ bot: { id: 'hugo' }, fits: true })
+    expect(sparRival(BUILT_IN_BOTS, 1000, 'detail:missed:pin')).toMatchObject({ bot: { id: 'hugo' }, fits: true })
+    expect(sparRival(BUILT_IN_BOTS, 1300, 'area:safety').fits).toBe(false)
     expect(sparRival(BUILT_IN_BOTS, 750, 'detail:missed:fork').fits).toBe(false)
-    expect(sparRival(BUILT_IN_BOTS, 1700, 'area:safety').fits).toBe(false)
+    expect(sparRival(BUILT_IN_BOTS, 1700, 'detail:missed:pin').fits).toBe(false)
     expect(sparRival(BUILT_IN_BOTS, 1300, 'lead')).toMatchObject({ bot: { id: 'maia' }, fits: false })
   })
   it('gets stronger after wins and weaker after losses, within limits', () => {

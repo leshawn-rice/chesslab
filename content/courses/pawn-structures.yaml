@@ -15,6 +15,7 @@ lessons:
     rating: [1500, 2100]
     practice: discoveredAttack
     themes: [hangingPawns, pawnBreak, planning]
+    playOut: against-hanging-pawns
     steps:
       - type: text
         title: Strong together, weak alone
@@ -74,6 +75,7 @@ lessons:
     rating: [1300, 2000]
     practice: quietMove
     themes: [pawnChain, pawnBreak, space]
+    playOut: french-chain
     steps:
       - type: text
         title: The base and the head
@@ -127,6 +129,7 @@ lessons:
     rating: [1300, 2000]
     practice: quietMove
     themes: [doubledPawns, openFile, outpost]
+    playOut: nimzo-doubled-pawns
     steps:
       - type: text
         title: What you lose and what you get
@@ -182,6 +185,7 @@ lessons:
     rating: [1300, 2000]
     practice: promotion
     themes: [pawnMajority, passedPawn, doubledPawns]
+    playOut: benoni-majority
     steps:
       - type: text
         title: More pawns on one side

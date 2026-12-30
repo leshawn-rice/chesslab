@@ -1,0 +1,807 @@
+{
+ "made": "December 29, 2026",
+ "bots": [
+  {
+   "id": "pip",
+   "kind": "house",
+   "name": "Pip",
+   "settings": "pip [{\"depth\":2,\"quiesce\":false,\"noise\":200,\"blunder\":0.13,\"misses\":{\"reply\":0.5},\"nodes\":10000,\"timeMs\":2000,\"style\":\"pawns\",\"taste\":120},null]",
+   "shown": 100,
+   "games": 8708,
+   "strength": 55,
+   "off": 22,
+   "play": {
+    "positions": 4401,
+    "like": 500,
+    "range": [
+     500,
+     500
+    ],
+    "loss": 13.8,
+    "best": 16,
+    "blunders": 24.9,
+    "same": 15,
+    "parts": {
+     "early": 500,
+     "middle": 500,
+     "endings": 500
+    }
+   },
+   "ms": 1
+  },
+  {
+   "id": "greta",
+   "kind": "house",
+   "name": "Greta",
+   "settings": "greta [{\"depth\":2,\"quiesce\":false,\"noise\":60,\"blunder\":0.03,\"misses\":{\"reply\":0.4},\"nodes\":10000,\"timeMs\":2000,\"style\":\"grab\",\"taste\":100},[\"Scandinavian\",\"Scotch Game\",\"Queen's Gambit Accepted\"]]",
+   "shown": 400,
+   "games": 16236,
+   "strength": 394,
+   "off": 19,
+   "play": {
+    "positions": 4401,
+    "like": 500,
+    "range": [
+     500,
+     500
+    ],
+    "loss": 12.4,
+    "best": 26,
+    "blunders": 24,
+    "same": 23,
+    "parts": {
+     "early": 500,
+     "middle": 500,
+     "endings": 500
+    }
+   },
+   "ms": 1
+  },
+  {
+   "id": "tilda",
+   "kind": "house",
+   "name": "Tilda",
+   "settings": "tilda [{\"depth\":2,\"quiesce\":false,\"noise\":100,\"blunder\":0.03,\"misses\":{\"reply\":0.06,\"knights\":0.3,\"pawns\":0.2},\"nodes\":10000,\"timeMs\":2000,\"style\":\"queen\",\"taste\":100},[\"Wayward Queen\",\"Center Game\",\"Scandinavian\"]]",
+   "shown": 600,
+   "games": 28586,
+   "strength": 588,
+   "off": 19,
+   "play": {
+    "positions": 4401,
+    "like": 500,
+    "range": [
+     500,
+     500
+    ],
+    "loss": 10,
+    "best": 22,
+    "blunders": 16.7,
+    "same": 20,
+    "parts": {
+     "early": 500,
+     "middle": 500,
+     "endings": 500
+    }
+   },
+   "ms": 1
+  },
+  {
+   "id": "milo",
+   "kind": "house",
+   "name": "Milo",
+   "settings": "milo [{\"depth\":2,\"quiesce\":false,\"noise\":70,\"blunder\":0.01,\"misses\":{\"reply\":0.03,\"checks\":0.4},\"nodes\":10000,\"timeMs\":2000,\"style\":\"attack\",\"taste\":70},[\"Italian Game, Knight Attack\",\"Bishop's Opening\",\"French\",\"Dutch\"]]",
+   "shown": 800,
+   "games": 36168,
+   "strength": 779,
+   "off": 19,
+   "play": {
+    "positions": 4401,
+    "like": 696,
+    "range": [
+     641,
+     745
+    ],
+    "loss": 8.2,
+    "best": 27,
+    "blunders": 13.4,
+    "same": 24,
+    "parts": {
+     "early": 621,
+     "middle": 788,
+     "endings": 752
+    }
+   },
+   "ms": 1
+  },
+  {
+   "id": "rosa",
+   "kind": "house",
+   "name": "Rosa",
+   "settings": "rosa [{\"depth\":2,\"quiesce\":true,\"noise\":80,\"blunder\":0.01,\"misses\":{\"reply\":0.12,\"lines\":0.45},\"nodes\":20000,\"timeMs\":2000,\"style\":\"develop\",\"taste\":60},[\"King's Gambit\",\"Danish Gambit\",\"Evans Gambit\",\"Latvian Gambit\",\"Albin Countergambit\"]]",
+   "shown": 1000,
+   "games": 21965,
+   "strength": 992,
+   "off": 17,
+   "play": {
+    "positions": 4401,
+    "like": 907,
+    "range": [
+     847,
+     955
+    ],
+    "loss": 7.2,
+    "best": 28,
+    "blunders": 10.3,
+    "same": 24,
+    "parts": {
+     "early": 886,
+     "middle": 957,
+     "endings": 770
+    }
+   },
+   "ms": 6
+  },
+  {
+   "id": "hugo",
+   "kind": "house",
+   "name": "Hugo",
+   "settings": "hugo [{\"depth\":2,\"quiesce\":true,\"noise\":65,\"blunder\":0,\"misses\":{\"reply\":0.04,\"lines\":0.2},\"nodes\":20000,\"timeMs\":2000,\"style\":\"knights\",\"taste\":60},[\"Four Knights\",\"Petrov\",\"Budapest Gambit\"]]",
+   "shown": 1250,
+   "games": 8053,
+   "strength": 1250,
+   "off": 16,
+   "play": {
+    "positions": 4401,
+    "like": 1005,
+    "range": [
+     950,
+     1059
+    ],
+    "loss": 6.2,
+    "best": 29,
+    "blunders": 8.1,
+    "same": 25,
+    "parts": {
+     "early": 904,
+     "middle": 1170,
+     "endings": 1002
+    }
+   },
+   "ms": 6
+  },
+  {
+   "id": "felix",
+   "kind": "house",
+   "name": "Felix",
+   "settings": "felix [{\"depth\":3,\"quiesce\":true,\"noise\":55,\"blunder\":0,\"misses\":{\"reply\":0.02,\"pawns\":0.25},\"nodes\":80000,\"timeMs\":3000,\"style\":\"closed\",\"taste\":60},[\"Stonewall\",\"French Defense, Advance\",\"Caro-Kann, Advance\"]]",
+   "shown": 1400,
+   "games": 2282,
+   "strength": 1400,
+   "off": 19,
+   "play": {
+    "positions": 4401,
+    "like": 1151,
+    "range": [
+     1085,
+     1217
+    ],
+    "loss": 5.5,
+    "best": 31,
+    "blunders": 7.1,
+    "same": 25,
+    "parts": {
+     "early": 1082,
+     "middle": 1275,
+     "endings": 1067
+    }
+   },
+   "ms": 27
+  },
+  {
+   "id": "nadia",
+   "kind": "house",
+   "name": "Nadia",
+   "settings": "nadia [{\"depth\":3,\"quiesce\":true,\"noise\":25,\"blunder\":0,\"misses\":{\"reply\":0.01,\"back\":0.1},\"nodes\":80000,\"timeMs\":3000,\"style\":\"trade\",\"taste\":60},[\"Caro-Kann\",\"London\",\"French Defense, Exchange\"]]",
+   "shown": 1500,
+   "games": 1950,
+   "strength": 1502,
+   "off": 16,
+   "play": {
+    "positions": 4401,
+    "like": 1463,
+    "range": [
+     1403,
+     1532
+    ],
+    "loss": 4.3,
+    "best": 37,
+    "blunders": 4.8,
+    "same": 31,
+    "parts": {
+     "early": 1395,
+     "middle": 1579,
+     "endings": 1438
+    }
+   },
+   "ms": 21
+  },
+  {
+   "id": "iris",
+   "kind": "house",
+   "name": "Iris",
+   "settings": "iris [{\"depth\":4,\"quiesce\":true,\"noise\":20,\"blunder\":0,\"misses\":{\"knights\":0.05},\"nodes\":200000,\"timeMs\":4000,\"style\":\"bishops\",\"taste\":50},[\"Italian Game, Two Knights\",\"Bishop's Opening\",\"King's Indian Defense\",\"Queen's Indian\"]]",
+   "shown": 1700,
+   "games": 2130,
+   "strength": 1680,
+   "off": 18,
+   "play": {
+    "positions": 4401,
+    "like": 1673,
+    "range": [
+     1588,
+     1735
+    ],
+    "loss": 3.6,
+    "best": 37,
+    "blunders": 3.5,
+    "same": 30,
+    "parts": {
+     "early": 1573,
+     "middle": 1852,
+     "endings": 1699
+    }
+   },
+   "ms": 76
+  },
+  {
+   "id": "dana",
+   "kind": "house",
+   "name": "Dana",
+   "settings": "dana [{\"depth\":4,\"quiesce\":true,\"noise\":25,\"blunder\":0,\"misses\":{\"back\":0.03},\"nodes\":80000,\"timeMs\":4000,\"strong\":true,\"style\":\"files\",\"taste\":45},[\"Scotch Game\",\"Sicilian Defense, Open\",\"Queen's Gambit Declined, Exchange\"]]",
+   "shown": 1850,
+   "games": 2034,
+   "strength": 1826,
+   "off": 22,
+   "play": {
+    "positions": 4401,
+    "like": 1974,
+    "range": [
+     1889,
+     2047
+    ],
+    "loss": 3.1,
+    "best": 41,
+    "blunders": 2.9,
+    "same": 32,
+    "parts": {
+     "early": 1979,
+     "middle": 2006,
+     "endings": 1792
+    }
+   },
+   "ms": 58
+  },
+  {
+   "id": "otto",
+   "kind": "house",
+   "name": "Otto",
+   "settings": "otto [{\"depth\":5,\"quiesce\":true,\"noise\":40,\"blunder\":0,\"nodes\":150000,\"timeMs\":5000,\"strong\":true,\"style\":\"defend\",\"taste\":30},[\"Queen's Gambit Declined\",\"Sicilian Defense, Classical\"]]",
+   "shown": 1900,
+   "games": 1782,
+   "strength": 1898,
+   "off": 21,
+   "play": {
+    "positions": 4401,
+    "like": 1888,
+    "range": [
+     1821,
+     1966
+    ],
+    "loss": 3,
+    "best": 41,
+    "blunders": 2.4,
+    "same": 31,
+    "parts": {
+     "early": 1793,
+     "middle": 2045,
+     "endings": 1932
+    }
+   },
+   "ms": 146
+  },
+  {
+   "id": "vera",
+   "kind": "house",
+   "name": "Vera",
+   "settings": "vera [{\"depth\":5,\"quiesce\":true,\"noise\":25,\"blunder\":0,\"nodes\":150000,\"timeMs\":5000,\"strong\":true,\"style\":\"squeeze\",\"taste\":25},[\"Ruy Lopez\",\"Slav\"]]",
+   "shown": 2000,
+   "games": 1360,
+   "strength": 2011,
+   "off": 21,
+   "play": {
+    "positions": 4401,
+    "like": 2117,
+    "range": [
+     2051,
+     2203
+    ],
+    "loss": 2.6,
+    "best": 45,
+    "blunders": 1.9,
+    "same": 33,
+    "parts": {
+     "early": 2038,
+     "middle": 2289,
+     "endings": 1982
+    }
+   },
+   "ms": 118
+  },
+  {
+   "id": "soren",
+   "kind": "house",
+   "name": "Soren",
+   "settings": "soren [{\"depth\":6,\"quiesce\":true,\"noise\":28,\"blunder\":0,\"nodes\":300000,\"timeMs\":8000,\"strong\":true,\"style\":\"active\",\"taste\":20},[\"Catalan\",\"King's Indian Defense\",\"Sicilian Defense, Open\"]]",
+   "shown": 2150,
+   "games": 751,
+   "strength": 2165,
+   "off": 30,
+   "play": {
+    "positions": 4401,
+    "like": 2130,
+    "range": [
+     2061,
+     2214
+    ],
+    "loss": 2.5,
+    "best": 45,
+    "blunders": 1.8,
+    "same": 32,
+    "parts": {
+     "early": 2075,
+     "middle": 2214,
+     "endings": 2177
+    }
+   },
+   "ms": 351
+  },
+  {
+   "id": "stockfish-1320",
+   "kind": "stockfish",
+   "name": "Stockfish at 1320",
+   "settings": "stockfish-1320",
+   "shown": 1320,
+   "games": 2496,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 1479,
+    "range": [
+     1391,
+     1569
+    ],
+    "loss": 4.8,
+    "best": 34,
+    "blunders": 6.5,
+    "same": 22,
+    "parts": {
+     "early": 1563,
+     "middle": 1390,
+     "endings": 1220
+    }
+   },
+   "ms": 237
+  },
+  {
+   "id": "stockfish-1450",
+   "kind": "stockfish",
+   "name": "Stockfish at 1450",
+   "settings": "stockfish-1450",
+   "shown": 1450,
+   "games": 837,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 2209,
+    "range": [
+     2104,
+     2290
+    ],
+    "loss": 2.9,
+    "best": 39,
+    "blunders": 2.5,
+    "same": 25,
+    "parts": {
+     "early": 2218,
+     "middle": 2262,
+     "endings": 1844
+    }
+   },
+   "ms": 177
+  },
+  {
+   "id": "stockfish-1600",
+   "kind": "stockfish",
+   "name": "Stockfish at 1600",
+   "settings": "stockfish-1600",
+   "shown": 1600,
+   "games": 685,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 2314,
+    "range": [
+     2213,
+     2397
+    ],
+    "loss": 2.5,
+    "best": 39,
+    "blunders": 1.6,
+    "same": 24,
+    "parts": {
+     "early": 2318,
+     "middle": 2319,
+     "endings": 2266
+    }
+   },
+   "ms": 164
+  },
+  {
+   "id": "stockfish-1750",
+   "kind": "stockfish",
+   "name": "Stockfish at 1750",
+   "settings": "stockfish-1750",
+   "shown": 1750,
+   "games": 560,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 2500,
+    "range": [
+     2351,
+     2500
+    ],
+    "loss": 2.1,
+    "best": 41,
+    "blunders": 1.3,
+    "same": 26,
+    "parts": {
+     "early": 2500,
+     "middle": 2500,
+     "endings": 2282
+    }
+   },
+   "ms": 162
+  },
+  {
+   "id": "stockfish-1900",
+   "kind": "stockfish",
+   "name": "Stockfish at 1900",
+   "settings": "stockfish-1900",
+   "shown": 1900,
+   "games": 557,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 2500,
+    "range": [
+     2338,
+     2500
+    ],
+    "loss": 2.1,
+    "best": 42,
+    "blunders": 1,
+    "same": 26,
+    "parts": {
+     "early": 2351,
+     "middle": 2500,
+     "endings": 2500
+    }
+   },
+   "ms": 170
+  },
+  {
+   "id": "stockfish-2050",
+   "kind": "stockfish",
+   "name": "Stockfish at 2050",
+   "settings": "stockfish-2050",
+   "shown": 2050,
+   "games": 500,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 2500,
+    "range": [
+     2500,
+     2500
+    ],
+    "loss": 1.8,
+    "best": 44,
+    "blunders": 0.6,
+    "same": 28,
+    "parts": {
+     "early": 2500,
+     "middle": 2500,
+     "endings": 2500
+    }
+   },
+   "ms": 152
+  },
+  {
+   "id": "stockfish-2200",
+   "kind": "stockfish",
+   "name": "Stockfish at 2200",
+   "settings": "stockfish-2200",
+   "shown": 2200,
+   "games": 259,
+   "strength": null,
+   "off": null,
+   "play": {
+    "positions": 4401,
+    "like": 2500,
+    "range": [
+     2500,
+     2500
+    ],
+    "loss": 1.7,
+    "best": 43,
+    "blunders": 0.5,
+    "same": 27,
+    "parts": {
+     "early": 2500,
+     "middle": 2500,
+     "endings": 2500
+    }
+   },
+   "ms": 153
+  },
+  {
+   "id": "maia3-app-1200",
+   "kind": "maia",
+   "name": "Maia at 1200",
+   "settings": "maia3-app-1200",
+   "shown": 1200,
+   "games": 1674,
+   "strength": 1278,
+   "off": 20,
+   "play": {
+    "positions": 4401,
+    "like": 1311,
+    "range": [
+     1230,
+     1387
+    ],
+    "loss": 5.6,
+    "best": 35,
+    "blunders": 7.9,
+    "same": 36,
+    "parts": {
+     "early": 1406,
+     "middle": 1144,
+     "endings": 1680
+    }
+   },
+   "ms": 22
+  },
+  {
+   "id": "maia3-app-1300",
+   "kind": "maia",
+   "name": "Maia at 1300",
+   "settings": "maia3-app-1300",
+   "shown": 1300,
+   "games": 1907,
+   "strength": 1283,
+   "off": 16,
+   "play": {
+    "positions": 4401,
+    "like": 1383,
+    "range": [
+     1289,
+     1469
+    ],
+    "loss": 5.3,
+    "best": 36,
+    "blunders": 7.5,
+    "same": 38,
+    "parts": {
+     "early": 1502,
+     "middle": 1202,
+     "endings": 1458
+    }
+   },
+   "ms": 22
+  },
+  {
+   "id": "maia3-app-1400",
+   "kind": "maia",
+   "name": "Maia at 1400",
+   "settings": "maia3-app-1400",
+   "shown": 1400,
+   "games": 1876,
+   "strength": 1391,
+   "off": 18,
+   "play": {
+    "positions": 4401,
+    "like": 1632,
+    "range": [
+     1542,
+     1735
+    ],
+    "loss": 4.6,
+    "best": 38,
+    "blunders": 5.6,
+    "same": 39,
+    "parts": {
+     "early": 1745,
+     "middle": 1474,
+     "endings": 1572
+    }
+   },
+   "ms": 24
+  },
+  {
+   "id": "maia3-app-1500",
+   "kind": "maia",
+   "name": "Maia at 1500",
+   "settings": "maia3-app-1500",
+   "shown": 1500,
+   "games": 1779,
+   "strength": 1459,
+   "off": 17,
+   "play": {
+    "positions": 4401,
+    "like": 1808,
+    "range": [
+     1721,
+     1902
+    ],
+    "loss": 4.1,
+    "best": 40,
+    "blunders": 5.4,
+    "same": 41,
+    "parts": {
+     "early": 1908,
+     "middle": 1609,
+     "endings": 1994
+    }
+   },
+   "ms": 24
+  },
+  {
+   "id": "maia3-app-1600",
+   "kind": "maia",
+   "name": "Maia at 1600",
+   "settings": "maia3-app-1600",
+   "shown": 1600,
+   "games": 1941,
+   "strength": 1616,
+   "off": 20,
+   "play": {
+    "positions": 4401,
+    "like": 2154,
+    "range": [
+     2055,
+     2231
+    ],
+    "loss": 3.3,
+    "best": 44,
+    "blunders": 3.7,
+    "same": 42,
+    "parts": {
+     "early": 2272,
+     "middle": 1964,
+     "endings": 2015
+    }
+   },
+   "ms": 24
+  }
+ ],
+ "people": [
+  {
+   "from": 400,
+   "to": 799,
+   "really": 623,
+   "positions": 728,
+   "like": 500,
+   "range": [
+    500,
+    500
+   ],
+   "loss": 10.5,
+   "best": 25,
+   "blunders": 17.9,
+   "same": 100,
+   "parts": {
+    "early": 500,
+    "middle": 500,
+    "endings": 1154
+   }
+  },
+  {
+   "from": 800,
+   "to": 1199,
+   "really": 999,
+   "positions": 871,
+   "like": 1050,
+   "range": [
+    901,
+    1195
+   ],
+   "loss": 6.6,
+   "best": 33,
+   "blunders": 9.3,
+   "same": 100,
+   "parts": {
+    "early": 1045,
+    "middle": 1064,
+    "endings": 1013
+   }
+  },
+  {
+   "from": 1200,
+   "to": 1599,
+   "really": 1404,
+   "positions": 785,
+   "like": 1342,
+   "range": [
+    1148,
+    1529
+   ],
+   "loss": 4.7,
+   "best": 38,
+   "blunders": 6.2,
+   "same": 100,
+   "parts": {
+    "early": 1217,
+    "middle": 1564,
+    "endings": 1620
+   }
+  },
+  {
+   "from": 1600,
+   "to": 1999,
+   "really": 1796,
+   "positions": 831,
+   "like": 1799,
+   "range": [
+    1628,
+    2000
+   ],
+   "loss": 3.8,
+   "best": 37,
+   "blunders": 4.2,
+   "same": 100,
+   "parts": {
+    "early": 1752,
+    "middle": 1803,
+    "endings": 2089
+   }
+  },
+  {
+   "from": 2000,
+   "to": 2399,
+   "really": 2198,
+   "positions": 818,
+   "like": 2357,
+   "range": [
+    2160,
+    2500
+   ],
+   "loss": 3,
+   "best": 44,
+   "blunders": 2.8,
+   "same": 100,
+   "parts": {
+    "early": 2500,
+    "middle": 2170,
+    "endings": 2149
+   }
+  }
+ ]
+}

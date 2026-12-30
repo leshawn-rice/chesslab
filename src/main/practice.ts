@@ -4,7 +4,7 @@ import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, stu
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
 import { OWN } from '@shared/exercise'
-import { FEWEST_PIECES, MOST_PIECES } from '@shared/drills'
+import { FEWEST_PIECES, isDiscovery, MOST_PIECES } from '@shared/drills'
 import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
 import { type OpeningCourse, cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
@@ -277,7 +277,7 @@ export class Trainer {
   drill(): Puzzle[] {
     const mine = this.store.puzzleRating()
     const near = this.puzzles().filter((p) => p.fen.split(' ')[0].replace(/[^a-z]/gi, '').length > 6).sort((a, b) => Math.abs(a.rating - mine) - Math.abs(b.rating - mine))
-    return [...new Set([...near.slice(0, 600), ...near.filter((p) => p.moves.length >= 6).slice(0, 300), ...near.filter((p) => p.moves.length >= 8).slice(0, 300)])]
+    return [...new Set([...near.slice(0, 600), ...near.filter((p) => p.moves.length >= 6).slice(0, 300), ...near.filter((p) => p.moves.length >= 8).slice(0, 300), ...near.filter(isDiscovery).slice(0, 300)])]
   }
 
   /** A few positions from real games for each number of pieces, for rebuilding them from memory. */

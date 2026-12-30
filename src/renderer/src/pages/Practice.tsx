@@ -90,7 +90,7 @@ export function Practice() {
       </Goal>
       <Goal title="Choose better moves" about="Tactics and careful thinking">
         <Card title="Think it through" icon={Scale} color="green" links={[['Compare moves', '/practice/think']]} text="Compare a few moves, find your opponent's best answer to each, and then choose. It starts short and grows with you." />
-        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats']]} text="See what your opponent threatens, and which of your pieces is unprotected." />
+        <Card title="Spot the threat" icon={ShieldAlert} color="green" links={[['Find threats', '/practice/threats'], ['Pins and discovered attacks', '/practice/pins']]} text="See what your opponent threatens, which of your pieces is unprotected, and what hides behind another piece." />
         <Card title="Timed puzzles" icon={Timer} color="green" links={[['Race the clock', '/practice/timed']]} text="Solve as many as you can before the clock or three misses stop you." />
       </Goal>
       <Goal title="Picture the board" about="Short exercises for your eyes and memory">
