@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
+import { SHARED_BOTS } from '@shared/bots'
 import { GAME_FORMAT, MOST_MOVES } from '@shared/game-format'
 import { canShare, EXAMPLE, sharedGame } from '@shared/share'
 import { settingsFrom } from '../src/main/backup'
@@ -20,6 +21,9 @@ beforeEach(() => { now = new Date('2027-01-10T10:00:00Z'); store = new Store(':m
 afterEach(() => store.close())
 
 describe('what is shared', () => {
+  it('counts the characters, Maia and Stockfish, and neither the coach nor a double', () => {
+    expect([...SHARED_BOTS].sort()).toEqual(['dana', 'felix', 'greta', 'hugo', 'iris', 'maia', 'milo', 'nadia', 'otto', 'pip', 'rosa', 'soren', 'stockfish', 'stockfish-full', 'tilda', 'vera'])
+  })
   it('has these fields and no others', () => {
     const text = JSON.stringify(sharedGame(game('secret-id'), { app: '9.9.9', games: [], placement: undefined, accounts: [{ site: 'lichess', username: 'somebody', from: 0, through: 0, checkedAt: null, history: [], ratings: [{ pace: 'Blitz', rating: 1449 }, { pace: 'Rapid', rating: 1551 }] }] }))
     expect(JSON.parse(text)).toEqual({ v: GAME_FORMAT, source: 'app', app: '9.9.9', bot: 'milo', botRating: 800, color: 'w', moves, result: '1-0', ending: 'Resignation', clock: { minutes: 10, increment: 5 }, rating: null, site: { name: 'lichess', pace: 'Rapid', rating: 1600 } })

@@ -1,7 +1,7 @@
 // What someone shares with ChessLab's developers, if they turn that on: finished games against the built-in bots, without anything that names
 // the player. The fields are in game-format.ts.
 import type { GameRecord } from './api'
-import { BUILT_IN_BOTS } from './bots'
+import { SHARED_BOTS } from './bots'
 import { endingWord } from './ending'
 import { knownRatings } from './game-rating'
 import { GAME_FORMAT, MOST_MOVES, type SharedGame } from './game-format'
@@ -9,7 +9,7 @@ import { START_FEN } from './position'
 import type { SiteAccount } from './sites'
 
 /** Where games go, and what holds there. Null until that server exists: then the app shows nothing about sharing, and sends nothing. */
-export interface ShareServer { url: string; /** About how long the server keeps a game, counted from its arrival: up to 92 days waiting and 270 days in a file. */ months: number }
+export interface ShareServer { url: string; /** About how long the server keeps a game, counted from its arrival: up to 85 days waiting and 270 days in a file. */ months: number }
 export const SHARE_SERVER: ShareServer | null = null
 /** What the page promises about publishing. */
 export const PUBLISHED = 'The games themselves stay private: they are not put online for others to download. Only the totals are published.'
@@ -24,10 +24,9 @@ export const SHARE_WAIT = 24
 /** Shorter games say little about a bot. In half-moves. */
 const FEWEST_MOVES = 20
 
-const BOTS = new Set(BUILT_IN_BOTS.filter((b) => b.kind === 'house' || b.kind === 'maia' || b.kind === 'stockfish').map((b) => b.id))
 /** Only whole games against the built-in bots, played without help. */
 export const canShare = (g: GameRecord): boolean =>
-  BOTS.has(g.botId) && g.result !== '*' && !g.assisted && !g.drill && !g.imported && !g.plan && g.startFen === START_FEN && g.moves.length >= FEWEST_MOVES && g.moves.length <= MOST_MOVES
+  SHARED_BOTS.includes(g.botId) && g.result !== '*' && !g.assisted && !g.drill && !g.imported && !g.plan && g.startFen === START_FEN && g.moves.length >= FEWEST_MOVES && g.moves.length <= MOST_MOVES
 
 const round = (rating: number) => Math.round(rating / 100) * 100
 /** Lichess first, because the bots are compared with people there, and then the pace that says most about games like these. */

@@ -58,6 +58,8 @@ export const BUILT_IN_BOTS: Bot[] = [
   { id: 'stockfish', kind: 'stockfish', name: 'Stockfish', badge: 'SF', range: { min: 1320, max: 3000, step: 20 }, blurb: 'One of the strongest chess engines, held back to the rating you pick.' },
   { id: 'stockfish-full', kind: 'stockfish', full: true, name: 'Stockfish Unleashed', badge: 'SF', rating: 3300, blurb: 'Stockfish at full strength. No person can beat it, but you can see how long you last.' }
 ]
+/** The bots whose games can be shared with ChessLab's developers. The server takes games against these and no others. */
+export const SHARED_BOTS: readonly string[] = BUILT_IN_BOTS.filter((b) => b.kind === 'house' || b.kind === 'maia' || b.kind === 'stockfish').map((b) => b.id)
 
 /** A bot near a rating: Maia where it can play at that level, one of the characters below and above that, and Stockfish for the strongest. */
 export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {
