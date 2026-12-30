@@ -134,6 +134,20 @@ describe('the download', () => {
     expect(existsSync(join(folder, 'm.gguf'))).toBe(false)
   })
 
+  it('never mixes how things were with how they are now', async () => {
+    const model = { ...file(), id: 'e4b', name: 'Test', card: 0 }
+    let here = false, on: string | undefined
+    const download = { has: () => here, begun: () => 0, running: false, done: 0, speed: null } as unknown as ModelDownload
+    const setup = new CoachModelSetup({
+      program: join(folder, 'missing'), folder, download, busy: () => {}, forbidden: () => null, inUse: () => on, tryOut: async () => null, alone: () => undefined, setAlone: () => {}, turnOn: () => {}, turnOff: async () => {}
+    }, [model])
+    await setup.status()
+    const asked = setup.status()
+    // The file arrives and is turned on while the disk is looked at.
+    await Promise.resolve(); await Promise.resolve()
+    here = true; on = model.file
+    expect(await asked).toMatchObject({ state: 'ready', on: true, done: model.bytes })
+  })
   it('sets the coach up from start to finish', async () => {
     const model = { ...file(), id: 'e4b', name: 'Test', card: 0 }
     let on: string | undefined, no: string | null = 'Internet is off.', how: 'crash' | 'nonsense' | 'slow' | 'fine' = 'crash', alone: boolean | undefined
