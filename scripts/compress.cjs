@@ -19,6 +19,8 @@ exports.afterPack = async ({ electronPlatformName: system }) => {
     if (format !== '7z' || !options.installTimeDecodable || !options.withoutDir || options.storedPaths?.length) throw new Error('electron-builder asks for another kind of archive now. See scripts/compress.cjs.')
     // The installer can only unpack LZMA2 and BCJ. The times of the files are left out, as electron-builder does.
     const without = (options.excluded ?? []).map((name) => `-xr!${name}`)
+    // 7-Zip would add to an archive that a stopped build left behind.
+    rmSync(file, { force: true })
     await exec(await getPath7za(), ['a', '-bd', '-mx=9', `-m0=LZMA2:d=64m:${NUMBERS.replaceAll(',', ':')}`, '-mf=BCJ', '-ms=on', '-mtc=off', '-mtm=off', '-mta=off', file, '.', ...without], { cwd: folder })
     used = true
     return file

@@ -119,17 +119,19 @@ jobs:
           if ($p.ExitCode) { throw "The installer ended with code $($p.ExitCode)." }
           $exe = "$env:LOCALAPPDATA\Programs\ChessLab\ChessLab.exe"
           if (!(Test-Path $exe)) { throw 'ChessLab was not installed where it should be.' }
-          # Every file arrived as it was built.
-          $built = "$PWD\release\win-unpacked"
-          foreach ($f in Get-ChildItem $built -Recurse -File) {
-            $there = $f.FullName.Replace($built, (Split-Path $exe))
-            if (!(Test-Path $there) -or (Get-FileHash $there).Hash -ne (Get-FileHash $f.FullName).Hash) { throw "$there is missing or different." }
-          }
+          # Every file arrived as it was built, and nothing else is there.
+          $list = { param($folder) Get-ChildItem $folder -Recurse -File -Force | ForEach-Object { "$($_.FullName.Substring($folder.Length + 1)) $((Get-FileHash -LiteralPath $_.FullName).Hash)" } | Where-Object { $_ -notlike 'Uninstall ChessLab.exe *' } }
+          $different = Compare-Object @(& $list "$PWD\release\win-unpacked") @(& $list (Split-Path $exe))
+          if ($different) { throw "The installed files differ: $($different | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })" }
           # One entry in the list of installed programs, with the new version.
           $version = (Get-Content package.json | ConvertFrom-Json).version
           $listed = @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'ChessLab*')
           if ($listed.Count -ne 1 -or $listed[0].DisplayVersion -ne $version) { throw "Installed programs: $($listed | ForEach-Object { "$($_.DisplayName) $($_.DisplayVersion)" })" }
           "INSTALLED=$exe" >> $env:GITHUB_ENV
+      - name: The program for local models starts
+        run: |
+          & "$(Split-Path $env:INSTALLED)\resources\llama\llama-server.exe" --version
+          if ($LASTEXITCODE) { throw "llama-server ended with code $LASTEXITCODE." }
       - name: Start it as it is
         run: |
           $p = Start-Process $env:INSTALLED -PassThru
@@ -151,13 +153,15 @@ jobs:
       - name: Remove it
         run: |
           $folder = Split-Path $env:INSTALLED
+          $data = "$env:APPDATA\ChessLab\chesslab.sqlite"
+          $before = (Get-FileHash $data -ErrorAction Stop).Hash
           $p = Start-Process "$folder\Uninstall ChessLab.exe" '/currentuser /S' -Wait -PassThru
           if ($p.ExitCode) { throw "The uninstaller ended with code $($p.ExitCode)." }
           # It goes on in a copy of itself.
           foreach ($i in 1..60) { if (!(Test-Path $folder)) { break }; Start-Sleep 1 }
           if (Test-Path $folder) { throw "These files are left: $(Get-ChildItem $folder -Recurse -Name)" }
           if (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'ChessLab*') { throw 'ChessLab is still in the list of installed programs.' }
-          if (!(Get-ChildItem $env:APPDATA\ChessLab -Filter *.sqlite* -Recurse)) { throw 'The games and progress are gone.' }
+          if ((Get-FileHash $data -ErrorAction Stop).Hash -ne $before) { throw 'The saved games and progress changed.' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: contents
@@ -288,8 +292,10 @@ jobs:
             npx --no-install playwright test app together long --workers 1 --trace off --grep-invert "video lessons"'
       - name: Remove it
         run: |
+          data=$(sha256sum "$HOME/.config/ChessLab/chesslab.sqlite")
           sudo apt-get remove -y chesslab
-          if [ -e /opt/ChessLab ] || [ -e /usr/bin/chesslab ]; then ls -R /opt/ChessLab; exit 1; fi
+          if [ -e /opt/ChessLab ] || [ -e /usr/bin/chesslab ] || [ -L /usr/bin/chesslab ]; then ls -lR /opt/ChessLab /usr/bin/chesslab; exit 1; fi
+          echo "$data" | sha256sum --check
       # Ubuntu allows a sandbox only to installed programs. There the AppImage has to stop with a message, and not run without one.
       - name: The AppImage does not run without a sandbox
         run: |
