@@ -4,7 +4,7 @@ import { points, type GameFindings } from './insights'
 import { openingAt } from './opening-names'
 
 /** A game and the person's color in it. `found` is there once Stockfish has looked at it. */
-export interface PlayedGame { game: GameRecord; color: 'w' | 'b'; found?: GameFindings | null }
+export interface PlayedGame { game: GameRecord; color: 'w' | 'b'; found?: GameFindings | null; /** Both ratings before the game, from the same place, when both are known. */ ratings?: { mine: number; theirs: number } | null }
 export interface Results { games: number; wins: number; draws: number; losses: number; /** A win is 1 and a draw is half. */ points: number }
 export interface OpeningResult extends Results {
   /** The opening family, such as "Sicilian Defense". */

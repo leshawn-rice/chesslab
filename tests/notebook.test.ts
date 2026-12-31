@@ -92,6 +92,14 @@ describe('notebooks in the store', () => {
     s.changeNotebooks({ do: 'save', id: 'b', pgn: '1. d4 *', flipped: true })
     expect(s.notebook('n')!.chapters.map((c) => c.id)).toEqual(['a', 'c', 'b'])
     expect(s.chapter('b')).toMatchObject({ title: 'b', pgn: '1. d4 *', flipped: true, notebook: 'n' })
+    // Noting that an exercise was played leaves the date alone.
+    const old = s.dump()
+    old.notebooks[0].changedAt = '2020-01-01T00:00:00.000Z'
+    s.load(old)
+    s.changeNotebooks({ do: 'save', id: 'b', pgn: '1. d4 d5 *', sameDate: true })
+    expect([s.chapter('b')!.pgn, s.notebooks()[0].changedAt]).toEqual(['1. d4 d5 *', '2020-01-01T00:00:00.000Z'])
+    s.changeNotebooks({ do: 'save', id: 'b', pgn: '1. d4 *' })
+    expect(s.notebooks()[0].changedAt).not.toBe('2020-01-01T00:00:00.000Z')
     s.changeNotebooks({ do: 'remove', id: 'c' })
     s.changeNotebooks({ do: 'add', notebook: 'n', id: 'd', draft: draft('d') })
     const kept = s.dump(), { data } = readBackup(writeBackup(kept, now), () => true)

@@ -8,6 +8,13 @@ In progress.
 
 - The gauntlet, under Play: eight opponents who play like people, one after the other. Each has openings of its own and one kind of mistake that keeps coming back, such as leaving pieces unprotected or playing endgames badly. Beat one with White and with Black to get to the next. After a game you see how often the typical mistake came up and whether you punished it, with a lesson and puzzles about it.
 - Settings are divided into sections, such as Appearance, Coach and Privacy, with a list to go between them.
+- A chapter of a notebook can be practiced like a lesson. The coach plays the other side with the chapter's moves, variations included, and reads out your notes. Moves that are not in the chapter, or that it marks as mistakes with ? or ??, are wrong and get another try, and a bar shows how far you are. At the end of a line you can go on with the next one, or play on against the coach.
+- Notebooks are easier to find your way around. A new chapter gets its title when you create it, a chapter page says whether everything is saved, and the exercise and the PGN export have tabs of their own, so there is more room for the moves. Chapters can be renamed in the list.
+- The voice reads moves in notes better, such as "...d7-d6".
+- When you practice mistakes from your own games, the answer now says what the strongest move does before it says what went wrong with yours. The coach's voice does the same.
+- Statistics show your accuracy in the opening, in tactics, in strategy and in the endgame, now and over time, next to what is usual for your rating. The usual numbers come from 2,335 Lichess games.
+- More on the Statistics page: how many of your moves are good, when in a game you make mistakes, how often you use your opponents' mistakes, win won positions and save lost ones, your score against stronger and weaker opponents, how your games end, and your puzzle rating over time. The page now has four parts.
+- "What ChessLab sends, and when" in Settings now says everything an online model gets when you ask the coach a question. Since 0.12.0 that can include your last three questions with their answers, recent moves and the legal moves, and the page did not say so.
 
 ## 0.12.0
 

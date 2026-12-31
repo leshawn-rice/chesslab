@@ -326,7 +326,7 @@ export class Store {
       if (c.do === 'delete') { this.db.prepare('DELETE FROM chapters WHERE notebook_id = ?').run(c.id); this.db.prepare('DELETE FROM notebooks WHERE id = ?').run(c.id); return }
       const at = this.db.prepare('SELECT notebook_id notebook, ord FROM chapters WHERE id = ?').get(c.id) as { notebook: string; ord: number } | undefined
       if (!at) throw new Error('That chapter no longer exists.')
-      this.touch(at.notebook)
+      if (c.do !== 'save' || !c.sameDate) this.touch(at.notebook)
       if (c.do === 'remove') this.db.prepare('DELETE FROM chapters WHERE id = ?').run(c.id)
       else if (c.do === 'save') this.db.prepare('UPDATE chapters SET title = COALESCE(?, title), pgn = COALESCE(?, pgn), flipped = COALESCE(?, flipped) WHERE id = ?').run(c.title ?? null, c.pgn ?? null, c.flipped === undefined ? null : Number(c.flipped), c.id)
       else if (c.do === 'move') {

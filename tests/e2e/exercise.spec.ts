@@ -69,13 +69,15 @@ test('the task and hints are kept, and go out in the PGN', async () => {
   await expect(page.getByLabel('Hints, one on each line')).toHaveValue('Look at the last row.\nThe pawns are in the way of the king.')
   const file = join(profile, 'out.pgn')
   await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }) }, file)
-  await button('Save as PGN').click()
-  await expect(page.getByText('Saved as out.pgn.')).toBeVisible()
+  await button('More').click()
+  await button('Export PGN').click()
+  await expect(page.getByText('Exported as out.pgn.')).toBeVisible()
   expect(readFileSync(file, 'utf8')).toContain('[ExerciseHintB "The pawns are in the way of the king."]')
 })
 
 test('a later position gets a chapter of its own, and an exercise can be removed', async () => {
   await move('e1', 'e2')
+  await button('Exercise').click()
   await button('Make an exercise from here').click()
   await expect(page.getByLabel('Chapter title')).toHaveValue('Back rank, after Ke2')
   await expect(page.getByRole('region', { name: 'Exercise' }).getByRole('button', { name: 'Black' })).toHaveAttribute('aria-pressed', 'true')
@@ -83,5 +85,89 @@ test('a later position gets a chapter of its own, and an exercise can be removed
   await expect(button('Make this an exercise')).toBeVisible()
   await go('/practice/positions?kind=mine')
   await expect(page.getByRole('group', { name: 'Positions' }).getByRole('button')).toHaveCount(1)
+  expect(problems).toEqual([])
+})
+
+const REPERTOIRE = `{We start with e4.} 1. e4 {We take the center.} 1... Nf6 {The knight attacks e4. If e4-e5, it moves on, and ...d7-d6 comes next.} (1... e5 2. Nf3 {Attacks the pawn.} (2. Bc4) 2... Nc6) 2. Nc3 {Not e5.} 2... d5 {Black hits the center.} 3. exd5 *`
+
+test('a chapter is practiced like a lesson, against the coach and its own moves', async () => {
+  await page.evaluate(async (pgn) => {
+    const c = (window as any).chesslab
+    await c.invoke('notebooks:change', { do: 'create', id: 'rep', name: 'My e4' })
+    await c.invoke('notebooks:change', { do: 'add', notebook: 'rep', id: 'line', draft: { title: 'Alekhine Defense', pgn, flipped: false } })
+    location.hash = '#/notebooks/rep/line'
+  }, REPERTOIRE)
+  await shot('chapter-start')
+  await button('Practice this chapter').click()
+  const progress = page.getByRole('progressbar', { name: 'Progress in this line' }), coach = page.getByRole('region', { name: 'Coach' })
+  await expect(progress).toHaveAttribute('aria-valuetext', 'Move 1 of 3')
+  // A note that names the move to find waits for it.
+  await expect(coach).not.toContainText('We start with e4.')
+  await expect(page.getByLabel('Line 1 of 3').locator('option')).toHaveText(['Main line', 'With 1... e5', 'Line 3'])
+  await move('e2', 'e4')
+  await expect(coach).toContainText('We start with e4.')
+  await expect(coach).toContainText('We take the center.')
+  await expect(coach).toContainText('The knight attacks e4.')
+  await expect(coach).not.toContainText('Not e5.')
+  await shot('chapter-practice')
+  // Anything the chapter does not have is wrong, even a good move.
+  await move('e4', 'e5')
+  await expect(page.getByText('e5 is wrong here')).toBeVisible()
+  await expect(progress.locator('.miss')).toHaveCount(1)
+  await expect(page.locator('[data-square="e4"] [data-piece], [data-square="e4"] svg').first()).toBeAttached()
+  await shot('chapter-wrong')
+  await button('Show me').click()
+  await expect(page.getByText('The chapter plays Nc3')).toBeVisible()
+  await move('b1', 'c3')
+  await expect(coach).toContainText('Black hits the center.')
+  await move('e4', 'd5')
+  await expect(page.getByText('Line complete')).toBeVisible()
+  await expect(page.getByText('You missed 1 of 3 moves: Nc3. You have finished 1 of 3 lines.')).toBeVisible()
+  await shot('chapter-complete')
+  // The next line has the other reply, and either of the chapter's answers to it is right.
+  await button('Next line').click()
+  await move('e2', 'e4')
+  await expect(page.getByTestId('board').locator('[data-square="e5"] svg')).toBeAttached()
+  await move('f1', 'c4')
+  await expect(page.getByText('Every move was right. You have finished 2 of 3 lines.')).toBeVisible()
+  await button('Play on against the coach').click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alekhine Defense')
+  await expect(page.getByText('The chapter is over. Now use your position.')).toBeVisible()
+  // With Black, the coach begins.
+  await go('/notebooks/rep/line/practice')
+  await button('Play Black').click()
+  await expect(coach).toContainText('We take the center.')
+  await expect(page.getByLabel('Line 1 of 3').locator('option', { hasText: 'done' })).toHaveCount(0)
+  await move('e7', 'e5')
+  await expect(coach).toContainText('Attacks the pawn.')
+  expect(problems).toEqual([])
+})
+
+test('an exercise that follows its chapter counts as played after a line, and a side without moves says so', async () => {
+  await page.evaluate(async () => {
+    const c = (window as any).chesslab
+    await c.invoke('notebooks:change', { do: 'add', notebook: 'rep', id: 'short', draft: { title: 'One move', pgn: '[ExerciseGoal "play"]\n[ExerciseSide "white"]\n\n1. e4 *\n', flipped: false } })
+    location.hash = '#/practice/positions?kind=mine'
+  })
+  const row = page.getByRole('group', { name: 'Positions' }).getByRole('button', { name: /One move/ })
+  await expect(row).toContainText('Follow the chapter')
+  await expect(row).not.toContainText('Played')
+  await row.click()
+  await page.getByRole('link', { name: 'Practice this chapter' }).click()
+  await button('Play Black').click()
+  await expect(page.getByText('This chapter has no moves for Black to practice')).toBeVisible()
+  await button('Play White').click()
+  await move('e2', 'e4')
+  await expect(page.getByText('Every move was right.')).toBeVisible()
+  await go('/practice/positions?kind=mine')
+  await expect(row).toContainText('Played')
+  // A line that stops before a mistake says why.
+  await page.evaluate(async () => {
+    await (window as any).chesslab.invoke('notebooks:change', { do: 'add', notebook: 'rep', id: 'cut', draft: { title: 'A cut line', pgn: '1. e4 e5 2. Ke2?? Nc6 *', flipped: false } })
+    location.hash = '#/notebooks/rep/cut/practice'
+  })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('A cut line')
+  await move('e2', 'e4')
+  await expect(page.getByText('The chapter marks the next move as a mistake, so the line ends here.')).toBeVisible()
   expect(problems).toEqual([])
 })

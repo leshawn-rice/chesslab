@@ -41,7 +41,7 @@ test('what an older version saved is still there after an update', async () => {
   await new Promise<void>((r) => server.listen(PORT, '127.0.0.1', r))
   /** Opens the app, does something in it and closes it. Returns its version and the folder with its data. */
   const open = async (work: (page: Page) => Promise<void>) => {
-    const app = await launchApp(env)
+    const app = await launchApp(env, { realProfile: true })
     try {
       const page = await app.firstWindow()
       page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })

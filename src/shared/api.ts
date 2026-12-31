@@ -29,6 +29,7 @@ import type { RepReport } from './rep-report'
 import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
 import type { Analysis, Evaluation, Quality, Verdict } from './review'
+import type { Why } from './why-better'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; /** A key of PUZZLE_OPENINGS, for puzzles from the first twenty moves. */ opening?: string }
 export interface GameRecord {
@@ -63,7 +64,7 @@ export interface GameRecord {
 }
 export type SessionItem =
   | { kind: 'puzzle'; puzzle: Puzzle; why: string; review: boolean }
-  | { kind: 'mistake'; slip: Slip; gameId: string; opponent: string; date: string; color: 'w' | 'b' }
+  | { kind: 'mistake'; slip: Slip; /** What the strongest move does, and what the person's own did instead. */ why: Why; gameId: string; opponent: string; date: string; color: 'w' | 'b' }
 /** How an answer was given. The scheduler uses it to decide when to ask again. */
 export type How = Omit<Answer, 'ok'>
 export type SessionMode = 'daily' | 'mistakes' | 'weak' | 'gifts'
@@ -185,7 +186,7 @@ export interface ApiMap {
   /** The chapters that are exercises, ready to play out. */
   'notebooks:exercises': [[], OwnPosition[]]
   /** Adds every game of a PGN as a chapter. */
-  'notebooks:import': [[{ notebook: string; pgn: string }], { added: number; skipped: number }]
+  'notebooks:import': [[{ notebook: string; pgn: string; /** For a PGN with a single game. */ title?: string }], { added: number; skipped: number; /** The first new chapter. */ first: string }]
   /** Saves a notebook, or one chapter of it, as a PGN file. Gives the file's name, or null when canceled. */
   'notebooks:export': [[{ notebook: string; chapter?: string }], string | null]
   'collections:list': [[], Collection[]]

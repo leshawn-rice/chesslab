@@ -6,9 +6,9 @@ import { api } from '../api'
 import { useApp } from '../state'
 import { Segmented } from './ui'
 
-/** What a model on another computer gets to see. The prompts are made in coach.ts, answers.ts, plan.ts and bots.ts of src/shared. */
+/** What a model on another computer gets to see. The prompts are made in coach.ts, answers.ts, talk.ts, plan.ts and bots.ts of src/shared. */
 const SENT = {
-  coach: ['For a comment: facts about that one move, such as what it attacks and which move was better.', 'For a question: your question as you typed it, and the facts ChessLab found to answer it. Many questions are answered here, and then nothing is sent.', 'When you ask for a practice game: what you typed, and the names of the openings and positions in ChessLab.'],
+  coach: ['For a comment: facts about that one move, such as what it attacks and which move was better.', 'For a question: your question, and the facts ChessLab found to answer it. Simple questions are answered here, and then nothing is sent.', 'When ChessLab cannot tell which move a question is about, it asks the model first. It sends your question, up to three earlier questions with their answers, up to 12 of the last moves, whose turn it is, and the legal moves with what they take, attack or pin.', 'When you ask for a practice game: what you typed, and the names of the openings and positions in ChessLab.'],
   bot: ['On each of its turns: the moves of that game, the position and the legal moves.']
 }
 const NEVER = 'ChessLab does not add your name, usernames, ratings or other games.'

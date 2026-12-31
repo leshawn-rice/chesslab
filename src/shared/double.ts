@@ -6,7 +6,7 @@ import { STRONGEST_DOUBLE, type Bot } from './bots'
 import { play, START } from './opening-names'
 import { readPlacement } from './placement'
 import { START_FEN } from './position'
-import { ratingHistory } from './rating'
+import { ratingHistory, SETTLED } from './rating'
 import { SITE_NAMES, type Site } from './sites'
 import type { GameFindings, Slip } from './insights'
 import { openingResults, type OpeningResult, type PlayedGame } from './results'
@@ -96,9 +96,9 @@ export function repeatsOf(habits: Habits, games: (PlayedGame & { found?: GameFin
 }
 
 /** Lichess ratings run higher than ChessLab's: about the same up to 1000, 150 more at 1450 and 300 more from 1750. */
-const fromLichess = (r: number) => Math.round(r <= 1000 ? r : r <= 1450 ? r - (150 * (r - 1000)) / 450 : r - Math.min(300, 150 + (r - 1450) / 2))
-/** Rated games in ChessLab before its rating says more than one from a chess site. */
-const SETTLED = 5
+export const fromLichess = (r: number) => Math.round(r <= 1000 ? r : r <= 1450 ? r - (150 * (r - 1000)) / 450 : r - Math.min(300, 150 + (r - 1450) / 2))
+/** The other way around. */
+export const toLichess = (r: number) => Math.round(r <= 1000 ? r : r <= 1300 ? 1000 + (r - 1000) * 1.5 : r <= 1450 ? 1450 + (r - 1300) * 2 : r + 300)
 /** From the newest game that has a rating. */
 function siteLevel(games: PlayedGame[]): { rating: number; site: Site | 'pgn' } | null {
   for (const { game: { imported }, color } of games) {
@@ -108,12 +108,12 @@ function siteLevel(games: PlayedGame[]): { rating: number; site: Site | 'pgn' } 
   return null
 }
 /** How strong the person is, and where that comes from. Takes the games newest first. */
-export function levelOf(games: PlayedGame[], everything: GameRecord[], placement?: string): { rating: number; from: string } {
+export function levelOf(games: PlayedGame[], everything: GameRecord[], placement?: string): { rating: number; from: string; /** Set when there is little behind it. */ guess?: true } {
   const placed = readPlacement(placement), history = ratingHistory([...everything].reverse(), placed), own = history.at(-1)!
   if (history.length > SETTLED || placed?.rating !== undefined) return { rating: own, from: 'your ChessLab rating' }
   const there = siteLevel(games)
   if (there) return { rating: there.rating, from: there.site === 'pgn' ? 'the rating in your latest imported game' : `your latest ${SITE_NAMES[there.site]} rating` }
-  return { rating: own, from: 'your ChessLab rating, which has few games behind it' }
+  return { rating: own, from: 'your ChessLab rating, which has few games behind it', guess: true }
 }
 
 /** Somebody else to copy. Only the openings of their games are kept, newest first, apart from the person's own games. */

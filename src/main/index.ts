@@ -619,13 +619,13 @@ const handlers: Handlers = {
     const read = z.discriminatedUnion('do', [
       z.object({ do: z.literal(['create', 'rename']), id, name }), z.object({ do: z.literal('delete'), id }),
       z.object({ do: z.literal('add'), notebook: id, id, draft: z.object({ title: name, pgn, flipped: z.boolean(), link: z.string().regex(LINK).optional() }) }),
-      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional() }),
+      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional(), sameDate: z.boolean().optional() }),
       z.object({ do: z.literal('remove'), id }), z.object({ do: z.literal('move'), id, by: z.union([z.literal(1), z.literal(-1)]) })
     ]).safeParse(c)
     if (!read.success) throw new Error(read.error.issues[0].message)
     store.changeNotebooks(read.data)
   },
-  'notebooks:import': async ({ notebook, pgn }) => {
+  'notebooks:import': async ({ notebook, pgn, title }) => {
     if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a notebook.')
     const book = store.notebook(notebook)
     if (!book) throw new Error('That notebook no longer exists.')
@@ -643,8 +643,10 @@ const handlers: Handlers = {
       await new Promise((r) => setImmediate(r))
     }
     if (!drafts.length) throw new Error('ChessLab could not find a game or a position it can read in that.')
+    const name = typeof title === 'string' ? title.trim().slice(0, LONGEST_NAME) : ''
+    if (name && games.length === 1) drafts[0].title = name
     store.addChapters(notebook, drafts)
-    return { added: drafts.length, skipped }
+    return { added: drafts.length, skipped, first: drafts[0].id }
   },
   'notebooks:export': async ({ notebook, chapter }) => {
     const book = store.notebook(notebook)

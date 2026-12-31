@@ -131,7 +131,7 @@ test('statistics compare practiced mistakes with others, and say when it is too 
     for (let i = 0; i < 12; i++) await c.invoke('practice:record', { kind: 'rush', ref: `r${i}`, themes: ['keepSafe'], ok: i > 2 })
     for (let i = 0; i < 9; i++) await c.invoke('games:save', { ...seed, id: `more${i}`, createdAt: new Date(Date.now() - (i + 10) * 3600000).toISOString(), ...hung })
   })
-  await page.evaluate(() => { location.hash = '#/stats' })
+  await page.evaluate(() => { location.hash = '#/stats?view=progress' })
   await page.reload()
   const row = page.getByTestId('practiced').filter({ hasText: 'Pieces you left hanging' })
   await expect(row).toContainText('Practiced 12 times, 9 right.')

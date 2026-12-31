@@ -37,7 +37,7 @@ it('gives the material a line wins as the reason, not a threat', () => {
   const lines = (sans: string[], from: string) => { const g = new Chess(from); return sans.map((s) => g.move(s).lan) }
   const view: CoachView = { startFen: fen, moves: ['f7f6'], color: 'b', playing: false }, now = lines(['Nxe5', 'fxe5', 'Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8', 'Nf6'], after.fen())
   const l = lessonOf(momentOf(view, { cp: 30, best: 'b8c6', line: lines(['Nc6', 'Bb5', 'a6'], fen) }, { cp: 250, best: now[0], line: now }), view)!
-  expect(l.idea).toBe('The answer Nxe5 wins a lot of material for your opponent a few moves later.')
+  expect(l.idea).toBe('The answer Nxe5 wins the value of a knight and a pawn for your opponent a few moves later.')
 })
 it('claims a win of material only when the score agrees', () => {
   const fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', after = ['Nxe5', 'fxe5', 'Qh5+', 'g6', 'Qxe5+', 'Qe7', 'Qxh8', 'Nf6']
