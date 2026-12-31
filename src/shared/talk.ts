@@ -44,8 +44,9 @@ export function pastMove(q: CoachQuestionAsked, answer: string): number | undefi
   const named = [...sansIn(from), ...squaresIn(from)].map(bare)
   if (!numbered && !named.length) return q.aim
   // Both sides can play the same move, such as Nxe5 and Nxe5.
-  const who = /\b(you|I|opponent|White|Black) played\b/.exec(numbered?.[0] ?? answer)?.[1]
-  const mover = who === 'White' ? 'w' : who === 'Black' ? 'b' : !who || !q.color ? null : who === 'you' ? q.color : other(q.color)
+  const by = /\b(you|I|opponent|White|Black) played\b|\b(your|my|opponent's|White's|Black's) move\b|\bby (?:your )?(you|me|opponent|White|Black)\b/.exec(numbered?.[0] ?? answer)
+  const who = (by?.[1] ?? by?.[2] ?? by?.[3])?.replace(/'s$/, '')
+  const mover = who === 'White' ? 'w' : who === 'Black' ? 'b' : !who || !q.color ? null : who.startsWith('you') ? q.color : other(q.color)
   const fits = (i: number) => !!played[i] && (!mover || played[i].color === mover) && (!numbered || Number(played[i].before.split(' ')[5]) === Number(numbered[1])) && (named.includes(bare(played[i].san)) || (/\bcastl/i.test(from) && played[i].san.startsWith('O-O') && (!q.color || played[i].color === q.color)))
   return q.moves.length && fits(n - 1) ? n : played.findLastIndex((_, i) => fits(i)) + 1 || undefined
 }

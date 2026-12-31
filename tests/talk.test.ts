@@ -92,6 +92,9 @@ describe('what is not a choice of moves', () => {
     const WRONG = 'e4 e5 Nf3 Nc6 Nxe5 Nxe5 d4 Ng6 Bc4 Nf6', said = 'Your biggest mistake came on move 3, when you played Nxe5. It was a blunder. It let your opponent play Nxe5, taking your knight on e5.', q = asked(WRONG, 'What was my biggest mistake?')
     expect(pastMove(q, said)).toBe(5)
     expect(meantByRules(asked(WRONG, 'why?', [{ question: q.question, answer: said, about: 5 }]))).toEqual({ moves: [], aim: 5 })
+    // Nxe5 was played by both sides on move 3.
+    for (const s of ['It started on move 3, with your move Nxe5.', 'The turning point was Nxe5 by you on move 3, a blunder.']) expect(pastMove(asked(WRONG, 'Where did I go wrong?'), s), s).toBe(5)
+    for (const s of ["It started on move 3, with your opponent's move Nxe5.", 'The turning point was Nxe5 by your opponent on move 3, a blunder.', "It started on move 3, with Black's move Nxe5."]) expect(pastMove(asked(WRONG, 'Where did I go wrong?'), s), s).toBe(6)
     // The same question at the start of a review, before any move is on the board.
     expect(pastMove({ ...q, moves: [], game: { moves: q.moves, result: '1-0', ending: null, from: 0, evals: null } }, said)).toBe(5)
     expect(pastMove(asked(QUIET + ' h3 h6', 'Was it good to castle?'), 'Yes. Castling on move 6 was a good move. It put your king in a safer place.')).toBe(11)
