@@ -10,7 +10,7 @@ export const SECTIONS = {
   bots: { to: '/bots', name: 'My bots', icon: Bot },
   lessons: { to: '/learn', name: 'Lessons', icon: BookOpen },
   videos: { to: '/videos', name: 'Video courses', icon: Video },
-  notebooks: { to: '/notebooks', name: 'Notebooks', icon: NotebookPen },
+  notebooks: { to: '/notebooks', name: 'Playbooks', icon: NotebookPen },
   practice: { to: '/practice', name: 'Practice', icon: Target },
   puzzles: { to: '/puzzles', name: 'Puzzles', icon: Puzzle },
   stats: { to: '/stats', name: 'Statistics', icon: ChartNoAxesColumn },

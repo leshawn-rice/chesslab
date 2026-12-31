@@ -40,7 +40,7 @@ export function lineNames(tree: Tree, lines: number[][], mine: Color, finished: 
     const fresh = line.find((id) => !seen.has(id))!
     for (const id of line) seen.add(id)
     if (!i) return 'Main line'
-    return moverOf(tree, fresh) === mine && !finished.has(i) ? `Line ${i + 1}` : `With ${moveNumber(tree, fresh)} ${tree.nodes[fresh].san}`
+    return moverOf(tree, fresh) === mine && !finished.has(i) ? `Variation ${i + 1}` : `With ${moveNumber(tree, fresh)} ${tree.nodes[fresh].san}`
   })
 }
 

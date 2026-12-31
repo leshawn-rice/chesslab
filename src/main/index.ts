@@ -619,7 +619,7 @@ const handlers: Handlers = {
   'notebooks:exercises': () => store.exercises(),
   'notebooks:change': (c) => {
     const id = z.string().min(1).max(60), name = z.string().trim().min(1, 'Give it a name.').max(LONGEST_NAME)
-    const pgn = z.string().max(LONGEST_PGN, 'This chapter is too long. Split it into two.')
+    const pgn = z.string().max(LONGEST_PGN, 'This line is too long. Split it into two.')
     const read = z.discriminatedUnion('do', [
       z.object({ do: z.literal(['create', 'rename']), id, name }), z.object({ do: z.literal('delete'), id }),
       z.object({ do: z.literal('add'), notebook: id, id, draft: z.object({ title: name, pgn, flipped: z.boolean(), link: z.string().regex(LINK).optional() }) }),
@@ -630,16 +630,16 @@ const handlers: Handlers = {
     store.changeNotebooks(read.data)
   },
   'notebooks:import': async ({ notebook, pgn, title }) => {
-    if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a notebook.')
+    if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a playbook.')
     const book = store.notebook(notebook)
-    if (!book) throw new Error('That notebook no longer exists.')
+    if (!book) throw new Error('That playbook no longer exists.')
     const games = splitPgn(pgn), room = MOST_CHAPTERS - book.chapters.length
-    if (games.length > room) throw new Error(`That has ${games.length} games, and ${room === MOST_CHAPTERS ? 'a notebook holds up to' : 'this notebook has room for'} ${room}. Split it up, or import it in My games.`)
+    if (games.length > room) throw new Error(`That has ${games.length} games, and ${room === MOST_CHAPTERS ? 'a playbook holds up to' : 'this playbook has room for'} ${room}. Split it up, or import it in My games.`)
     const drafts: Array<Draft & { id: string }> = []
     let skipped = 0
     for (const [i, game] of games.entries()) {
       try {
-        const d = chapterFromPgn(game, `Chapter ${book.chapters.length + i + 1}`)
+        const d = chapterFromPgn(game, `Line ${book.chapters.length + i + 1}`)
         if (d.pgn.length > LONGEST_PGN) throw new Error('Too long')
         drafts.push({ ...d, id: randomUUID() })
       } catch { skipped++ }
@@ -654,11 +654,11 @@ const handlers: Handlers = {
   },
   'notebooks:export': async ({ notebook, chapter }) => {
     const book = store.notebook(notebook)
-    if (!book) throw new Error('That notebook no longer exists.')
+    if (!book) throw new Error('That playbook no longer exists.')
     const list = store.chapters(notebook).filter((c) => !chapter || c.id === chapter)
     if (!list.length) throw new Error('There is nothing in it to save yet.')
     const text = list.map((c) => chapterToPgn(book.name, c)).join('\n')
-    const name = (chapter ? list[0].title : book.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'notebook'
+    const name = (chapter ? list[0].title : book.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'playbook'
     const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-${name}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
     if (r.canceled || !r.filePath) return null
     writeFileSync(r.filePath, text)

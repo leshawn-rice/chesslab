@@ -37,8 +37,8 @@ export function ExerciseBox({ tree, at, title, headers, chapter, onHeaders, onSa
   const over = new Chess(node.fen).isGameOver(), hasMoves = tree.nodes[0].children.length > 0
   return (
     <>
-      {!(at === 0 && exercise) && <p className="small muted">An exercise gives a position a goal, such as winning it or holding a draw. You find it again in Practice, under “Play out a position”.{at !== 0 && ' From here, it gets a chapter of its own.'}</p>}
-      {at !== 0 && exercise && <p className="small muted">This chapter has an exercise at its starting position. Go back to the first position to change it.</p>}
+      {!(at === 0 && exercise) && <p className="small muted">An exercise gives a position a goal, such as winning it or holding a draw. You find it again in Practice, under “Play out a position”.{at !== 0 && ' From here, it gets a line of its own.'}</p>}
+      {at !== 0 && exercise && <p className="small muted">This line has an exercise at its starting position. Go back to the first position to change it.</p>}
       {at === 0 && !exercise && !over && <button className="btn sm start" onClick={() => onHeaders(withExercise(headers, fresh(start)))}><Target size={15} aria-hidden /> Make this an exercise</button>}
       {at !== 0 && !over && <button className="btn sm quiet start" disabled={busy} onClick={() => void split()}><Target size={15} aria-hidden /> Make an exercise from here</button>}
       {at === 0 && exercise && <Form fen={start} exercise={exercise} follows={hasMoves && exercise.goal === 'play'} hasMoves={hasMoves} busy={busy} onChange={(e) => onHeaders(withExercise(headers, e))}
@@ -69,12 +69,12 @@ function Form({ fen, exercise, follows, hasMoves, busy, onChange, onPlay }: { fe
   return (
     <section className="card stack" aria-label="Exercise">
       <h2 className="h3">Exercise</h2>
-      <div className="stack" style={{ gap: 6 }}><span className="eyebrow">Goal</span><Segmented fill label="Goal" value={goal} onChange={(g) => change({ goal: g })} options={[['win', 'Win'], ['draw', 'Draw'], ['play', hasMoves ? 'Follow the chapter' : 'Play it out']]} /></div>
+      <div className="stack" style={{ gap: 6 }}><span className="eyebrow">Goal</span><Segmented fill label="Goal" value={goal} onChange={(g) => change({ goal: g })} options={[['win', 'Win'], ['draw', 'Draw'], ['play', hasMoves ? 'Follow the line' : 'Play it out']]} /></div>
       <div className="stack" style={{ gap: 6 }}><span className="eyebrow">You play</span><Segmented fill label="You play" value={side} onChange={(s) => change({ side: s })} options={[['white', 'White'], ['black', 'Black']]} /></div>
       {warning && <p className="small" role="status">{warning}</p>}
       <label className="field">What to do<input maxLength={LONGEST_TEXT} value={task} placeholder="Win with the extra pawn" onChange={(e) => { setTask(e.target.value); change({ task: e.target.value }) }} /></label>
       <label className="field">Hints, one on each line<textarea rows={3} maxLength={MOST_HINTS * LONGEST_TEXT} value={hints} placeholder="Bring the king first" onChange={(e) => { const text = e.target.value.split('\n').slice(0, MOST_HINTS).map((h) => h.slice(0, LONGEST_TEXT)).join('\n'); setHints(text); change({ hints: text.split('\n') }) }} /></label>
-      <p className="small muted">You see up to {MOST_HINTS} hints while playing, if you ask for them. {follows ? '“Practice this chapter” below starts it.' : hasMoves ? 'This goal is played against a bot, and the moves of the chapter are not used.' : ''}</p>
+      <p className="small muted">You see up to {MOST_HINTS} hints while playing, if you ask for them. {follows ? '“Practice this line” below starts it.' : hasMoves ? 'This goal is played against a bot, and the moves of the line are not used.' : ''}</p>
       <div className="row wrap">
         {!follows && <button className={`btn ${hasMoves ? '' : 'primary'}`} disabled={busy} onClick={onPlay}>Practice it</button>}
         <button className="btn quiet" onClick={() => onChange(null)}>Remove the exercise</button>

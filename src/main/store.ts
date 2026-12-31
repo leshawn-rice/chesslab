@@ -311,8 +311,8 @@ export class Store {
   addChapters(notebook: string, drafts: Array<Draft & { id: string }>): void {
     this.together(() => {
       const { n, last } = this.db.prepare('SELECT COUNT(*) n, MAX(ord) last FROM chapters WHERE notebook_id = ?').get(notebook) as { n: number; last: number | null }
-      if (!this.touch(notebook)) throw new Error('That notebook no longer exists.')
-      if (n + drafts.length > MOST_CHAPTERS) throw new Error(`A notebook holds up to ${MOST_CHAPTERS} chapters. Start another one for these.`)
+      if (!this.touch(notebook)) throw new Error('That playbook no longer exists.')
+      if (n + drafts.length > MOST_CHAPTERS) throw new Error(`A playbook holds up to ${MOST_CHAPTERS} lines. Start another one for these.`)
       const put = this.db.prepare('INSERT INTO chapters VALUES (?, ?, ?, ?, ?, ?, ?)')
       drafts.forEach((d, i) => put.run(d.id, notebook, (last ?? -1) + 1 + i, d.title, d.pgn, d.flipped ? 1 : 0, d.link ?? ''))
     })
@@ -325,7 +325,7 @@ export class Store {
       if (c.do === 'rename') { this.db.prepare('UPDATE notebooks SET name = ? WHERE id = ?').run(c.name, c.id); this.touch(c.id); return }
       if (c.do === 'delete') { this.db.prepare('DELETE FROM chapters WHERE notebook_id = ?').run(c.id); this.db.prepare('DELETE FROM notebooks WHERE id = ?').run(c.id); return }
       const at = this.db.prepare('SELECT notebook_id notebook, ord FROM chapters WHERE id = ?').get(c.id) as { notebook: string; ord: number } | undefined
-      if (!at) throw new Error('That chapter no longer exists.')
+      if (!at) throw new Error('That line no longer exists.')
       if (c.do !== 'save' || !c.sameDate) this.touch(at.notebook)
       if (c.do === 'remove') this.db.prepare('DELETE FROM chapters WHERE id = ?').run(c.id)
       else if (c.do === 'save') this.db.prepare('UPDATE chapters SET title = COALESCE(?, title), pgn = COALESCE(?, pgn), flipped = COALESCE(?, flipped) WHERE id = ?').run(c.title ?? null, c.pgn ?? null, c.flipped === undefined ? null : Number(c.flipped), c.id)

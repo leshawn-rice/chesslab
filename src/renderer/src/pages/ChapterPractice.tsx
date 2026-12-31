@@ -30,14 +30,14 @@ export function ChapterPractice() {
     setGot(null); setError('')
     api('notebooks:chapter', chapter).then((c) => {
       if (gone) return
-      if (!c) return setError('That chapter does not exist.')
+      if (!c) return setError('That line does not exist.')
       const tree = readTree(c.pgn)
-      if (!tree.nodes[0].children.length) return setError('This chapter has no moves to practice yet.')
+      if (!tree.nodes[0].children.length) return setError('This line has no moves to practice yet.')
       setGot({ chapter: c, tree })
     }).catch((e) => { if (!gone) setError((e as Error).message) })
     return () => { gone = true }
   }, [chapter])
-  if (error) return <div className="page"><Empty title={error}><Link className="btn" to={`/notebooks/${id}`}>Back to the notebook</Link></Empty></div>
+  if (error) return <div className="page"><Empty title={error}><Link className="btn" to={`/notebooks/${id}`}>Back to the playbook</Link></Empty></div>
   if (!got) return <div className="page"><p className="faint">Loading…</p></div>
   return <Sides key={chapter} {...got} />
 }
@@ -50,7 +50,7 @@ function Sides({ chapter, tree }: { chapter: Chapter; tree: Tree }) {
   const back = `/notebooks/${chapter.notebook}/${chapter.id}`
   if (!lines.length) {
     const [here, there] = side === 'white' ? ['White', 'Black'] : ['Black', 'White']
-    return <div className="page"><Empty title={`This chapter has no moves for ${here} to practice`}><div className="row wrap" style={{ justifyContent: 'center' }}>{linesOf(tree, side === 'white' ? 'b' : 'w').length > 0 && <button className="btn primary" onClick={() => setSide(side === 'white' ? 'black' : 'white')}>Play {there}</button>}<Link className="btn" to={back}>Back to the chapter</Link></div></Empty></div>
+    return <div className="page"><Empty title={`This line has no moves for ${here} to practice`}><div className="row wrap" style={{ justifyContent: 'center' }}>{linesOf(tree, side === 'white' ? 'b' : 'w').length > 0 && <button className="btn primary" onClick={() => setSide(side === 'white' ? 'black' : 'white')}>Play {there}</button>}<Link className="btn" to={back}>Back to the line</Link></div></Empty></div>
   }
   return <Practice key={side} {...{ chapter, tree, exercise, side, lines, back }} onSide={setSide} />
 }
@@ -136,8 +136,8 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
   const ended = useMemo(() => new Chess(node.fen).isGameOver(), [node.fen])
   const playOn = () => start({
     startFen: tree.nodes[0].fen, moves: line.map((id) => tree.nodes[id].uci), color, bot: bots.find((b) => b.id === 'coach')!, rating: Math.round(Math.min(2200, Math.max(400, myRating)) / 100) * 100,
-    plan: { says: 'The chapter ends here, so I choose my own moves from now on. Use your position.' },
-    drill: { id: OWN + chapter.id, title: chapter.title, goal: 'play', area: phaseOf(node.fen, tree.nodes[0].fen === START_FEN ? line.length : 20), brief: 'The chapter is over. Now use your position.', plan: exercise?.hints ?? [] }
+    plan: { says: 'The line ends here, so I choose my own moves from now on. Use your position.' },
+    drill: { id: OWN + chapter.id, title: chapter.title, goal: 'play', area: phaseOf(node.fen, tree.nodes[0].fen === START_FEN ? line.length : 20), brief: 'The line is over. Now use your position.', plan: exercise?.hints ?? [] }
   }).catch((e) => setError((e as Error).message))
 
   let fen = node.fen
@@ -146,11 +146,13 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
   // An arrow in the chapter may show the very move to find.
   const answers = myTurn && !helped ? answersAt(tree, lines, at, played, color).map((id) => tree.nodes[id].uci.slice(0, 4)) : []
   const marks = node.marks?.filter((m) => !answers.includes(m.slice(1)))
+  // With variations, the line itself is not over yet.
+  const done = lines.length > 1 ? 'Variation complete' : 'Line complete'
   const step = over ? mine.length : now + 1
   const head = (
     <>
-      <div><Back to={back} label="Back to the chapter" /><h1>{chapter.title}</h1>{exercise?.task && <p className="small muted">{exercise.task}</p>}</div>
-      {mine.length > 0 && <div className="ticks" role="progressbar" aria-label="Progress in this line" aria-valuenow={step} aria-valuemax={mine.length} aria-valuetext={over ? 'Line complete' : `Move ${step} of ${mine.length}`} title={over ? 'Line complete' : `Move ${step} of ${mine.length}`}>
+      <div><Back to={back} label="Back to the line" /><h1>{chapter.title}</h1>{exercise?.task && <p className="small muted">{exercise.task}</p>}</div>
+      {mine.length > 0 && <div className="ticks" role="progressbar" aria-label="Your progress" aria-valuenow={step} aria-valuemax={mine.length} aria-valuetext={over ? done : `Move ${step} of ${mine.length}`} title={over ? done : `Move ${step} of ${mine.length}`}>
         {mine.map((i, k) => <i key={i} className={missed.includes(i) ? 'miss' : i < played ? 'past' : k === now ? 'now' : ''} />)}
       </div>}
     </>
@@ -158,7 +160,7 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
   const again = <button key="again" className={`btn ${missed.length || following === null ? 'primary' : ''}`} onClick={() => { heard.current.clear(); restart(at) }}>Practice it again</button>
   const footer = over
     ? <>
-      <div className="pair">{missed.length > 0 && again}{following !== null && <button className={`btn ${missed.length ? '' : 'primary'}`} onClick={() => restart(following)}>Next line</button>}{!missed.length && again}</div>
+      <div className="pair">{missed.length > 0 && again}{following !== null && <button className={`btn ${missed.length ? '' : 'primary'}`} onClick={() => restart(following)}>Next variation</button>}{!missed.length && again}</div>
       {!ended && <button className="btn" onClick={() => void playOn()}>Play on against the coach</button>}
     </>
     : <button className="btn" disabled={!myTurn || helped || !!wrong?.shown} onClick={hint}><Lightbulb size={16} /> Show me</button>
@@ -166,15 +168,15 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
     <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side} movable={myTurn && !wrong?.shown ? color : null} onMove={onMove} lastMove={wrong?.shown ? wrong.uci : node.uci || null} marks={wrong?.shown ? undefined : marks} arrows={helped && !wrong?.shown ? [{ from: next.uci.slice(0, 2), to: next.uci.slice(2, 4) }] : []} />}>
       <div aria-live="polite" className="stack">
         {wrong && <div className="note bad"><b>{wrong.san} is wrong here</b>Try again.</div>}
-        {helped && <div className="note info"><b>The chapter plays {next.san}</b>Play it to go on.</div>}
-        {over && <div className="note good"><b>Line complete</b>{missed.length ? `You missed ${missed.length} of ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}: ${missed.map((i) => tree.nodes[line[i]].san).join(', ')}.` : 'Every move was right.'}{isCut(tree, line) && ' The chapter marks the next move as a mistake, so the line ends here.'}{lines.length > 1 && (following === null ? ' That was the last line of this chapter.' : ` You have finished ${new Set([...finished, at]).size} of ${lines.length} lines.`)}</div>}
+        {helped && <div className="note info"><b>Your line plays {next.san}</b>Play it to go on.</div>}
+        {over && <div className="note good"><b>{done}</b>{missed.length ? `You missed ${missed.length} of ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}: ${missed.map((i) => tree.nodes[line[i]].san).join(', ')}.` : 'Every move was right.'}{isCut(tree, line) && ' Your line marks the next move as a mistake, so practice stops here.'}{lines.length > 1 && (following === null ? ' That was the last variation of this line.' : ` You have finished ${new Set([...finished, at]).size} of ${lines.length} variations.`)}</div>}
       </div>
       <CoachNotes says={says} aloud={aloud} voiceOn={voiceOn} onAloud={() => { if (aloud) stopSpeaking(); void setSetting('coachVoice', aloud ? 'off' : 'on') }} />
       {!over && !wrong && !helped && <Turn side={color} small>{myTurn ? 'Your move' : 'The coach moves'}</Turn>}
       {error && <div className="note bad" role="alert">{error}</div>}
       {!!exercise?.hints.length && !over && <details className="note"><summary>Your hints</summary><ul>{exercise.hints.map((h) => <li key={h}>{h}</li>)}</ul></details>}
       <MoveList sans={line.slice(0, played).map((id) => tree.nodes[id].san)} ply={played} onSelect={() => {}} blackFirst={tree.nodes[0].fen.split(' ')[1] === 'b'} />
-      {lines.length > 1 && <label className="field">Line {at + 1} of {lines.length}<select value={at} onChange={(e) => restart(Number(e.target.value))}>{names.map((n, i) => <option key={i} value={i}>{n}{finished.has(i) ? ' (done)' : ''}</option>)}</select></label>}
+      {lines.length > 1 && <label className="field">Variation {at + 1} of {lines.length}<select value={at} onChange={(e) => restart(Number(e.target.value))}>{names.map((n, i) => <option key={i} value={i}>{n}{finished.has(i) ? ' (done)' : ''}</option>)}</select></label>}
       <Segmented fill label="You play" value={side} onChange={(s) => { if (s !== side) onSide(s) }} options={[['white', 'Play White'], ['black', 'Play Black']]} />
     </Layout>
   )
@@ -193,7 +195,7 @@ function CoachNotes({ says, aloud, voiceOn, onAloud }: { says: { id: number; san
         {voiceOn && <button className="btn sm quiet icon" aria-pressed={aloud} aria-label={aloud ? 'Mute the coach' : 'Let the coach speak'} title={aloud ? 'Mute the coach' : 'Let the coach speak'} onClick={onAloud}>{aloud ? <Volume2 size={16} /> : <VolumeX size={16} />}</button>}
       </div>
       <div className="coach-lines" ref={box} aria-live="polite">
-        {!last && <p className="muted">I play the other side of your chapter. When a move has a note, I tell you what it says.</p>}
+        {!last && <p className="muted">I play the other side of your line. When a move has a note, I tell you what it says.</p>}
         {says.map((n) => <div key={n.id} className="coach-line">{n.san && <span className="coach-move">{n.san}</span>}<p>{n.note}</p></div>)}
       </div>
       {voiceOn && last && <VoiceControls mine={!!speaking && says.some((n) => speaking.text.includes(n.note!))} onListen={() => void say(last.note!)} />}

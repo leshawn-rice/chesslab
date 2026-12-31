@@ -50,7 +50,7 @@ export function ownPosition(c: { id: string; title: string; pgn: string; noteboo
   const follows = e.goal === 'play' && hasMoves(c.pgn)
   return {
     id: OWN + c.id, chapter: c.id, notebook: c.notebook, notebookId: c.notebookId, title: c.title, level: 0,
-    kind: fen && phaseOf(fen) === 'endgame' ? 'endgame' : 'middlegame', side: e.side, goal: e.goal, brief: e.task || (follows ? 'Play the moves of this chapter.' : SAYS[e.goal]), plan: e.hints, follows, played: !!e.played,
+    kind: fen && phaseOf(fen) === 'endgame' ? 'endgame' : 'middlegame', side: e.side, goal: e.goal, brief: e.task || (follows ? 'Play the moves of this line.' : SAYS[e.goal]), plan: e.hints, follows, played: !!e.played,
     ...(fen ? { fen } : { moves: '' })
   }
 }

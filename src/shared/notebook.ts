@@ -1,4 +1,5 @@
 // Study notebooks: chapters that each hold one PGN, with side lines, comments, signs and drawings.
+// On the screen they are called playbooks and lines. The code, the database, backups and addresses keep the first names, so that older data still opens.
 import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
 import { readGame, type Step } from './content'
