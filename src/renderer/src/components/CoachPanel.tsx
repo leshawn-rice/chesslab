@@ -128,7 +128,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, writing: false }) }
+    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, ...(live && at ? { commented: about.length } : {}), game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, writing: false }) }
     catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }

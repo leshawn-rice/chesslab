@@ -30,7 +30,7 @@ test('the coach follows a conversation about the moves that are meant', async ()
     await page.getByRole('navigation').getByRole('link', { name: 'My games' }).click()
     await page.getByTestId('game-row').first().getByRole('link', { name: 'Review' }).click()
     await expect(page.getByTestId('accuracy')).toBeVisible({ timeout: 60000 })
-    await page.getByTestId('moves').getByRole('button', { name: /^d4/ }).click()
+    await page.getByTestId('moves').getByRole('button', { name: /^e4/ }).click()
     const side = page.getByRole('button', { name: 'Yes, I played White' })
     await side.click({ timeout: 3000 }).catch(() => undefined)
     const box = page.getByLabel('Ask the coach')
@@ -44,6 +44,11 @@ test('the coach follows a conversation about the moves that are meant', async ()
       if (model) console.log(`> ${question}\n${said}\n`)
       return said
     }
+    // "Why?" stays with the move that the answer picked, although the board shows an earlier position.
+    const worst = /when (?:you|White|Black) played (\S+?)\./.exec(await ask('What was my biggest mistake?'))?.[1]
+    expect(worst).toBeTruthy()
+    expect(await ask('why?')).toContain(worst)
+    await page.getByTestId('moves').getByRole('button', { name: /^d4/ }).click()
     expect(await ask('whats the best move for white here?')).toMatch(/^The best move for (you|White) is N(b1|ce2)\. .*N(b1|ce2) is about as good\.$/)
     const undo = await ask('why undo the last move?')
     expect(undo).toMatch(/dxc3.*Nb1 does undo Nc3/)

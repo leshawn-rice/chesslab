@@ -20,7 +20,7 @@ export interface CoachView {
 }
 /** A question from before and its answer. */
 export interface Earlier { question: string; answer: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** It was asked at another position. */ elsewhere?: boolean }
-export interface CoachQuestionAsked extends CoachView { question: string; /** How many moves into the game the move in question was, when that is known without the words. */ aim?: number; earlier: Earlier[]; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
+export interface CoachQuestionAsked extends CoachView { question: string; /** How many moves into the game the move in question was, when that is known without the words. */ aim?: number; /** In a live game: how many moves into it the move was that the coach commented on last. */ commented?: number; earlier: Earlier[]; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
 /** What the coach knows about the last move of a view. */
 export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 

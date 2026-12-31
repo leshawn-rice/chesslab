@@ -479,6 +479,12 @@ const handlers: Handlers = {
     if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
     // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
     const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000) : null)
+    // The move an answer was about can be further on in the game than the position on the board.
+    if (meant?.aim && q.game && meant.aim > q.moves.length) {
+      q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
+      asked = { ...asked, moves: q.moves, evals: undefined }
+      for (const m of q.moves.slice(g.history().length)) g.move(m)
+    }
     const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
     if (compared) return { text: await withVoice(compared), by: 'checked' }
     if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }

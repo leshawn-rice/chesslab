@@ -28,14 +28,27 @@ const ONLY_WHY = /^\W*(?:(?:ok|okay|but|and|so|yes|yeah|right|hmm|well|no|sure)\
 const GO = '\\b(?:mov(?:e|es|ing)|go(?:es|ing)?|bring(?:ing)?|put(?:ting)?|jump(?:ing)?|push(?:ing)?|step(?:ping)?|play(?:ing)?|send(?:ing)?|pull(?:ing)?|hop(?:ping)?|run(?:ning)?|com(?:e|ing))\\b(?:\\W+(?!(?:am|is|are|was|when|if|while)\\b)[\\w\']+){0,5}?\\W+'
 const FORWARD = new RegExp(`${GO}(?:forwards?|ahead|up the board|further up)\\b|\\badvanc(?:e|ing) (?:my|the|a|with)\\b`, 'i')
 const BACK = new RegExp(`${GO}(?:backwards?|back(?! (?:rank|row)))\\b|\\bretreat(?:ing)?\\b`, 'i')
-const NOT_A_MOVE = /\b(?:win|winning|get|getting|gain|gaining|take|taking|trad(?:e|es|ing)|swap\w*|exchang\w*)\b/i
+const NOT_A_MOVE = /\b(?:wins?|winning|gets?|getting|gains?|gaining|takes?|taking|com(?:e|ing) back|trad(?:e|es|ing)|swap\w*|exchang\w*)\b/i
 /** A question about something that was done, and who did it: "why did they push that pawn?". "Why did you suggest it?" is about advice. */
 const DONE = /\b(?:(?:did|didn't|have|has|haven't|hasn't) (they|he|she|you|we|white|black|(?:my|the|your) opponent)|(?:did|didn't) (i))\b(?! (?:say|suggest|recommend|mean|want|tell|give|mention|call|think|got|get)\b)/i
 /** Said about a move that was played, not about what to play. */
 const PAST = /\b(?:you|I|they|White|Black|opponent) played\b|\bshould have\b|\bwas (?:better|the best|a|an)\b/
 
 /** How many moves into the game the move was that an answer is about, when it is about one that was played. */
-export const pastMove = (q: CoachQuestionAsked, answer: string): number | undefined => (q.aim || PAST.test(answer) ? askedAbout(q) || undefined : undefined)
+export function pastMove(q: CoachQuestionAsked, answer: string): number | undefined {
+  if (!q.aim && !PAST.test(answer) && !/\bon move \d/.test(answer)) return undefined
+  // An answer can pick a move of its own, such as the biggest mistake of the whole game, so what it names comes first.
+  const all = q.game && q.moves.every((m, i) => q.game!.moves[i] === m) ? q.game.moves : q.moves
+  const { played } = board({ ...q, moves: all }), n = askedAbout(q), numbered = /[^.]*\bon move (\d+)[^.]*/.exec(answer)
+  const from = numbered?.[0] ?? [...answer.matchAll(/\bplayed (\S+)/g)].map((m) => m[1]).join(' ')
+  const named = [...sansIn(from), ...squaresIn(from)].map(bare)
+  if (!numbered && !named.length) return q.aim
+  // Both sides can play the same move, such as Nxe5 and Nxe5.
+  const who = /\b(you|I|opponent|White|Black) played\b/.exec(numbered?.[0] ?? answer)?.[1]
+  const mover = who === 'White' ? 'w' : who === 'Black' ? 'b' : !who || !q.color ? null : who === 'you' ? q.color : other(q.color)
+  const fits = (i: number) => !!played[i] && (!mover || played[i].color === mover) && (!numbered || Number(played[i].before.split(' ')[5]) === Number(numbered[1])) && (named.includes(bare(played[i].san)) || (/\bcastl/i.test(from) && played[i].san.startsWith('O-O') && (!q.color || played[i].color === q.color)))
+  return q.moves.length && fits(n - 1) ? n : played.findLastIndex((_, i) => fits(i)) + 1 || undefined
+}
 /** What was said about the position on the board. Advice from another position no longer holds. */
 const talk = (q: CoachQuestionAsked) => q.earlier.filter((e) => !e.elsewhere)
 /** The side whose move a question names: "they", "my last move". */
@@ -62,7 +75,12 @@ const inDanger = (g: Chess, type: PieceSymbol) => {
 /** Reads the simple cases without a model. Null when the question is something else. */
 export function meantByRules(q: CoachQuestionAsked): Meant | null {
   const { g, played, legal } = board(q), text = q.question.replace(/’/g, "'"), before = talk(q).at(-1)
-  if (ONLY_WHY.test(text) && before?.about) return { moves: [], aim: before.about }
+  if (ONLY_WHY.test(text)) {
+    const aim = before ? before.about : q.commented
+    if (aim) return { moves: [], aim }
+    // "Bb5 was better" is about a moment that has passed, so Bb5 is not a move to judge now.
+    if (before && PAST.test(before.answer)) return null
+  }
   if (!legal.length || (q.color !== null && g.turn() !== q.color)) return null
   const pick = (named: string[]) => legal.filter((m) => named.some((n) => bare(n) === bare(m.san))).map((m) => m.san)
   if (ONLY_WHY.test(text) && before) {
@@ -155,10 +173,11 @@ export async function meaning(q: CoachQuestionAsked, ask: ((m: Message[]) => Pro
   // "Why did they push that pawn?" is about what happened, never about a move to choose.
   const past = DONE.test(text), side = sideOf(text, q)
   // The other side's moves are not a choice of the player's, and in a game with the coach they would give its plan away.
-  const free = !past && (q.color === null || g.turn() === q.color)
+  const free = !past && !(ONLY_WHY.test(text) && PAST.test(talk(q).at(-1)?.answer ?? '')) && (q.color === null || g.turn() === q.color)
   const fits = (n: number | undefined) => (n && (!side || played[n - 1].color === side) ? n : undefined)
   // Without a usable number, it is that side's latest move with the piece that is named.
-  const kind = PIECES[/\b(king|queen|rook|bishop|knight|pawn)\b/i.exec(text)?.[1].toLowerCase() ?? ''], castled = /\bcastl/i.test(text)
+  // A piece that was only the target does not count.
+  const kind = /\b(?:tak(?:e|en|ing)|attack\w*|captur\w*|threat\w*|chas\w*|pin(?:ned)?|win)\b|\b(?:my|your|their|his|her) (?:\w+ )?(?:king|queen|rook|bishop|knight|pawn)\b/i.test(text) ? undefined : PIECES[/\b(king|queen|rook|bishop|knight|pawn)\b/i.exec(text)?.[1].toLowerCase() ?? ''], castled = /\bcastl/i.test(text)
   const latest = past && side && (kind || castled) ? played.findLastIndex((m) => m.color === side && (castled ? m.san.startsWith('O-O') : m.piece === kind)) + 1 || undefined : undefined
   const aim = fits(m.aim) ?? latest
   const moves = !free ? [] : /\bwhy\b/i.test(text) || refers || CHOOSING.test(text) || !topics.some((t) => t === 'danger' || t === 'standing') ? m.moves : []

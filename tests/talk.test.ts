@@ -88,6 +88,27 @@ describe('what is not a choice of moves', () => {
     expect(meantByRules(asked(H4, 'why?', [{ question: first.question, answer, about: 5 }]))).toEqual({ moves: [], aim: 5 })
     expect(pastMove(asked(H4, 'what should I play?'), 'The best move for you is Bb5. It brings your bishop into the game.')).toBeUndefined()
   })
+  it('takes the move from the answer when the answer picked it', () => {
+    const WRONG = 'e4 e5 Nf3 Nc6 Nxe5 Nxe5 d4 Ng6 Bc4 Nf6', said = 'Your biggest mistake came on move 3, when you played Nxe5. It was a blunder. It let your opponent play Nxe5, taking your knight on e5.', q = asked(WRONG, 'What was my biggest mistake?')
+    expect(pastMove(q, said)).toBe(5)
+    expect(meantByRules(asked(WRONG, 'why?', [{ question: q.question, answer: said, about: 5 }]))).toEqual({ moves: [], aim: 5 })
+    // The same question at the start of a review, before any move is on the board.
+    expect(pastMove({ ...q, moves: [], game: { moves: q.moves, result: '1-0', ending: null, from: 0, evals: null } }, said)).toBe(5)
+    expect(pastMove(asked(QUIET + ' h3 h6', 'Was it good to castle?'), 'Yes. Castling on move 6 was a good move. It put your king in a safer place.')).toBe(11)
+    expect(pastMove(asked(QUIET, 'was that good'), 'You played Qh5, and it was a mistake.')).toBeUndefined()
+  })
+  it('does not judge a move now that was better back then', async () => {
+    const q = asked('e4 e5 Nf3 Nc6 h4 Nf6', 'why?', [{ question: 'was that good', answer: 'Bb5 was better.' }])
+    expect(meantByRules(q)).toBeNull()
+    expect((await meaning(q, reply({ now: ['Bb5'], played: 5 })))).toMatchObject({ moves: [], aim: 5 })
+  })
+  it('explains the move that the coach commented on last', () => {
+    expect(meantByRules({ ...asked('e4 e5 Nf3 Nc6 h4 Nf6', 'why?', [{ question: 'x', answer: 'The best move for you is d4.', elsewhere: true }]), commented: 5 })).toEqual({ moves: [], aim: 5 })
+  })
+  it('does not take a target for the piece that moved', async () => {
+    expect((await meaning(asked('e4 e5 Nf3 Nc6 Bc4 Bb4 c3 Ba5 O-O b5', 'Why did they attack my bishop?'), reply({ now: [], played: null })))?.aim).toBeUndefined()
+    for (const s of ['Can I play a move that wins my knight back?', 'Could I come back from being a knight down?']) expect(meantByRules(asked('e4 e5 Nf3 Nc6 Nxe5 Nxe5 Nc3 Nf6', s)), s).toBeNull()
+  })
   it('never compares moves of the other side', async () => {
     const m = await meaning(asked('e4 e5 Nf3 Nf6 Bc4 Bc5 h3', "why didn't I castle?"), reply({ now: ['O-O'], played: null }))
     expect(m?.moves).toEqual([])
