@@ -1,5 +1,5 @@
 // The page where a game with the coach is set up: it remembers what was chosen, also after a restart.
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -48,6 +48,9 @@ test('the coach remembers the color, the style and the level', async () => {
     const practice = page!.getByRole('combobox', { name: /^Practice/ })
     await practice.selectOption({ label: 'Italian Game' })
     await expect(color('White')).toHaveAttribute('aria-pressed', 'true')
+    // The board shows where it leads.
+    await expect(page!.locator('[data-square="c4"] [data-piece="wB"]')).toBeVisible()
+    await snap('opening')
     await practice.selectOption({ label: 'A normal game' })
     await expect(color('Black')).toHaveAttribute('aria-pressed', 'true')
     await color('Random').click()
@@ -64,11 +67,35 @@ test('the coach remembers the color, the style and the level', async () => {
     await page!.reload()
     await expect(page!.getByLabel('What do you want to practice?')).toBeVisible()
     await expect(color('Random')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page!.getByRole('group', { name: 'Suggestions for you' }).getByRole('button')).toHaveCount(2)
     await snap('ready')
+    await page!.getByRole('link', { name: 'Resume' }).click()
+    await expect(page!.getByTestId('moves')).toContainText('Nc6')
+    await go('/coach')
     await page!.getByLabel('What do you want to practice?').fill('I want to practice the Italian Game')
     await page!.getByRole('button', { name: 'Set it up' }).click()
     await expect(page!.getByText('We\'ll play the Italian Game, and your side will be random. I\'ll play at about 1100, going for your king.')).toBeVisible()
     await snap('asked')
+    // The largest text in the smallest window still shows the board and the start button.
+    await app!.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.setSize(940, 640); w.webContents.setZoomFactor(1.3) })
+    await expect(page!.getByRole('button', { name: 'Start game' })).toBeInViewport({ ratio: 1 })
+    expect(await page!.locator('.panel-body').evaluate((x) => x.scrollWidth - x.clientWidth)).toBe(0)
+    if (shots) {
+      await page!.waitForTimeout(400)
+      // Playwright cuts off a zoomed window, so the window takes this picture itself.
+      const png = await app!.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64'))
+      writeFileSync(join(shots, 'coachpage-small.png'), Buffer.from(png, 'base64'))
+    }
+    await app!.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.setSize(1360, 920); w.webContents.setZoomFactor(1) })
+    const mine = page!.getByRole('group', { name: 'Suggestions for you' }).getByRole('button').last()
+    await mine.click()
+    await expect(mine).toHaveAttribute('aria-pressed', 'true')
+    await snap('suggested')
+    await page!.getByRole('link', { name: 'Coach settings' }).click()
+    const speak = page!.getByRole('group', { name: 'Speak comments aloud' })
+    await speak.getByRole('button', { name: 'Off' }).click()
+    await expect(speak.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true')
+    await snap('settings')
   } finally {
     await app?.close(); server.close()
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 })

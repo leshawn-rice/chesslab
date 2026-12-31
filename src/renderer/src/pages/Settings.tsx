@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { canUseModel } from '@shared/bots'
 import { QUALITIES, qualityOf, type Quality } from '@shared/review'
 import { useApp } from '../state'
+import { audioSettings } from '../audio'
 import { BOARD_COLORS, boardColors } from '@shared/board-colors'
 import { AudioSettings } from '../components/AudioSettings'
 import { UpdateSettings } from '../components/UpdateSettings'
@@ -83,12 +84,18 @@ function Appearance() {
 }
 
 function Coach() {
-  const { settings } = useApp()
+  const { settings, setSetting } = useApp()
+  const { voiceOn } = audioSettings(settings)
+  const speak = async (v: string) => { if (v === 'on' && !voiceOn) await setSetting('voiceOn', 'on'); await setSetting('coachVoice', v) }
   return (
     <>
       <section className="card stack" style={{ gap: 14 }}>
         <div className="row"><h2 className="grow">Language model</h2><span className={`tag ${canUseModel(settings) ? 'good' : ''}`}>{canUseModel(settings) ? 'On' : 'Off'}</span></div>
         <CoachSetup />
+      </section>
+      <section className="card settings">
+        <div className="setting"><div><b>Speak comments aloud</b><p className="small muted">{voiceOn ? 'You can also mute the coach during a game.' : <>The voice is off under <Link to="/settings/sound">Sound and voice</Link>. This turns it on again.</>}</p></div>
+          <Segmented label="Speak comments aloud" value={voiceOn && settings.coachVoice !== 'off' ? 'on' : 'off'} onChange={(v) => void speak(v)} options={[['on', 'On'], ['off', 'Off']]} /></div>
       </section>
       <ReportSettings />
     </>
