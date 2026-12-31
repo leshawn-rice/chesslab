@@ -455,7 +455,7 @@ test('thinking a position through compares moves and says what each allows', asy
     await page.getByRole('group', { name: 'Your moves' }).getByRole('button').first().click()
     await expect(page.getByTestId('outcome')).toBeVisible({ timeout: 30000 })
     await expect(page.getByTestId('line')).toHaveCount(picks.length)
-    await expect(page.getByTestId('line').first()).toContainText(/Then (the position|you|White|Black)/)
+    await expect(page.getByTestId('line').first()).toContainText(/Then (the position|you|your opponent)/)
     await page.getByTestId('line').nth(1).click()
     await expect.poll(fen).toBe(new Chess(picks[1].after).fen())
     if (round === 1) await shot('think-feedback')
