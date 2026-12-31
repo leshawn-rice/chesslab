@@ -57,6 +57,23 @@ describe('Stockfish with many things to do', { timeout: 120000 }, () => {
     await bots.explore(null, () => {})
     await expect.poll(() => (['stockfish', 'analyst', 'explorer'] as const).map((n) => { const e = inside(n); return [e.listeners.size, e.jobs.length, !!e.doing] })).toEqual([[0, 0, false], [0, 0, false], [0, 0, false]])
   })
+  it('answers the coach at once while the analysis board looks deep, and then goes on with that', async () => {
+    open()
+    const fen = fens(OPERA)[9], depths: number[] = []
+    let over = false
+    const deep = bots.explore(fen, (a) => depths.push(a.depth)).then(() => { over = true })
+    await expect.poll(() => depths.at(-1) ?? 0, { timeout: 20000 }).toBeGreaterThan(5)
+    const lines = await bots.several(fens(OPERA)[11])
+    expect(lines).toHaveLength(4)
+    // The analysis would have taken up to 25 seconds, and nobody waited for its end.
+    expect(over).toBe(false)
+    const before = depths.length
+    await expect.poll(() => over || depths.length > before, { timeout: 30000 }).toBe(true)
+    // What it shows never gets less deep than it was.
+    expect(depths).toEqual([...depths].sort((a, b) => a - b))
+    await bots.explore(null, () => {})
+    await deep
+  })
   it('answers about the last of 40 positions that are clicked through quickly', async () => {
     open()
     const at = fens(OPERA).slice(0, -1), last = at[39 % at.length]
