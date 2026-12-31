@@ -4,11 +4,15 @@ What is new in each version. The Release workflow puts the part about a version 
 
 ## 0.12.0
 
-In progress.
+The coach answers the question you asked, and drawing arrows works properly on Linux.
 
 - The coach answers the question you ask. "Why isn't it better to move my knight forward?" now compares those moves with the best ones and says what is wrong with them, and "why?" is about what was said before. With a language model it also understands moves that are only described, such as "jump into the middle with it".
 - When another move is as good as the best one, the coach says so.
 - On Linux, drawing an arrow with the right button no longer marks its first square red.
+
+You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.12.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.12.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
+
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay. After that, versions before 0.11.0 can no longer open your data.
 
 ## 0.11.0
 
