@@ -56,12 +56,14 @@ import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
-// Tests run against their own profile. The app started from its source has a folder of its own too, so that trying something never changes the data of the installed one.
-const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
+// Tests run against their own profile. The app started from its source, or from a copy made for tests, has a folder of its own too, so that trying something never changes the data of the installed one.
+const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged && !existsSync(join(process.resourcesPath, 'testable-copy')) ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
 if (ownFolder) {
   mkdirSync(ownFolder, { recursive: true })
   app.setPath('userData', ownFolder)
 }
+/** Said after an answer that the coach's language model should have put into words. */
+const NO_MODEL = 'The language model did not answer, so this comes from ChessLab alone.'
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 
 let win: BrowserWindow | null = null
@@ -511,17 +513,21 @@ const handlers: Handlers = {
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string, by: SaidBy = 'checked') => {
+    const say = async (text: string, by: SaidBy = 'checked', note = '') => {
+      const end = note && ` ${note}`
       const more = last && !a.general ? await goOn(asked, text, n, look) : text
-      if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
-      return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
+      if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more + end) }
+      return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice((next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) + end) }
     }
     // The model would only guess.
     const open = a.general ? null : await judgment(asked, look)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
-      const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
+      let reply: string
+      // The answer without the model is ready, so a model that fails or takes too long only gets a note.
+      try { reply = await chat(url, model, answerPrompt(asked, a), heat, 90000) } catch { return say(plainAnswer(a), 'checked', NO_MODEL) }
+      const text = afterLead(tidy(reply), a.start)
       if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
     }
     return say(plainAnswer(a))

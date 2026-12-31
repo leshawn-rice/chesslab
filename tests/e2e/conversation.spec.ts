@@ -1,6 +1,8 @@
 // A conversation with the coach about 1. e4 d5 2. Nc3 d4 in a review. It once answered three of these questions with the same words.
 // With CHESSLAB_MODEL set to a GGUF file, the same is tried with that model, and with questions that only a model understands.
 import { mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -69,6 +71,32 @@ test('the coach follows a conversation about the moves that are meant', async ()
     }
   } finally {
     await app.close()
+    rmSync(profile, { recursive: true, force: true })
+  }
+})
+
+test('the coach answers by itself when its language model fails', async () => {
+  let asked = 0
+  const server = createServer((_req, res) => { asked++; res.writeHead(500, { 'Content-Type': 'application/json' }); res.end('{"error":"broken"}') })
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r))
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-silent-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  const app = await launchApp(env)
+  try {
+    const page = await app.firstWindow()
+    const call = (channel: string, ...args: unknown[]) => page.evaluate(([c, a]) => (window as any).chesslab.invoke(c, ...(a as unknown[])), [channel, args] as const)
+    await call('settings:set', 'voiceOn', 'off')
+    await call('settings:set', 'coachUrl', `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`)
+    await call('settings:set', 'coachModel', 'broken')
+    const moves = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']
+    const said = await call('coach:ask', { startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: moves.slice(0, 6), color: 'b', playing: false, question: 'Why was my last move bad?', earlier: [] }) as { text: string; by: string }
+    expect(asked).toBeGreaterThan(0)
+    expect(said.by).toBe('checked')
+    expect(said.text).toMatch(/Nf6.*The language model did not answer, so this comes from ChessLab alone\.$/)
+  } finally {
+    await app.close()
+    server.close()
     rmSync(profile, { recursive: true, force: true })
   }
 })
