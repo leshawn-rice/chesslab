@@ -12,6 +12,8 @@ export const DEFAULT_VOICE = VOICES[0].id
 
 const PIECES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight', '♔': 'king', '♕': 'queen', '♖': 'rook', '♗': 'bishop', '♘': 'knight', '♚': 'king', '♛': 'queen', '♜': 'rook', '♝': 'bishop', '♞': 'knight' }
 const P = '[KQRBN♔♕♖♗♘♚♛♜♝♞]'
+/** How a move begins. */
+const MOVE = `${P}?[a-h]?[1-8]?[x×]?[a-h][1-8x×]|O-O|0-0`
 const SAN = new RegExp(`(?<![\\w‹])(?:(O-O-O|0-0-0)|(O-O|0-0)|(${P})([a-h]?[1-8]?)([x×]?)([a-h][1-8])|([a-h])[x×]([a-h][1-8])(?:=?([QRBN]))?|([a-h][1-8])=?([QRBN])|([a-h][1-8]))([+#])?([!?]{1,2}(?=\\s+[a-z(]|[,;:.)]))?(?![\\w›])`, 'g')
 
 function sayMove(...m: (string | undefined)[]): string {
@@ -33,9 +35,15 @@ export function speakable(text: string): string {
     .replace(/([^.!?:;,\s])[ \t]*\n+/g, '$1.\n').replace(/\s+/g, ' ')
     .replace(/(?<!\S)1-0(?![\w-])/g, 'White wins').replace(/(?<!\S)0-1(?![\w-])/g, 'Black wins').replace(/(?:1\/2-1\/2|½-½)/g, 'a draw')
     // Move numbers are not spoken: "1. e4 e5 2. Nf3".
-    .replace(new RegExp(`(?<![\\w.])\\d{1,3}\\s?(?:\\.{1,3}|…)\\s*(?=${P}?[a-h]?[1-8]?[x×]?[a-h][1-8x×]|O-O|0-0)`, 'g'), '')
+    .replace(new RegExp(`(?<=\\p{L}{2})(?=\\d{1,3}(?:\\.{1,3}|…)\\s*(?:${MOVE}))`, 'gu'), ' ')
+    .replace(new RegExp(`(?<![\\w.])\\d{1,3}\\s?(?:\\.{1,3}|…)\\s*(?=${MOVE})`, 'g'), '')
+    // Dots in front of a move, as in "...d5". After that a dash, as in "only move -e5", but not the one in "e2 - e4".
+    .replace(new RegExp(`(?<=^|[\\s(])(?:\\.{2,}|…)\\s*(?=${MOVE})`, 'g'), '')
     .replace(/\b([a-h][1-8])\s?[-–→]\s?([a-h][1-8])\b/g, '$1 to $2')
+    .replace(new RegExp(`\\s[-–]\\s?(?=${MOVE})`, 'g'), ', ')
     .replace(/\b([a-h][1-8])([a-h][1-8])([qrbn])?\b/g, (_m, a, b, p) => `${a} to ${b}${p ? `, promoting to a ${PIECES[p.toUpperCase()]}` : ''}`)
+    // A capture that has lost its piece letter.
+    .replace(/(?<![\w‹])[x×]([a-h][1-8])\b/g, 'takes $1')
     .replace(SAN, (...m) => sayMove(...(m as string[])))
     .replace(/(?<![\w‹])([a-h])([- ])(file|pawn|rook)(s?)\b/g, (m, f, gap, w, s) => (f === 'a' && gap === ' ' ? m : `‹${f}› ${w}${s}`))
     .replace(/(?<![\w.])\+(\d+(?:\.\d+)?)/g, 'plus $1').replace(/(?<![\w.)])[-−](\d+(?:\.\d+)?)/g, 'minus $1')

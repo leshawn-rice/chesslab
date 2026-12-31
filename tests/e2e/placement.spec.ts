@@ -75,6 +75,7 @@ test('the result points Home, lessons and the first game at the right place', as
 
 test('it can be retaken from Settings, and canceling changes nothing', async () => {
   await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('link', { name: 'Progress and backup' }).click()
   await page.getByRole('link', { name: 'Take it again' }).click()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('heading', { name: 'Three special moves' })).toBeVisible()

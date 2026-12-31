@@ -11,6 +11,7 @@ import type { Goals } from './goals'
 import type { Area, Insights, Slip } from './insights'
 import type { Days, Stats } from './stats'
 import type { SparReport, SparView } from './spar'
+import type { GauntletReport } from './gauntlet'
 import type { First, WeekChange, WeekView } from './week'
 import type { DetailKey } from './weakness'
 import type { DoubleView } from './double'
@@ -28,6 +29,7 @@ import type { RepReport } from './rep-report'
 import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
 import type { Analysis, Evaluation, Quality, Verdict } from './review'
+import type { Why } from './why-better'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; /** A key of PUZZLE_OPENINGS, for puzzles from the first twenty moves. */ opening?: string }
 export interface GameRecord {
@@ -62,7 +64,7 @@ export interface GameRecord {
 }
 export type SessionItem =
   | { kind: 'puzzle'; puzzle: Puzzle; why: string; review: boolean }
-  | { kind: 'mistake'; slip: Slip; gameId: string; opponent: string; date: string; color: 'w' | 'b' }
+  | { kind: 'mistake'; slip: Slip; /** What the strongest move does, and what the person's own did instead. */ why: Why; gameId: string; opponent: string; date: string; color: 'w' | 'b' }
 /** How an answer was given. The scheduler uses it to decide when to ask again. */
 export type How = Omit<Answer, 'ok'>
 export type SessionMode = 'daily' | 'mistakes' | 'weak' | 'gifts'
@@ -98,7 +100,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan' | /** What was agreed to about sharing games. Only the main process sets it. */ 'sharing', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan' | /** The opponent that the gauntlet started with. */ 'gauntlet' | /** The tips that were closed, with commas between them. */ 'tips' | /** What was agreed to about sharing games. Only the main process sets it. */ 'sharing', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -180,11 +182,13 @@ export interface ApiMap {
   'notebooks:list': [[], NotebookHead[]]
   'notebooks:get': [[string], Notebook | null]
   'notebooks:chapter': [[string], Chapter | null]
+  /** Whether any chapter outside the example has moves. */
+  'notebooks:begun': [[], boolean]
   'notebooks:change': [[NotebookChange], void]
   /** The chapters that are exercises, ready to play out. */
   'notebooks:exercises': [[], OwnPosition[]]
   /** Adds every game of a PGN as a chapter. */
-  'notebooks:import': [[{ notebook: string; pgn: string }], { added: number; skipped: number }]
+  'notebooks:import': [[{ notebook: string; pgn: string; /** For a PGN with a single game. */ title?: string }], { added: number; skipped: number; /** The first new chapter. */ first: string }]
   /** Saves a notebook, or one chapter of it, as a PGN file. Gives the file's name, or null when canceled. */
   'notebooks:export': [[{ notebook: string; chapter?: string }], string | null]
   'collections:list': [[], Collection[]]
@@ -237,6 +241,8 @@ export interface ApiMap {
   'practice:spar': [[{ key?: string; skip?: string[] }], SparView]
   /** How a finished sparring game went. It has to be analyzed first. */
   'practice:sparred': [[string], SparReport | null]
+  /** What a finished game shows about an opponent in the gauntlet. It has to be analyzed first. */
+  'gauntlet:report': [[string], GauntletReport | null]
   /** Positions around the person's level, for drill questions. */
   'practice:drill': [[], Puzzle[]]
   /** Positions to remember, by how many pieces are on the board. */
@@ -256,7 +262,10 @@ export interface ApiMap {
   'backup:unlock': [[password: string], BackupSummary]
   /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again, `models` model files that have to be chosen again. */
   'backup:restore': [[], { copy: string; skipped: string[]; models: string[] }]
-  'backup:undo': [[], void]
+  /** `copy` is where the data went that was there until the undo. */
+  'backup:undo': [[], { copy: string }]
+  /** What backup:undo would undo, until ChessLab closes. */
+  'backup:undoable': [[], 'restore' | 'progress' | 'everything' | null]
   /** Clears progress, or everything. Keeps a copy of what was there, and backup:undo brings it back, apart from API keys. */
   'data:reset': [['progress' | 'everything'], { copy: string }]
   'progress:get': [[], Progress]
@@ -278,7 +287,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey', 'model:status', 'model:setup', 'share:status', 'share:start', 'share:stop', 'share:skip', 'update:version', 'update:check', 'update:open',
   'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'data:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:begun', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'gauntlet:report', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'backup:undoable', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

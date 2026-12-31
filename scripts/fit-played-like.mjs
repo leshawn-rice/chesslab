@@ -9,13 +9,13 @@
 import { createReadStream, readFileSync } from 'node:fs'
 import { constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 import { mean, mid, KINDS } from './rate-play.mjs'
 
 setPriority(constants.priority.PRIORITY_LOW)
 const named = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const files = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !all[i - 1]?.startsWith('--')), PACE = named('pace', 'rapid'), LINES = Number(named('lines', Infinity)), EACH = 5
-for (const name of ['game-rating', 'played-like']) await build({ entryPoints: [`src/shared/${name}.ts`], outfile: `out/${name}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+for (const name of ['game-rating', 'played-like']) await bundle(`src/shared/${name}.ts`, `out/${name}.mjs`)
 const { estimate, playOf, FEWEST, FORM, PEOPLE } = await import('../out/game-rating.mjs')
 const { likely, situations, tablesOf } = await import('../out/played-like.mjs')
 

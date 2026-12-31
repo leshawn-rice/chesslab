@@ -5,9 +5,9 @@
 // The first file comes from review-human-games.mjs, the others from play-reviewed-games.mjs. For each measure, a line is fitted
 // to the people (measure against rating), and then read backwards for each bot. Ratings are Lichess ratings.
 import { readFileSync } from 'node:fs'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
-for (const f of ['game-rating', 'review']) await build({ entryPoints: [`src/shared/${f}.ts`], outfile: `out/${f}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+for (const f of ['game-rating', 'review']) await bundle(`src/shared/${f}.ts`, `out/${f}.mjs`)
 const { playOf } = await import('../out/game-rating.mjs')
 const { winChance } = await import('../out/review.mjs')
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'

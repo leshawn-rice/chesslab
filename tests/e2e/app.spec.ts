@@ -27,7 +27,8 @@ async function launch() {
   page.on('pageerror', (e) => problems.push(e.message))
 }
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
-const nav = (name: string) => page.getByRole('navigation').getByRole('link', { name }).click()
+const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
+const part = (name: string) => page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name }).click()
 const square = (s: string) => page.locator(`[data-square="${s}"]`)
 const move = async (from: string, to: string) => { await square(from).click(); await square(to).click() }
 const fen = () => page.getByTestId('board').getAttribute('data-fen')
@@ -192,6 +193,7 @@ test('a local language model can be added, played and used as the coach', async 
   await resign()
 
   await nav('Settings')
+  await part('Coach')
   await page.getByText('Use another model, a server or an API key').click()
   await page.getByRole('button', { name: 'Online, with an API key' }).click()
   await expect(page.getByLabel('API key')).toHaveAttribute('type', 'password')
@@ -278,6 +280,7 @@ test('a real model runs inside ChessLab as a bot and as the coach', async () => 
   test.setTimeout(180000)
   await app.evaluate(({ dialog }, file) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] }) }, model!)
   await nav('Settings')
+  await part('Coach')
   await page.getByText('Use another model, a server or an API key').click()
   await page.getByRole('button', { name: 'Inside ChessLab' }).click()
   await page.getByRole('button', { name: 'Browse…' }).click()

@@ -52,8 +52,9 @@ test('a game starts before an own mistake, and ends with a report', async () => 
   await go('#/practice')
   await page.reload()
   await page.getByRole('link', { name: 'Spar', exact: true }).click()
-  await expect(page.getByText('Work on this first')).toBeVisible()
+  // The practice page has these words too, so wait until it is gone.
   await expect(page.getByTestId('spar-from')).toContainText('From your game with Pip')
+  await expect(page.getByText('Work on this first')).toBeVisible()
   await shot('spar-own')
   await page.getByRole('button', { name: 'Start sparring' }).click()
   await expect(page.getByText('Practice positions are never rated.')).toBeVisible()

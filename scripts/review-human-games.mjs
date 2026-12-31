@@ -10,7 +10,7 @@ import { availableParallelism, constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { Chess } from 'chess.js'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 if (process.argv[2] === '--work') {
   setPriority(constants.priority.PRIORITY_LOW)
@@ -29,7 +29,7 @@ if (process.argv[2] === '--work') {
 } else {
   const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : Number(process.argv[i + 1]) }
   const want = arg('games', 240), until = Date.now() + arg('minutes', 20) * 60000
-  await build({ entryPoints: ['src/main/uci.ts'], outfile: 'out/uci.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+  await bundle('src/main/uci.ts', 'out/uci.mjs')
   const low = Math.floor(arg('from', 800) / 200), named = process.argv.indexOf('--out'), OUT = named < 0 ? 'out/human-games.json' : process.argv[named + 1]
   // The same number from each stretch of 200 points.
   const bands = new Map()

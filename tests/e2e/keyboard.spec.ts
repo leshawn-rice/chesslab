@@ -40,8 +40,8 @@ test('a game can be started and played without a mouse', async () => {
   await press('Tab', 'Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeFocused()
   await expect(page).toHaveTitle('Play - ChessLab')
-  // The link for copying a player comes first, then the opponents, which are one stop.
-  await press('Tab', 'Tab')
+  // The links to the gauntlet and for copying a player come first, then the opponents, which are one stop.
+  await press('Tab', 'Tab', 'Tab')
   const pip = page.getByRole('button', { name: /^Pip/ })
   for (let i = 0; i < 20 && !(await pip.evaluate((e) => e === document.activeElement)); i++) await press('ArrowUp')
   await expect(pip).toBeFocused()
@@ -144,9 +144,34 @@ test('typing in a field does not reach the board, and less motion can be chosen'
   await shot('keyboard-settings')
 })
 
+test('the sections of the settings can be reached with the keyboard, and fit a small window with large text', async () => {
+  await page.evaluate(() => { location.hash = '/settings' })
+  const list = page.getByRole('navigation', { name: 'Settings sections' })
+  await expect(list.getByRole('link', { name: 'Appearance' })).toHaveAttribute('aria-current', 'true')
+  // The whole list is one stop for Tab.
+  await tabTo(list.getByRole('link', { name: 'Appearance' }))
+  await press('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings: Privacy')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await press('Tab')
+  await expect(page.getByRole('group', { name: 'Internet' }).getByRole('button', { name: 'Allowed' })).toBeFocused()
+  await page.evaluate(() => { location.hash = '/settings/nothing' })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings: Appearance')
+  const size = await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0], s = w.getSize(); w.setSize(940, 640); w.webContents.setZoomFactor(1.3); return s })
+  for (const name of await list.getByRole('link').allTextContents()) {
+    await list.getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Settings: ${name}`)
+    expect(await page.evaluate(() => { const m = document.querySelector('main')!; return m.scrollWidth - m.clientWidth }), name).toBeLessThanOrEqual(0)
+    await shot(`settings-small-${name.toLowerCase().replaceAll(' ', '-')}`)
+  }
+  await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.webContents.setZoomFactor(1); w.setSize(s[0], s[1]) }, size)
+  const left = await list.boundingBox()
+  for (const name of await list.getByRole('link').allTextContents()) { await list.getByRole('link', { name }).click(); await page.waitForTimeout(150); expect((await list.boundingBox())!.x, name).toBe(left!.x); await shot(`settings-${name.toLowerCase().replaceAll(' ', '-')}`) }
+})
+
 test('every screen has one heading, shows the focus, and keeps it when a button goes away', async () => {
   const go = (r: string) => page.evaluate((to) => { location.hash = to }, r)
-  for (const route of ['/', '/play', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/repertoire/check', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/pins', '/practice/visualize', '/practice/think', '/practice/positions?kind=mine', '/double', '/double/new', '/week', '/stats', '/settings']) {
+  for (const route of ['/', '/play', '/gauntlet', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/repertoire/check', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/pins', '/practice/visualize', '/practice/think', '/practice/positions?kind=mine', '/double', '/double/new', '/week', '/stats', '/settings', '/settings/sound', '/settings/coach', '/settings/analysis', '/settings/privacy', '/settings/data', '/settings/about']) {
     await go(route)
     await page.waitForTimeout(150)
     await expect(page.locator('main h1'), route).toHaveCount(1)

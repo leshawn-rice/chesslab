@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import { Chess } from 'chess.js'
 import type { GameRecord } from '@shared/api'
 import type { DoubleView } from '@shared/double'
 import { botRating, type Bot } from '@shared/bots'
 import { api } from '../api'
+import { GAUNTLET, runOf } from '@shared/gauntlet'
 import { readPlacement } from '@shared/placement'
 import { botNear } from '../drill'
 import { useApp } from '../state'
@@ -20,7 +22,9 @@ const GROUPS: Array<{ title: string; about: string; has: (b: Bot) => boolean }> 
 ]
 
 export function Play() {
-  const { bots, games, settings, reloadGames } = useApp()
+  const { games, settings, reloadGames, ...app } = useApp()
+  // The opponents in the gauntlet have a page of their own.
+  const bots = app.bots.filter((b) => b.kind !== 'human')
   const level = readPlacement(settings.placement)?.rating
   const near = botNear(bots, level ?? 0)
   const navigate = useNavigate()
@@ -37,6 +41,7 @@ export function Play() {
   const opponents = useRef<HTMLDivElement>(null)
   const keys = useArrows(opponents)
   const rating = botRating(bot, ratings[bot.id])
+  const at = runOf(games, readPlacement(settings.placement), settings.gauntlet).next
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
 
   const start = async () => {
@@ -56,6 +61,7 @@ export function Play() {
     <div className="page" style={{ maxWidth: 1240 }}>
       <PageHeader title="Play" section="play" sub="Choose an opponent. Games without hints or takebacks count toward your rating." />
       {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botId === 'double' ? 'your double' : open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
+      <Link className="card row" style={{ gap: 14 }} to="/gauntlet"><Badge bot={GAUNTLET[at ?? GAUNTLET.length - 1]} /><span className="grow"><b>Gauntlet</b><br /><span className="small muted">Eight opponents who play like people, each with openings and a weak spot of their own. {at === null ? 'You have beaten them all.' : `${GAUNTLET[at].name} is ${GAUNTLET.some((b) => games.some((g) => g.botId === b.id)) ? 'next' : 'your first'}.`}</span></span><ChevronRight size={18} className="faint" aria-hidden /></Link>
       <div className="setup">
         <div className="stack" style={{ gap: 26 }}>
           <div ref={opponents} {...keys} className="stack" style={{ gap: 26 }} role="group" aria-label="Opponent" aria-description="Use the arrow keys, and Enter to choose">

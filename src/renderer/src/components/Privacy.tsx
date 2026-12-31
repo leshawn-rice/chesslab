@@ -6,9 +6,9 @@ import { api } from '../api'
 import { useApp } from '../state'
 import { Segmented } from './ui'
 
-/** What a model on another computer gets to see. The prompts are made in coach.ts, answers.ts, plan.ts and bots.ts of src/shared. */
+/** What a model on another computer gets to see. The prompts are made in coach.ts, answers.ts, talk.ts, plan.ts and bots.ts of src/shared. */
 const SENT = {
-  coach: ['For a comment: facts about that one move, such as what it attacks and which move was better.', 'For a question: your question as you typed it, and the facts ChessLab found to answer it. Many questions are answered here, and then nothing is sent.', 'When you ask for a practice game: what you typed, and the names of the openings and positions in ChessLab.'],
+  coach: ['For a comment: facts about that one move, such as what it attacks and which move was better.', 'For a question: your question, and the facts ChessLab found to answer it. Simple questions are answered here, and then nothing is sent.', 'When ChessLab cannot tell which move a question is about, it asks the model first. It sends your question, up to three earlier questions with their answers, up to 12 of the last moves, whose turn it is, and the legal moves with what they take, attack or pin.', 'When you ask for a practice game: what you typed, and the names of the openings and positions in ChessLab.', 'Notes, titles and exercises in your playbooks are never sent, unless you type them into a question or request yourself. The moves of a line can be, when you play a game from it.'],
   bot: ['On each of its turns: the moves of that game, the position and the legal moves.']
 }
 const NEVER = 'ChessLab does not add your name, usernames, ratings or other games.'
@@ -34,7 +34,6 @@ export function PrivacySettings() {
   useEffect(() => { api('share:status').then(setShare, () => undefined) }, [])
   return (
     <section className="card">
-      <h2 style={{ marginBottom: 4 }}>Privacy</h2>
       <div className="setting">
         <div><b>Internet</b><p className="small muted">{off ? `ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports.${share?.on ? ' Games you share wait until it is back on.' : ''} A chess engine you added is a program of its own, and this does not stop it.` : `Used only for ${share?.on ? 'the games you share, ' : ''}online models, videos, importing your games from a chess site, downloading endgame tables or the coach’s model, and checking for updates. Turn it off to keep everything on this computer.`}</p></div>
         <Segmented label="Internet" value={off ? 'off' : 'on'} onChange={(v) => void setSetting('offline', v === 'off' ? 'on' : 'off')} options={[['on', 'Allowed'], ['off', 'Off']]} />

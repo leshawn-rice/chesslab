@@ -1,16 +1,19 @@
 // Plays the games for measure-bots.mjs, moving just as the app does.
+import { createHash } from 'node:crypto'
 import { setPriority, constants } from 'node:os'
 import { Chess } from 'chess.js'
 import { BOOK_FROM, BUILT_IN_BOTS } from '@shared/bots'
 import { chooseMove, positionKey, type HouseLevel } from '@shared/engine'
+import { GAUNTLET } from '@shared/gauntlet'
+import { ownMove, RULES, type HumanLevel, type Repertoire } from '@shared/human'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
 import { askFor, samplePolicy } from '@shared/maia'
 import { MAIA3_SEEN } from '@shared/maia3'
-import { maiaPolicy } from '../src/main/maia'
+import { humanMove, maiaPolicy } from '../src/main/maia'
 import { UciEngine } from '../src/main/uci'
 
-export interface Player { key: string; id: string; kind: 'house' | 'helper' | 'stockfish' | 'maia'; start: number; anchor?: boolean; level?: HouseLevel; openings?: string[] }
+export interface Player { key: string; id: string; kind: 'house' | 'helper' | 'stockfish' | 'maia' | 'human'; start: number; anchor?: boolean; level?: HouseLevel; openings?: string[]; human?: HumanLevel; own?: Repertoire }
 /** A player that only exists to fill the wide gap between Pip and Greta, so that games there are not all one-sided. */
 const HELPER: HouseLevel = { depth: 1, quiesce: false, noise: 130, blunder: 0.45, timeMs: 300 }
 export const PLAYERS: Player[] = [
@@ -21,6 +24,8 @@ export const PLAYERS: Player[] = [
   // Maia at the ratings the app offers, asked the way the app asks.
   ...[1200, 1300, 1400, 1500, 1600].map((r): Player => ({ key: `maia3-app-${r}`, id: `maia3-app-${r}`, kind: 'maia', start: askFor(r, MAIA3_SEEN) })),
   { key: `helper ${JSON.stringify([HELPER])}`, id: 'helper', kind: 'helper', start: 0, level: HELPER },
+  // The opponents in the gauntlet. Their openings are long, so the key only has a short code for them and the rules.
+  ...GAUNTLET.map((b): Player => ({ key: `${b.id} ${JSON.stringify(b.level)} ${createHash('sha256').update(JSON.stringify([RULES, b.own])).digest('hex').slice(0, 8)}`, id: b.id, kind: 'human', start: b.rating, human: b.level, own: b.own })),
   // Levels to try out before a bot gets them: BOTS='[{"key":"try-1","id":"try-1","kind":"house","start":1500,"level":{…}}]'
   ...(JSON.parse(process.env.BOTS ?? '[]') as Player[])
 ]
@@ -56,6 +61,12 @@ if (process.argv.includes('--play')) {
   })
 
   const pick = async (p: Player, game: Chess, moves: string[], seen: string[]): Promise<string> => {
+    if (p.kind === 'human') {
+      const own = p.own && ownMove(p.own, game.fen(), random)
+      if (own) return own
+      const g = new Chess(), fens = [g.fen(), ...moves.map((m) => { g.move(m); return g.fen() })]
+      return humanMove({ maia3: 'models/maia3-5m.onnx', maia2: '' }, fens, game.moves({ verbose: true }).map((m) => m.lan), p.human!, 4000 * slower, random)
+    }
     if (!p.level || p.start >= BOOK_FROM) {
       const book = bookMove(moves, p.openings, random, p.start)
       if (book) return book

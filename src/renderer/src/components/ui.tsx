@@ -4,6 +4,7 @@ import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, VenetianMask,
 import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
 import { PORTRAITS, type Bot } from '@shared/bots'
+import { FACES } from '@shared/gauntlet'
 import { PIECES } from './pieces'
 import { useArrows } from './useArrows'
 
@@ -25,7 +26,7 @@ export function Prose({ md }: { md: string }) {
 }
 /** An opponent's portrait. */
 export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: string }; size?: '' | 'sm' | 'lg' }) {
-  const { piece, hue } = PORTRAITS[bot.id ?? ''] ?? {}
+  const { piece, hue } = PORTRAITS[bot.id ?? ''] ?? FACES[bot.id ?? ''] ?? {}
   const px = size === 'lg' ? 40 : size === 'sm' ? 19 : 26
   const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'coach' ? GraduationCap : bot.kind === 'double' ? VenetianMask : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
   return (

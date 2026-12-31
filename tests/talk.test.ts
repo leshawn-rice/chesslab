@@ -95,10 +95,18 @@ describe('what is not a choice of moves', () => {
     // Nxe5 was played by both sides on move 3.
     for (const s of ['It started on move 3, with your move Nxe5.', 'The turning point was Nxe5 by you on move 3, a blunder.']) expect(pastMove(asked(WRONG, 'Where did I go wrong?'), s), s).toBe(5)
     for (const s of ["It started on move 3, with your opponent's move Nxe5.", 'The turning point was Nxe5 by your opponent on move 3, a blunder.', "It started on move 3, with Black's move Nxe5."]) expect(pastMove(asked(WRONG, 'Where did I go wrong?'), s), s).toBe(6)
+    expect(pastMove(asked(WRONG, 'Where did I go wrong?'), 'You made two mistakes. The most costly was Nxe5 on move 3.')).toBe(5)
+    expect(pastMove(asked(WRONG, 'Where did my opponent go wrong?'), 'The most costly was Nxe5 on move 3.')).toBe(6)
     // The same question at the start of a review, before any move is on the board.
     expect(pastMove({ ...q, moves: [], game: { moves: q.moves, result: '1-0', ending: null, from: 0, evals: null } }, said)).toBe(5)
     expect(pastMove(asked(QUIET + ' h3 h6', 'Was it good to castle?'), 'Yes. Castling on move 6 was a good move. It put your king in a safer place.')).toBe(11)
     expect(pastMove(asked(QUIET, 'was that good'), 'You played Qh5, and it was a mistake.')).toBeUndefined()
+  })
+  it('knows who played a move, also when another sentence says whose turn it is', () => {
+    const q = asked(QUIET + ' h3 h6', 'what now')
+    expect(pastMove(q, 'It is your move. Your opponent played h6, which stops Ng5.')).toBe(q.moves.length)
+    expect(pastMove(q, 'You played h3, a good move.')).toBe(q.moves.length - 1)
+    expect(pastMove(q, 'It is your move. They played h6.')).toBe(q.moves.length)
   })
   it('does not judge a move now that was better back then', async () => {
     const q = asked('e4 e5 Nf3 Nc6 h4 Nf6', 'why?', [{ question: 'was that good', answer: 'Bb5 was better.' }])

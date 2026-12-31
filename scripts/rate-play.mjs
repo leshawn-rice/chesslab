@@ -14,10 +14,10 @@ import { createReadStream, createWriteStream, existsSync, readFileSync, writeFil
 import { constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL)
-for (const f of ['opening-names', 'review']) await build({ entryPoints: [`src/shared/${f}.ts`], outfile: `out/${f}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+for (const f of ['opening-names', 'review']) await bundle(`src/shared/${f}.ts`, `out/${f}.mjs`)
 const { openingAt } = await import('../out/opening-names.mjs')
 export const { winChance } = await import('../out/review.mjs')
 const named = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }

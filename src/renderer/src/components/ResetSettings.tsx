@@ -3,31 +3,30 @@ import { Trash2 } from 'lucide-react'
 import { freshBoard, keepBoard } from '../analysis'
 import { api } from '../api'
 import { useApp } from '../state'
+import { UndoNote } from './BackupSettings'
+import { forget, useJob, useUndoable } from './useKept'
 
 type What = 'progress' | 'everything'
-const PROGRESS = 'your games, including imported ones, your ratings, puzzle and practice results, finished lessons, goals and achievements, your own opening lines, your notebooks and puzzle collections, and your Chess.com and Lichess usernames'
+const PROGRESS = 'your games, including imported ones, your ratings, puzzle and practice results, finished lessons, goals and achievements, your own opening lines, your playbooks and puzzle collections, and your Chess.com and Lichess usernames'
 
 export function ResetSettings() {
   const { reload } = useApp()
   const [asking, setAsking] = useState<What | null>(null)
   const [saved, setSaved] = useState('')
   const [keys, setKeys] = useState<string[]>([])
-  const [message, setMessage] = useState<{ kind: string; text: string; undo?: boolean } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const run = async (fn: () => Promise<void>) => {
-    setMessage(null)
-    setBusy(true)
-    try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } finally { setBusy(false) }
-  }
-  const ask = (what: What) => { setMessage(null); setSaved(''); setAsking(what); api('ai:status').then((s) => setKeys(s.keyOrigins.map((o) => o.replace(/^https?:\/\//, ''))), () => setKeys([])) }
+  const { busy, message, run, say } = useJob('reset')
+  const [undoable, setUndoable] = useUndoable()
+  const ask = (what: What) => { say(null); setSaved(''); setAsking(what); api('ai:status').then((s) => setKeys(s.keyOrigins.map((o) => o.replace(/^https?:\/\//, ''))), () => setKeys([])) }
   const clear = (what: What) => run(async () => {
     const { copy } = await api('data:reset', what)
     keepBoard(freshBoard())
     setAsking(null)
+    setUndoable(what)
+    forget('coach-form')
     await reload()
-    setMessage({ kind: 'good', undo: true, text: `${what === 'progress' ? 'Your progress is cleared.' : 'Everything is cleared.'} A copy of what you had is in ${copy}. Delete that file if you do not want to keep it.` })
+    return { kind: 'good', undo: true, text: `${what === 'progress' ? 'Your progress is cleared.' : 'Everything is cleared.'} A copy of what you had is in ${copy}. Delete that file if you do not want to keep it.` }
   })
-  const undo = () => run(async () => { await api('backup:undo'); await reload(); setMessage({ kind: 'good', text: 'Everything is back, apart from any API keys that were cleared.' }) })
+  const undo = () => run(async () => { const { copy } = await api('backup:undo'); setUndoable(null); forget('coach-form'); await reload(); return { kind: 'good', text: `Everything is back, apart from any API keys that were cleared. What you had until now is saved in ${copy}.` } })
   return (
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Reset ChessLab</h2>
@@ -46,14 +45,13 @@ export function ResetSettings() {
           {saved && <p role="status">Saved {saved}.</p>}
           <div className="row wrap" style={{ marginTop: 10 }}>
             <button className="btn sm danger" disabled={busy} onClick={() => void clear(asking)}>{asking === 'progress' ? 'Yes, clear my progress' : 'Yes, clear everything'}</button>
-            <button className="btn sm" disabled={busy} onClick={() => void run(async () => setSaved((await api('backup:save')) ?? ''))}>Save a backup first</button>
+            <button className="btn sm" disabled={busy} onClick={() => void run(async () => { setSaved((await api('backup:save')) ?? '') })}>Save a backup first</button>
             <button className="btn sm" disabled={busy} onClick={() => setAsking(null)}>Cancel</button>
           </div>
         </div>
       )}
-      {message && <div className={`note ${message.kind}`} role="status" style={{ overflowWrap: 'anywhere' }}>{message.text}
-        {message.undo && <div style={{ marginTop: 10 }}><button className="btn sm" disabled={busy} onClick={() => void undo()}>Undo</button></div>}
-      </div>}
+      {message && !message.undo && <div className={`note ${message.kind}`} role="status" style={{ overflowWrap: 'anywhere' }}>{message.text}</div>}
+      {(undoable === 'progress' || undoable === 'everything') && <UndoNote said={message?.undo ? message.text : undoable === 'progress' ? 'You cleared your progress.' : 'You cleared everything.'} label="Undo" busy={busy} onUndo={() => void undo()} />}
     </section>
   )
 }

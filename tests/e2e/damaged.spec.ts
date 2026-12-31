@@ -66,7 +66,7 @@ test('damaged entries of other kinds are mentioned, and a backup still works', a
     app = await launchApp(env)
     const page = await app.firstWindow()
     await expect(page.getByRole('navigation')).toBeVisible()
-    for (const [route, words] of [['/bots', 'One of your bots'], ['/games/import', 'One linked account'], ['/double/new', 'One copied player'], ['/settings', 'One report']]) {
+    for (const [route, words] of [['/bots', 'One of your bots'], ['/games/import', 'One linked account'], ['/double/new', 'One copied player'], ['/settings/coach', 'One report']]) {
       await page.evaluate((to) => { location.hash = to }, route)
       await expect(page.getByRole('status').filter({ hasText: `${words} could not be read` })).toBeVisible()
       if (process.env.CHESSLAB_SHOTS) await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, `unreadable${route.replaceAll('/', '-')}.png`) })
@@ -77,6 +77,7 @@ test('damaged entries of other kinds are mentioned, and a backup still works', a
     }, backup)
     const damaged = () => page.evaluate(() => (window as any).chesslab.invoke('data:unreadable'))
     const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await page.evaluate(() => { location.hash = '/settings/data' })
     await button('Save a backup').click()
     await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
     await button('Choose a file').click()

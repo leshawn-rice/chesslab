@@ -2,6 +2,26 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.13.0
+
+Eight new opponents who play like people, a Statistics page that shows what you are good at, and notebooks that you can practice. They are now called playbooks.
+
+- Notebooks are now called playbooks, and their chapters are called lines. Nothing you made is lost: everything in them is where it was. A line that ChessLab named "Chapter 1" keeps that name until you change it.
+- The gauntlet, under Play: eight opponents who play like people, one after the other. Each has openings of its own and one kind of mistake that keeps coming back, such as leaving pieces unprotected or playing endgames badly. Beat one with White and with Black to get to the next. After a game you see how often the typical mistake came up and whether you punished it, with a lesson and puzzles about it.
+- Settings are divided into sections, such as Appearance, Coach and Privacy, with a list to go between them.
+- A line in a playbook can be practiced like a lesson. The coach plays the other side with the moves of your line, variations included, and reads out your notes. Moves that are not in the line, or that it marks as mistakes with ? or ??, are wrong and get another try, and a bar shows how far you are. At the end you can go on with the next variation, or play on against the coach. An exercise that has moves, and no goal of winning or drawing, is now practiced by playing those moves.
+- Playbooks are easier to find your way around. A new line gets its title when you create it, its page says whether everything is saved, and the exercise and the PGN export have tabs of their own, so there is more room for the moves. Lines can be renamed in the list.
+- A short tip shows up the first time you use playbooks, practice, statistics or the gauntlet, and stays away once you close it. These pages also have "How this works", and there is an example playbook to look at.
+- The voice reads moves in notes better, such as "...d7-d6".
+- When you practice mistakes from your own games, the answer now says what the strongest move does before it says what went wrong with yours. The coach's voice does the same.
+- Statistics show your accuracy in the opening, in tactics, in strategy and in the endgame, now and over time, next to what is usual for your rating. The usual numbers come from 2,335 Lichess games.
+- More on the Statistics page: how many of your moves are good, when in a game you make mistakes, how often you use your opponents' mistakes, win won positions and save lost ones, your score against stronger and weaker opponents, how your games end, and your puzzle rating over time. The page now has four parts.
+- "What ChessLab sends, and when" in Settings now says everything an online model gets when you ask the coach a question. Since 0.12.0 that can include your last three questions with their answers, recent moves and the legal moves, and the page did not say so.
+
+You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.13.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.13.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
+
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay. After that, versions before 0.11.0 can no longer open your data.
+
 ## 0.12.0
 
 The coach answers the question you asked, and drawing arrows works properly on Linux.

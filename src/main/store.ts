@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { EXAMPLE_NAME } from '@shared/example-notebook'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import { MOST_REPORTS, type CoachReport } from '@shared/reports'
 import type { CustomBot } from '@shared/bots'
@@ -301,6 +302,13 @@ export class Store {
     return (this.db.prepare(`SELECT id, notebook_id notebook, title, pgn, flipped, link FROM chapters WHERE ${where} = ? ORDER BY ord`).all(id) as unknown as Array<Omit<Chapter, 'flipped'> & { flipped: number }>).map((c) => ({ ...c, flipped: !!c.flipped }))
   }
   chapter(id: string): Chapter | null { return this.chapterRows('id', id)[0] ?? null }
+  /** Whether any chapter outside the example has moves. */
+  notebooksBegun(): boolean {
+    const all = this.db.prepare('SELECT pgn FROM chapters JOIN notebooks ON notebooks.id = notebook_id WHERE notebooks.name <> ?').iterate(EXAMPLE_NAME) as Iterable<{ pgn: string }>
+    // Notes can look like moves, and the headers come before the first empty line.
+    for (const { pgn } of all) if (/\d\.\s*[a-hKQRBNO]/.test(pgn.slice(pgn.indexOf('\n\n')).replace(/\{[^}]*\}/g, ''))) return true
+    return false
+  }
   chapters(notebook: string): Chapter[] { return this.chapterRows('notebook_id', notebook) }
   /** Chapters that are exercises, the notebook changed last first. */
   exercises(): OwnPosition[] {
@@ -311,8 +319,8 @@ export class Store {
   addChapters(notebook: string, drafts: Array<Draft & { id: string }>): void {
     this.together(() => {
       const { n, last } = this.db.prepare('SELECT COUNT(*) n, MAX(ord) last FROM chapters WHERE notebook_id = ?').get(notebook) as { n: number; last: number | null }
-      if (!this.touch(notebook)) throw new Error('That notebook no longer exists.')
-      if (n + drafts.length > MOST_CHAPTERS) throw new Error(`A notebook holds up to ${MOST_CHAPTERS} chapters. Start another one for these.`)
+      if (!this.touch(notebook)) throw new Error('That playbook no longer exists.')
+      if (n + drafts.length > MOST_CHAPTERS) throw new Error(`A playbook holds up to ${MOST_CHAPTERS} lines. Start another one for these.`)
       const put = this.db.prepare('INSERT INTO chapters VALUES (?, ?, ?, ?, ?, ?, ?)')
       drafts.forEach((d, i) => put.run(d.id, notebook, (last ?? -1) + 1 + i, d.title, d.pgn, d.flipped ? 1 : 0, d.link ?? ''))
     })
@@ -325,8 +333,8 @@ export class Store {
       if (c.do === 'rename') { this.db.prepare('UPDATE notebooks SET name = ? WHERE id = ?').run(c.name, c.id); this.touch(c.id); return }
       if (c.do === 'delete') { this.db.prepare('DELETE FROM chapters WHERE notebook_id = ?').run(c.id); this.db.prepare('DELETE FROM notebooks WHERE id = ?').run(c.id); return }
       const at = this.db.prepare('SELECT notebook_id notebook, ord FROM chapters WHERE id = ?').get(c.id) as { notebook: string; ord: number } | undefined
-      if (!at) throw new Error('That chapter no longer exists.')
-      this.touch(at.notebook)
+      if (!at) throw new Error('That line no longer exists.')
+      if (c.do !== 'save' || !c.sameDate) this.touch(at.notebook)
       if (c.do === 'remove') this.db.prepare('DELETE FROM chapters WHERE id = ?').run(c.id)
       else if (c.do === 'save') this.db.prepare('UPDATE chapters SET title = COALESCE(?, title), pgn = COALESCE(?, pgn), flipped = COALESCE(?, flipped) WHERE id = ?').run(c.title ?? null, c.pgn ?? null, c.flipped === undefined ? null : Number(c.flipped), c.id)
       else if (c.do === 'move') {

@@ -8,7 +8,8 @@ import { CHECKMATE, QUALITIES, type Analysis, type Evaluation, type Quality } fr
 import { RANK, UciEngine, type OpenEngine, type Rank, type UciCommand } from './uci'
 import { llmMove } from './llm'
 import type { HouseTask } from './house-worker'
-import { hasMaia3, maiaMove, type MaiaFiles } from './maia'
+import { hasMaia3, humanMove, maiaMove, type MaiaFiles } from './maia'
+import { ownMove } from '@shared/human'
 
 const START = new Chess().fen()
 const FALLBACK: HouseLevel = { depth: 2, quiesce: true, noise: 60, blunder: 0, nodes: 20000, timeMs: 2000 }
@@ -31,7 +32,7 @@ export class BotManager {
   private nextId = 1
   private closed = false
 
-  constructor(private readonly paths: { stockfish: UciCommand | OpenEngine; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove }) {
+  constructor(private readonly paths: { stockfish: UciCommand | OpenEngine; maia: MaiaFiles; houseWorker: string; /** The app runs Maia in another process. */ maiaMove?: typeof maiaMove; humanMove?: typeof humanMove }) {
     this.stockfish = new UciEngine(paths.stockfish)
     this.analyst = new UciEngine(paths.stockfish, true)
     this.explorer = new UciEngine(paths.stockfish, true)
@@ -79,14 +80,18 @@ export class BotManager {
       if (book) return { uci: book }
     }
 
+    const own = bot.kind === 'human' && startFen === START ? ownMove(bot.own, fen) : null
+    if (own) return { uci: own }
+
     // With a clock running, no move takes more than a small part of what is left.
     const within = (ms: number) => (left === undefined ? ms : Math.round(Math.min(ms, Math.max(30, left / 40))))
-    const own = (level: HouseLevel) => this.house({ fen, level: { ...level, timeMs: within(level.timeMs) }, seen })
+    const engine = (level: HouseLevel) => this.house({ fen, level: { ...level, timeMs: within(level.timeMs) }, seen })
     let uci: string | null = null
     let note: string | undefined
     if (bot.kind === 'house') uci = await this.house({ bot: { name: bot.name, rating: rating ?? bot.rating ?? 1500, openings: bot.openings, level: { ...bot.level, timeMs: within(bot.level.timeMs) } }, moves, startFen })
-    else if (bot.kind === 'maia' && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await own(OFF_BOOK)
+    else if ((bot.kind === 'maia' || bot.kind === 'human') && startFen === START && moves.length < UNTRAINED && !hasMaia3(this.paths.maia)) uci = await engine(OFF_BOOK)
     else if (bot.kind === 'maia') uci = await (this.paths.maiaMove ?? maiaMove)(this.paths.maia, fens, legal, rating ?? 1500)
+    else if (bot.kind === 'human') uci = await (this.paths.humanMove ?? humanMove)(this.paths.maia, fens, legal, bot.level, within(4000))
     else if (bot.kind === 'stockfish') {
       const limits: Record<string, string> = bot.full ? { UCI_LimitStrength: 'false' } : { UCI_LimitStrength: 'true', UCI_Elo: String(Math.min(3190, Math.max(1320, rating ?? 1320))) }
       uci = (await this.stockfish.search(startFen, moves, `go movetime ${within(700)}`, limits)).best
@@ -94,7 +99,7 @@ export class BotManager {
     else {
       uci = await llmMove(bot, game)
       if (!uci) {
-        uci = await own(FALLBACK)
+        uci = await engine(FALLBACK)
         note = `${bot.name} didn't give a legal move after three tries, so ChessLab chose this one.`
       }
     }

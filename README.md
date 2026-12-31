@@ -13,13 +13,15 @@ In the lessons you move the pieces yourself, get feedback on wrong tries, and pl
 
 You can play thirteen bots with habits of their own, rated from about 100 to 2150. There is also Stockfish, and Maia, a neural network that learned from people's games and plays at about 1200 to 1600. Any UCI engine or language model can be added. A "double" learns your openings from your games, or another player's from theirs. After the opening it plays at that player's strength, not in their style.
 
+The gauntlet has eight more opponents who play like people, rated from about 550 to 1950. Each has its own openings and one kind of mistake that keeps coming back, and you beat one with both colors to get to the next. [How strong they are, and how often they make that mistake](docs/gauntlet.md), was measured in games between bots. Games in the gauntlet are never shared.
+
 The coach plays at the level you pick, talks about each move, and helps in reviews. It works out the facts with Stockfish. With a language model it also answers questions and understands what you ask to practice, and ChessLab checks what the model says against those facts. It can speak, using voices that run on your computer. In games against other bots it stays silent.
 
 After a game, Stockfish looks for your mistakes, the coach explains them, and you can try them again. Settings has a fast, a normal and a deep look. Verdicts that a deeper look could change are marked as close calls.
 
 For practice, ChessLab works out your weak spots from your games, puzzles and lessons, and has you fix your own mistakes. There are about 24,500 puzzles from Lichess, endgame and middlegame positions, an opening trainer that takes your own lines and shows the weak spots in them, and drills for calculation and board vision. A weekly plan picks one thing to work on and says why, and the Statistics page shows whether those mistakes come up less often.
 
-The analysis board has variations and the best three lines. Notebooks hold your own chapters with moves, notes and arrows, and read and write PGN. You can turn a position in one into an exercise.
+The analysis board has variations and the best three lines. Playbooks hold your own lines with moves, variations, notes and arrows, and read and write PGN. You can practice a line's moves against the coach, who reads out your notes, or turn a position into an exercise.
 
 You can type moves such as `Nf3`, or move around the board with the arrow keys. Right-click a square to mark it, or drag to draw an arrow.
 
@@ -31,7 +33,7 @@ Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releas
 - **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
 - **Other Linux systems, 64-bit:** download `ChessLab-<version>-linux-x64.AppImage`, make it executable with `chmod +x` and start it. Nothing is installed. It is tested on GitHub's computers only, not on other Linux systems. It needs `fusermount3`, from the package `fuse3`. ChessLab shows web pages only in a sandbox, so it does not start where the system forbids that. On Ubuntu, use the `.deb`.
 
-To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
+To update, save a backup under **Progress and backup** in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
 
 Stockfish, Maia, llama.cpp and the coach's voices are included. Language models are not, because they are large.
 
@@ -47,7 +49,7 @@ You can also choose something else under **Use another model, a server or an API
 - a local server such as Ollama or LM Studio
 - an online service, with your own API key
 
-The voice, its speed and the sounds are under **Settings**.
+The voice, its speed and the sounds are under **Sound and voice** in Settings.
 
 ## Import your games
 
@@ -63,7 +65,7 @@ ChessLab uses the internet for videos, online models, importing games and downlo
 
 You can share your finished games against the built-in bots with ChessLab's developers, who use them to check how strong the bots are. This is off, and ChessLab never asks for it. To read what is sent, where it goes and how long it is kept, open **What ChessLab sends, and when** under **Privacy** in Settings. The page behind the link there shows the exact text of each game, and turns sharing on only after you type a word.
 
-**Backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** under **Reset ChessLab**. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
+**Progress and backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** there. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring, clearing or undoing, ChessLab saves a copy of your data in the `backups` folder next to that file.
 
 ## Run it from the source
 
@@ -77,6 +79,8 @@ npm run dev
 ```
 
 The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia-3 network is made by `scripts/export-maia3.py`, with the package versions in `scripts/maia3-requirements.txt`. Without it, ChessLab uses Maia-2, made by `scripts/export-maia.py`.
+
+Started this way, ChessLab keeps its data in a folder of its own, `ChessLab Dev` next to the one of the installed app. Set `CHESSLAB_USER_DATA` to use another folder.
 
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 

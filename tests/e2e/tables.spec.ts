@@ -56,7 +56,7 @@ test('exact endgame results', async () => {
     await expect(panel).toContainText('Draw')
 
     await analyze('8/k7/5R2/3PK3/r7/8/8/8 w - - 0 1')
-    await expect(page.getByRole('link', { name: 'download it in Settings' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'download it in Settings' })).toHaveAttribute('href', '#/settings/analysis')
 
     // Practice: giving the win away is named at once.
     await go('/practice/positions?kind=endgame')
@@ -67,7 +67,7 @@ test('exact endgame results', async () => {
     await expect(page.getByText('c5 gave away the win. With best play the game is now a draw.')).toBeVisible()
     await snap('practice')
 
-    await go('/settings')
+    await go('/settings/analysis')
     const card = page.locator('section', { has: page.getByRole('heading', { name: 'Endgame tables' }) })
     await card.scrollIntoViewIfNeeded()
     expect(asked).toEqual([])

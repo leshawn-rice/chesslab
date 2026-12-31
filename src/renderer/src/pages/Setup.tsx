@@ -144,7 +144,7 @@ export function SetupPage() {
           </div>
           <div className="panel-foot">
             {(problem || over) && <p className="small" role="status">{problem ?? 'The game is already over in this position.'}</p>}
-            {!playing && !problem && !over && <AddToNotebook plain label="Save as an exercise" onAdded={(to) => navigate(to)} make={() => ({ title: 'My position', pgn: treeToPgn(newTree(new Chess(fen).fen()), withExercise({}, { goal: 'play', side: setup.turn === 'w' ? 'white' : 'black', task: '', hints: [] })), flipped: setup.turn === 'b' })} />}
+            {!playing && !problem && !over && <AddToNotebook plain label="Save as an exercise" onAdded={(to) => navigate(`${to}?tab=exercise`)} make={() => ({ title: 'My position', pgn: treeToPgn(newTree(new Chess(fen).fen()), withExercise({}, { goal: 'play', side: setup.turn === 'w' ? 'white' : 'black', task: '', hints: [] })), flipped: setup.turn === 'b' })} />}
             {playing ? <PlayHere startFen={fen} onCancel={() => setPlaying(false)} onStart={() => keepBoard(freshBoard(fen))} /> : (
               <div className="row">
                 <button className="btn primary grow" disabled={!!problem} onClick={() => { keepBoard({ ...freshBoard(fen), flipped }); navigate('/analysis') }}>Analyze</button>

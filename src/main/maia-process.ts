@@ -1,5 +1,5 @@
 import { utilityProcess, type UtilityProcess } from 'electron'
-import type { maiaMove } from './maia'
+import type { humanMove, maiaMove } from './maia'
 import type { MaiaJob } from './maia-worker'
 
 /** Asks Maia for moves in a process of its own. It starts with the first move and stays until ChessLab closes. */
@@ -11,12 +11,15 @@ export class MaiaProcess {
 
   constructor(private readonly script: string) {}
 
-  move: typeof maiaMove = (files, fens, legal, rating) => {
+  move: typeof maiaMove = (files, fens, legal, rating) => this.ask({ files, fens, legal, as: rating })
+  human: typeof humanMove = (files, fens, legal, level, timeMs) => this.ask({ files, fens, legal, as: level, timeMs })
+
+  private ask(job: Omit<MaiaJob, 'id'>): Promise<string> {
     if (this.closed) return Promise.reject(new Error('ChessLab is closing.'))
     const w = (this.worker ??= this.start()), id = this.next++
     return new Promise((resolve, reject) => {
       this.waiting.set(id, { resolve, reject })
-      w.postMessage({ id, files, fens, legal, rating } satisfies MaiaJob)
+      w.postMessage({ id, ...job } satisfies MaiaJob)
     })
   }
 

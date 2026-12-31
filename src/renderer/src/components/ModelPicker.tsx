@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { AiStatus } from '@shared/api'
 import { isLocal, LLAMA_CPP } from '@shared/bots'
 import { api } from '../api'
@@ -17,7 +18,7 @@ const sourceOf = (url: string): Source => (url === LLAMA_CPP ? 'llama' : url.sta
 const originOf = (url: string) => { try { return new URL(url).origin } catch { return '' } }
 
 /** Chooses where a language model runs, and which one: inside ChessLab, on a local server, or online with a key. */
-export function ModelPicker({ url, model, use, onChange }: { url: string; model: string; use: 'coach' | 'bot'; onChange: (next: { url: string; model: string }) => void }) {
+export function ModelPicker({ url, model, use, onChange }: { url: string; model: string; use: 'coach' | 'bot'; /** `auto` when nobody chose it. */ onChange: (next: { url: string; model: string }, auto?: boolean) => void }) {
   const list = useId()
   const offline = useApp().settings.offline === 'on'
   const [source, setSource] = useState<Source>(sourceOf(url))
@@ -31,7 +32,7 @@ export function ModelPicker({ url, model, use, onChange }: { url: string; model:
   const known = ai?.llamaModels ?? []
   // Start with the first model ChessLab already has.
   const suggestion = source === 'llama' && !model ? known[0] : undefined
-  useEffect(() => { if (suggestion) onChange({ url: LLAMA_CPP, model: suggestion }) }, [suggestion]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (suggestion) onChange({ url: LLAMA_CPP, model: suggestion }, true) }, [suggestion]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -107,7 +108,7 @@ export function ModelPicker({ url, model, use, onChange }: { url: string; model:
             <button className="btn" style={{ alignSelf: 'flex-end' }} disabled={busy} onClick={find}>{busy ? 'Looking…' : 'Find models'}</button>
           </div>
           <WhatIsSent url={address} use={use} />
-          {offline && !isLocal(address) && <div className="note bad">Internet is off under Privacy in Settings, so ChessLab does not use this model.</div>}
+          {offline && !isLocal(address) && <div className="note bad">Internet is off under {use === 'coach' ? <Link to="/settings/privacy">Privacy in Settings</Link> : 'Privacy in Settings'}, so ChessLab does not use this model.</div>}
           <datalist id={list}>{models.map((m) => <option key={m} value={m} />)}</datalist>
         </>
       )}

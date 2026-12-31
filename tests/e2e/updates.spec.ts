@@ -24,7 +24,7 @@ test('Settings can look for a newer version', async () => {
     const snap = async (n: string) => { if (process.env.CHESSLAB_SHOTS) await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, `updates-${n}.png`) }) }
     await app.evaluate(({ shell }) => { shell.openExternal = async (url) => { (globalThis as any).opened = url } })
     await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.evaluate(() => { location.hash = '/settings' })
+    await page.evaluate(() => { location.hash = '/settings/about' })
     const box = page.getByTestId('updates'), check = box.getByRole('button', { name: 'Check for updates' })
     const mine = await app.evaluate(({ app: a }) => a.getVersion())
     await expect(box.getByText(`You have ChessLab ${mine}`)).toBeVisible()
@@ -44,6 +44,11 @@ test('Settings can look for a newer version', async () => {
     await expect(box.getByText('Save a backup first')).toBeVisible()
     await expect(box.getByText('One thing')).toBeVisible()
     await expect(box.getByText('<img src=x')).toBeVisible()
+    // Saving a backup first does not lose the answer.
+    await box.getByRole('link', { name: 'Progress and backup' }).click()
+    await expect(page.getByRole('button', { name: 'Save a backup' })).toBeVisible()
+    await page.getByRole('link', { name: 'Updates and about' }).click()
+    await expect(box.getByText('ChessLab 99.1.0 is available')).toBeVisible()
     await box.scrollIntoViewIfNeeded()
     await snap('newer')
     await box.getByRole('button', { name: 'Open the download page' }).click()
@@ -59,7 +64,7 @@ test('Settings can look for a newer version', async () => {
     await expect(box.getByRole('button', { name: 'Checking…' })).toBeVisible()
     await expect.poll(() => seen.length).toBe(4)
     const asked = seen.length
-    await page.getByRole('group', { name: 'Internet' }).getByRole('button', { name: 'Off' }).click()
+    await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'offline', 'on'))
     await expect(box.getByRole('alert')).toContainText('The check was stopped.')
     await check.click()
     await expect(box.getByRole('alert')).toContainText('Internet is off under Privacy in Settings.')

@@ -10,6 +10,7 @@ import { Learn, CoursePage } from './pages/Learn'
 import { LessonPage } from './pages/Lesson'
 import { Play } from './pages/Play'
 import { GamePage } from './pages/Game'
+import { Gauntlet } from './pages/Gauntlet'
 import { Puzzles } from './pages/Puzzles'
 import { Practice } from './pages/Practice'
 import { PracticeSession } from './pages/PracticeSession'
@@ -36,6 +37,7 @@ import { Rebuild } from './pages/Rebuild'
 import { Games } from './pages/Games'
 import { ReviewPage } from './pages/Review'
 import { AnalysisPage } from './pages/Analysis'
+import { ChapterPractice } from './pages/ChapterPractice'
 import { ChapterPage } from './pages/Chapter'
 import { NotebookPage, Notebooks } from './pages/Notebooks'
 import { SetupPage } from './pages/Setup'
@@ -90,6 +92,7 @@ export function App() {
           <Route path="/course/:id" element={<CoursePage />} />
           <Route path="/lesson/:id" element={<LessonPage />} />
           <Route path="/play" element={<Play />} />
+          <Route path="/gauntlet" element={<Gauntlet />} />
           <Route path="/double" element={<DoublePage key="double" />} />
           <Route path="/double/new" element={<CopyPlayer />} />
           <Route path="/double/:id" element={<DoublePage />} />
@@ -126,11 +129,13 @@ export function App() {
           <Route path="/notebooks" element={<Notebooks />} />
           <Route path="/notebooks/:id" element={<NotebookPage />} />
           <Route path="/notebooks/:id/:chapter" element={<ChapterPage />} />
+          <Route path="/notebooks/:id/:chapter/practice" element={<ChapterPractice />} />
           <Route path="/bots" element={<Bots />} />
           <Route path="/coach" element={<CoachPage />} />
           <Route path="/week" element={<WeekPage />} />
           <Route path="/stats" element={<Statistics />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:part" element={<SettingsPage />} />
           <Route path="/settings/share" element={<SharePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes></Trouble>

@@ -28,7 +28,7 @@ export function CoachPage() {
       <PlanGame />
       <section className="card settings">
         <div className="setting"><div><b>Review with the coach</b><p className="small muted">{last ? `Your last game was against ${last.botName}. ${last.ending}.` : 'Finish a game first, then go through it together.'}</p></div>{last && <Link className="btn" to={`/review/${last.id}`}>Review it</Link>}</div>
-        <div className="setting"><div><b>Speak comments aloud</b><p className="small muted">{voiceOn ? 'You can also mute the coach during a game.' : 'The voice is off in Settings.'}</p></div>
+        <div className="setting"><div><b>Speak comments aloud</b><p className="small muted">{voiceOn ? 'You can also mute the coach during a game.' : <>The voice is off in <Link to="/settings/sound">Settings</Link>.</>}</p></div>
           <Segmented label="Speak comments aloud" value={voiceOn && settings.coachVoice !== 'off' ? 'on' : 'off'} onChange={(v) => void (async () => { if (v === 'on' && !voiceOn) await setSetting('voiceOn', 'on'); await setSetting('coachVoice', v) })()} options={[['on', 'On'], ['off', 'Off']]} /></div>
       </section>
       {setup}

@@ -46,6 +46,7 @@ import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Sharer } from './share'
 import { SHARE_SERVER } from '@shared/share'
+import { GAUNTLET, gauntletReport } from '@shared/gauntlet'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
@@ -54,8 +55,12 @@ import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
-// Tests run against their own profile.
-if (process.env.CHESSLAB_USER_DATA) app.setPath('userData', process.env.CHESSLAB_USER_DATA)
+// Tests run against their own profile. The app started from its source has a folder of its own too, so that trying something never changes the data of the installed one.
+const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
+if (ownFolder) {
+  mkdirSync(ownFolder, { recursive: true })
+  app.setPath('userData', ownFolder)
+}
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 
 let win: BrowserWindow | null = null
@@ -221,7 +226,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
 }
 let aim = 0
 
-const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.rivals().map(rivalBot), ...store.customBots()]
+const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...GAUNTLET, ...store.rivals().map(rivalBot), ...store.customBots()]
 /** Games from a file, until the person has said whom to copy. */
 let unpicked: GameRecord[] = []
 function addRival(rival: Rival, problem?: string): RivalMade {
@@ -236,7 +241,7 @@ function findBot(id: string): Bot {
 
 /** The backup waiting for the person's yes, and the data it replaced. */
 let opened: BackupData | null = null
-let replaced: BackupData | null = null
+let replaced: { data: BackupData; by: 'restore' | 'progress' | 'everything' } | null = null
 let damagedBots = 0
 /** A protected backup that still needs its password. */
 let lockedFile: string | null = null
@@ -250,7 +255,7 @@ function show(file: string): BackupSummary {
 }
 const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
 /** Saves what is there now before it is replaced or cleared. */
-async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData; copy: string }> {
+async function keepCopy(before: 'restore' | 'reset' | 'undo'): Promise<{ old: BackupData; copy: string }> {
   const now = new Date()
   const old = store.dump()
   const dir = join(app.getPath('userData'), 'backups')
@@ -611,30 +616,31 @@ const handlers: Handlers = {
   'notebooks:list': () => store.notebooks(),
   'notebooks:get': (id) => store.notebook(id),
   'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:begun': () => store.notebooksBegun(),
   'notebooks:exercises': () => store.exercises(),
   'notebooks:change': (c) => {
     const id = z.string().min(1).max(60), name = z.string().trim().min(1, 'Give it a name.').max(LONGEST_NAME)
-    const pgn = z.string().max(LONGEST_PGN, 'This chapter is too long. Split it into two.')
+    const pgn = z.string().max(LONGEST_PGN, 'This line is too long. Split it into two.')
     const read = z.discriminatedUnion('do', [
       z.object({ do: z.literal(['create', 'rename']), id, name }), z.object({ do: z.literal('delete'), id }),
       z.object({ do: z.literal('add'), notebook: id, id, draft: z.object({ title: name, pgn, flipped: z.boolean(), link: z.string().regex(LINK).optional() }) }),
-      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional() }),
+      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional(), sameDate: z.boolean().optional() }),
       z.object({ do: z.literal('remove'), id }), z.object({ do: z.literal('move'), id, by: z.union([z.literal(1), z.literal(-1)]) })
     ]).safeParse(c)
     if (!read.success) throw new Error(read.error.issues[0].message)
     store.changeNotebooks(read.data)
   },
-  'notebooks:import': async ({ notebook, pgn }) => {
-    if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a notebook.')
+  'notebooks:import': async ({ notebook, pgn, title }) => {
+    if (typeof pgn !== 'string' || pgn.length > 20_000_000) throw new Error('That file is too large for a playbook.')
     const book = store.notebook(notebook)
-    if (!book) throw new Error('That notebook no longer exists.')
+    if (!book) throw new Error('That playbook no longer exists.')
     const games = splitPgn(pgn), room = MOST_CHAPTERS - book.chapters.length
-    if (games.length > room) throw new Error(`That has ${games.length} games, and ${room === MOST_CHAPTERS ? 'a notebook holds up to' : 'this notebook has room for'} ${room}. Split it up, or import it in My games.`)
+    if (games.length > room) throw new Error(`That has ${games.length} games, and ${room === MOST_CHAPTERS ? 'a playbook holds up to' : 'this playbook has room for'} ${room}. Split it up, or import it in My games.`)
     const drafts: Array<Draft & { id: string }> = []
     let skipped = 0
     for (const [i, game] of games.entries()) {
       try {
-        const d = chapterFromPgn(game, `Chapter ${book.chapters.length + i + 1}`)
+        const d = chapterFromPgn(game, `Line ${book.chapters.length + i + 1}`)
         if (d.pgn.length > LONGEST_PGN) throw new Error('Too long')
         drafts.push({ ...d, id: randomUUID() })
       } catch { skipped++ }
@@ -642,16 +648,18 @@ const handlers: Handlers = {
       await new Promise((r) => setImmediate(r))
     }
     if (!drafts.length) throw new Error('ChessLab could not find a game or a position it can read in that.')
+    const name = typeof title === 'string' ? title.trim().slice(0, LONGEST_NAME) : ''
+    if (name && games.length === 1) drafts[0].title = name
     store.addChapters(notebook, drafts)
-    return { added: drafts.length, skipped }
+    return { added: drafts.length, skipped, first: drafts[0].id }
   },
   'notebooks:export': async ({ notebook, chapter }) => {
     const book = store.notebook(notebook)
-    if (!book) throw new Error('That notebook no longer exists.')
+    if (!book) throw new Error('That playbook no longer exists.')
     const list = store.chapters(notebook).filter((c) => !chapter || c.id === chapter)
     if (!list.length) throw new Error('There is nothing in it to save yet.')
     const text = list.map((c) => chapterToPgn(book.name, c)).join('\n')
-    const name = (chapter ? list[0].title : book.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'notebook'
+    const name = (chapter ? list[0].title : book.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'playbook'
     const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), `chesslab-${name}.pgn`), filters: [{ name: 'PGN chess game', extensions: ['pgn'] }] })
     if (r.canceled || !r.filePath) return null
     writeFileSync(r.filePath, text)
@@ -748,6 +756,7 @@ const handlers: Handlers = {
     return trainer.spar(practiceContent().positions, key, skip)
   },
   'practice:sparred': async (id) => { await trainer.ready(); return trainer.sparred(z.string().max(100).parse(id)) },
+  'gauntlet:report': (id) => { const game = store.game(z.string().max(100).parse(id)); return game ? gauntletReport(game) : null },
   'practice:drill': () => trainer.drill(),
   'practice:boards': () => trainer.boards(),
   'practice:problems': async () => { await trainer.ready(); return trainer.problems() },
@@ -790,21 +799,26 @@ const handlers: Handlers = {
     // A file does not turn the internet back on.
     const skipped = swapData(offline() ? { ...chosen, settings: { ...chosen.settings, offline: 'on' } } : chosen)
     opened = null
-    replaced = old
+    replaced = { data: old, by: 'restore' }
     return { copy, skipped: [...skipped.bots, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])], models: skipped.models }
   }),
   'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')
-    swapData(replaced)
+    // The undo can come hours later, so what was done since then is kept in a file.
+    const { copy } = await keepCopy('undo')
+    swapData(replaced.data)
     replaced = null
+    return { copy }
   }),
+  'backup:undoable': () => replaced?.by ?? null,
   'data:reset': (what) => chessSites.once(async () => {
     if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
     const { old, copy } = await keepCopy('reset')
     swapData(cleared(old, what, new Date()))
-    if (what === 'everything') store.forgetKeys()
+    // As if ChessLab were new, so its tips come back too.
+    if (what === 'everything') { store.forgetKeys(); store.setSetting('tips', '') }
     opened = null
-    replaced = old
+    replaced = { data: old, by: what }
     return { copy }
   }),
   'progress:get': () => store.progress(),
@@ -825,7 +839,7 @@ const handlers: Handlers = {
   'update:open': () => shell.openExternal(newest ? `${RELEASES}/tag/v${newest}` : RELEASES),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline', 'gauntlet', 'tips'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
@@ -958,7 +972,8 @@ else {
       stockfish: openStockfish(join(__dirname, 'stockfish-worker.js'), unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')),
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
       houseWorker: join(__dirname, 'house-worker.js'),
-      maiaMove: maia.move
+      maiaMove: maia.move,
+      humanMove: maia.human
     })
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(llamaProgram())

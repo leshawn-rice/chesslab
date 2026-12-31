@@ -38,7 +38,7 @@ export function EngineLines({ fen, on, onToggle, view: { analysis, done, error }
             <b className={`num chip ${winChance({ ...l, best: null }) < 50 ? 'dark' : ''}`}>{formatEval({ ...l, best: null })}</b><span>{readLine(fen, l.moves)}</span>
           </button>
         )
-        return onKeep ? <div key={i} className="row engine-keep">{line}<button className="btn sm quiet" aria-label={`Add line ${i + 1} to the chapter`} title="Add this line to the chapter" onClick={() => onKeep(l.moves.slice(0, 10))}><Plus size={15} /></button></div> : line
+        return onKeep ? <div key={i} className="row engine-keep">{line}<button className="btn sm quiet" aria-label={`Add engine line ${i + 1} to your line`} title="Add these moves to your line" onClick={() => onKeep(l.moves.slice(0, 10))}><Plus size={15} /></button></div> : line
       })}
     </section>
   )

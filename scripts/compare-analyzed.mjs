@@ -6,10 +6,10 @@
 // Both files come from review-human-games.mjs, so the same engine looked at both kinds. Only games of the same pace and about the same
 // ratings are compared with each other.
 import { readFileSync } from 'node:fs'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 import { mean, mid } from './rate-play.mjs'
 
-for (const name of ['game-rating', 'played-like']) await build({ entryPoints: [`src/shared/${name}.ts`], outfile: `out/${name}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+for (const name of ['game-rating', 'played-like']) await bundle(`src/shared/${name}.ts`, `out/${name}.mjs`)
 const { playOf } = await import('../out/game-rating.mjs')
 const { likely, situations, tablesOf } = await import('../out/played-like.mjs')
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', FEWEST_GAMES = 10
