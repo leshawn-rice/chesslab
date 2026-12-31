@@ -13,7 +13,7 @@ const shots = process.env.CHESSLAB_SHOTS
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
 const square = (s: string) => page.locator(`[data-square="${s}"]`)
 const move = async (from: string, to: string) => { await square(from).click(); await square(to).click() }
-const nav = (name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
 const tree = () => page.getByTestId('tree')
 const draw = async (from: string, to: string) => {

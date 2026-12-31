@@ -133,6 +133,7 @@ export function App() {
           <Route path="/week" element={<WeekPage />} />
           <Route path="/stats" element={<Statistics />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:part" element={<SettingsPage />} />
           <Route path="/settings/share" element={<SharePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes></Trouble>

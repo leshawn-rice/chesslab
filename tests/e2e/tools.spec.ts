@@ -14,7 +14,8 @@ const shots = process.env.CHESSLAB_SHOTS
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
 const move = async (from: string, to: string) => { await page.locator(`[data-square="${from}"]`).click(); await page.locator(`[data-square="${to}"]`).click() }
 const fen = () => page.getByTestId('board').getAttribute('data-fen')
-const nav = (name: string) => page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
+const part = (name: string) => page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name }).click()
 const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true })
 
 test.beforeAll(async () => {
@@ -112,6 +113,7 @@ test('a review opens on the analysis board at the same move, and can be played f
   await expect(page.getByRole('heading', { name: 'Game with Pip' })).toBeVisible()
   await expect.poll(fen).not.toBe(before)
   await nav('Settings')
+  await part('Coach')
   await expect(page.getByTestId('reports')).toContainText('You wrote: This is a test.')
   await page.getByTestId('reports').getByRole('button', { name: /^Delete the report/ }).click()
   await expect(page.getByTestId('reports')).toHaveCount(0)
@@ -215,11 +217,12 @@ test('a backup can be saved, restored and undone', async () => {
   }, file)
   const names = () => page.evaluate(async () => ((await (window as any).chesslab.invoke('games:list')) as any[]).map((g) => g.id).sort())
   await nav('Settings')
+  await part('Progress and backup')
   await button('Save a backup').click()
   await expect(page.getByText('Saved my-backup.json.')).toBeVisible()
   const before = await names()
   await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'seed'))
-  await button('Light').click()
+  await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'theme', 'light'))
   await button('Choose a file').click()
   await expect(page.getByText(`and has ${before.length} games`, { exact: false })).toBeVisible()
   await page.getByRole('alertdialog').scrollIntoViewIfNeeded()
@@ -228,12 +231,14 @@ test('a backup can be saved, restored and undone', async () => {
   await button('Replace everything').click()
   await expect(page.getByText('Your backup is restored.', { exact: false })).toBeVisible()
   expect(await names()).toEqual(before)
-  await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await button('Undo the restore').click()
   await expect(page.getByText('Everything is back to how it was.')).toBeVisible()
   expect(await names()).toEqual(before.filter((x: string) => x !== 'seed'))
-  await expect(button('Light')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await part('Appearance')
   await button('Dark').click()
+  await part('Progress and backup')
 
   // An edited backup cannot change how an engine starts, and says which new server it would use.
   await app.evaluate(({ dialog }, exe) => { (globalThis as any).open = dialog.showOpenDialog; dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [exe] }); dialog.showMessageBox = (async () => ({ response: 0, checkboxChecked: false })) as any }, process.execPath)
@@ -269,6 +274,7 @@ test('a backup can be saved, restored and undone', async () => {
 test('a backup can be protected with a password', async () => {
   const file = join(profile, 'my-backup.json')
   await nav('Settings')
+  await part('Progress and backup')
   await page.getByLabel('Protect it with a password').check()
   await page.getByLabel('Password, at least 8 characters').fill('correct horse')
   await expect(button('Save a backup')).toBeDisabled()
@@ -290,15 +296,18 @@ test('a backup can be protected with a password', async () => {
 
 test('with the internet off, nothing is asked of other computers', async () => {
   await nav('Settings')
+  await part('Privacy')
   const off = page.getByRole('group', { name: 'Internet' })
   await page.getByText('What ChessLab sends, and when').click()
   await shot('privacy')
+  await part('Coach')
   // What an online coach gets to see is said before a key or a model is chosen.
   await page.getByText('Use another model, a server or an API key').click()
   await button('Online, with an API key').click()
   await expect(page.getByTestId('what-is-sent')).toContainText('What is sent to api.anthropic.com')
   await page.getByTestId('what-is-sent').scrollIntoViewIfNeeded()
   await shot('what-is-sent')
+  await part('Privacy')
   await off.getByRole('button', { name: 'Off' }).click()
   await expect(off.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true')
   const fails = (c: string, ...a: unknown[]) => page.evaluate(([c, a]) => (window as any).chesslab.invoke(c, ...(a as unknown[])).then(() => 'worked', (e: Error) => e.message), [c, a] as const)
@@ -576,6 +585,7 @@ test('progress or everything can be cleared, and brought back', async () => {
   const get = (channel: string) => page.evaluate((c) => (window as any).chesslab.invoke(c), channel)
   await nav('Settings')
   await button('Light').click()
+  await part('Progress and backup')
   const before = (await get('games:list')).length
   expect(before).toBeGreaterThan(0)
   await button('Clear progress').click()
@@ -587,7 +597,7 @@ test('progress or everything can be cleared, and brought back', async () => {
   await button('Yes, clear my progress').click()
   await expect(page.getByText('Your progress is cleared.', { exact: false })).toBeVisible()
   expect(await get('games:list')).toEqual([])
-  await expect(button('Light')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await button('Undo').click()
   await expect(page.getByText('Everything is back', { exact: false })).toBeVisible()
   expect(await get('games:list')).toHaveLength(before)
@@ -595,7 +605,7 @@ test('progress or everything can be cleared, and brought back', async () => {
   await button('Clear everything').click()
   await button('Yes, clear everything').click()
   await expect(page.getByText('Everything is cleared.', { exact: false })).toBeVisible()
-  await expect(button('Dark')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await get('games:list')).toEqual([])
   await nav('Home')
   await expect(page).toHaveURL(/#\/placement$/)

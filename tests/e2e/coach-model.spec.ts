@@ -58,7 +58,7 @@ test('the coach gets a model with one button', async () => {
     await expect(box.getByText(', paused')).toBeVisible({ timeout: 20000 })
     await snap('paused')
     stall = false
-    await page.evaluate(() => { location.hash = '/settings' })
+    await page.evaluate(() => { location.hash = '/settings/coach' })
     await box.getByRole('button', { name: 'Go on' }).click()
     if (!real) {
       await expect(box.getByRole('alert')).toContainText('The model did not start on this computer. The file itself is fine.', { timeout: 60000 })

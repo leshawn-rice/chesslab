@@ -15,7 +15,7 @@ export function SharePage() {
   const [error, setError] = useState('')
   const run = (work: Promise<ShareStatus>) => { setError(''); work.then((x) => { setS(x); setWord('') }).catch((e) => setError((e as Error).message)) }
   useEffect(() => { run(api('share:status')) }, [])
-  const head = <PageHeader title="Share games with the developers" back={{ to: '/settings', label: 'Settings' }} />
+  const head = <PageHeader title="Share games with the developers" back={{ to: '/settings/privacy', label: 'Privacy' }} />
   if (!s) return <div className="page narrow">{head}{error && <div className="note bad" role="alert">{error}</div>}</div>
   if (!s.server) return <div className="page narrow">{head}<section className="card"><p>This version of ChessLab cannot share games.</p></section></div>
   const { host, months } = s.server

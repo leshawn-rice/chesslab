@@ -36,7 +36,7 @@ export function CoachSource({ by, facts, proof, onReport }: { by: SaidBy; facts:
             {lines.map((p) => <p key={p.label} className="num" data-testid="proof"><b>{p.label}</b> <span className="muted">({formatEval(p.view)})</span> {readLine(p.fen, p.view.line!)}</p>)}
           </details>
         )}
-        {state === 'saved' ? <span className="muted" role="status">Saved. Your reports are in Settings.</span>
+        {state === 'saved' ? <span className="muted" role="status">Saved. Your reports are in Settings, under Coach.</span>
           : !asking && <button className="btn sm quiet" onClick={() => setAsking(true)}><Flag size={14} aria-hidden /> Report a mistake</button>}
       </div>
       {asking && (

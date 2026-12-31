@@ -33,7 +33,7 @@ Get ChessLab from the [releases](https://github.com/leshawn-rice/chesslab/releas
 - **Ubuntu 24.04, 64-bit:** download `ChessLab-<version>-linux-x64.deb` and install it with `sudo apt install ./ChessLab-<version>-linux-x64.deb`. It is tested on Ubuntu 24.04 only. Nobody has tried local models on a graphics card there yet.
 - **Other Linux systems, 64-bit:** download `ChessLab-<version>-linux-x64.AppImage`, make it executable with `chmod +x` and start it. Nothing is installed. It is tested on GitHub's computers only, not on other Linux systems. It needs `fusermount3`, from the package `fuse3`. ChessLab shows web pages only in a sandbox, so it does not start where the system forbids that. On Ubuntu, use the `.deb`.
 
-To update, save a backup in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
+To update, save a backup under **Progress and backup** in Settings and install a newer version over the old one. Your games and settings stay. **Check for updates** in Settings tells you when there is one. ChessLab never looks by itself.
 
 Stockfish, Maia, llama.cpp and the coach's voices are included. Language models are not, because they are large.
 
@@ -49,7 +49,7 @@ You can also choose something else under **Use another model, a server or an API
 - a local server such as Ollama or LM Studio
 - an online service, with your own API key
 
-The voice, its speed and the sounds are under **Settings**.
+The voice, its speed and the sounds are under **Sound and voice** in Settings.
 
 ## Import your games
 
@@ -65,7 +65,7 @@ ChessLab uses the internet for videos, online models, importing games and downlo
 
 You can share your finished games against the built-in bots with ChessLab's developers, who use them to check how strong the bots are. This is off, and ChessLab never asks for it. To read what is sent, where it goes and how long it is kept, open **What ChessLab sends, and when** under **Privacy** in Settings. The page behind the link there shows the exact text of each game, and turns sharing on only after you type a word.
 
-**Backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** under **Reset ChessLab**. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
+**Progress and backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** there. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
 
 ## Run it from the source
 

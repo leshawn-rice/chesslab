@@ -27,7 +27,7 @@ test('games are shared only after typing the word, and exactly as shown', async 
     let page = await app.firstWindow()
     const snap = async (n: string) => { if (process.env.CHESSLAB_SHOTS) await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, `share-${n}.png`) }) }
     await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.evaluate(() => { location.hash = '/settings' })
+    await page.evaluate(() => { location.hash = '/settings/privacy' })
     await page.getByText('What ChessLab sends, and when').click()
     await expect(page.getByText('is off, and stays off unless you turn it on')).toBeVisible()
     await page.getByRole('link', { name: 'What it would send' }).click()

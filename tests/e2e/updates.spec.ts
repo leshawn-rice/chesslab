@@ -24,7 +24,7 @@ test('Settings can look for a newer version', async () => {
     const snap = async (n: string) => { if (process.env.CHESSLAB_SHOTS) await page.screenshot({ path: join(process.env.CHESSLAB_SHOTS, `updates-${n}.png`) }) }
     await app.evaluate(({ shell }) => { shell.openExternal = async (url) => { (globalThis as any).opened = url } })
     await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.evaluate(() => { location.hash = '/settings' })
+    await page.evaluate(() => { location.hash = '/settings/about' })
     const box = page.getByTestId('updates'), check = box.getByRole('button', { name: 'Check for updates' })
     const mine = await app.evaluate(({ app: a }) => a.getVersion())
     await expect(box.getByText(`You have ChessLab ${mine}`)).toBeVisible()

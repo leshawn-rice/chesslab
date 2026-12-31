@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import type { UpdateAnswer } from '@shared/updates'
 import { api } from '../api'
 
@@ -38,7 +39,7 @@ export function UpdateSettings() {
         {newest && (
           <div className="note info stack" style={{ gap: 10 }}>
             <b>ChessLab {newest.version} is available</b>
-            <p>Save a backup first, under Backup below. Then get the new version from its page and install it over this one. Your games and settings stay.</p>
+            <p>Save a backup first, under <Link to="/settings/data">Progress and backup</Link>. Then get the new version from its page and install it over this one. Your games and settings stay.</p>
             <button className="btn start" onClick={() => { api('update:open').catch((e) => setError(e.message)) }}><ExternalLink size={17} /> Open the download page</button>
           </div>
         )}

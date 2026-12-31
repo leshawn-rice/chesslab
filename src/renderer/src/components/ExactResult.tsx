@@ -18,7 +18,7 @@ export function ExactResult({ fen, onPlay }: { fen: string; onPlay(uci: string):
   }, [fen, possible])
   if (!possible || found?.fen !== fen) return null
   const { result } = found
-  if (!result) return pieceCount(fen) === 5 ? <p className="small muted">The exact result of endings with 5 pieces needs a larger table. You can <Link to="/settings">download it in Settings</Link>.</p> : null
+  if (!result) return pieceCount(fen) === 5 ? <p className="small muted">The exact result of endings with 5 pieces needs a larger table. You can <Link to="/settings/analysis">download it in Settings</Link>.</p> : null
   if (!result.moves.length) return null
   return (
     <section className="exact" aria-label="Exact result">

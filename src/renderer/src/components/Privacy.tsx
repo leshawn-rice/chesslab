@@ -34,7 +34,6 @@ export function PrivacySettings() {
   useEffect(() => { api('share:status').then(setShare, () => undefined) }, [])
   return (
     <section className="card">
-      <h2 style={{ marginBottom: 4 }}>Privacy</h2>
       <div className="setting">
         <div><b>Internet</b><p className="small muted">{off ? `ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports.${share?.on ? ' Games you share wait until it is back on.' : ''} A chess engine you added is a program of its own, and this does not stop it.` : `Used only for ${share?.on ? 'the games you share, ' : ''}online models, videos, importing your games from a chess site, downloading endgame tables or the coach’s model, and checking for updates. Turn it off to keep everything on this computer.`}</p></div>
         <Segmented label="Internet" value={off ? 'off' : 'on'} onChange={(v) => void setSetting('offline', v === 'off' ? 'on' : 'off')} options={[['on', 'Allowed'], ['off', 'Off']]} />
