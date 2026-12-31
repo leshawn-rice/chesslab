@@ -1,11 +1,13 @@
 // Measures ChessLab's bots by letting them play each other and Stockfish at limited strengths.
 //
-//   node scripts/measure-bots.mjs [--games 200] [--minutes 60] [--workers 6] [--only pip,greta] [--maia] [--fresh] [--file out/bot-games.json]
+//   node scripts/measure-bots.mjs [--games 200] [--minutes 60] [--workers 6] [--only pip,greta] [--maia] [--gauntlet] [--fresh] [--file out/bot-games.json]
 //     [--within 20] [--weak 40] [--total 11000] [--openings out/lichess-2026-11.jsonl]
 //
 // --within goes on until every rating is known to that many points, 95% sure, and --weak sets another number for bots below 900. It counts
 // how sure the players in between are too, and brings in a helper that fills the gap between Pip and Greta. --games does not matter then. --total stops at that many saved games. --openings starts the games
 // from the first moves of games between people. Each opening is played twice, with colors swapped.
+//
+// --gauntlet measures the opponents in the gauntlet against each other, the other bots and Stockfish, and only those unless --only says otherwise.
 //
 // Stockfish's own ratings are the fixed points; everything else is fitted to the results. The games
 // are kept in out/bot-games.json, so a later run adds to them. A bot whose settings changed starts over.
@@ -27,6 +29,7 @@ const target = Number(arg('games', 200))
 const until = Date.now() + Number(arg('minutes', 60)) * 60000
 const workers = Math.max(1, Math.min(availableParallelism() - 4, Number(arg('workers', 6))))
 const only = arg('only', '')?.split(',').filter(Boolean)
+const GAUNTLET = process.argv.includes('--gauntlet')
 const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring', WITHIN = Number(arg('within', 0)), WEAK = Number(arg('weak', arg('within', 0))), WEAK_BELOW = 900, OPENINGS = arg('openings', ''), TOTAL = Number(arg('total', Infinity))
 
 mkdirSync('out', { recursive: true })
@@ -34,7 +37,7 @@ rmSync(STOP, { force: true })
 const bundle = (entry, outfile) => build({ entryPoints: [entry], outfile, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': join(root, 'src/shared') }, logLevel: 'error' })
 await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
-const players = PLAYERS.filter((p) => (p.kind !== 'helper' || WITHIN) && (p.kind !== 'maia' || (process.argv.includes('--maia') && p.id.startsWith('maia3-app'))))
+const players = PLAYERS.filter((p) => (p.kind !== 'helper' || WITHIN) && (p.kind !== 'maia' || (process.argv.includes('--maia') && p.id.startsWith('maia3-app'))) && (p.kind !== 'human' || GAUNTLET))
 const by = new Map(players.map((p) => [p.key, p]))
 
 /** The first four moves of each side, from games in which nobody stood much better by then. */
@@ -59,7 +62,7 @@ const seconds = (x, y) => { const s = spent.get(couple(x.key, y.key)); return s 
 /** With --within, the games that help most for the time they take, through all the players in between. Otherwise each bot against those nearest to it. */
 function nextPairs() {
   const r = fit(players, games)
-  const wanted = players.filter((p) => !p.anchor && p.kind !== 'helper' && (!only.length || only.includes(p.id))), pairs = []
+  const wanted = players.filter((p) => !p.anchor && p.kind !== 'helper' && (only.length ? only.includes(p.id) : !GAUNTLET || p.kind === 'human')), pairs = []
   const add = (p, q) => { const moves = lines[Math.floor(Math.random() * lines.length)]; pairs.push([p.key, q.key, moves], [q.key, p.key, moves]) }
   if (WITHIN) {
     const net = new Network(players, r, games), goal = new Map(wanted.map((p) => [p.key, p.start < WEAK_BELOW ? WEAK : WITHIN]))
