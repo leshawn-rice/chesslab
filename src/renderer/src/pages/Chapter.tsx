@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Check, CircleAlert, Copy, CornerLeftUp, Cpu, Download, Eraser, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { EXAMPLE_NAME } from '@shared/example-notebook'
 import { chapterToPgn, headersOf, LONGEST_NAME, LONGEST_PGN, type Chapter, type Notebook } from '@shared/notebook'
 import { addMove, annotate, cleanNote, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, SIGNS, treeToPgn, type Tree } from '@shared/tree'
 import { useEngine } from '../analysis'
@@ -24,15 +25,15 @@ const SAID: Record<number, string> = { 1: 'Good move', 2: 'Mistake', 3: 'Brillia
 /** Opens a chapter of a notebook for reading and writing. */
 export function ChapterPage() {
   const { id = '', chapter = '' } = useParams()
-  const [got, setGot] = useState<{ chapter: Chapter; book: Notebook; tree: Tree } | null>(null)
+  const [got, setGot] = useState<{ chapter: Chapter; book: Notebook; tree: Tree; begun: boolean } | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     let gone = false
     setGot(null); setError('')
-    Promise.all([api('notebooks:chapter', chapter), api('notebooks:get', id)]).then(([c, book]) => {
+    Promise.all([api('notebooks:chapter', chapter), api('notebooks:get', id), api('notebooks:begun')]).then(([c, book, begun]) => {
       if (gone) return
       if (!c || !book) return setError('That line does not exist.')
-      try { setGot({ chapter: c, book, tree: readTree(c.pgn) }) } catch { setError('ChessLab cannot read this line.') }
+      try { setGot({ chapter: c, book, tree: readTree(c.pgn), begun }) } catch { setError('ChessLab cannot read this line.') }
     }).catch((e) => { if (!gone) setError(e.message) })
     return () => { gone = true }
   }, [id, chapter])
@@ -41,7 +42,7 @@ export function ChapterPage() {
   return <Editor key={chapter} {...got} />
 }
 
-function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebook; tree: Tree }) {
+function Editor({ chapter, book, tree: first, begun }: { chapter: Chapter; book: Notebook; tree: Tree; /** The person has lines with moves already. */ begun: boolean }) {
   const [tree, setTree] = useState(first)
   const [at, setAt] = useState(0)
   const [tip, setTip] = useState(0)
@@ -140,7 +141,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
         <div className="panel-body">
           {message && <div className={`note ${message.kind}`} role={message.kind === 'bad' ? 'alert' : 'status'}>{message.text}</div>}
           {tab === 'moves' && <>
-            <Tip of="chapter" when={!Object.values(tree.nodes).some((n) => n.children.length > 1)} />
+            {book.name !== EXAMPLE_NAME && <Tip of="chapter" done={begun || Object.values(tree.nodes).some((n) => n.children.length > 1)} />}
             <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
             <MoveTree tree={tree} at={at} onSelect={go} />
             <Note key={at} text={node.note ?? ''} about={at ? node.san : 'the starting position'} onText={(note) => write(annotate(tree, at, { note }))} />

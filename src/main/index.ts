@@ -616,6 +616,7 @@ const handlers: Handlers = {
   'notebooks:list': () => store.notebooks(),
   'notebooks:get': (id) => store.notebook(id),
   'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:begun': () => store.notebooksBegun(),
   'notebooks:exercises': () => store.exercises(),
   'notebooks:change': (c) => {
     const id = z.string().min(1).max(60), name = z.string().trim().min(1, 'Give it a name.').max(LONGEST_NAME)
@@ -814,7 +815,8 @@ const handlers: Handlers = {
     if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
     const { old, copy } = await keepCopy('reset')
     swapData(cleared(old, what, new Date()))
-    if (what === 'everything') store.forgetKeys()
+    // As if ChessLab were new, so its tips come back too.
+    if (what === 'everything') { store.forgetKeys(); store.setSetting('tips', '') }
     opened = null
     replaced = { data: old, by: what }
     return { copy }

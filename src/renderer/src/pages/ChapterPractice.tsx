@@ -167,7 +167,7 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
     : <button className="btn" disabled={!myTurn || helped || !!wrong?.shown} onClick={hint}><Lightbulb size={16} /> Show me</button>
   return (
     <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side} movable={myTurn && !wrong?.shown ? color : null} onMove={onMove} lastMove={wrong?.shown ? wrong.uci : node.uci || null} marks={wrong?.shown ? undefined : marks} arrows={helped && !wrong?.shown ? [{ from: next.uci.slice(0, 2), to: next.uci.slice(2, 4) }] : []} />}>
-      <Tip of="line" />
+      <Tip of="line" done={finished.size > 0} />
       <div aria-live="polite" className="stack">
         {wrong && <div className="note bad"><b>{wrong.san} is wrong here</b>Try again.</div>}
         {helped && <div className="note info"><b>Your line plays {next.san}</b>Play it to go on.</div>}

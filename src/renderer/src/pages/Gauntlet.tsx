@@ -72,7 +72,7 @@ function Ladder() {
         'Each opponent keeps making one kind of mistake. The page says which, with a lesson or puzzles about it.',
         'After a game you see how often that mistake came up, and whether you made use of it.'
       ]} />
-      <Tip of="gauntlet" when={!games.some((g) => inGauntlet(g.botId))} />
+      <Tip of="gauntlet" done={games.some((g) => inGauntlet(g.botId))} />
       {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
       {run.next === null && <div className="note good" role="status"><b>You made it through</b>You have beaten everyone from {GAUNTLET[run.first].name} to {GAUNTLET.at(-1)!.name} with both colors.</div>}
       <div className="setup">

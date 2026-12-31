@@ -34,6 +34,7 @@ test('tips show up once, and an empty page offers an example', async () => {
     await snap('gauntlet')
     await button('Close this tip').click()
     await expect(tip).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
     await page.getByText('How this works').click()
     await expect(page.getByText('Games with hints or takebacks do not count.')).toBeVisible()
     await snap('gauntlet-how')
@@ -41,7 +42,7 @@ test('tips show up once, and an empty page offers an example', async () => {
     await go('/notebooks')
     await expect(page.getByRole('heading', { name: 'No playbooks yet' })).toBeVisible()
     await snap('notebooks-empty')
-    await button('Open an example').click()
+    await button('Add an example').click()
     await expect(page.getByText('This playbook is an example.', { exact: false })).toBeVisible()
     await expect(page.getByTestId('chapter')).toHaveCount(2)
     await snap('example')
@@ -60,19 +61,30 @@ test('tips show up once, and an empty page offers an example', async () => {
     await button('Create line').click()
     await expect(tip).toContainText('Play a move on the board to add it.')
     await snap('chapter')
+    // Someone who has a line with moves knows how it works.
+    await page.locator('[data-square="e2"]').click()
+    await page.locator('[data-square="e4"]').click()
+    await expect(page.getByTestId('save-state')).toHaveText('All changes saved')
+    await expect(tip).toBeVisible()
+    await go('/notebooks')
+    await page.getByRole('link', { name: /^Endgames/ }).click()
+    await button('New line').click()
+    await button('Create line').click()
+    await expect(page.getByLabel('Line title')).toHaveValue('Line 2')
+    await expect(tip).toHaveCount(0)
     await go('/notebooks')
     await page.getByText('How this works').click()
-    await expect(button('Open an example')).toHaveCount(0)
+    await expect(button('Add an example')).toHaveCount(0)
     await snap('notebooks-how')
     await page.getByRole('link', { name: /^Example: Italian Game/ }).click()
     await button('Delete playbook').click()
     await page.getByRole('alertdialog').getByRole('button').first().click()
     await expect(page.getByTestId('notebook')).toHaveCount(1)
 
-    await page.evaluate((startFen) => (window as any).chesslab.invoke('games:save', {
-      id: 'seed', createdAt: new Date().toISOString(), updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
+    for (const days of [0, 60]) await page.evaluate(([startFen, id, at]) => (window as any).chesslab.invoke('games:save', {
+      id, createdAt: at, updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,
       moves: ['e2e4', 'e7e5', 'd1g4', 'g8f6', 'g4d7', 'b8d7', 'a2a3', 'f8c5'], result: '0-1', ending: 'You resigned', clock: null, timeLeft: null, assisted: false, evals: null
-    }), new Chess().fen())
+    }), [new Chess().fen(), `seed-${days}`, new Date(Date.now() - days * 86400000).toISOString()])
     await go('/stats')
     await page.reload()
     await expect(tip).toContainText('the last 30 days')

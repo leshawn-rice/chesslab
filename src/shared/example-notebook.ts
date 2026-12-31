@@ -22,5 +22,5 @@ export const EXAMPLE_PGN = `[Event "?"]
 4. Nc3 g6 {Black needed to develop a piece here.}
 5. Nxe5 {White gives up the queen.} 5... Bxd1
 ( 5... dxe5 {Safer for Black.} 6. Qxg4 {White has won a pawn.} )
-6. Bxf7+ Ke7 7. Nd5# {[%csl Gf7,Gd5,Ge5] The king has nowhere to go. The bishop and both knights cover every square around it.} 1-0
+6. Bxf7+ Ke7 7. Nd5# {[%csl Gf7,Gd5,Ge5] The king has nowhere to go. The bishop and both knights cover every free square around it.} 1-0
 `

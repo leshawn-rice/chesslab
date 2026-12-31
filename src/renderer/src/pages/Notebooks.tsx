@@ -22,13 +22,16 @@ export function Notebooks() {
     const id = crypto.randomUUID()
     try { await api('notebooks:change', { do: 'create', id, name: called }); navigate(`/notebooks/${id}`) } catch (e) { setError((e as Error).message) }
   }
+  const [adding, setAdding] = useState(false)
   const example = async () => {
     const id = crypto.randomUUID()
+    setAdding(true); setError('')
     try {
       await api('notebooks:change', { do: 'create', id, name: EXAMPLE_NAME })
-      await api('notebooks:import', { notebook: id, pgn: EXAMPLE_PGN, title: '' })
+      // Without its lines, the playbook would only be in the way.
+      try { await api('notebooks:import', { notebook: id, pgn: EXAMPLE_PGN, title: '' }) } catch (e) { await api('notebooks:change', { do: 'delete', id }); throw e }
       navigate(`/notebooks/${id}`)
-    } catch (e) { setError((e as Error).message) }
+    } catch (e) { setError((e as Error).message); setAdding(false) }
   }
   const ideas = IDEAS.filter((i) => !all?.some((b) => b.name.toLowerCase() === i.toLowerCase()))
   return (
@@ -38,9 +41,9 @@ export function Notebooks() {
         'A playbook holds lines. Each line is a board with moves, variations and your notes.',
         'Play moves on the board to add them. Everything is saved as you go.',
         'Drag with the right mouse button to draw an arrow, or right-click a square to mark it.',
-        'To learn a line by heart, choose Practice this line. The coach plays the other side.',
+        'To learn a line by heart, choose “Practice this line”. The coach plays the other side.',
         'You can also choose “Add to a playbook” in a game review, a lesson, after a puzzle, in your repertoire or on the analysis board.'
-      ]}>{all.length > 0 && !all.some((b) => b.name === EXAMPLE_NAME) && <button className="btn sm start" onClick={() => void example()}>Open an example</button>}</How>}
+      ]}>{all.length > 0 && !all.some((b) => b.name === EXAMPLE_NAME) && <button className="btn sm start" disabled={adding} onClick={() => void example()}>Add an example</button>}</How>}
       {error && <div className="note bad" role="alert">{error}</div>}
       {all && all.length > 0 && <div className="grid">
         {all.map((b) => (
@@ -58,7 +61,7 @@ export function Notebooks() {
           <button className="btn primary" disabled={!name.trim()}><Plus size={16} /> Create</button>
         </form>
         {ideas.length > 0 && <div className="row wrap" style={{ gap: 6 }}><span className="small muted">Or start with</span>{ideas.map((i) => <button key={i} className="btn sm" onClick={() => void create(i)}>{i}</button>)}</div>}
-        {!all.length && <div className="row wrap small"><span className="muted">Not sure what to put in one?</span><button className="btn sm" onClick={() => void example()}>Open an example</button></div>}
+        {!all.length && <div className="row wrap small"><span className="muted">Not sure what to put in one?</span><button className="btn sm" disabled={adding} onClick={() => void example()}>Add an example</button></div>}
       </section>}
     </div>
   )

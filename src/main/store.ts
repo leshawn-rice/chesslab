@@ -4,6 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { EXAMPLE_NAME } from '@shared/example-notebook'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import { MOST_REPORTS, type CoachReport } from '@shared/reports'
 import type { CustomBot } from '@shared/bots'
@@ -301,6 +302,13 @@ export class Store {
     return (this.db.prepare(`SELECT id, notebook_id notebook, title, pgn, flipped, link FROM chapters WHERE ${where} = ? ORDER BY ord`).all(id) as unknown as Array<Omit<Chapter, 'flipped'> & { flipped: number }>).map((c) => ({ ...c, flipped: !!c.flipped }))
   }
   chapter(id: string): Chapter | null { return this.chapterRows('id', id)[0] ?? null }
+  /** Whether any chapter outside the example has moves. */
+  notebooksBegun(): boolean {
+    const all = this.db.prepare('SELECT pgn FROM chapters JOIN notebooks ON notebooks.id = notebook_id WHERE notebooks.name <> ?').iterate(EXAMPLE_NAME) as Iterable<{ pgn: string }>
+    // Notes can look like moves, and the headers come before the first empty line.
+    for (const { pgn } of all) if (/\d\.\s*[a-hKQRBNO]/.test(pgn.slice(pgn.indexOf('\n\n')).replace(/\{[^}]*\}/g, ''))) return true
+    return false
+  }
   chapters(notebook: string): Chapter[] { return this.chapterRows('notebook_id', notebook) }
   /** Chapters that are exercises, the notebook changed last first. */
   exercises(): OwnPosition[] {

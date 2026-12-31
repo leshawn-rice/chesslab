@@ -174,6 +174,7 @@ describe('model files in a backup', () => {
   it('are never taken from it, and those chosen here stay', () => {
     const saved = { theme: 'light', coachModel: 'other.gguf', llamaModels: models({ 'mine.gguf': '/elsewhere/mine.gguf', 'other.gguf': '/net/server/other.gguf' }), coachAlone: 'on' }
     expect(settingsFrom(saved, { theme: 'dark', llamaModels: models({ 'mine.gguf': '/home/me/mine.gguf' }) })).toEqual({ theme: 'light', coachModel: 'other.gguf', llamaModels: models({ 'mine.gguf': '/home/me/mine.gguf' }) })
+    expect(settingsFrom({ tips: 'stats,line' }, { tips: 'line,gauntlet' })).toEqual({ tips: 'stats,line,gauntlet' })
     expect(settingsFrom(saved, { coachAlone: 'off' })).toEqual({ theme: 'light', coachModel: 'other.gguf', coachAlone: 'off' })
   })
   it('are named when only the coach or a bot uses them', () => {

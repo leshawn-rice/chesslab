@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { CircleHelp, Lightbulb, X } from 'lucide-react'
 import { useApp } from '../state'
+import { focusScreen } from './useScreenFocus'
 
 /** One short tip for each screen, for the first time someone uses it. */
 const TIPS = {
@@ -12,15 +13,17 @@ const TIPS = {
 }
 type TipId = keyof typeof TIPS
 
-/** Shows a tip until it is closed, and then never again. It never covers anything. `when` leaves it out for people who know already. */
-export function Tip({ of, when = true }: { of: TipId; when?: boolean }) {
+/** Shows a tip until it is closed or `done`, and then never again. It never covers anything. `done` says that the person has already done what it is about, and `when` whether it fits right now. */
+export function Tip({ of, when = true, done = false }: { of: TipId; when?: boolean; done?: boolean }) {
   const { settings, setSetting } = useApp()
-  const closed = settings.tips?.split(',') ?? []
-  if (!when || closed.includes(of)) return null
+  const closed = (settings.tips ?? '').split(',').filter(Boolean), gone = closed.includes(of)
+  const close = () => setSetting('tips', [...closed, of].join())
+  useEffect(() => { if (done && !gone) close().catch(() => undefined) }, [done, gone]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!when || done || gone) return null
   return (
     <div className="tip" role="note" aria-label="Tip" data-testid="tip">
       <Lightbulb size={17} aria-hidden /><p className="grow">{TIPS[of]}</p>
-      <button className="btn sm quiet icon" aria-label="Close this tip" title="Close" onClick={() => void setSetting('tips', [...closed.filter(Boolean), of].join())}><X size={15} aria-hidden /></button>
+      <button className="btn sm quiet icon" aria-label="Close this tip" title="Close" onClick={() => { focusScreen(document.querySelector('main')); void close() }}><X size={15} aria-hidden /></button>
     </div>
   )
 }

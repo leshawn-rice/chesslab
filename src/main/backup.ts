@@ -145,10 +145,11 @@ export function newServers(d: Pick<BackupData, 'settings' | 'bots'>, now: Pick<B
   return [...new Set(found.map((u) => { try { const { protocol, host, pathname } = new URL(u); return `${protocol}//${host}${pathname}`.slice(0, 200) } catch { return u.slice(0, 200) } }))]
 }
 
-/** The settings of a backup as they may come back. Where model files are, and whether the graphics card works, is decided on this computer. Sharing games never comes back by itself. */
+/** The settings of a backup as they may come back. Where model files are, and whether the graphics card works, is decided on this computer. Sharing games never comes back by itself. A tip that was closed stays closed. */
 export function settingsFrom(saved: Settings, now: Settings): Settings {
-  const { llamaModels: _m, coachAlone: _a, sharing: _s, ...rest } = saved
-  return { ...rest, ...(now.llamaModels && { llamaModels: now.llamaModels }), ...(now.coachAlone && { coachAlone: now.coachAlone }) }
+  const { llamaModels: _m, coachAlone: _a, sharing: _s, tips: _t, ...rest } = saved
+  const tips = [...new Set([saved.tips, now.tips].flatMap((t) => t?.split(',') ?? []).filter(Boolean))].join()
+  return { ...rest, ...(tips && { tips }), ...(now.llamaModels && { llamaModels: now.llamaModels }), ...(now.coachAlone && { coachAlone: now.coachAlone }) }
 }
 /** Names of model files in a backup that have to be chosen again, first those that the coach and the bots use. `here` are the names known on this computer. */
 export function modelsToChoose({ settings: saved, bots }: Pick<BackupData, 'settings' | 'bots'>, here: string[]): string[] {

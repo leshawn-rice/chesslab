@@ -10,6 +10,7 @@ import { VerdictIcon } from '../components/VerdictIcon'
 import { Pattern } from '../components/Patterns'
 import { Parts, Why } from '../components/Rates'
 import { Bar, Empty, PageHeader, Segmented } from '../components/ui'
+import { useApp } from '../state'
 import { How, Tip } from '../components/Tips'
 
 const games = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
@@ -255,6 +256,9 @@ export function Statistics() {
   }
 
   const s = stats
+  // The tip about a longer time only helps when there is more to see.
+  const { games: all } = useApp()
+  const older = all.some((g) => g.result !== '*' && !g.drill && Date.parse(g.createdAt) < Date.now() - 30 * 86400000)
   const head = (
     <PageHeader title="Statistics" section="stats" sub="Your results so far, and what to work on next.">
       <Segmented label="Time span" value={days === null ? 'all' : String(days)} options={SPANS.map(([d, label]) => [d === null ? 'all' : String(d), label] as const)} onChange={(v) => set({ days: v })} />
@@ -265,13 +269,13 @@ export function Statistics() {
     <div className="page">
       {head}
       <How points={[
-        'Wins, draws and losses count all your games. Accuracy and mistakes need games that Stockfish has analyzed. If some are missing, press Analyze.',
+        'Wins, draws and losses count your finished games in the time you chose. Accuracy and mistakes need games that Stockfish has analyzed. If some are missing, press “Analyze”.',
         'Accuracy says how close your moves came to the best ones. 100% is the highest.',
         'The mark on a bar shows what is usual for players with about your rating.',
         'A number appears once there are enough moves or games for it.',
-        'Your moves, Results and Progress have the details.'
+        '“Your moves”, “Results” and “Progress” have the details.'
       ]} />
-      <Tip of="stats" when={days === 30 && s.results.games > 0} />
+      <Tip of="stats" when={s.results.games > 0 && older} done={days !== 30} />
       {error && <div className="note bad" role="alert">{error}</div>}
       <Segmented label="Part of the statistics" value={view} options={VIEWS} onChange={(v) => set({ view: v })} />
       {!s.results.games && view !== 'progress' && <Empty title={days ? `No games in the last ${days} days` : 'No games yet'}><p>Play a game or import some. Then you can see here how accurate your moves are, when you make mistakes, and what to work on.</p><div className="row"><Link className="btn primary" to="/play">Play a game</Link><Link className="btn" to="/games/import">Import games</Link></div></Empty>}

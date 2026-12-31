@@ -1,9 +1,10 @@
 import { Chess } from 'chess.js'
 import { expect, test } from 'vitest'
-import { EXAMPLE_PGN } from '../src/shared/example-notebook'
+import { EXAMPLE_NAME, EXAMPLE_PGN } from '../src/shared/example-notebook'
 import { chapterFromPgn } from '../src/shared/notebook'
 import { splitPgn } from '../src/shared/pgn'
-import { readTree } from '../src/shared/tree'
+import { annotate, newTree, readTree, treeOf, treeToPgn } from '../src/shared/tree'
+import { Store } from '../src/main/store'
 
 test('the example playbook has two lines with notes, a variation each and drawings, and the trap ends in mate', () => {
   const chapters = splitPgn(EXAMPLE_PGN).map((g) => chapterFromPgn(g, 'none'))
@@ -18,4 +19,17 @@ test('the example playbook has two lines with notes, a variation each and drawin
   }
   const nodes = Object.values(readTree(chapters[1].pgn).nodes)
   expect(nodes.some((n) => n.san === 'Nd5#' && new Chess(n.fen).isCheckmate())).toBe(true)
+})
+
+test('only moves in other playbooks count as having begun', () => {
+  const s = new Store(':memory:')
+  const add = (book: string, id: string, pgn: string) => s.changeNotebooks({ do: 'add', notebook: book, id, draft: { title: id, pgn, flipped: false } })
+  s.changeNotebooks({ do: 'create', id: 'e', name: EXAMPLE_NAME })
+  add('e', 'e1', chapterFromPgn(splitPgn(EXAMPLE_PGN)[0], 'x').pgn)
+  s.changeNotebooks({ do: 'create', id: 'mine', name: 'Mine' })
+  add('mine', 'm1', treeToPgn(annotate(newTree(new Chess().fen()), 0, { note: 'Try 1. e4 here.' }), { Event: '?' }))
+  expect(s.notebooksBegun()).toBe(false)
+  add('mine', 'm2', treeToPgn(treeOf(new Chess().fen(), ['e2e4']), { Event: '?' }))
+  expect(s.notebooksBegun()).toBe(true)
+  s.close()
 })

@@ -71,12 +71,12 @@ export function Practice() {
         {report.streak > 1 && <span className="tag gold">{report.streak}-day streak</span>}
       </PageHeader>
       <How points={[
-        'ChessLab looks at your games, puzzles and lessons, and puts what you need most under Work on this first.',
+        'ChessLab looks at your games, puzzles and lessons, and puts what you need most under “Work on this first”.',
         'Today’s practice mixes ten positions. It is a good choice when you have only a few minutes.',
         'A position you miss comes back another day, until you know it.',
         'The other exercises are for whenever you like, in any order.'
       ]} />
-      <Tip of="practice" when={!!first && report.today === 0} />
+      <Tip of="practice" when={!!first} done={report.today > 0 || Object.values(report.memory).some(Boolean)} />
       {error && <div className="note bad" role="alert">{error}</div>}
       {first && (
         <section className="section" aria-labelledby="work-first">
@@ -106,7 +106,7 @@ export function Practice() {
         <Card title="See ahead" icon={Eye} color="blue" links={[['Picture moves', '/practice/visualize'], ['Attacked squares', '/practice/attacks'], ['Rebuild a position', '/practice/rebuild']]} text="Follow written moves in your head, see what a piece attacks, and rebuild a position from memory." />
       </Goal>
       <Goal title="Learn openings and endgames" about="Play them until you know the ideas">
-        <Card title="Opening trainer" icon={BookOpen} color="orange" links={[['Choose an opening', '/practice/openings']]} text={report.openingsDue.length ? `${report.openingsDue.length} ${report.openingsDue.length === 1 ? 'line is' : 'lines are'} due for another try.` : 'Learn your first moves with either color, and why they are played.'} />
+        <Card title="Opening trainer" icon={BookOpen} color="orange" links={[['Choose an opening', '/practice/openings']]} text={report.openingsDue.length ? `${report.openingsDue.length} ${report.openingsDue.length === 1 ? 'opening line is' : 'opening lines are'} due.` : 'Learn your first moves with either color, and why they are played.'} />
         <Card title="Play out a position" icon={Flag} color="orange" links={[['Endgames', '/practice/positions?kind=endgame'], ['Middlegames', '/practice/positions?kind=middlegame'], ['My own', '/practice/positions?kind=mine']]} text="Endgames to win or hold against Stockfish, middlegames against a bot near your level, and positions of your own." />
         <Card title="Practice with the coach" icon={GraduationCap} color="orange" links={[['Set up a game', '/coach']]} text="Pick an opening or an endgame, and play it with comments on every move." />
       </Goal>

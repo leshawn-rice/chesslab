@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NotebookPen } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { EXAMPLE_NAME } from '@shared/example-notebook'
 import { LONGEST_NAME, type Draft, type NotebookHead } from '@shared/notebook'
 import { api } from '../api'
 
@@ -22,9 +23,10 @@ export function AddToNotebook({ make, plain, label = 'Add to a playbook', onAdde
     let gone = false
     api('notebooks:list').then((all) => {
       if (gone) return
+      const own = all.filter((b) => b.name !== EXAMPLE_NAME)
       setBooks(all)
-      setBook(all.find((b) => b.id === usual)?.id ?? all[0]?.id ?? NEW)
-      setName(all.length ? '' : 'My playbook')
+      setBook(all.find((b) => b.id === usual)?.id ?? own[0]?.id ?? NEW)
+      setName(own.length ? '' : 'My playbook')
     }).catch((e) => { if (!gone) { setResult({ ok: false, text: e.message }); setOpen(false) } })
     return () => { gone = true }
   }, [open])
