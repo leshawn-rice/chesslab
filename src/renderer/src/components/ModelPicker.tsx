@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { AiStatus } from '@shared/api'
 import { isLocal, LLAMA_CPP } from '@shared/bots'
 import { api } from '../api'
@@ -107,7 +108,7 @@ export function ModelPicker({ url, model, use, onChange }: { url: string; model:
             <button className="btn" style={{ alignSelf: 'flex-end' }} disabled={busy} onClick={find}>{busy ? 'Looking…' : 'Find models'}</button>
           </div>
           <WhatIsSent url={address} use={use} />
-          {offline && !isLocal(address) && <div className="note bad">Internet is off under Privacy in Settings, so ChessLab does not use this model.</div>}
+          {offline && !isLocal(address) && <div className="note bad">Internet is off under {use === 'coach' ? <Link to="/settings/privacy">Privacy in Settings</Link> : 'Privacy in Settings'}, so ChessLab does not use this model.</div>}
           <datalist id={list}>{models.map((m) => <option key={m} value={m} />)}</datalist>
         </>
       )}

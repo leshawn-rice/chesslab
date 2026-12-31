@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { UpdateAnswer } from '@shared/updates'
 import { api } from '../api'
+import { useKept } from './useKept'
 
 /** The lines of release notes, with the points of a list together. */
 function Notes({ lines }: { lines: string[] }) {
@@ -15,16 +16,19 @@ function Notes({ lines }: { lines: string[] }) {
   return <>{groups.map((g, i) => (g.list ? <ul key={i} style={{ margin: 0, paddingLeft: 20 }}>{g.lines.map((l, k) => <li key={k}>{l}</li>)}</ul> : <p key={i}>{g.lines[0]}</p>))}</>
 }
 
+const NOTHING: { found: UpdateAnswer | null; error: string; busy: boolean } = { found: null, error: '', busy: false }
+
 /** Looks for a newer version when asked, and leads to its page. It never downloads one. */
 export function UpdateSettings() {
   const [mine, setMine] = useState('')
-  const [found, setFound] = useState<UpdateAnswer | null>(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  // Kept, because the answer sends people to Progress and backup first.
+  const [{ found, error, busy }, setCheck] = useKept('update', NOTHING)
+  const setError = (error: string) => setCheck((now) => ({ ...now, error }))
+  useEffect(() => () => setCheck((now) => (now.busy ? now : { ...now, error: '' })), [setCheck])
   useEffect(() => { api('update:version').then(setMine, () => undefined) }, [])
   const check = async () => {
-    setBusy(true); setError(''); setFound(null)
-    try { setFound(await api('update:check')) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+    setCheck({ ...NOTHING, busy: true })
+    try { setCheck({ ...NOTHING, found: await api('update:check') }) } catch (e) { setCheck({ ...NOTHING, error: (e as Error).message }) }
   }
   const newest = found?.newer[0]
   return (

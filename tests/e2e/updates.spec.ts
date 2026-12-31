@@ -44,6 +44,11 @@ test('Settings can look for a newer version', async () => {
     await expect(box.getByText('Save a backup first')).toBeVisible()
     await expect(box.getByText('One thing')).toBeVisible()
     await expect(box.getByText('<img src=x')).toBeVisible()
+    // Saving a backup first does not lose the answer.
+    await box.getByRole('link', { name: 'Progress and backup' }).click()
+    await expect(page.getByRole('button', { name: 'Save a backup' })).toBeVisible()
+    await page.getByRole('link', { name: 'Updates and about' }).click()
+    await expect(box.getByText('ChessLab 99.1.0 is available')).toBeVisible()
     await box.scrollIntoViewIfNeeded()
     await snap('newer')
     await box.getByRole('button', { name: 'Open the download page' }).click()

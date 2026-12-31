@@ -158,7 +158,7 @@ function VideoStep({ step, head, footer }: StepProps<'video'>) {
   return (
     <div className="page" style={{ maxWidth: 940, gap: 18 }}>
       <div className="stack">{head}</div>
-      {offline ? <div className="note info">Videos come from YouTube, and Internet is off under Privacy in Settings.</div> : <div className="video">
+      {offline ? <div className="note info">Videos come from YouTube, and Internet is off under <Link to="/settings/privacy">Privacy in Settings</Link>.</div> : <div className="video">
         <iframe
           title={step.title}
           src={`https://www.youtube-nocookie.com/embed/${youtubeId(step.url)}?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&start=${step.start ?? 0}`}

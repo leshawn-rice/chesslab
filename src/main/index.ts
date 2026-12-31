@@ -237,7 +237,7 @@ function findBot(id: string): Bot {
 
 /** The backup waiting for the person's yes, and the data it replaced. */
 let opened: BackupData | null = null
-let replaced: BackupData | null = null
+let replaced: { data: BackupData; by: 'restore' | 'progress' | 'everything' } | null = null
 let damagedBots = 0
 /** A protected backup that still needs its password. */
 let lockedFile: string | null = null
@@ -792,21 +792,22 @@ const handlers: Handlers = {
     // A file does not turn the internet back on.
     const skipped = swapData(offline() ? { ...chosen, settings: { ...chosen.settings, offline: 'on' } } : chosen)
     opened = null
-    replaced = old
+    replaced = { data: old, by: 'restore' }
     return { copy, skipped: [...skipped.bots, ...(lost ? [lost === 1 ? 'a damaged bot' : `${lost} damaged bots`] : [])], models: skipped.models }
   }),
   'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')
-    swapData(replaced)
+    swapData(replaced.data)
     replaced = null
   }),
+  'backup:undoable': () => replaced?.by ?? null,
   'data:reset': (what) => chessSites.once(async () => {
     if (what !== 'progress' && what !== 'everything') throw new Error('Choose what to clear.')
     const { old, copy } = await keepCopy('reset')
     swapData(cleared(old, what, new Date()))
     if (what === 'everything') store.forgetKeys()
     opened = null
-    replaced = old
+    replaced = { data: old, by: what }
     return { copy }
   }),
   'progress:get': () => store.progress(),

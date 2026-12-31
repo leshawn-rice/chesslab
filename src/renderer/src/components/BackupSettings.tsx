@@ -3,28 +3,33 @@ import { Download, Upload } from 'lucide-react'
 import type { BackupSummary } from '@shared/api'
 import { api } from '../api'
 import { useApp } from '../state'
+import { forget, useJob, useUndoable } from './useKept'
 
 const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+
+/** Offers to undo a restore or a reset, for as long as ChessLab can. */
+export function UndoNote({ said, label, busy, onUndo }: { said: string; label: string; busy: boolean; onUndo: () => void }) {
+  return (
+    <div className="note good" role="status" style={{ overflowWrap: 'anywhere' }}>{said}
+      <div className="row wrap" style={{ marginTop: 10 }}><button className="btn sm" disabled={busy} onClick={onUndo}>{label}</button><span className="small grow">This brings back what you had before. Anything you did since then is lost.</span></div>
+    </div>
+  )
+}
 
 export function BackupSettings() {
   const { reload } = useApp()
   const [found, setFound] = useState<BackupSummary | null>(null)
-  const [message, setMessage] = useState<{ kind: string; text: string; undo?: boolean } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const { busy, message, run } = useJob('backup')
+  const [undoable, setUndoable] = useUndoable()
   const [protect, setProtect] = useState(false)
   const [password, setPassword] = useState(['', ''])
   const [locked, setLocked] = useState<string | null>(null)
-  const run = async (fn: () => Promise<void>) => {
-    setMessage(null)
-    setBusy(true)
-    try { await fn() } catch (e) { setMessage({ kind: 'bad', text: (e as Error).message }) } finally { setBusy(false) }
-  }
   const save = () => run(async () => {
     const name = await (protect ? api('backup:save', password[0]) : api('backup:save'))
     if (!name) return
-    setMessage({ kind: 'good', text: `Saved ${name}.${protect ? ' It opens only with your password.' : ''}` })
     setProtect(false)
     setPassword(['', ''])
+    return { kind: 'good', text: `Saved ${name}.${protect ? ' It opens only with your password.' : ''}` }
   })
   const open = () => run(async () => {
     setFound(null)
@@ -38,10 +43,12 @@ export function BackupSettings() {
   const restore = () => run(async () => {
     const { copy, skipped, models } = await api('backup:restore')
     setFound(null)
+    setUndoable('restore')
+    forget('coach-form')
     await reload()
-    setMessage({ kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''}${models.length ? ` Choose ${models.join(' and ')} again where you use ${models.length === 1 ? 'it' : 'them'}, because a backup cannot choose model files.` : ''} What you had before is saved in ${copy}.` })
+    return { kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''}${models.length ? ` Choose ${models.join(' and ')} again where you use ${models.length === 1 ? 'it' : 'them'}, because a backup cannot choose model files.` : ''} What you had before is saved in ${copy}.` }
   })
-  const undo = () => run(async () => { await api('backup:undo'); await reload(); setMessage({ kind: 'good', text: 'Everything is back to how it was.' }) })
+  const undo = () => run(async () => { await api('backup:undo'); setUndoable(null); forget('coach-form'); await reload(); return { kind: 'good', text: 'Everything is back to how it was.' } })
   return (
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Backup</h2>
@@ -78,9 +85,8 @@ export function BackupSettings() {
           </div>
         </div>
       )}
-      {message && <div className={`note ${message.kind}`} role="status" style={{ overflowWrap: 'anywhere' }}>{message.text}
-        {message.undo && <div style={{ marginTop: 10 }}><button className="btn sm" disabled={busy} onClick={() => void undo()}>Undo the restore</button></div>}
-      </div>}
+      {message && !message.undo && <div className={`note ${message.kind}`} role="status" style={{ overflowWrap: 'anywhere' }}>{message.text}</div>}
+      {undoable === 'restore' && <UndoNote said={message?.undo ? message.text : 'You restored a backup.'} label="Undo the restore" busy={busy} onUndo={() => void undo()} />}
     </section>
   )
 }
