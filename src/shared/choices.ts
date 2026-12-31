@@ -5,7 +5,7 @@ import { askedAbout } from './answers'
 import { NAMES } from './bots'
 import type { CoachQuestionAsked, Moment } from './coach'
 import { capital, ideasOf, list, nameFor, other, passed, standing, whyBad } from './facts'
-import { winChance, type Evaluation } from './review'
+import { called, isWeak, winChance, type Evaluation } from './review'
 
 /** A move as someone typed it. */
 interface Typed { text: string; fits: (m: Move) => boolean; /** The same without the part that says which piece, for "Ndd2" when Nd2 is meant. */ loose?: (m: Move) => boolean; piece?: PieceSymbol; to?: string; /** Only a square, which may not be meant as a move. */ bare: boolean; /** A kind of move, such as any queen move, of which the best one is meant. */ wide?: string; at: number }
@@ -219,11 +219,11 @@ export function compareChoices(c: Pick<Choices, 'notes' | 'played'>, tried: Mome
   const mine = (e: Evaluation) => (tried[0].color === 'w' ? winChance(e) : 100 - winChance(e))
   // Stockfish may like a named move better after looking at it than its first choice before that.
   const top = Math.max(...tried.map((m) => mine(m.now)), mine(tried[0].was))
-  const all = tried.map((m) => ({ m, loss: top - mine(m.now), mate: m.ideas[0] === 'is checkmate', fine: m.verdict === 'best' || m.verdict === 'good' }))
+  const all = tried.map((m) => ({ m, loss: top - mine(m.now), mate: m.ideas[0] === 'is checkmate', fine: !isWeak(m.label) }))
     .sort((a, b) => Number(b.mate) - Number(a.mate) || a.loss - b.loss || Number(b.m.verdict === 'best') - Number(a.m.verdict === 'best'))
   const [first, ...others] = all
   const bestSan = first.m.bestSan
-  const kind = (x: (typeof all)[number]) => (x.m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${x.m.verdict}`)
+  const kind = (x: (typeof all)[number]) => called(x.m.label)
   const about = (x: (typeof all)[number]) => {
     const it = x.m.san === c.played?.san ? 'was' : would
     if (x.fine) return x.m.ideas.length ? `${x.m.san} ${list(x.m.ideas.slice(0, 2))}.` : ''

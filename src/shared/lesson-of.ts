@@ -6,7 +6,7 @@ import type { CoachView, Moment } from './coach'
 import { capital, gainOf, ideasOf, list, nameFor, other, passed, threatOn, type Naming } from './facts'
 import { phaseOf } from './insights'
 import { motifsOf, pinnedBy } from './motifs'
-import type { Evaluation } from './review'
+import { isWeak, type Evaluation } from './review'
 import { lineWins, winningMotifs } from './weakness'
 
 export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string; /** Set when the idea says that something is won, which one more look can test. */ claim?: Claim }
@@ -72,7 +72,7 @@ export function tactic(fen: string, e: Evaluation, last: { to: string; captured:
 
 /** The lesson of a move that was not good, for the side that played it. Null for good moves. */
 export function lessonOf(m: Moment, v: CoachView): Lesson | null {
-  if (m.verdict === 'best' || m.verdict === 'good') return null
+  if (!isWeak(m.label)) return null
   const me = nameFor(m.color, v), foe = other(m.color), them = nameFor(foe, v)
   const before = new Chess(m.fenBefore), moved = before.move(m.san), after = new Chess(m.fenAfter)
   const reply = m.reply ? new Chess(m.fenAfter).move(m.reply) : null

@@ -9,7 +9,7 @@ import { aboutChess, tied } from './general'
 import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
-import { winChance, type Evaluation } from './review'
+import { called as calledAs, isWeak, winChance, type Evaluation } from './review'
 import { asksKing, openSubject, type Change } from './open-subjects'
 import { equal } from './talk'
 import { lineWins } from './weakness'
@@ -232,8 +232,8 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
   if (/\bwas (it (right|good|bad|wrong) to castle|castling)\b|\bcastling (was )?(a )?(good|bad|right|wrong|mistake)\b/i.test(text)) {
     const h = new Chess(q.startFen), at = q.moves.map((m) => h.move(m)).findLastIndex((m) => m.color === me && (m.isKingsideCastle() || m.isQueensideCastle()))
     if (at < 0) return `${capital(nameFor(me, q).is)} ${nameFor(me, q).is === 'you' ? 'have' : 'has'} not castled in this game.`
-    const m = await moment(q.startFen, q.moves.slice(0, at + 1)), n = m.fenBefore.split(' ')[5], good = m.verdict === 'best' || m.verdict === 'good'
-    return asked(`${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim())
+    const m = await moment(q.startFen, q.moves.slice(0, at + 1)), n = m.fenBefore.split(' ')[5], good = !isWeak(m.label)
+    return asked(`${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${calledAs(m.label)}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim())
   }
   // "Is trading queens good for me?"
   const swap = /\b(trading|exchanging|swapping|trade|exchange|swap)( off)?( the| our| my| of)? (queens?|rooks?|bishops?|knights?|pieces)\b|\b(queens?|rooks?|bishops?|knights?|pieces) (trade|exchange|swap)s?\b/i.exec(text)
@@ -316,7 +316,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
       }
     }
     const slip = i > 0 && played[i - 1].color === me ? await moment(q.startFen, q.moves.slice(0, i)) : null
-    if (slip && slip.verdict !== 'best' && slip.verdict !== 'good') out.push(`The move before it, ${slip.san}, was ${slip.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${slip.verdict}`}.${slip.bestSan ? ` ${slip.bestSan} was better.` : ''}`)
+    if (slip && isWeak(slip.label)) out.push(`The move before it, ${slip.san}, was ${calledAs(slip.label)}.${slip.bestSan ? ` ${slip.bestSan} was better.` : ''}`)
     return out.join(' ')
   }
   const choices = choicesIn(q)

@@ -118,7 +118,7 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
 
   const bad: string[] = []
   if (now.draw || (now.mate !== undefined && !mates(now))) {
-    const what = whyBad({ fenBefore: fen, fenAfter: g.fen(), san: mine.san, color, verdict: 'blunder', bestSan: null, reply: reply?.san ?? null, came, was, now }, v)
+    const what = whyBad({ fenBefore: fen, fenAfter: g.fen(), san: mine.san, color, bestSan: null, reply: reply?.san ?? null, came, was, now }, v)
     bad.push(`You played ${mine.san}.`, ...what)
   } else if (lost) {
     // It is only free if the move did not take something first, and nothing of it is won back later.

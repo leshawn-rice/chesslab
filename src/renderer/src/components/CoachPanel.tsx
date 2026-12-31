@@ -6,7 +6,7 @@ import { isLocal, LLAMA_CPP, canUseModel } from '@shared/bots'
 import type { CoachView } from '@shared/coach'
 import type { Lesson } from '@shared/lesson-of'
 import type { WholeGame } from '@shared/game-answers'
-import type { Evaluation, Verdict } from '@shared/review'
+import type { Evaluation, Label } from '@shared/review'
 import type { Said, SaidBy } from '@shared/reports'
 import { api } from '../api'
 import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
@@ -15,7 +15,7 @@ import { VoiceControls } from './VoiceControls'
 import { VerdictIcon } from './VerdictIcon'
 import { CoachSource, type Proof } from './CoachSource'
 
-interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; label: string; verdict?: Label; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]

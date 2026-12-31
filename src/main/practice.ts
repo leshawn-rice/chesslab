@@ -16,6 +16,7 @@ import { openingResults, type OpeningResult, type PlayedGame } from '@shared/res
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Course } from '@shared/content'
+import { byColor } from '@shared/facts'
 import { readPlacement } from '@shared/placement'
 import { firstOf, planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
 import { ownStarts, pickStart, reportOf, setStarts, sparOf, stepOf, subjectOf, type SparReport, type SparView } from '@shared/spar'

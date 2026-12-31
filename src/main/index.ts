@@ -459,7 +459,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
+    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.label, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
     const said = await write(view, false)

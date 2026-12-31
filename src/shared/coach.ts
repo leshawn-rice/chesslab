@@ -3,7 +3,8 @@ import { NAMES } from './bots'
 import { capital, ideasOf, knownCapture, knownMove, list, nameFor, other, standing, staysTrue, whyBad, type Capture, type Known } from './facts'
 import type { WholeGame } from './game-answers'
 import { openingName } from './openings'
-import { reviewGame, type Evaluation, type Verdict } from './review'
+import { bookPly } from './opening-names'
+import { isWeak, labelOf, reviewGame, type Evaluation, type Label, type Verdict } from './review'
 
 /** A position the coach looks at: the moves up to and including the one it talks about. */
 export interface CoachView {
@@ -24,7 +25,7 @@ export interface CoachView {
 export interface Earlier { question: string; answer: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** It was asked at another position. */ elsewhere?: boolean }
 export interface CoachQuestionAsked extends CoachView { question: string; /** How many moves into the game the move in question was, when that is known without the words. */ aim?: number; /** In a live game: how many moves into it the move was that the coach commented on last. */ commented?: number; earlier: Earlier[]; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
 /** What the coach knows about the last move of a view. */
-export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
+export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; /** The word for it, which the coach uses, too. */ label: Label; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 
 export function momentOf(view: CoachView, before: Evaluation, after: Evaluation): Moment {
   const g = new Chess(view.startFen)
@@ -38,7 +39,7 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
   const reply = after.best && !g.isGameOver() ? new Chess(g.fen()).move(after.best) : null
   const name = openingName(view.moves)
   return {
-    fenBefore, fenAfter: g.fen(), san: r.san, color, verdict: r.verdict, bestSan: r.bestSan, reply: reply?.san ?? null, over: g.isGameOver(),
+    fenBefore, fenAfter: g.fen(), san: r.san, color, verdict: r.verdict, label: labelOf(r.verdict, view.moves.length > 0 && bookPly(view.startFen, view.moves) === view.moves.length && !g.isCheckmate(), r.label === 'missed'), bestSan: r.bestSan, reply: reply?.san ?? null, over: g.isGameOver(),
     // Only worth saying when this move is the one that made it that opening.
     opening: name && name !== openingName(view.moves.slice(0, -1)) ? name : null,
     ideas: ideasOf(fenBefore, r.san, view, came), came, was: before, now: after
@@ -46,19 +47,21 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
 }
 
 /** How a comment opens. It is known before the model writes anything, and the voice has these lines ready, so the coach can speak at once. */
-const LEADS: Record<Verdict | 'mate', string[]> = {
+const LEADS: Record<Label | 'mate', string[]> = {
   mate: ["That's checkmate."],
   best: ["That's the best move.", "That's exactly right.", "That's the move I would pick too."],
   good: ["That's a good move.", "That's a solid move.", 'That works well.'],
+  book: ["That's a book move.", "That's a well-known opening move.", 'This one is a book move.'],
   // The same word as the label beside it.
   inaccuracy: ["That's an inaccuracy.", "That's a small inaccuracy.", 'This one is an inaccuracy.'],
   mistake: ["That's a mistake.", 'This one is a mistake.', "Unfortunately, that's a mistake."],
+  missed: ["That's a missed win.", 'This one is a missed win.', "Unfortunately, that's a missed win."],
   blunder: ["That's a blunder.", 'This one is a blunder.', "Unfortunately, that's a blunder."]
 }
 export const STOCK_LINES = Object.values(LEADS).flat()
 const isMate = (m: Moment) => m.ideas[0] === 'is checkmate'
 export function leadOf(m: Moment, view: CoachView): string {
-  const of = LEADS[isMate(m) ? 'mate' : m.verdict]
+  const of = LEADS[isMate(m) ? 'mate' : m.label]
   return of[Math.floor(view.moves.length / 2) % of.length]
 }
 
@@ -68,13 +71,13 @@ export const afterLead = (text: string, lead: string) => (text.startsWith(lead) 
 /** What ChessLab itself says at the end of a comment: who stands better, when a move changed that or was not good. */
 export function closing(m: Moment, v: CoachView): string {
   if (m.over) return ''
-  const good = m.verdict === 'best' || m.verdict === 'good'
+  const good = !isWeak(m.label)
   const mover = nameFor(m.color, v), now = standing(m.now, v), sign = m.color === 'w' ? 1 : -1
   const before = (m.was.mate !== undefined ? Math.sign(m.was.mate) * 2000 : m.was.cp) * sign
   const out: string[] = []
   // A queen can go and still change little. Without this, the mild verdict looks wrong.
   if (m.verdict === 'inaccuracy' && before <= -180) out.push(`${capital(mover.is)} ${mover.is === 'you' ? 'were' : 'was'} already in trouble before this.`)
-  if (!good || now !== standing(m.was, v)) out.push(`Now ${now}.`)
+  if (!good || now !== standing(m.was, v)) out.push(m.label === 'missed' && now === `${mover.is} ${mover.is === 'you' ? 'are' : mover.is === 'I' ? 'am' : 'is'} winning` ? `${capital(mover.is)} ${mover.is === 'you' ? 'are' : mover.is === 'I' ? 'am' : 'is'} still winning, though.` : `Now ${now}.`)
   return out.join(' ')
 }
 
@@ -83,7 +86,7 @@ export function plainRest(m: Moment, view: CoachView): string {
   const mine = view.color === m.color
   if (isMate(m)) return mine ? 'Well done!' : ''
   const lines: string[] = []
-  const good = m.verdict === 'best' || m.verdict === 'good'
+  const good = !isWeak(m.label)
   if (good && m.ideas.length) lines.push(`It ${list(m.ideas.slice(0, 2))}.`)
   if (good && m.book?.note) lines.push(m.book.note)
   if (m.opening) lines.push(`This is the ${m.opening.replace(/^The /, '')}.`)
@@ -102,7 +105,7 @@ export const VOICE = 'You are a warm, direct chess coach. Use plain American Eng
 
 /** Everything a comment may say about a move, in plain sentences. */
 export function factsOf(m: Moment, v: CoachView): string[] {
-  const good = m.verdict === 'best' || m.verdict === 'good'
+  const good = !isWeak(m.label)
   const mover = nameFor(m.color, v)
   const g = new Chess(m.fenBefore), move = g.move(m.san)
   return [
@@ -116,12 +119,12 @@ export function factsOf(m: Moment, v: CoachView): string[] {
 }
 
 /** Whether there is anything for the model to put into words. For a quiet move there is not. */
-export const worthWords = (m: Moment) => !m.over && !((m.verdict === 'best' || m.verdict === 'good') && !m.ideas.length && !m.book?.note && !m.opening)
+export const worthWords = (m: Moment) => !m.over && !(!isWeak(m.label) && !m.ideas.length && !m.book?.note && !m.opening)
 
 export const NO_JUDGING = 'Never say who is winning, who stands better or how good a position is, and do not use the word "position": that is added for you.'
 
 export function commentPrompt(m: Moment, v: CoachView): Message[] {
-  const good = m.verdict === 'best' || m.verdict === 'good'
+  const good = !isWeak(m.label)
   const mover = nameFor(m.color, v), you = nameFor(v.color ?? 'w', v), them = nameFor(other(v.color ?? 'w'), v)
   return [
     { role: 'system', content: `${VOICE} You are given true facts about one move. Tell the player the most useful ones in your own words, in ${good ? 'one or two short sentences' : 'two or three short sentences'}. Add no other chess information: no other moves, pieces, squares, plans or reasons, and nothing about who could take what beyond the facts. ${NO_JUDGING} Keep straight who does what: ${v.color === null ? 'call the sides White and Black' : `"${you.is}" is the person you talk to, and "${them.is}" is the other side${v.colors ? ', so never say "your opponent"' : ''}`}. ${capital(mover.is)} made this move, so ${v.color === m.color ? 'say "you played" and "you should have"' : `never say that ${v.color === null ? nameFor(other(m.color), v).is : 'you'} played it or should have played something else`}. Your comment already begins with "${leadOf(m, v)}" Continue from there without repeating it or judging the move again.${good ? '' : ` Say what the move allows, then what ${mover.is} should have played instead and why.`}` },
@@ -143,7 +146,7 @@ export function knownOf(m: Moment): { moves: Known[]; captures: Capture[] } {
 /** Whether a comment says only what is known about the move. */
 export function staysOnFacts(text: string, m: Moment, v: CoachView): boolean {
   const { moves, captures } = knownOf(m)
-  return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.verdict, mover: m.color, moves, captures })
+  return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.label, mover: m.color, moves, captures })
 }
 const DIGITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
 /** Small models sometimes spell squares out: "on e four", "Qxfthree". Glued together they count only after a piece or a capture, because "done" is a word. "a" is one too, so alone it takes a word like "on" in front and the end of a phrase behind. */

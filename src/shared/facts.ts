@@ -2,7 +2,10 @@
 // and `staysTrue` checks the result against the same facts.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
-import { CHECKMATE, type Evaluation, type Verdict } from './review'
+import { gainOf } from './exchange'
+import { CHECKMATE, isWeak, type Evaluation, type Label } from './review'
+
+export { gainOf }
 import { rolesHold } from './roles'
 import { newWords, sweeping } from './words'
 
@@ -35,14 +38,6 @@ export function passed(fen: string): Chess | null {
   try { const g = new Chess([board, turn === 'w' ? 'b' : 'w', castling, '-', half, full].join(' ')); return new Chess(fen).inCheck() ? null : g } catch { return null }
 }
 
-/** What a capture wins once both sides have taken everything they want on that square, counted in pawns. */
-export function gainOf(fen: string, move: Move): number {
-  if (!move.captured) return 0
-  const g = new Chess(fen)
-  g.move(move.san)
-  const back = g.moves({ verbose: true }).filter((m) => m.to === move.to && m.captured).sort((a, b) => WORTH[a.piece] - WORTH[b.piece])[0]
-  return WORTH[move.captured] - (back ? Math.max(0, gainOf(g.fen(), back)) : 0)
-}
 const winning = new Map<string, Move[]>()
 /** The best thing the side to move can win by taking, on one square or anywhere. Remembers a few positions, because one comment asks about the same ones many times. */
 export const threatOn = (g: Chess, sq?: string): Move | null => {
@@ -70,7 +65,8 @@ export function ideasOf(fen: string, san: string, v: Company, after?: Move | nul
   const g = new Chess(fen)
   const m = g.move(san)
   if (g.isCheckmate()) return ['is checkmate']
-  const mine = nameFor(m.color, v).own, foe = other(m.color), theirs = nameFor(foe, v).has
+  // These also stand in sentences that do not name the mover, as in "It brings Black's knight into the game."
+  const mover = nameFor(m.color, v), mine = v.colors ? mover.has : mover.own, foe = other(m.color), theirs = nameFor(foe, v).has
   const out: string[] = []
   if (m.isKingsideCastle() || m.isQueensideCastle()) out.push(`gets ${mine} king to safety`)
   if (m.captured) out.push(takes(fen, m, v, 'takes', after))
@@ -119,7 +115,7 @@ export function standing(e: Evaluation, v: Company): string {
 }
 
 /** What went wrong with a move that was not good: how it can be answered, and what the better move does. */
-export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; came?: Move | null; was: Evaluation; now: Evaluation }, v: Company): string[] {
+export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; color: Color; label?: Label; bestSan: string | null; reply: string | null; came?: Move | null; was: Evaluation; now: Evaluation }, v: Company): string[] {
   const out: string[] = []
   const me = nameFor(m.color, v), foe = other(m.color), them = nameFor(foe, v)
   const before = new Chess(m.fenBefore), moved = before.move(m.san)
@@ -145,6 +141,9 @@ export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; co
   }
   if (m.bestSan) {
     const ideas = ideasOf(m.fenBefore, m.bestSan, v, m.came).slice(0, 2)
+    // A missed win is only clear when the text says what the win was.
+    const mate = m.was.mate !== undefined && Math.sign(m.was.mate) === (m.color === 'w' ? 1 : -1) ? Math.abs(m.was.mate) : 0
+    if (m.label === 'missed' && mate > 1) ideas.unshift(`forces checkmate in ${mate} moves`)
     const g2 = new Chess(m.fenBefore), best = g2.move(m.bestSan)
     if (lost && !best.captured && best.from === lost.square && !ideas.some((i) => i.startsWith('moves'))) ideas.push(`moves ${me.own} ${NAMES[best.piece]} away`)
     else if (lost && best.from !== lost.square) {
@@ -294,7 +293,7 @@ const usual = (text: string, facts: string) => text
   .replace(/(should have [^.!?]*?) to (?:prevent|stop|avoid) (?:that|the|this) checkmate\b/gi, /That lets [^.]*checkmate/.test(facts) && /should have played/.test(facts) ? '$1' : '$&')
 
 /** Whether a comment says only what the facts say: the moves, whose pieces, who takes what. Who stands better is not for the model to say. */
-export function staysTrue(said: string, given: string[], v: Company, about: { verdict: Verdict; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
+export function staysTrue(said: string, given: string[], v: Company, about: { verdict: Label; mover: Color; moves: Known[]; captures: Capture[]; turn?: Color }): boolean {
   const text = usual(said, given.join(' '))
   // In a game between two other people, nothing is the reader's.
   if (v.color === null && /\byou(?:r|rs|rself)?\b/i.test(text) && !/\byour?\b/i.test(given.join(' '))) return false
@@ -345,11 +344,11 @@ export function staysTrue(said: string, given: string[], v: Company, about: { ve
   if (!creditsMoves(text, about, v) || !rolesHold(text, facts, about, (w) => ownerOf(w, v))) return false
   // Advice has to name the move, because only that move is known to be good.
   if (text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:should|ought to|needs? to|supposed to)\b/i.test(s) && !sansIn(s).length && !squaresIn(s).length && !/\bcastl/i.test(s))) return false
-  if (about.verdict !== 'best' && about.verdict !== 'good' && text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:is|was|it's) (?:still )?(?:a|the) (?:very |really )?(?:good|great|excellent|strong|solid|best|perfect|correct|right|smart|nice) (?:move|choice|idea|decision|play)\b/i.test(s) && !about.moves.some((m) => m.when !== 'played' && sansIn(s).map(plain).includes(plain(m.san))))) return false
+  if (isWeak(about.verdict) && text.split(/(?<=[.!?])\s+/).some((s) => /\b(?:is|was|it's) (?:still )?(?:a|the) (?:very |really )?(?:good|great|excellent|strong|solid|best|perfect|correct|right|smart|nice) (?:move|choice|idea|decision|play)\b/i.test(s) && !about.moves.some((m) => m.when !== 'played' && sansIn(s).map(plain).includes(plain(m.san))))) return false
   // Empty phrases, or a piece that "stays" when the move was a capture.
   if (/\bmaintain\w*|\b(?:current|existing) (?:setup|structure|formation|arrangement)\b|\b(?:keep|stay|remain)\w*\b[^.]*\bon the board\b/i.test(text)) return false
   for (const word of ['inaccura', 'mistake', 'blunder']) if (low.includes(word) && !about.verdict.startsWith(word)) return false
-  const good = about.verdict === 'best' || about.verdict === 'good'
+  const good = !isWeak(about.verdict)
   if (good ? /\b(bad|poor|wrong|weak|careless|costly|slip|error|unfortunate\w*|missed|should have|could have|instead|better (?:move|choice|option))\b/i.test(text)
     : /(?<!\b(?:a|the|been|was) (?:much |far )?)\b(good|great|excellent|strong|solid|best|perfect|correct|right|smart) (move|choice|idea|decision|play)\b(?! (?:was|is|would|for|here|now))/i.test(text)) return false
   return !judges(text)

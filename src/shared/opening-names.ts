@@ -15,6 +15,7 @@ export interface OpeningName {
 
 /** The board as text, from a1 to h8. */
 export const START = 'RNBQKBNRPPPPPPPP' + ' '.repeat(32) + 'pppppppprnbqkbnr'
+const FIRST = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 const at = (square: string) => square.charCodeAt(0) - 97 + (square.charCodeAt(1) - 49) * 8
 
 /** Plays one move such as e2e4 on the board. False if there is no piece to move. */
@@ -38,17 +39,32 @@ export function play(board: string[], uci: string): boolean {
 type Entry = Omit<OpeningName, 'ply'>
 let names: Map<string, Entry> | null = null
 let longest = 0
+/** Every position on the way to a named one, too. */
+const theory = new Set<string>()
 /** Every named position, worked out the first time a name is needed. */
 function load(): Map<string, Entry> {
   names = new Map()
   for (const [eco, name, line] of book as string[][]) {
     const board = [...START], moves = line.split(' ')
-    for (const m of moves) play(board, m)
+    moves.forEach((m, i) => { play(board, m); theory.add(board.join('') + ((i + 1) % 2)) })
     longest = Math.max(longest, moves.length)
     const colon = name.indexOf(': ')
     names.set(board.join('') + (moves.length % 2), { eco, name, family: colon < 0 ? name : name.slice(0, colon), variation: colon < 0 ? null : name.slice(colon + 2) })
   }
   return names
+}
+
+/**
+ * How many moves of a game from the normal starting position follow known openings: every position up to there is on the way to one that has
+ * a name. Another order of moves counts, too.
+ */
+export function bookPly(startFen: string, moves: string[]): number {
+  if (startFen !== FIRST) return 0
+  if (!names) load()
+  const board = [...START]
+  let n = 0
+  while (n < moves.length && play(board, moves[n]) && theory.has(board.join('') + ((n + 1) % 2))) n++
+  return n
 }
 
 /**

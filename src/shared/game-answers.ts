@@ -9,7 +9,7 @@ import { capital, list, nameFor, other, sansIn, squaresIn, standing, whyBad } fr
 import { AREAS, phaseOf, studyGame, type Area, type Phase } from './insights'
 import { openingName } from './openings'
 import { stretchesOf, tellRange, tellStretch } from './strategy'
-import { accuracyOf, reviewGame, turningPoint, winChance, withRepetition, type Evaluation, type ReviewedMove } from './review'
+import { accuracyOf, called, isWeak, reviewGame, turningPoint, winChance, withRepetition, type Evaluation, type ReviewedMove } from './review'
 
 /** The game that a question may be about: all of it, also when the board shows an earlier position. */
 export interface WholeGame { moves: string[]; result: '*' | '1-0' | '0-1' | '1/2-1/2'; ending: Ending | null; /** Moves already on the board at the start, which nobody chose. */ from: number; /** The names of White and Black, for questions that use them. */ names?: [string, string] }
@@ -92,7 +92,7 @@ export function gameTopic(question: string, finished = true): GameTopic | null {
   return null
 }
 
-const COUNTED = ['blunder', 'mistake', 'inaccuracy'] as const
+const COUNTED = ['blunder', 'mistake', 'missed win', 'inaccuracy'] as const
 const some = (n: number, one: string) => `${n} ${n === 1 ? one : one === 'inaccuracy' ? 'inaccuracies' : `${one}s`}`
 const PHASES: Phase[] = ['opening', 'middlegame', 'endgame']
 const WORTH: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 }
@@ -115,11 +115,12 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   const who = both ? null : named ?? (q.color ? (them ? other(q.color) : q.color) : null)
   const theirs = (c: Color) => all.filter((m) => sideOf(m) === c && m.ply >= game.from)
   const chance = (i: number, c: Color) => (c === 'w' ? winChance(evals[i]) : 100 - winChance(evals[i]))
-  const weak = (m: ReviewedMove) => m.verdict === 'blunder' || m.verdict === 'mistake' || m.verdict === 'inaccuracy'
+  const weak = (m: ReviewedMove) => isWeak(m.label)
   const costly = (ms: ReviewedMove[]) => ms.filter(weak).sort((a, b) => b.loss - a.loss)
   const was = (c: Color) => { const { is } = nameFor(c, q); return is === 'you' ? 'you were' : `${is} was` }
   const at = (m: ReviewedMove) => `On move ${number(m)}`
-  const verdict = (m: ReviewedMove) => (m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`)
+  const wordOf = (m: ReviewedMove) => (m.label === 'missed' ? 'missed win' : m.label)
+  const verdict = (m: ReviewedMove) => called(m.label)
   const why = (m: ReviewedMove) => {
     const moment = momentOf({ startFen: q.startFen, moves: game.moves.slice(0, m.ply + 1), color: q.color, playing: q.playing, colors: q.colors }, evals[m.ply], evals[m.ply + 1])
     return whyBad(moment, q).join(' ')
@@ -128,7 +129,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   const tell = (m: ReviewedMove, how = `, ${nameFor(sideOf(m), q).is} played ${m.san}, which was ${verdict(m)}.`) => `${at(m)}${how} ${why(m)}`.trim()
   const short = (m: ReviewedMove) => `${m.san} on move ${number(m)}${m.bestSan ? ` (${m.bestSan} was better)` : ''}`
   const others = (ms: ReviewedMove[], intro: string) => (ms.length ? ` ${intro} ${list(ms.slice(0, 3).sort((a, b) => a.ply - b.ply).map(short))}.` : '')
-  const counts = (ms: ReviewedMove[]) => list(COUNTED.flatMap((v) => { const n = ms.filter((m) => m.verdict === v).length; return n ? [some(n, v)] : [] }))
+  const counts = (ms: ReviewedMove[]) => list(COUNTED.flatMap((v) => { const n = ms.filter((m) => wordOf(m) === v).length; return n ? [some(n, v)] : [] }))
   /** Who stood better at an earlier moment. */
   const stood = (i: number) => standing(evals[i], q).replace(/\b(is|am)\b/, 'was').replace(/\bare\b/, 'were').replace(/\bcan force/, 'could force')
   const soFar = over ? '' : ' so far'
@@ -145,7 +146,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     if (!pair.length) return `This game ${over ? 'ended before' : 'has not reached'} move ${n}.`
     return (who ? pair.filter((m) => sideOf(m) === who) : pair).map((m) => {
       const mover = nameFor(sideOf(m), q).is
-      return weak(m) ? tell(m) : `${at(m)}, ${mover} played ${m.san}, which was ${m.verdict === 'best' ? 'the best move' : 'a good move'}.`
+      return weak(m) ? tell(m) : `${at(m)}, ${mover} played ${m.san}, which was ${called(m.label)}.`
     }).join(' ') || `${capital(nameFor(who!, q).is)} did not get to make move ${n}.`
   }
   if (topic === 'turning') {
@@ -320,7 +321,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     case 'why': {
       if (!over) return decline()
       if (!winner) return `${ended()} ${story()}`.replace(/ The game (ended in a draw|was not finished)\.$/, '')
-      if (winner === who) { const [m] = costly(theirs(other(who))); return `${ended()}${m ? ` What helped most was ${nameFor(other(who), q).has} ${m.verdict} on move ${number(m)}, ${m.san}. ${why(m)}` : ` ${capital(nameFor(other(who), q).is)} made no big mistake, so it was won step by step.`}` }
+      if (winner === who) { const [m] = costly(theirs(other(who))); return `${ended()}${m ? ` What helped most was ${nameFor(other(who), q).has} ${wordOf(m)} on move ${number(m)}, ${m.san}. ${why(m)}` : ` ${capital(nameFor(other(who), q).is)} made no big mistake, so it was won step by step.`}` }
       return `${ended()} ${decline()}`
     }
     case 'missed': {
@@ -367,7 +368,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     }
     case 'best': {
       const good = own.filter((m) => m.verdict === 'best'), punish = good.filter((m) => m.ply > 0 && weak(all[m.ply - 1]) && m.ply - 1 >= game.from).sort((a, b) => all[b.ply - 1].loss - all[a.ply - 1].loss)[0]
-      if (!good.length) return `None of ${me.has} moves was Stockfish's first choice${soFar}, but ${some(own.filter((m) => m.verdict === 'good').length, 'of them')} ${own.filter((m) => m.verdict === 'good').length === 1 ? 'was' : 'were'} good.`.replace('of thems', 'of them')
+      if (!good.length) return `None of ${me.has} moves was Stockfish's first choice${soFar}, but ${some(own.filter((m) => m.verdict === 'good' && !weak(m)).length, 'of them')} ${own.filter((m) => m.verdict === 'good' && !weak(m)).length === 1 ? 'was' : 'were'} good.`.replace('of thems', 'of them')
       return `${capital(me.is)} found the best move ${good.length === 1 ? 'once' : `${good.length} times`} in ${some(own.length, 'move')}${soFar}.${punish ? ` The one that mattered most was ${punish.san} on move ${number(punish)}. It was the right answer to ${all[punish.ply - 1].san}, which was ${verdict(all[punish.ply - 1])}.` : ''}`
     }
     case 'learn': {

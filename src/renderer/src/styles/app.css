@@ -156,6 +156,7 @@ fieldset.plain legend { padding: 0; margin-bottom: 8px; }
 .note b { display: block; }
 .note b.row { display: flex; }
 .note.is-inaccuracy { background: var(--accent-soft); } .note.is-mistake { background: var(--orange-soft); } .note.is-blunder { background: var(--red-soft); }
+.note.is-missed { background: var(--pink-soft); } .note.is-book { background: var(--surface-2); }
 .note.is-best { background: var(--green-soft); } .note.is-good { background: var(--blue-soft); }
 .note.good > b { color: var(--green); } .note.bad > b { color: var(--red); } .note.info > b { color: var(--blue); }
 
@@ -297,7 +298,7 @@ kbd { font: 600 var(--fs-xs) / 1 var(--font-ui); padding: 5px 7px; border: 1px s
 .moves button { text-align: left; border: 0; background: none; color: var(--text); font: inherit; padding: 3px 10px; cursor: pointer; box-shadow: inset 0 0 0 0 transparent; }
 .moves button:hover { background: var(--surface-2); }
 .moves button.on { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
-.moves .blunder { color: var(--red); } .moves .mistake { color: var(--orange); } .moves .inaccuracy { color: var(--accent-text); }
+.moves .blunder { color: var(--red); } .moves .missed { color: var(--pink); } .moves .mistake { color: var(--orange); } .moves .inaccuracy { color: var(--accent-text); }
 .panel-foot .pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .panel-foot .pair .btn { padding-inline: 8px; white-space: nowrap; }
 .moves button .verdict { display: inline-block; vertical-align: -3px; margin-left: 7px; }
@@ -374,7 +375,7 @@ a.lesson-row:hover { background: var(--surface-2); }
 }
 /* Each verdict has a shape and a color. The colors are the same in both themes, with white marks. */
 .verdict { --v: #2f8f4e; flex: none; display: block; fill: var(--v); overflow: visible; }
-.verdict.good { --v: #3a7fc4; } .verdict.inaccuracy { --v: #a97708; } .verdict.mistake { --v: #d2621a; } .verdict.blunder, .verdict.wrong { --v: #cb3a2e; }
+.verdict.good { --v: #3a7fc4; } .verdict.book { --v: #86643f; } .verdict.missed { --v: #b1437f; } .verdict.inaccuracy { --v: #a97708; } .verdict.mistake { --v: #d2621a; } .verdict.blunder, .verdict.wrong { --v: #cb3a2e; }
 .verdict .ink, .verdict text { fill: #fff; }
 .verdict text { font: 800 12px/1 var(--font-ui); }
 .verdict .line { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -396,7 +397,7 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
 .coach-lines.whole { max-height: none; }
 .coach-line { padding-left: 10px; border-left: 3px solid var(--border-mid); line-height: 1.45; }
 .coach-line.best { border-color: var(--green); } .coach-line.good { border-color: var(--blue); } .coach-line.inaccuracy { border-color: #c98a12; }
-.coach-move { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); } .coach-line.mistake { border-color: var(--orange); } .coach-line.blunder { border-color: var(--red); }
+.coach-move { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); } .coach-line.mistake { border-color: var(--orange); } .coach-line.blunder { border-color: var(--red); } .coach-line.missed { border-color: var(--pink); }
 .lesson-of { margin: 8px 0 0; font-size: var(--fs-sm); } .lesson-of dt { font-weight: 600; color: var(--text-2); } .lesson-of dd { margin: 0 0 6px; }
 .coach-source { margin-top: 6px; } .coach-source .row { gap: 8px; align-items: center; } .coach-source form { margin-top: 10px; } .coach-source .btn { color: var(--text-2); }
 .coach-source details[open] { flex-basis: 100%; order: 3; } .coach-source summary { cursor: pointer; color: var(--text-2); } .coach-source ul { margin: 6px 0; padding-left: 18px; }

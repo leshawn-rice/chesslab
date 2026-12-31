@@ -130,9 +130,10 @@ function Skills({ s, days }: { s: Stats; days: Days }) {
     </section>
   )
 }
-const WORDS = { inaccuracy: 'Inaccuracies', mistake: 'Mistakes', blunder: 'Blunders' }
+const WORDS = { inaccuracy: 'Inaccuracies', mistake: 'Mistakes', missed: 'Missed wins', blunder: 'Blunders' }
+const COSTLY = ['inaccuracy', 'mistake', 'missed', 'blunder'] as const
 function Moves({ s }: { s: Stats }) {
-  const q = s.quality!, worst = Math.max(5, ...(['inaccuracy', 'mistake', 'blunder'] as const).flatMap((v) => [q.shares[v].per100, q.shares[v].usual ?? 0]))
+  const q = s.quality!, worst = Math.max(5, ...COSTLY.flatMap((v) => [q.shares[v].per100, q.shares[v].usual ?? 0]))
   const best = q.shares.best, both = (k: 'per100' | 'usual') => (best[k] === null ? null : best[k]! + q.shares.good[k]!)
   return (
     <div className="grid wide">
@@ -140,13 +141,13 @@ function Moves({ s }: { s: Stats }) {
         <h3>How good your moves are</h3>
         {q.moves < FEWEST_IN_QUALITY ? <p className="small muted">Your analyzed games have {q.moves} {q.moves === 1 ? 'move' : 'moves'} so far. After {FEWEST_IN_QUALITY}, this shows how many of them are good.</p> : <>
         <p className="small muted">Of every 100 moves, {Math.round(both('per100')!)} are good{best.usual !== null && ` (usual ${Math.round(both('usual')!)})`}, and {Math.round(best.per100)} of those are the best move there is{best.usual !== null && ` (usual ${Math.round(best.usual)})`}. The rest, per 100 moves:</p>
-        {(['inaccuracy', 'mistake', 'blunder'] as const).map((v) => <Meter key={v} label={<><VerdictIcon kind={v} size={17} />{WORDS[v]}</>} name={`${WORDS[v]} per 100 moves`} value={q.shares[v].per100} usual={q.shares[v].usual} max={worst} show={one} />)}
-        <p className="small faint">From {q.moves.toLocaleString('en-US')} moves. An inaccuracy gives up at least 10% of your winning chances, a mistake at least 20% and a blunder at least 30%.</p>
+        {COSTLY.map((v) => <Meter key={v} label={<><VerdictIcon kind={v} size={17} />{WORDS[v]}</>} name={`${WORDS[v]} per 100 moves`} value={q.shares[v].per100} usual={q.shares[v].usual} max={worst} show={one} />)}
+        <p className="small faint">From {q.moves.toLocaleString('en-US')} moves. An inaccuracy gives up at least 10% of your winning chances, a mistake at least 20% and a blunder at least 30%. A missed win lets a checkmate in up to three moves go, or turns a winning position into an even one without losing a piece.</p>
         </>}
       </section>
       <section className="card stack" aria-label="When you make mistakes" data-testid="stages">
         <h3>When you make mistakes</h3>
-        <p className="small muted">Mistakes and blunders in every 100 moves, by move number.</p>
+        <p className="small muted">Moves that gave up at least 20% of your winning chances, in every 100 moves, by move number.</p>
         {s.stages.some((x) => x.moves >= FEWEST_IN_STAGE)
           ? <Columns label="Mistakes by move number" axis="Move number" columns={s.stages.filter((x) => x.moves).map((x) => ({ label: x.label, usual: x.usual, ...(x.moves < FEWEST_IN_STAGE
               ? { value: null, about: `Only ${x.moves} ${x.moves === 1 ? 'move' : 'moves'} so far, which is too few to say.` }

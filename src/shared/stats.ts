@@ -3,13 +3,13 @@
 import type { GameRecord } from './api'
 import { fromLichess, toLichess } from './double'
 import { ENDINGS, endingWord, type Ending } from './ending'
-import { AREAS, points, SKILLS, type Area, type Attempt, type EndKind, type GameFindings, type Phase, type Skill } from './insights'
+import { AREAS, points, SKILLS, type Area, type Attempt, type EndKind, type GameFindings, type Judged, type Phase, type Skill } from './insights'
 import { MOTIFS, type Motif } from './motifs'
 import { groupBy, openingResults, resultsOf, type OpeningResult, type PlayedGame, type Results } from './results'
 import { cardId } from './practice'
 import { rateChange, rateOver, type Change, type Rate, type Tally } from './rates'
 import { expectedScore } from './rating'
-import { hasLines, type Verdict } from './review'
+import { hasLines } from './review'
 import { SITE_NAMES } from './sites'
 import { USUAL } from './usual'
 import { describeDetail, detailsOf, paceOfGame, talliesIn, type DetailKey, type DetailReport } from './weakness'
@@ -129,7 +129,7 @@ export interface Stats {
   level: Level | null
   skills: SkillReport[]
   /** The person's moves by how good they were, in a hundred. */
-  quality: { moves: number; shares: Record<Verdict, { per100: number; usual: number | null }> } | null
+  quality: { moves: number; shares: Record<Judged, { per100: number; usual: number | null }> } | null
   /** Mistakes and blunders by move number. */
   stages: { label: string; moves: number; count: number; per100: number; usual: number | null }[]
   chances: Chances[]
@@ -363,7 +363,7 @@ function patternPhrase(key: DetailKey): string {
   return kind === 'missed' ? `miss ${what}` : `walk into ${what}`
 }
 
-const QUALITY = ['best', 'good', 'inaccuracy', 'mistake', 'blunder'] as const
+const QUALITY = ['best', 'good', 'inaccuracy', 'mistake', 'missed', 'blunder'] as const
 /** Ratings this close count as about the same. */
 const EVEN = 100
 const dayOf = (at: string) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -412,7 +412,7 @@ export function buildStats({ games, attempts, days, now, level }: { games: Playe
     const of = (list: Reviewed[]) => list.map((g) => g.found.skills[skill]), moves = of(seen).reduce((n, t) => n + t.moves, 0)
     return { skill, figure: pooled(of(was), of(seen)), moves, usual: usual(skill), line: skillLine(seen, skill, moves) }
   }
-  const verdicts = Object.fromEntries(QUALITY.map((v) => [v, seen.reduce((n, g) => n + g.found.verdicts[v], 0)])) as Record<Verdict, number>, judged = Object.values(verdicts).reduce((a, b) => a + b, 0)
+  const verdicts = Object.fromEntries(QUALITY.map((v) => [v, seen.reduce((n, g) => n + g.found.verdicts[v], 0)])) as Record<Judged, number>, judged = Object.values(verdicts).reduce((a, b) => a + b, 0)
   const stages = seen.map((g) => mistakesByMove(g.game, g.color, g.found))
   const chances = ([
     ['punished', seen.map((g) => ({ count: g.found.gifts.filter((x) => x.taken).length, of: g.found.gifts.length }))],
@@ -449,7 +449,7 @@ export function buildStats({ games, attempts, days, now, level }: { games: Playe
     mistakes: { tactical: compare((g) => slipsIn(TACTICAL, g)), positional: compare((g) => slipsIn(['opening', 'middlegame', 'endgame'], g)) },
     level: level && lichess !== null ? { rating: level.rating, from: level.from, nearest: lichess < USUAL.first ? fromLichess(USUAL.first) : lichess > USUAL.last ? fromLichess(USUAL.last) : null } : null,
     skills: SKILLS.map(skillsOf),
-    quality: judged ? { moves: judged, shares: Object.fromEntries(QUALITY.map((v) => [v, { per100: (100 * verdicts[v]) / judged, usual: usual(v) }])) as Record<Verdict, { per100: number; usual: number | null }> } : null,
+    quality: judged ? { moves: judged, shares: Object.fromEntries(QUALITY.map((v) => [v, { per100: (100 * verdicts[v]) / judged, usual: usual(v) }])) as Record<Judged, { per100: number; usual: number | null }> } : null,
     stages: STAGES.map(({ label }, i) => { const t = stages.reduce((a, g) => ({ count: a.count + g[i].count, of: a.of + g[i].of }), { count: 0, of: 0 }); return { label, moves: t.of, count: t.count, per100: t.of ? (100 * t.count) / t.of : 0, usual: usual(label) } }),
     chances, versus, ended, puzzles: puzzlesOf(attempts, days ? from(days) : ''),
     phases: (['opening', 'middlegame', 'endgame'] as const).map((phase) => ({ phase, figure: compare((g) => per(g.found.lossByPhase[phase])) })),
