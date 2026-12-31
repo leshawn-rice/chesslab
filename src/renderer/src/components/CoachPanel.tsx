@@ -121,7 +121,8 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     const q = text.trim()
     if (!q || asking || waiting) return
     const id = ++ids.current
-    const earlier = lines.filter((l) => l.question && l.parts.length).slice(-3).map((l) => ({ question: l.question!, answer: l.parts.join(' ') }))
+    // In a review, what was said about another position does not belong to this conversation.
+    const earlier = lines.filter((l) => l.question && l.parts.length && (live || l.at === here)).slice(-3).map((l) => ({ question: l.question!, answer: l.parts.join(' ') }))
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)

@@ -18,7 +18,7 @@ export interface CoachView {
   /** Stockfish's view before and after the move, when a review already has it. */
   evals?: [Evaluation, Evaluation]
 }
-export interface CoachQuestionAsked extends CoachView { question: string; earlier: Array<{ question: string; answer: string }>; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
+export interface CoachQuestionAsked extends CoachView { question: string; /** How many moves into the game the move in question was, when that is known without the words. */ aim?: number; earlier: Array<{ question: string; answer: string }>; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
 /** What the coach knows about the last move of a view. */
 export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 

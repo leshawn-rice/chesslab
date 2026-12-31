@@ -11,9 +11,10 @@ import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
 import { winChance, type Evaluation } from './review'
 import { asksKing, openSubject, type Change } from './open-subjects'
+import { equal } from './talk'
 import { lineWins } from './weakness'
 
-export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
+export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** The best few moves with their scores. */ several?: (fen: string) => Promise<Array<{ cp: number; mate?: number; moves: string[] }>>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
 
 const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const chance = (e: Evaluation, c: Color) => (c === 'w' ? winChance(e) : 100 - winChance(e))
@@ -111,6 +112,13 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
   }
   /** The best move, unless the coach would be telling its own plans while it thinks. */
   const advice = async () => (q.playing && !over && g.turn() !== q.color ? '' : bestLine())
+  /** Other moves that are about as good as the best one, so that it does not sound like the only one. */
+  const alsoGood = async (said: string): Promise<string> => {
+    const best = /^The best move for .+? is ([^\s.]+)/.exec(said)?.[1]
+    if (!best || best.endsWith('#') || !tools.several) return said
+    const rows = await tools.several(fen).catch(() => []), also = rows.filter((r) => equal(rows[0], r, g.turn())).map((r) => new Chess(fen).move(r.moves[0]).san).filter((s) => s !== best.replace(/[.,]$/, '')).slice(0, 2)
+    return also.length ? `${said} ${list(also)} ${also.length > 1 ? 'are' : 'is'} about as good.` : said
+  }
   const count = (): string => {
     const sum = (c: Color) => g.board().flat().reduce((a, p) => a + (p?.color === c ? WORTH[p.type] : 0), 0)
     const me = q.color ?? 'w', by = sum(me) - sum(other(me)), who = nameFor(by < 0 ? other(me) : me, q)
@@ -417,7 +425,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
   }
   // A question that looks back is not one about the next move, whatever words it shares with one.
   const past = has(/\b(was|were|did|had|have (i|we|they|you))\b/i) && !has(/\b(now|next|(should|can|could|shall|do) (i|we)(?! have\b))\b/i)
-  if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await advice()}`.trim()
+  if (!past && (topics.includes('next') || topics.includes('danger'))) return `${q.playing && !over && g.turn() === me && has(/\byour (next )?move\b|\b(will|would|are) you (going to )?(play|do|move)\b/i) ? 'That depends on what you play. ' : ''}${q.color && g.turn() !== q.color && !over ? `It is ${nameFor(g.turn(), q).has} move now. ` : ''}${await alsoGood(await advice())}`.trim()
   if (await asksHere(q)) return `Right now, ${standing(await tools.look(fen), q)}. ${await advice()}`.trim()
   if ((wordFor(text) && !q.color) || (wordFor(text) && !has(/\b(i|my|this|here|now)\b/i)) || has(GENERAL)) return null
   if (tools.known?.(text) && !tied(text)) return null
