@@ -20,6 +20,18 @@ const both = ([a, b]: string[]) => (b ? `${a}${a.includes(', ') ? ',' : ''} and 
 const said = (w: NonNullable<ReturnType<typeof follow>>, who: string) => (w.later ? `a longer line that starts with ${w.moves.split(/,? and |, /)[0]} and wins ${w.back}${w.what} for ${who}.` : `${w.moves}, which wins ${w.back}${w.what} for ${who}.`)
 const count = (n: number) => `${n} ${n === 1 ? 'move' : 'moves'}`
 
+/** Whether the side that starts a line has lost nothing at its end, also when the other side can still take something there. */
+function holds(fen: string, line: string[]): boolean {
+  const g = new Chess(fen), me = g.turn()
+  let sum = 0
+  for (const uci of line) {
+    const x = g.move(uci)
+    sum += ((x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0)) * (x.color === me ? 1 : -1)
+  }
+  const next = g.turn() === me ? null : threatOn(g)
+  return sum - (next ? gainOf(g.fen(), next) : 0) >= 0
+}
+
 export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
   const color = new Chess(fen).turn(), foe = other(color), sign = color === 'w' ? 1 : -1, v: Company = { color, playing: false }
   const g = new Chess(fen), mine = g.move(uci), h = new Chess(fen), best = h.move(bestUci)
@@ -48,7 +60,7 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
     const mark = best.captured ? `your opponent's ${NAMES[best.captured]} on ${best.to}` : ''
     const swap = !best.captured || best.promotion || best.isEnPassant() || (came?.captured && came.to === best.to) || !on(1) || (!free && gainOf(fen, best) === WORTH[best.captured]) ? ''
       : best.piece === best.captured ? `trades ${NAMES[best.piece]}s on ${best.to}`
-      : on(2) ? `starts an exchange on ${best.to}`
+      : on(2) ? (gainOf(fen, best) >= 2 ? `takes ${mark} for your ${NAMES[best.piece]}` : `starts an exchange on ${best.to}`)
       : WORTH[best.piece] === WORTH[best.captured] ? `trades your ${NAMES[best.piece]} for ${mark}`
       : WORTH[best.piece] > WORTH[best.captured] ? `gives your ${NAMES[best.piece]} for ${mark}` : `takes ${mark} for your ${NAMES[best.piece]}`
     /** Taking back what was just taken, when it wins nothing else for sure. */
@@ -63,7 +75,9 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
       if (i.endsWith('out of danger')) return mine.from === best.from ? also.includes(i) : !threatOn(g, best.from)
       return also.includes(i)
     }
-    let ideas = ideasOf(fen, best.san, v, came).filter((i) => !shared(i)).slice(0, 3).map((i) => {
+    // What a piece attacks or pins is no reason for a capture when that piece is taken next.
+    const gone = !!best.captured && on(1)
+    let ideas = ideasOf(fen, best.san, v, came).filter((i) => !shared(i) && !(gone && /^(attacks|pins)/.test(i))).slice(0, 3).map((i) => {
       if (i.startsWith('takes your')) return again || swap || (free ? i.replace(FREE, '') : i)
       const kept = /^protects your (\w+) on (..)$/.exec(i)
       return kept && !guards(kept[2] as Square) ? `keeps your ${kept[1]} on ${kept[2]} safe` : i
@@ -86,9 +100,10 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
     if (idea) good.push(`It ${idea.motif === 'pin' ? 'uses a pin' : idea.motif === 'trapped' ? 'traps a piece' : `leads to ${idea.what}`}: ${idea.line}.${idea.held(nameFor(foe, v), nameFor(color, v))}`)
     // Taking something for free already says what is won.
     else if (wins && !(best.captured && !free && gainOf(fen, best) >= wins.points)) good.push(`Stockfish expects ${said(wins, 'you')}`)
+    else if (swap.startsWith('gives') && ideas.includes(swap)) good.push('It gives up material, but Stockfish still prefers it.')
     if (!good.length && reply && (lost || (costs && !costs.back))) {
       // After the better move, the line must not lose anything either, beyond what that move took itself.
-      const kept = (was.line?.length ?? 0) >= 4 && lineWins(h.fen(), was.line!.slice(1)) <= (best.captured ? WORTH[best.captured] : 0)
+      const kept = (was.line?.length ?? 0) >= 4 && lineWins(h.fen(), was.line!.slice(1)) <= (best.captured ? WORTH[best.captured] : 0) && holds(fen, was.line!)
       const full = lost && gainOf(g.fen(), lost) === WORTH[lost.captured!] && !took
       if (kept) good.push(`It avoids losing ${full ? `your ${NAMES[lost.captured!]}` : lost ? 'material' : costs!.what}.`)
       else if (!h.isGameOver() && !h.moves({ verbose: true }).some((x) => x.from === reply.from && x.to === reply.to)) good.push(`It stops ${reply.san}.`)

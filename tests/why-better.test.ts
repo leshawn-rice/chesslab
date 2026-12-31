@@ -71,3 +71,13 @@ it('names the piece that was a shield', () => {
   const open = why('4r1k1/5ppp/8/8/4N3/7P/5PP1/4R1K1 w - - 0 1', 'Nc5', [300, 'f3', 'f5', 'Nc3'], [-500, 'Rxe1+', 'Kh2', 'Re2'])
   expect(open.yours).toBe("You played Nc5. Your knight was shielding your rook on e1 from your opponent's rook on e8. That lets your opponent play Rxe1+, taking your rook on e1 for free.")
 })
+it('does not claim that nothing is lost when the line stops before the last capture', () => {
+  // The queen that takes on f4 is taken back by the pawn.
+  const fen = '1k1r3r/pp3p1p/1qn1bbpQ/1P6/8/P3PN2/3B1PPP/2R1KB1R b K - 0 16'
+  const w = why(fen, 'Na5', [-4, 'Ne5', 'Qf4', 'Qd6', 'Bb4', 'Nd3+', 'Bxd3', 'Qxf4'], [414, 'Qf4+', 'Ka8', 'Qxf6', 'Nb3', 'Qb2', 'g5', 'Be2'])
+  expect(w.best).not.toContain('avoids losing')
+})
+it('does not name an attack by a piece that is traded off', () => {
+  const w = why('r1bq1rk1/ppp2pp1/3p1n1p/6B1/3pP3/P2P3P/1PP1BKP1/RN1Q1R2 w - - 0 11', 'Bh4', [0, 'Bxf6', 'Qxf6+', 'Kg1'], [-200, 'Nxe4+', 'dxe4', 'Qxh4+'])
+  expect(w.best).toBe("It trades your bishop for your opponent's knight on f6.")
+})
