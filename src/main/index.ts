@@ -46,6 +46,7 @@ import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Sharer } from './share'
 import { SHARE_SERVER } from '@shared/share'
+import { GAUNTLET } from '@shared/gauntlet'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
@@ -221,7 +222,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
 }
 let aim = 0
 
-const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...store.rivals().map(rivalBot), ...store.customBots()]
+const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...GAUNTLET, ...store.rivals().map(rivalBot), ...store.customBots()]
 /** Games from a file, until the person has said whom to copy. */
 let unpicked: GameRecord[] = []
 function addRival(rival: Rival, problem?: string): RivalMade {
@@ -958,7 +959,8 @@ else {
       stockfish: openStockfish(join(__dirname, 'stockfish-worker.js'), unpacked('node_modules', 'stockfish', 'bin', 'stockfish-19-lite-single.js')),
       maia: { maia3: resource('models', 'maia3-5m.onnx'), maia2: resource('models', 'maia2-rapid.onnx') },
       houseWorker: join(__dirname, 'house-worker.js'),
-      maiaMove: maia.move
+      maiaMove: maia.move,
+      humanMove: maia.human
     })
     voice = new VoiceEngine(resource('models', 'voice'), join(__dirname, 'voice-worker.js'), join(app.getPath('userData'), 'voice-lines'))
     llama = new LlamaServer(llamaProgram())

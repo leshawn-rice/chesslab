@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import type { InferenceSession, Tensor } from 'onnxruntime-node'
 import { askFor, eloBucket, encodeBoard, MAIA2_SEEN, MAIA_MOVES, maia2Index, mirrorFen, policyOf, samplePolicy } from '@shared/maia'
+import { huntMove, pickHuman, weigh, type HumanLevel } from '@shared/human'
 import { encodeHistory, MAIA3_MOVES, MAIA3_SEEN, maia3Index } from '@shared/maia3'
 
 /** The networks Maia can use. Without Maia-3, as in a copy that may not include it, Maia-2 takes its place. */
@@ -37,6 +38,11 @@ export async function maiaPolicy(files: MaiaFiles, fens: string[], legal: string
     elo_oppo: rating()
   })
   return policyOf(out.policy.data as Float32Array, MAIA_MOVES.length, legal, (uci) => maia2Index(uci, black))
+}
+
+/** A move by an opponent in the gauntlet: what people would play here, seen through its own strengths and failings. */
+export async function humanMove(files: MaiaFiles, fens: string[], legal: string[], level: HumanLevel, timeMs?: number, random: () => number = Math.random): Promise<string> {
+  return huntMove(fens, random) ?? pickHuman(weigh(await maiaPolicy(files, fens, legal, level.ask), fens, level, timeMs), random)
 }
 
 /** A move at a playing strength. */

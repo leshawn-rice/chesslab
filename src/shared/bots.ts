@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import type { Blind, HouseLevel, Style } from './engine'
+import type { HumanLevel, Repertoire } from './human'
 
 interface BotBase {
   id: string
@@ -19,6 +20,8 @@ export type Bot = BotBase &
   (
     | { kind: 'house'; level: HouseLevel }
     | { kind: 'maia' }
+    /** An opponent in the gauntlet, see gauntlet.ts. */
+    | { kind: 'human'; level: HumanLevel; own: Repertoire }
     | { kind: 'coach' }
     /** Opens as the person does, from their own games, and then plays at a level. */
     | { kind: 'double' }
@@ -27,6 +30,7 @@ export type Bot = BotBase &
     | { kind: 'llm'; baseUrl: string; model: string; temperature: number }
   )
 export type HouseBot = Extract<Bot, { kind: 'house' }> & { rating: number }
+export type HumanBot = Extract<Bot, { kind: 'human' }> & { rating: number }
 export type CustomBot = Extract<Bot, { kind: 'uci' | 'llm' }>
 
 /** Weaker bots do not know any openings. */
