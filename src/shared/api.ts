@@ -20,6 +20,7 @@ import type { Answer, Memory } from './scheduler'
 import type { Problem, Thought, Weighed } from './calculate'
 import type { OwnPosition } from './exercise'
 import type { Chapter, Notebook, NotebookChange, NotebookHead } from './notebook'
+import type { ReadyHead } from './playbooks'
 import type { Collection, CollectionChange, Library, PuzzleChoice } from './puzzles'
 import type { CoachPlan, PlanAnswer } from './plan'
 import type { Placement } from './placement'
@@ -100,7 +101,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan' | /** The opponent that the gauntlet started with. */ 'gauntlet' | /** The tips that were closed, with commas between them. */ 'tips' | /** What was agreed to about sharing games. Only the main process sets it. */ 'sharing', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan' | /** The opponent that the gauntlet started with. */ 'gauntlet' | /** The tips that were closed, with commas between them. */ 'tips' | /** 'off' hides the ready-made playbooks. */ 'readyPlaybooks' | /** What was agreed to about sharing games. Only the main process sets it. */ 'sharing', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }
@@ -184,6 +185,10 @@ export interface ApiMap {
   'notebooks:chapter': [[string], Chapter | null]
   /** Whether any chapter outside the example has moves. */
   'notebooks:begun': [[], boolean]
+  /** The playbooks that come with ChessLab. `notebooks:get` and `notebooks:chapter` open them too. */
+  'notebooks:ready': [[], ReadyHead[]]
+  /** Copies one of them, for the person to change. Gives the new notebook. */
+  'notebooks:copy': [[string], string]
   'notebooks:change': [[NotebookChange], void]
   /** The chapters that are exercises, ready to play out. */
   'notebooks:exercises': [[], OwnPosition[]]
@@ -287,7 +292,7 @@ export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey', 'model:status', 'model:setup', 'share:status', 'share:start', 'share:stop', 'share:skip', 'update:version', 'update:check', 'update:open',
   'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'data:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
-  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:begun', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'gauntlet:report', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'backup:undoable', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
+  'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:begun', 'notebooks:ready', 'notebooks:copy', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'gauntlet:report', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'backup:undoable', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {
   invoke<C extends Channel>(channel: C, ...args: ApiMap[C][0]): Promise<ApiMap[C][1]>

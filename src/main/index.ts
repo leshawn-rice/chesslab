@@ -20,6 +20,7 @@ import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@sha
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachQuestionAsked, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
+import { isReady, readyChapters, readyHead, readyNotebook } from '@shared/playbooks'
 import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
 import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
@@ -39,7 +40,7 @@ import { hasLines, qualityOf, type Evaluation } from '@shared/review'
 import { cleared, CustomBotSchema, isLocked, mayReturn, modelsToChoose, newServers, readBackup, saveBackup, settingsFrom, startOf, unlockBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
-import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
+import { loadCourses, loadKnowledge, loadPlaybooks, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { openStockfish } from './stockfish-process'
@@ -87,6 +88,9 @@ function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(
 const practiceContent = () => (practice ??= loadPractice(resource('content')))
 let choices: OpeningChoice[] | null = null
 const openings = () => (choices ??= openingChoices(practiceContent()))
+const playbooks = lazy(() => loadPlaybooks(resource('content')).playbooks)
+const readyLines = lazy(() => playbooks().flatMap(readyChapters))
+const readyBook = (id: string) => (isReady(id) ? playbooks().find((b) => readyHead(b).id === id) : undefined)
 const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
 
 const FIELDS: Record<string, string> = { name: 'The name', rating: 'The rating', moveTimeMs: 'The thinking time', model: 'The model', baseUrl: 'The server address', options: 'The engine options', args: 'The arguments' }
@@ -614,8 +618,17 @@ const handlers: Handlers = {
     return { all: all.length, collections: Object.fromEntries(COLLECTIONS.map((c) => [c.id, count(c.choice)])), openings: Object.fromEntries(Object.keys(PUZZLE_OPENINGS).map((o) => [o, count({ opening: o })])) }
   },
   'notebooks:list': () => store.notebooks(),
-  'notebooks:get': (id) => store.notebook(id),
-  'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:get': (id) => { const b = readyBook(id); return b ? readyNotebook(b) : store.notebook(id) },
+  'notebooks:chapter': (id) => (isReady(id) ? readyLines().find((c) => c.id === id) ?? null : store.chapter(id)),
+  'notebooks:ready': () => playbooks().map(readyHead),
+  'notebooks:copy': (id) => {
+    const b = readyBook(id)
+    if (!b) throw new Error('That playbook does not exist.')
+    const copy = randomUUID()
+    store.changeNotebooks({ do: 'create', id: copy, name: `${b.name} (my copy)` })
+    store.addChapters(copy, readyChapters(b).map((c) => ({ id: randomUUID(), title: c.title, pgn: c.pgn, flipped: c.flipped })))
+    return copy
+  },
   'notebooks:begun': () => store.notebooksBegun(),
   'notebooks:exercises': () => store.exercises(),
   'notebooks:change': (c) => {
@@ -839,7 +852,7 @@ const handlers: Handlers = {
   'update:open': () => shell.openExternal(newest ? `${RELEASES}/tag/v${newest}` : RELEASES),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline', 'gauntlet', 'tips'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline', 'gauntlet', 'tips', 'readyPlaybooks'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())

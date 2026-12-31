@@ -1,0 +1,47 @@
+id: queens-gambit
+name: Queen's Gambit
+group: white
+order: 2
+level: 900 to 1800
+about: "Offer a side pawn to pull Black away from the center. You can almost always win it back."
+lessons: [ow-queens-gambit]
+openings: [queens-gambit]
+lines:
+  - id: declined
+    title: Black declines
+    pgn: |
+      {Black holds on to d5. White trades there and then plays against the pawns on the queenside.}
+      1. d4 {Takes the center.} d5 2. c4 {[%cal Gc4d5] Attacks d5 from the side.} e6 {Protects d5 with a pawn, but shuts in the bishop on c8.}
+      3. Nc3 {A second attacker looks at d5.} Nf6
+      4. cxd5 {Settles the center, so White knows what to aim for.} exd5
+      5. Bg5 {[%cal Gg5d8] Pins the knight to the queen.} Be7 {Breaks the pin.}
+      ( 5... Nbd7 {It looks as if Black forgot about d5. Look twice.} 6. e3 {White keeps developing and leaves the pawn alone.} ( 6. Nxd5 $4 {The knight on f6 can move after all.} Nxd5 7. Bxd8 Bb4+ {White has to give the queen back.} 8. Qd2 Bxd2+ 9. Kxd2 Kxd8 {Black has won a knight for a pawn.} ) )
+      6. e3 {Opens the way for the other bishop.} O-O
+      7. Bd3 {[%cal Gd3h7] The bishop looks toward h7.} Nbd7 8. Nf3 Re8
+      9. Qc2 {Queen and bishop are lined up against h7.} c6 {Makes d5 solid.}
+      10. O-O Nf8 {Protects h7.}
+      11. Rab1 {White wants to push the b-pawn to b5. A trade there would leave Black with a weak pawn.}
+  - id: accepted
+    title: Black takes the pawn
+    pgn: |
+      {Black takes on c4. White does not hurry to win the pawn back.}
+      1. d4 d5 2. c4 dxc4 3. Nf3 {Develops first, and makes it harder for Black to push the e-pawn two squares.} Nf6
+      4. e3 {[%cal Gf1c4] Now the bishop attacks c4.} e6
+      ( 4... b5 {Black tries to keep the extra pawn.} 5. a4 {Attacks the pawn that holds everything together.} c6 6. axb5 cxb5 7. b3 {Attacks the pawns from the other side too.} cxb3 8. Bxb5+ {Black is still a pawn ahead, but the one on b3 is about to fall.} )
+      5. Bxc4 {White has the pawn back and a good bishop.} c5 {Black attacks d4.}
+      6. O-O a6 {Black wants to gain space by pushing the b-pawn.}
+      7. a4 {Stops that plan.} Nc6
+      8. Qe2 {Leaves the d-file to the rook.} cxd4 9. Rd1 {The rook attacks the pawn on d4. White will win it back.} Be7
+      10. exd4 {White has the pawn back and more space.} O-O
+      11. Nc3 {The pawn on d4 stands alone, so White should play actively. The pieces are ready for that.}
+  - id: slav
+    title: The Slav
+    pgn: |
+      {Black protects d5 with the c-pawn, which keeps the way open for the bishop on c8.}
+      1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 {Now Black would like to keep the pawn with the push to b5.}
+      ( 4... e6 {A solid choice. Black still has the bishop on c8 locked in.} 5. e3 Nbd7 6. Bd3 {White gets ready to castle.} )
+      5. a4 {Black can no longer hold the pawn that way.} Bf5 {The bishop comes out first, and it also watches e4.}
+      6. e3 {Opens the bishop's way to c4.} e6 7. Bxc4 {White has the pawn back.} Bb4 {Black uses the square that the a-pawn left weak.}
+      8. O-O O-O 9. Qe2 {Supports a push in the center.} Nbd7
+      10. e4 {White has the center.} Bg6
+      11. Bd3 {Protects e4 with the bishop as well.}

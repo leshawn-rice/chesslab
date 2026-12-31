@@ -1,0 +1,59 @@
+id: e5
+name: Answering 1. e4 with e5
+group: black
+order: 5
+level: 500 to 1600
+about: "Take your share of the center on the first move, and know what to do against White's most common plans."
+lessons: [ob-e5, op-early-queen]
+openings: [black-open-games]
+lines:
+  - id: early-queen
+    title: The early queen attack
+    pgn: |
+      {White tries for a quick checkmate on f7. If Black stays calm, the white queen only loses time.}
+      1. e4 e5 {Takes a share of the center.} 2. Qh5 {[%cal Rh5e5,Rh5f7] Attacks the pawn on e5 and looks at f7.}
+      Nc6 {Protects e5 and develops.} 3. Bc4 {[%cal Rh5f7,Rc4f7] Now White threatens checkmate on f7.}
+      g6 {Blocks the queen's way to f7 and chases it.} 4. Qf3 {The same threat again.}
+      Nf6 {Blocks the second threat and develops.} 5. Ne2
+      ( 5. Qb3 {Attacks f7 for the third time.} Nd4 {Counterattack. The knight attacks the queen.} 6. Bxf7+ Ke7 7. Qc4 {Protects the bishop and c2.} b5 {The queen has to move, and it cannot keep both jobs. Black wins material.} )
+      5... Bg7 6. d3 d6 {Opens the way for the other bishop.} 7. Nbc3 Bg4 {The queen is attacked again. Black has caught up and has the easier game.}
+  - id: italian
+    title: Against the Italian Game
+    pgn: |
+      {White aims a bishop at f7. Black develops the same way and answers each plan in the center.}
+      1. e4 e5 2. Nf3 Nc6 {Protects e5.} 3. Bc4 Bc5 {The bishop looks at f2.} 4. c3 {White prepares to push the d-pawn.}
+      ( 4. b4 {The Evans Gambit. White offers a pawn to gain time.} Bxb4 {Takes it.} 5. c3 Ba5 {From here the bishop still looks at the pawn on c3.} 6. d4 d6 {Supports e5. Black does not need more pawns.} 7. Qb3 {Queen and bishop attack f7.} Qd7 {Protects f7.} )
+      4... Nf6 {Attacks e4 before White is ready.} 5. d3
+      ( 5. d4 exd4 6. cxd4 {White has a big center for a moment.} Bb4+ {The check gains the time Black needs.} 7. Bd2 Bxd2+ 8. Nbxd2 d5 {Breaks up the center before the pawns can advance.} 9. exd5 Nxd5 10. O-O O-O {White's d-pawn stands alone, and Black has a strong knight in front of it.} )
+      5... d6 {Protects e5.} 6. O-O O-O 7. Re1 a6 {Gives the bishop a safe square on a7.}
+      8. Bb3 Ba7 9. h3 h6 {Keeps White's pieces off g5.} 10. Nbd2 Re8 {Supports e5. The game is even.}
+  - id: ruy-lopez
+    title: Against the Ruy Lopez
+    pgn: |
+      {White's bishop goes for the knight that protects Black's center pawn. Black chases it and builds a solid center.}
+      1. e4 e5 2. Nf3 Nc6 3. Bb5 {[%cal Rb5c6] Attacks the knight, but there is no real threat yet.}
+      a6 {Asks the bishop what it wants to do.} 4. Ba4
+      ( 4. Bxc6 dxc6 {Opens the way for the bishop and the queen.} 5. O-O ( 5. Nxe5 {White takes the pawn.} Qd4 {[%cal Gd4e5,Gd4e4] Attacks the knight and the pawn on e4 at the same time.} 6. Nf3 Qxe4+ {Black has the pawn back.} ) 5... f6 {Now e5 really is protected.} )
+      4... Nf6 {Attacks e4.} 5. O-O Be7 {Gets ready to castle.} 6. Re1 {Protects e4, so White now threatens to win the pawn on e5.}
+      b5 {Chases the bishop before that happens.} 7. Bb3 d6 {Protects e5.} 8. c3 O-O 9. h3 {Stops a pin on the knight and prepares to push the d-pawn.}
+      Na5 {Attacks the bishop and clears the way for the c-pawn.} 10. Bc2 c5 {Gains space.} 11. d4 Qc7 {Protects e5. Black has a firm center.}
+  - id: scotch
+    title: Against the Scotch Game
+    pgn: |
+      {White opens the center on the third move. Black gets active pieces in return.}
+      1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4
+      ( 4. Bc4 {The Scotch Gambit. White leaves the pawn and develops.} Nf6 {Attacks e4.} 5. e5 {Attacks the knight.} d5 {Black attacks the bishop in return.} 6. Bb5 Ne4 {A strong square for the knight.} 7. Nxd4 Bd7 {Protects the knight on c6 again and breaks the pin.} )
+      4... Nf6 {Develops and attacks e4.} 5. Nxc6
+      ( 5. Nc3 {Protects e4.} Bb4 {[%cal Gb4c3] Pins the protector.} 6. Nxc6 bxc6 7. Bd3 d5 {Black strikes back in the center.} 8. exd5 cxd5 9. O-O O-O {Black has nothing to fear.} )
+      5... bxc6 {Black takes back toward the center.} 6. e5 {Attacks the knight.}
+      Qe7 {The pawn is pinned, because White's king is behind it. White has to protect it.} 7. Qe2 Nd5 8. c4 {Chases the knight.}
+      Ba6 {[%cal Ga6e2] Pins the pawn on c4 to the queen, so the knight can stay for now.}
+  - id: kings-gambit
+    title: Against the King's Gambit
+    pgn: |
+      {White offers a pawn on the second move to open lines. Black takes it and then answers in the center.}
+      1. e4 e5 2. f4 exf4 {Takes the pawn.} 3. Nf3 {Prevents a queen check on h4.}
+      ( 3. Bc4 {White allows a check and hopes for quick development.} Nf6 {Develops and attacks e4.} 4. Nc3 c6 {Prepares to attack the bishop and the center with the d-pawn.} )
+      3... d5 {Opens the center, where White's king is still standing.} 4. exd5 Nf6 {Develops. The pawn on d5 can wait.}
+      5. Bc4 Nxd5 {The knight takes back and protects f4.} 6. O-O Be7 {Gets ready to castle.}
+      7. Bxd5 Qxd5 8. Nc3 {Attacks the queen.} Qd8 {Back home and safe. Black has both bishops, and White's king has lost a pawn in front of it.}

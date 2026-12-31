@@ -1,0 +1,34 @@
+id: checkmates
+name: First checkmates
+group: more
+order: 11
+level: beginner to 1000
+about: "How to finish the game when the other king is alone. Other moves may work too, but these lines show the method."
+lessons: [cm-queen, cm-rook]
+positions: [queen-mate, rook-mate, two-bishops]
+lines:
+  - id: two-rooks
+    title: Two rooks, like a ladder
+    fen: 8/8/8/4k3/R7/8/8/1R2K3 w - - 0 1
+    pgn: |
+      {[%csl Ga4] The rook on a4 keeps the black king from coming down the board. The other rook will push it up, one row at a time.}
+      1. Rb5+ {The king has to go up, because the other rook guards the row below.} Ke6
+      ( 1... Kd6 2. Ra6+ Kc7 {The king comes close to the rooks. The next check from the b-file would lose a rook.} 3. Rh5 {When the king comes near, a rook moves to the far side of the board.} Kb7 {Attacks the other rook.} 4. Rg6 {It goes to the far side as well, on a file of its own.} Kc7 {Now the king is far away, and the ladder can go on.} 5. Rh7+ Kd8 6. Rg8# {The king could not get back in time.} )
+      2. Ra6+ {The rooks take turns.} Kf7 3. Rb7+ Kg8 {The king is on the last row.} 4. Ra8# {One rook gives check, and the other guards the row below.}
+  - id: queen
+    title: King and queen
+    fen: 8/1k6/5Q2/8/8/4K3/8/8 w - - 0 1
+    pgn: |
+      {The queen keeps the black king on the last two rows. It cannot give checkmate alone, so the white king has to come and help.}
+      1. Kd4 {The queen can stay where she is.} Kc7 2. Kc5 {The kings are close now.} Kd7
+      3. Qf7+ {Pushes the king to the edge.} Kc8 4. Kc6 {The white king takes away the squares in front of the black king. Black can still move, so it is not stalemate.} Kb8
+      5. Qb7# {The queen stands right next to the king, and the white king protects it.}
+  - id: rook
+    title: King and rook
+    fen: 8/8/8/1k6/3R4/3K4/8/8 w - - 0 1
+    pgn: |
+      {The rook builds a box around the black king. White makes the box smaller step by step and keeps the rook protected.}
+      1. Rc4 {[%csl Gc4] The box gets smaller. The king protects the rook.} Kb6 2. Kc3 {The rook is doing its job, so the king comes closer.} Kb5
+      3. Kb3 {The king still protects the rook.} Ka5 4. Rb4 {Now the black king is stuck on the a-file.} Ka6
+      5. Ka4 {The white king follows.} Ka7 6. Ka5 Ka8 7. Kb6 {The black king has one square left. White needs to leave it that square until the checkmate is ready.} Kb8
+      8. Rc4 {A waiting move. The king has to go back to the corner.} Ka8 9. Rc8# {The rook checks along the last row, and the white king guards the way out.}

@@ -2,6 +2,12 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.14.0
+
+In progress.
+
+- 13 ready-made playbooks with 52 lines: openings for White, defenses for Black, opening traps, first checkmates, and pawn and rook endgames. Read them, or practice them with the coach, who explains the moves. They are below your own playbooks and can be hidden. To change one, make a copy. They take the place of the example playbook. If you added that one, you keep it.
+
 ## 0.13.0
 
 Eight new opponents who play like people, a Statistics page that shows what you are good at, and notebooks that you can practice. They are now called playbooks.
