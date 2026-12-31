@@ -26,8 +26,8 @@ const opponent = (id: string, name: string, rating: number, level: Partial<Human
 /** From the weakest to the strongest. */
 export const GAUNTLET: Opponent[] = [
   opponent('benny', 'Benny', 700, { ask: 700, care: 0.035, failing: 'hanging', much: 0.45 }, {
-    blurb: 'Plays fast, attacks early and does not look back.',
-    habits: ['Puts a bishop on c4 and hopes for an attack on f7', 'Goes after your pieces before his own are out'],
+    blurb: 'Attacks early and does not look back.',
+    habits: ['Puts a bishop on c4 and hopes for an attack on f7', 'Jumps to g5 with his knight when f7 is weak'],
     mistake: 'Leaves pieces unprotected', beat: 'After every move of his, look at each of his pieces and ask what protects it. Sooner or later one of them is free.', lesson: 'wm-safety', theme: 'hangingPiece',
     own: {
       w: [o('Italian Game', 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5', 'e4 e5 Nf3 d6 Bc4 Nf6 Nc3', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4'), o('Bishop on c4 against the Sicilian', 'e4 c5 Bc4 Nc6 Nf3 e6 O-O', 'e4 c5 Bc4 e6 Nf3 d5 exd5'), o('French and Caro-Kann, Exchange', 'e4 e6 d4 d5 exd5 exd5 Nf3', 'e4 c6 d4 d5 exd5 cxd5'), o('Scandinavian', 'e4 d5 exd5 Qxd5 Nc3')],
@@ -35,8 +35,8 @@ export const GAUNTLET: Opponent[] = [
     }
   }),
   opponent('cleo', 'Cleo', 900, { ask: 750, care: 0.033, failing: 'mate', much: 5 }, {
-    blurb: 'Castles, forgets about her king, and never gives it a way out.',
-    habits: ['Leads with the queenside knight', 'Leaves the pawns in front of her king where they are'],
+    blurb: 'Busy with her own plans, and forgets about her king.',
+    habits: ['Leads with the queenside knight', 'Brings her queen out early as Black'],
     mistake: 'Overlooks threats of checkmate', beat: 'Point your pieces at her king, and look at every check. Watch her back rank most of all: when nothing guards it, a rook or queen there can end the game.', lesson: 'cm-back-rank', theme: 'backRankMate',
     own: {
       w: [o('Vienna Game', 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 d4', 'e4 e5 Nc3 Nc6 Bc4 Nf6 d3 Bc5', 'e4 e5 Nc3 Bc5 Nf3 d6 Bc4'), o('Closed Sicilian', 'e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6', 'e4 c5 Nc3 d6 g3 Nc6 Bg2'), o('French, Classical', 'e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7', 'e4 e6 d4 d5 Nc3 Bb4 e5'), o('Caro-Kann, Two Knights', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4'), o('Scandinavian', 'e4 d5 exd5 Qxd5 Nc3 Qa5 d4')],
@@ -45,7 +45,7 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('walt', 'Walt', 1050, { ask: 800, care: 0.035, failing: 'fork', much: 12, depth: 4, nodes: 60000 }, {
     blurb: 'Builds the same solid wall in every game and stops looking once it stands.',
-    habits: ['Plays the same setup whatever you do', 'Rarely attacks first'],
+    habits: ['Plays the same setup whatever you do', 'Puts his pawns on c6 and d5 as Black'],
     mistake: 'Walks into forks', beat: 'Look for squares where one of your pieces attacks two of his. Knights are best at it, because they jump over his pawns.', lesson: 'wm-fork', theme: 'fork',
     own: {
       w: [o('London System', 'd4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2', 'd4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2 e6 Ngf3', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3', 'd4 Nf6 Bf4 e6 e3 c5 c3 d5 Nd2', 'd4 Nf6 Bf4 d5 e3 c5 c3', 'd4 f5 Bf4 Nf6 e3 e6 Nf3', 'd4 e6 Bf4 d5 e3', 'd4 d6 Bf4 Nf6 e3 g6 Nf3')],
@@ -54,7 +54,7 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('zara', 'Zara', 1200, { ask: 900, care: 0.03, failing: 'king', much: 0.05, style: 'attack', taste: 0.8 }, {
     blurb: 'Throws everything at your king and has no time to bring her own to safety.',
-    habits: ['Offers a pawn in the first moves', 'Almost never castles'],
+    habits: ['Offers a pawn in the first moves', 'Rarely castles'],
     mistake: 'Leaves her king in the center', beat: 'Get your pieces out and castle. Then open the center with a pawn, because her king is still standing there.', lesson: 'op-king', theme: 'mateIn2',
     own: {
       w: [o("King's Gambit", 'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5', 'e4 e5 f4 exf4 Nf3 d6 d4 g5 h4', 'e4 e5 f4 exf4 Nf3 d5 exd5 Nf6 Bc4', 'e4 e5 f4 Bc5 Nf3 d6 Nc3 Nf6 Bc4', 'e4 e5 f4 d5 exd5 e4 d3', 'e4 e5 f4 Nc6 Nf3'), o('Sicilian, Grand Prix Attack', 'e4 c5 Nc3 Nc6 f4 g6 Nf3 Bg7 Bc4', 'e4 c5 Nc3 d6 f4 Nc6 Nf3', 'e4 c5 Nc3 e6 f4 d5 Nf3'), o('French and Caro-Kann, Advance', 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3', 'e4 c6 d4 d5 e5 Bf5 h4')],
@@ -63,7 +63,7 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('ivan', 'Ivan', 1350, { ask: 1400, care: 0.09, failing: 'lines', much: 8, depth: 4, nodes: 60000 }, {
     blurb: 'Likes slow, clever positions and does not look along the open lines.',
-    habits: ['Starts on the side of the board', 'Keeps his pawns together and waits'],
+    habits: ['Opens with his c-pawn instead of a center pawn', 'Starts with a small step to e6 as Black'],
     mistake: 'Overlooks attacks along lines', beat: 'Put your bishops, rooks and queen on open lines. When two of his pieces, or a piece and his king, stand on the same line, look for a pin, a skewer or a discovered attack.', lesson: 'tp-pin', theme: 'pin',
     own: {
       w: [o('English Opening', 'c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2 Nb6 O-O', 'c4 e5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6', 'c4 c5 Nf3 Nf6 Nc3 Nc6 g3 g6 Bg2 Bg7', 'c4 Nf6 Nc3 e6 Nf3 d5 d4 Be7 Bg5', 'c4 Nf6 Nc3 g6 g3 Bg7 Bg2 O-O', 'c4 e6 Nc3 d5 d4 Nf6 Nf3', 'c4 c6 Nf3 d5 g3', 'c4 d5 cxd5 Qxd5 Nc3')],
@@ -72,7 +72,7 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('mabel', 'Mabel', 1500, { ask: 1800, care: 0.22, failing: 'ahead', much: -0.1, sees: 0.1, depth: 5, nodes: 100000, style: 'trade', taste: 0.4 }, {
     blurb: 'Plays well until she is winning. Then she thinks the work is done.',
-    habits: ['Opens the center early and trades pieces', 'Plays on quickly once she is ahead'],
+    habits: ['Opens the center early and trades pieces', 'Copies your first moves when you open with your king pawn'],
     mistake: 'Gets careless when she is ahead', beat: 'Do not give up when you are behind. Keep pieces on the board, set small problems, and check every move of hers for a gift.', lesson: 'ta-defense', theme: 'equality',
     own: {
       w: [o('Scotch Game', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Bc5 Be3 Qf6 c3 Nge7', 'e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4'), o('Open Sicilian', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2', 'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3', 'e4 c5 Nf3 e6 d4 cxd4 Nxd4 Nc6 Nc3'), o('French and Caro-Kann, Exchange', 'e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3', 'e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3'), o('Scandinavian', 'e4 d5 exd5 Qxd5 Nc3 Qa5 d4')],
@@ -81,7 +81,7 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('kofi', 'Kofi', 1700, { ask: 1900, care: 0.18, failing: 'endgame', much: -0.1, sees: 0.06, depth: 5, nodes: 100000, style: 'active', taste: 0.4 }, {
     blurb: 'Knows his openings and is dangerous with many pieces on the board. He has never studied an endgame.',
-    habits: ['Plays main lines, and plays them well', 'Keeps the pieces on and goes for activity'],
+    habits: ['Plays main lines, and plays them well', 'Puts his pieces where they have the most to do'],
     mistake: 'Plays endgames badly', beat: 'Trade pieces when the trade is fair, above all the queens. Then bring your king out before he does.', lesson: 'pe-king', theme: 'endgame',
     own: {
       w: [o('Ruy Lopez', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3', 'e4 e5 Nf3 Nc6 Bb5 Nf6 d3 Bc5 c3 O-O O-O', 'e4 e5 Nf3 Nc6 Bb5 d6 d4 Bd7 Nc3', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3'), o('Open Sicilian', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3', 'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3 e5 Ndb5 d6', 'e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6 Bd3'), o('French, Classical', 'e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5', 'e4 e6 d4 d5 Nc3 Bb4 e5 c5 a3'), o('Caro-Kann, Advance', 'e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5 O-O')],
@@ -90,7 +90,7 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('ingrid', 'Ingrid', 1900, { ask: 2200, care: 0.17, failing: 'behind', much: -0.45, sees: 0.06, depth: 6, nodes: 200000, style: 'squeeze', taste: 0.4 }, {
     blurb: 'Outplays you quietly when things go her way. When they do not, she loses her patience.',
-    habits: ['Puts her bishop on the long diagonal and presses', 'Stops your plans before she starts her own'],
+    habits: ['Puts her bishop on the long diagonal and presses', 'Leaves your pieces few squares to go to'],
     mistake: 'Goes wrong under pressure', beat: 'Take the first small advantage and keep it. Do not hurry, and do not let her trade her way out. She makes it worse herself.', lesson: 'st-two-weaknesses', theme: 'quietMove',
     own: {
       w: [o('Catalan Opening', 'd4 Nf6 c4 e6 g3 d5 Bg2 Be7 Nf3 O-O O-O dxc4 Qc2 a6 Qxc4 b5 Qc2 Bb7', 'd4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O', 'd4 Nf6 c4 e6 g3 Bb4 Bd2'), o("King's Indian and Grünfeld", 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O', 'd4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Nf3'), o('Slav', 'd4 d5 c4 c6 Nf3 Nf6 e3 Bf5 Nc3 e6 Nh4'), o("Queen's Gambit Accepted", 'd4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O'), o('Dutch', 'd4 f5 g3 Nf6 Bg2 e6 Nf3')],

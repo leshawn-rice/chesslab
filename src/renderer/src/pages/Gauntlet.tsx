@@ -23,10 +23,10 @@ function Study({ bot }: { bot: Opponent }) {
   const { courses } = useApp()
   const lesson = courses.flatMap((c) => c.lessons).find((l) => l.id === bot.lesson)
   return (
-    <div className="row wrap">
-      {lesson && <Link className="btn sm" to={`/lesson/${lesson.id}`}>Lesson: {lesson.title}</Link>}
-      {bot.theme && <Link className="btn sm quiet" to={`/puzzles?theme=${bot.theme}`}>Puzzles about it</Link>}
-    </div>
+    <p className="row wrap small" style={{ columnGap: 16, rowGap: 0 }}>
+      {lesson && <Link className="link" to={`/lesson/${lesson.id}`}>Lesson: {lesson.title}</Link>}
+      {bot.theme && <Link className="link" to={`/puzzles?theme=${bot.theme}`}>Puzzles about it</Link>}
+    </p>
   )
 }
 
@@ -85,7 +85,7 @@ function Ladder() {
         <div className="card stack" style={{ gap: 16 }} data-testid="opponent">
           <div className="row" style={{ gap: 14 }}><Badge bot={bot} size="lg" /><div><h2>{bot.name}</h2><p className="muted num">Rated about {bot.rating}</p></div></div>
           <div className="stack" style={{ gap: 6 }}><h3 className="eyebrow">Habits</h3><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{bot.habits.map((h) => <li key={h}>{h}</li>)}</ul></div>
-          <div className="stack" style={{ gap: 6 }}><h3 className="eyebrow">Openings against your {color === 'w' ? 'White' : 'Black'}</h3><p className="small">{bot.own[color === 'w' ? 'b' : 'w'].map((o) => o.name).join(', ')}</p></div>
+          <div className="stack" style={{ gap: 6 }}><h3 className="eyebrow">Openings when you play {color === 'w' ? 'White' : 'Black'}</h3><p className="small">{bot.own[color === 'w' ? 'b' : 'w'].map((o) => o.name).join(', ')}</p></div>
           <div className="stack" style={{ gap: 6 }}><h3 className="eyebrow">Typical mistake</h3><p className="small"><b>{bot.mistake}.</b> {bot.beat}</p><Study bot={bot} /></div>
           {standing.open ? (
             <>
