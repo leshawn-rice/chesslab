@@ -42,6 +42,13 @@ describe('blunders in a row', () => {
   })
 })
 
+describe('the accuracy chart', () => {
+  it('names a day once when all games of a point are from that day', () => {
+    const line = stats(Array.from({ length: 90 }, () => make(3, 80))).line
+    expect(new Set(line.map((x) => x.label))).toEqual(new Set(['Dec 25, 3 games']))
+  })
+})
+
 describe('advice', () => {
   it('says when there are too few games', () => {
     expect(stats([make(1, 80), make(2, 80)]).advice.text).toContain('Not enough games yet. This needs at least 5 analyzed games from the last 30 days, and there are 2.')

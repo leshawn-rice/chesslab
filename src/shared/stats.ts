@@ -428,7 +428,7 @@ export function buildStats({ games, attempts, days, now, level }: { games: Playe
   const accurate = seen.filter((g) => g.found.accuracy !== null)
   const step = Math.ceil(accurate.length / MOST_POINTS) || 1
   const line = Array.from({ length: Math.ceil(accurate.length / step) }, (_, i) => accurate.slice(i * step, (i + 1) * step)).map((part) => ({
-    label: part.length === 1 ? dayOf(part[0].game.createdAt) : `${dayOf(part[0].game.createdAt)} to ${dayOf(part.at(-1)!.game.createdAt)}, ${part.length} games`, value: Math.round(mean(part.map((g) => g.found.accuracy!)))
+    label: part.length === 1 ? dayOf(part[0].game.createdAt) : `${spanOf(part[0].game.createdAt, part.at(-1)!.game.createdAt)}, ${part.length} games`, value: Math.round(mean(part.map((g) => g.found.accuracy!)))
   }))
 
   const group = (key: (g: PlayedGame) => string): Group[] => [...groupBy(here, key)].map(([label, list]) => {
