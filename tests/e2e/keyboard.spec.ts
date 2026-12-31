@@ -40,8 +40,8 @@ test('a game can be started and played without a mouse', async () => {
   await press('Tab', 'Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Play' })).toBeFocused()
   await expect(page).toHaveTitle('Play - ChessLab')
-  // The link for copying a player comes first, then the opponents, which are one stop.
-  await press('Tab', 'Tab')
+  // The links to the gauntlet and for copying a player come first, then the opponents, which are one stop.
+  await press('Tab', 'Tab', 'Tab')
   const pip = page.getByRole('button', { name: /^Pip/ })
   for (let i = 0; i < 20 && !(await pip.evaluate((e) => e === document.activeElement)); i++) await press('ArrowUp')
   await expect(pip).toBeFocused()
