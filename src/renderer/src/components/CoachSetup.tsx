@@ -7,7 +7,7 @@ import { EasyCoach } from './EasyCoach'
 import { ModelPicker } from './ModelPicker'
 import { useKept } from './useKept'
 
-type Form = { url: string; model: string; status: { kind: string; text: string } | null; busy: boolean } | null
+type Form = { url: string; model: string; status: { kind: string; text: string } | null; busy: boolean; /** The person changed something. */ chosen?: boolean } | null
 const NO_FORM: Form = null
 
 /** The coach's language model: the easy way first, and everything else for people who know what they want. */
@@ -40,9 +40,8 @@ function OwnModel() {
   useEffect(() => () => setForm((now) => {
     if (!now || now.busy) return now
     const { coachUrl, coachModel } = saved.current
-    // Without a model yet, the form starts with one that is already here, and nobody chose that.
-    const same = coachModel ? now.url === (coachUrl || LLAMA_CPP) && now.model === coachModel : now.url === LLAMA_CPP
-    return same ? null : { ...now, status: null }
+    const same = now.url === (coachUrl || LLAMA_CPP) && now.model === (coachModel ?? '')
+    return same || !now.chosen ? null : { ...now, status: null }
   }), [setForm])
 
   const turnOn = async () => {
@@ -52,17 +51,16 @@ function OwnModel() {
       await setSetting('coachUrl', coach.url)
       await setSetting('coachModel', coach.model)
       const answer = await api('coach:explain', { fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3', played: 'Nf6', best: 'g6', evalBefore: '+0.2', evalAfter: '+M1', reply: 'h5f7' })
-      change({ busy: false, status: { kind: 'good', text: `The coach is on, and it said: “${answer}”` } })
+      change({ status: { kind: 'good', text: `The coach is on, and it said: “${answer}”` } })
     } catch (e) {
       // Keep whatever worked before.
-      await setSetting('coachUrl', before[0])
-      await setSetting('coachModel', before[1])
-      change({ busy: false, status: { kind: 'bad', text: `${(e as Error).message}${before[1] ? ' The model you used before is on again.' : ''}` } })
-    }
+      const back = await setSetting('coachUrl', before[0]).then(() => setSetting('coachModel', before[1])).then(() => true, () => false)
+      change({ status: { kind: 'bad', text: `${(e as Error).message}${before[1] && back ? ' The model you used before is on again.' : ''}` } })
+    } finally { change({ busy: false }) }
   }
   return (
     <>
-      <ModelPicker use="coach" url={coach.url} model={coach.model} onChange={change} />
+      <ModelPicker use="coach" url={coach.url} model={coach.model} onChange={(next, auto) => change(auto ? next : { ...next, chosen: true })} />
       {status && <div className={`note ${status.kind}`} role="status">{status.text}</div>}
       <div className="row">
         <button className="btn primary" disabled={busy || !coach.model} onClick={turnOn}>{busy ? 'Testing…' : on ? 'Save and test' : 'Turn on and test'}</button>

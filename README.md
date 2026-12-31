@@ -65,7 +65,7 @@ ChessLab uses the internet for videos, online models, importing games and downlo
 
 You can share your finished games against the built-in bots with ChessLab's developers, who use them to check how strong the bots are. This is off, and ChessLab never asks for it. To read what is sent, where it goes and how long it is kept, open **What ChessLab sends, and when** under **Privacy** in Settings. The page behind the link there shows the exact text of each game, and turns sharing on only after you type a word.
 
-**Progress and backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** there. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
+**Progress and backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** there. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring, clearing or undoing, ChessLab saves a copy of your data in the `backups` folder next to that file.
 
 ## Run it from the source
 

@@ -11,7 +11,7 @@ const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('
 export function UndoNote({ said, label, busy, onUndo }: { said: string; label: string; busy: boolean; onUndo: () => void }) {
   return (
     <div className="note good" role="status" style={{ overflowWrap: 'anywhere' }}>{said}
-      <div className="row wrap" style={{ marginTop: 10 }}><button className="btn sm" disabled={busy} onClick={onUndo}>{label}</button><span className="small grow">This brings back what you had before. Anything you did since then is lost.</span></div>
+      <div className="row wrap" style={{ marginTop: 10 }}><button className="btn sm" disabled={busy} onClick={onUndo}>{label}</button><span className="small grow">This brings back what you had before. ChessLab saves a copy of what you have now first.</span></div>
     </div>
   )
 }
@@ -48,7 +48,7 @@ export function BackupSettings() {
     await reload()
     return { kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''}${models.length ? ` Choose ${models.join(' and ')} again where you use ${models.length === 1 ? 'it' : 'them'}, because a backup cannot choose model files.` : ''} What you had before is saved in ${copy}.` }
   })
-  const undo = () => run(async () => { await api('backup:undo'); setUndoable(null); forget('coach-form'); await reload(); return { kind: 'good', text: 'Everything is back to how it was.' } })
+  const undo = () => run(async () => { const { copy } = await api('backup:undo'); setUndoable(null); forget('coach-form'); await reload(); return { kind: 'good', text: `Everything is back to how it was. What you had until now is saved in ${copy}.` } })
   return (
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Backup</h2>
