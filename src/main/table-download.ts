@@ -10,12 +10,14 @@ export type TableEntry = [string, number, string]
 export const TABLES_HOST = 'https://tablebase.lichess.ovh/tables/standard'
 type Fetch = (url: string, init: RequestInit) => Promise<Response>
 class DownloadError extends Error {}
+/** With nothing arriving for this long, the connection counts as lost. */
+const SILENCE = 30000
 
 export class TableDownload {
   private running: AbortController | null = null
   private bytes = 0
   private problem: string | null = null
-  constructor(private readonly folder: string, private readonly net: Fetch, private readonly host = TABLES_HOST, private readonly list = files as TableEntry[]) {}
+  constructor(private readonly folder: string, private readonly net: Fetch, private readonly host = TABLES_HOST, private readonly list = files as TableEntry[], private readonly silence = SILENCE) {}
 
   private has([name, size]: TableEntry): boolean {
     const path = join(this.folder, name)
@@ -43,19 +45,7 @@ export class TableDownload {
       const [name, size, sha] = f
       if (this.has(f)) continue
       signal.throwIfAborted()
-      const res = await this.net(`${this.host}/3-4-5-${name.endsWith('w') ? 'wdl' : 'dtz'}/${name}`, { signal, credentials: 'omit' })
-      if (!res.ok || !res.body) throw new DownloadError(`The server answered with an error (${res.status}). Try again later.`)
-      const parts: Uint8Array[] = []
-      this.bytes = 0
-      const reader = res.body.getReader()
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        this.bytes += value.length
-        if (this.bytes > size) { await reader.cancel(); break }
-        parts.push(value)
-      }
-      const data = Buffer.concat(parts)
+      const data = await this.fetchOne(f, signal)
       signal.throwIfAborted()
       if (this.bytes !== size || createHash('sha256').update(data).digest('hex') !== sha) throw new DownloadError('A file arrived damaged, so it was not kept. Try again.')
       // Written under another name first, so that a half-written file never counts.
@@ -64,6 +54,28 @@ export class TableDownload {
       renameSync(`${path}.part`, path)
       this.bytes = 0
     }
+  }
+
+  private async fetchOne([name, size]: TableEntry, signal: AbortSignal): Promise<Buffer> {
+    const quiet = new AbortController()
+    let timer = setTimeout(() => quiet.abort(), this.silence)
+    try {
+      const res = await this.net(`${this.host}/3-4-5-${name.endsWith('w') ? 'wdl' : 'dtz'}/${name}`, { signal: AbortSignal.any([signal, quiet.signal]), credentials: 'omit' })
+      if (!res.ok || !res.body) throw new DownloadError(`The server answered with an error (${res.status}). Try again later.`)
+      const parts: Uint8Array[] = []
+      this.bytes = 0
+      const reader = res.body.getReader()
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        clearTimeout(timer)
+        timer = setTimeout(() => quiet.abort(), this.silence)
+        this.bytes += value.length
+        if (this.bytes > size) { await reader.cancel(); break }
+        parts.push(value)
+      }
+      return Buffer.concat(parts)
+    } finally { clearTimeout(timer) }
   }
 
   remove(): void {

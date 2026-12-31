@@ -45,13 +45,16 @@ async function download({ url, sha256 }, file) {
 const jobs = []
 if (!existsSync(`vendor/llama/${LLAMA.program}`))
   jobs.push((async () => {
+    const license = await fetch(`https://raw.githubusercontent.com/ggml-org/llama.cpp/${VERSION}/LICENSE`)
+    const words = await license.text()
+    if (!license.ok || !words.includes('MIT License')) throw new Error(`Instead of llama.cpp's license, something else arrived (${license.status}). Try again later.`)
     mkdirSync('vendor/llama', { recursive: true })
     const packed = `vendor/${LLAMA.file}`
     await download({ url: `https://github.com/ggml-org/llama.cpp/releases/download/${VERSION}/${LLAMA.file}`, sha256: LLAMA.sha256 }, packed)
     // The Linux archive has everything in one folder, which is left out here.
     execFileSync(windows ? `${process.env.SystemRoot}\\System32\\tar.exe` : 'tar', ['-xf', packed, '-C', 'vendor/llama', ...(windows ? [] : ['--strip-components=1'])])
     rmSync(packed)
-    writeFileSync('vendor/llama/LICENSE-llama.cpp', await (await fetch(`https://raw.githubusercontent.com/ggml-org/llama.cpp/${VERSION}/LICENSE`)).text())
+    writeFileSync('vendor/llama/LICENSE-llama.cpp', words)
     console.log(`llama.cpp ${VERSION} is in vendor/llama`)
   })())
 if (process.argv.includes('--model') && !existsSync(MODEL.file))

@@ -22,6 +22,8 @@ export class LlamaServer {
   private proc: ChildProcess | null = null
   private running: { model: string; alone: boolean; ready: Promise<{ url: string; key: string }> } | null = null
   private idle: NodeJS.Timeout | undefined
+  /** Goes up with each stop, so that a start that was under way notices. */
+  private stops = 0
 
   constructor(private readonly program: string, /** More arguments, for measuring. */ private readonly extra: string[] = []) {}
 
@@ -42,7 +44,9 @@ export class LlamaServer {
 
   private async start(model: string, alone: boolean): Promise<{ url: string; key: string }> {
     if (!existsSync(this.program)) throw new Error('llama.cpp is missing. Run node scripts/fetch-local-ai.mjs.')
+    const stops = this.stops, stopped = () => { if (this.stops !== stops) throw new Error('The language model was stopped while it was starting.') }
     const port = await freePort()
+    stopped()
     // A random key, so that other programs on the computer cannot use the server.
     const key = randomBytes(24).toString('hex')
     // Two cores stay free for Stockfish and the voice, which matters when a model does not fit on the graphics card.
@@ -59,8 +63,10 @@ ended ??= /failed to allocate|unable to allocate|out of (device )?memory|OutOf(D
       if (this.proc === proc) { this.proc = null; this.running = null }
     })
     for (const until = Date.now() + 180000; Date.now() < until; ) {
+      stopped()
       if (ended) throw new Error(`llama.cpp could not load ${basename(model)}: ${ended}`)
       const ok = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)
+      stopped()
       if (ok) return { url: `http://127.0.0.1:${port}/v1`, key }
       await new Promise((r) => setTimeout(r, 250))
     }
@@ -69,6 +75,7 @@ ended ??= /failed to allocate|unable to allocate|out of (device )?memory|OutOf(D
   }
 
   stop(): void {
+    this.stops++
     clearTimeout(this.idle)
     this.running = null
     const p = this.proc
