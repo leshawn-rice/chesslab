@@ -422,10 +422,17 @@ test('a repertoire can be built, branched, annotated, undone and imported', asyn
   await expect(tree).toContainText('same position as another line')
   await page.getByLabel('Your note on e4').fill('Back to the usual order.')
   // Looking at another move first does not lose the note.
+  await page.getByLabel('Your note on e4').blur()
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByLabel('Your note on e5')).toHaveValue('')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByLabel('Your note on e4')).toHaveValue('Back to the usual order.')
+  await button('Save note').click()
+  await expect(tree).toContainText('Back to the usual order.')
+  // Undo brings back the empty note, and nothing typed earlier is left in the field.
+  await button('Undo').click()
+  await expect(page.getByLabel('Your note on e4')).toHaveValue('')
+  await page.getByLabel('Your note on e4').fill('Back to the usual order.')
   await button('Save note').click()
   await expect(tree).toContainText('Back to the usual order.')
   await button('Difficult').click()
@@ -547,9 +554,13 @@ test('a repertoire of one line can be practiced again and again', async () => {
 
 test('Home names the opponent of an imported game', async () => {
   await page.evaluate((startFen) => (window as any).chesslab.invoke('games:save', {
-    id: 'imported', createdAt: '2026-12-31T10:00:00Z', updatedAt: '', botId: 'imported', botName: 'Anna vs. Ben', botRating: null, playerColor: 'w', side: 'b', startFen,
+    id: 'imported', createdAt: '2027-12-31T10:00:00Z', updatedAt: '', botId: 'imported', botName: 'Anna vs. Ben', botRating: null, playerColor: 'w', startFen,
     moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'], result: '1-0', ending: 'Imported', clock: null, timeLeft: null, assisted: false, evals: null
   }), new Chess().fen())
+  await page.reload()
+  await nav('Home')
+  await expect(page.getByText('Go through your latest game together', { exact: false })).toBeVisible()
+  await page.evaluate(() => (window as any).chesslab.invoke('games:side', 'imported', 'b'))
   await page.reload()
   await nav('Home')
   await expect(page.getByText('Go through your game against Anna together', { exact: false })).toBeVisible()

@@ -16,7 +16,7 @@ import { BoardNav } from '../components/BoardNav'
 import { MoveTree } from '../components/MoveTree'
 import { OpeningLine } from '../components/OpeningLine'
 import { Back, Segmented } from '../components/ui'
-import { forget, useKept } from '../components/useKept'
+import { forget, NOTE, useKept } from '../components/useKept'
 
 const NAME = { white: 'White', black: 'Black' }
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
@@ -153,13 +153,15 @@ function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: S
 
 /** A note that is not saved yet is still there after looking at another move. */
 function MoveNote({ move, onSave }: { move: RepMove; onSave: (note: string) => Promise<boolean> }) {
-  const key = `repertoire-note ${refOf(move)}`
+  const key = NOTE + refOf(move)
   const [text, setText] = useKept(key, move.note)
   const clean = text.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim()
+  // Without changes there is nothing to keep, so the field follows the saved note again.
+  const settle = () => { if (clean === move.note) forget(key) }
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <label className="field">Your note on {move.san}<textarea rows={2} maxLength={2000} value={text} placeholder="Why this move? What is the plan?" onChange={(e) => setText(e.target.value)} /></label>
-      {clean !== move.note && <button className="btn sm start" onClick={() => void onSave(clean).then((ok) => { if (ok) forget(key) })}>Save note</button>}
+      <label className="field">Your note on {move.san}<textarea rows={2} maxLength={2000} value={text} placeholder="Why this move? What is the plan?" onChange={(e) => setText(e.target.value)} onBlur={settle} /></label>
+      {clean !== move.note && <button className="btn sm start" onClick={() => void onSave(clean).then((ok) => { if (ok) forget(key, text) })}>Save note</button>}
     </div>
   )
 }

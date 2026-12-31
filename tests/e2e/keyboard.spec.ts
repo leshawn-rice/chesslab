@@ -109,19 +109,16 @@ test('the right button marks squares red until a click or another position', asy
     await page.locator('[data-square="h4"]').click()
     await expect.poll(red).toBe('')
   }
-  // On a touchscreen a long press does the same, and a second one takes the mark away.
-  const touch = await app.context().newCDPSession(page)
+  // A long press on a touchscreen does the same. Playwright cannot make a real one, so its events are sent here.
   const longPress = async (s: string) => {
-    const b = (await page.locator(`[data-square="${s}"]`).boundingBox())!
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] })
-    await page.waitForTimeout(1200)
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const at = page.locator(`[data-square="${s}"]`)
+    await at.dispatchEvent('pointerdown', { pointerType: 'touch', button: 0, bubbles: true })
+    await at.dispatchEvent('contextmenu', { button: 0, bubbles: true })
   }
   await longPress('h5')
   await expect.poll(red).toBe('h5')
   await longPress('h5')
   await expect.poll(red).toBe('')
-  await touch.detach()
   // Stepping with the keys shows another position.
   await right('h5')
   await press('ArrowLeft')

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 
 /**
- * Marks squares red with the right button, or a long press on a touchscreen. A second right-click takes the mark away, and a left click or a new position clears all of them.
+ * Marks squares red with the right button, or a long press with a finger or a pen. A second right-click takes the mark away, and a left click or a new position clears all of them.
  * `handlers` are options of react-chessboard. With `on` false nothing is marked.
  */
 export function useRedSquares(fen: string, on = true): {
@@ -13,7 +13,7 @@ export function useRedSquares(fen: string, on = true): {
   const pressed = useRef('')
   const touch = useRef(false)
   useEffect(() => {
-    const look = (e: PointerEvent) => { touch.current = e.pointerType === 'touch' }
+    const look = (e: PointerEvent) => { touch.current = e.pointerType !== 'mouse' && e.button === 0 }
     window.addEventListener('pointerdown', look, true)
     return () => window.removeEventListener('pointerdown', look, true)
   }, [])
