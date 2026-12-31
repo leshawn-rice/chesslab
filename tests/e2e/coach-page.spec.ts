@@ -23,6 +23,13 @@ test('the coach remembers the color, the style and the level', async () => {
   let app: ElectronApplication | undefined, page: Page
   const shots = process.env.CHESSLAB_SHOTS
   const snap = async (n: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(400); await page.screenshot({ path: join(shots, `coachpage-${n}.png`) }) } }
+  /** Playwright cuts off a zoomed window, so the window takes this picture itself. */
+  const snapWindow = async (n: string) => {
+    if (!shots) return
+    await page.waitForTimeout(400)
+    const png = await app!.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64'))
+    writeFileSync(join(shots, `coachpage-${n}.png`), Buffer.from(png, 'base64'))
+  }
   const open = async () => { app = await launchApp(env); page = await app.firstWindow() }
   const go = (to: string) => page.evaluate((x) => { location.hash = x }, to)
   const color = (name: string) => page.getByRole('group', { name: 'You play' }).getByRole('button', { name })
@@ -51,11 +58,18 @@ test('the coach remembers the color, the style and the level', async () => {
     // The board shows where it leads.
     await expect(page!.locator('[data-square="c4"] [data-piece="wB"]')).toBeVisible()
     await snap('opening')
+    await color('Random').click()
     await practice.selectOption({ label: 'A normal game' })
     await expect(color('Black')).toHaveAttribute('aria-pressed', 'true')
     await color('Random').click()
     await practice.selectOption({ label: 'Italian Game' })
     await expect(color('Random')).toHaveAttribute('aria-pressed', 'true')
+
+    // A level that was set by hand can follow the rating again.
+    await page!.getByRole('button', { name: /^Match my level/ }).click()
+    await expect(page!.getByRole('button', { name: /^Match my level/ })).toHaveCount(0)
+    await expect(level()).not.toHaveValue('1100')
+    await level().fill('1100')
 
     // With a model, a request in plain words fills the form, with the usual level and style.
     await page!.evaluate(async ([url, startFen]) => {
@@ -80,18 +94,20 @@ test('the coach remembers the color, the style and the level', async () => {
     await app!.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.setSize(940, 640); w.webContents.setZoomFactor(1.3) })
     await expect(page!.getByRole('button', { name: 'Start game' })).toBeInViewport({ ratio: 1 })
     expect(await page!.locator('.panel-body').evaluate((x) => x.scrollWidth - x.clientWidth)).toBe(0)
-    if (shots) {
-      await page!.waitForTimeout(400)
-      // Playwright cuts off a zoomed window, so the window takes this picture itself.
-      const png = await app!.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64'))
-      writeFileSync(join(shots, 'coachpage-small.png'), Buffer.from(png, 'base64'))
-    }
+    await snapWindow('small')
+    await go('/play')
+    await page!.getByRole('group', { name: 'Clock' }).getByRole('button', { name: 'Custom' }).click()
+    await page!.getByLabel('Seconds per move').scrollIntoViewIfNeeded()
+    await expect(page!.getByLabel('Seconds per move')).toBeInViewport({ ratio: 1 })
+    await snapWindow('clock')
+    await go('/coach')
     await app!.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.setSize(1360, 920); w.webContents.setZoomFactor(1) })
     const mine = page!.getByRole('group', { name: 'Suggestions for you' }).getByRole('button').last()
     await mine.click()
     await expect(mine).toHaveAttribute('aria-pressed', 'true')
     await snap('suggested')
     await page!.getByRole('link', { name: 'Coach settings' }).click()
+    await expect(page!.getByText('It stays silent in your games against other bots.')).toBeVisible()
     const speak = page!.getByRole('group', { name: 'Speak comments aloud' })
     await speak.getByRole('button', { name: 'Off' }).click()
     await expect(speak.getByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true')

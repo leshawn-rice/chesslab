@@ -7,7 +7,7 @@ What is new in each version. The Release workflow puts the part about a version 
 In progress.
 
 - 13 ready-made playbooks with 52 lines: openings for White, defenses for Black, opening traps, first checkmates, and pawn and rook endgames. Read them, or practice them with the coach, who explains the moves. They are below your own playbooks and can be hidden. To change one, make a copy. They take the place of the example playbook. If you added that one, you keep it.
-- The Coach page has a board that shows what you are about to play, suggestions that fit you, and a way back to an unfinished game with the coach. It remembers which color you chose last, and how the coach plays and at what level. The coach's voice and language model are in Settings, under Coach.
+- The Coach page has a board that shows what you are about to play, suggestions that fit you, and a way back to an unfinished game with the coach. It remembers which color you chose last for a normal game, and how the coach plays and at what level. The coach's voice and language model are in Settings, under Coach.
 
 ## 0.13.0
 

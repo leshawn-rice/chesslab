@@ -27,6 +27,8 @@ export function CoachPage() {
   /** The rest of what the coach could have picked, and things to click when nothing matched. */
   const [more, setMore] = useState<Idea[]>([])
   const [offers, setOffers] = useState<Idea[]>([])
+  /** The color asked for in words or clicked for this game. "Something else" keeps it. */
+  const [wanted, setWanted] = useState<PlanDraft['color']>(null)
   /** What fits the person now. It stays the same while they choose. */
   const [forYou, setForYou] = useState<Idea[]>([])
   const on = canUseModel(settings)
@@ -45,9 +47,11 @@ export function CoachPage() {
   const level = levelFor(draft, usual)
   const side = sideFor(draft, choices, content)
   const says = describePlan(draft, choices, content, usual)
-  const change = (d: Partial<PlanDraft>) => { setDraft({ ...draft, ...d }); if ('opening' in d) { setRemark(''); setMore([]); setOffers([]) } }
+  const change = (d: Partial<PlanDraft>) => { setDraft({ ...draft, ...d }); if ('opening' in d) { setWanted(null); setRemark(''); setMore([]); setOffers([]) } }
   /** A choice made with the controls is there again next time. */
   const choose = (h: Partial<Habits>) => { change(h); setSetting('coachGame', JSON.stringify({ ...habits, ...h })).catch((e) => setError((e as Error).message)) }
+  /** A color for one opening is not a new habit. */
+  const chooseColor = (color: NonNullable<PlanDraft['color']>) => { if (draft.opening) change({ color }); else choose({ color }); setWanted(color) }
   const recent = games.flatMap((g) => g.plan?.opening ?? g.drill?.id ?? [])
   const ideas = (kind: Exclude<Broad, 'weakness'>, rating = usual, color: PlanDraft['color'] = null) => ideasFor(kind, content, choices, rating, recent, color)
   /** What the player loses the most by, as a kind of game. */
@@ -77,7 +81,7 @@ export function CoachPage() {
       }
       const kind = r.broad === 'weakness' ? await weakest() : r.broad
       const [first, ...rest] = ideas(kind, level ?? usual, r.draft.color)
-      setDraft(withHabits({ ...r.draft, level, opening: first.opening, position: first.position }, habits))
+      setDraft(withHabits({ ...r.draft, level, opening: first.opening, position: first.position }, habits)); setWanted(r.draft.color)
       setMore(rest)
       setRemark(without ? `${without} How about this instead?` : r.broad === 'weakness' ? (kind === 'any' ? 'I have not seen enough of your games to know your weak spots yet, so I picked something for your level.' : `Your games say ${{ opening: 'openings', middlegame: 'middlegames', endgame: 'endgames', tactics: 'sharp positions' }[kind]} need the most work.`) : 'I picked something that suits your level.')
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
@@ -127,7 +131,7 @@ export function CoachPage() {
             </select>
           </label>
           {forYou.length > 0 && <div className="row wrap" style={{ gap: 6 }} role="group" aria-label="Suggestions for you"><span className="small muted" style={{ flexBasis: '100%' }}>For you</span>{forYou.map((i) => <button key={i.title} className={`btn sm ${i.opening === draft.opening && i.position === draft.position ? 'on' : ''}`} aria-pressed={i.opening === draft.opening && i.position === draft.position} onClick={() => pick({ opening: i.opening, position: i.position })}>{i.title}</button>)}</div>}
-          {!draft.position && <div className="field">You play<Segmented fill label="You play" value={side} onChange={(c) => choose({ color: c })} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} /></div>}
+          {!draft.position && <div className="field">You play<Segmented fill label="You play" value={side} onChange={chooseColor} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} /></div>}
           <div className="plan-fields">
           <label className="field"><span className="row"><span className="grow">Coach’s level</span><b className="num">{level}</b></span>
             <input type="range" aria-label="Coach’s level" min={400} max={draft.style ? STYLE_LIMIT : 2200} step={draft.style ? 50 : 100} value={level} onChange={(e) => { const n = Number(e.target.value); choose({ level: n === usual ? null : n }) }} />
@@ -139,14 +143,15 @@ export function CoachPage() {
             </select>
           </label>
           </div>
+          {draft.level !== null && level !== usual && <button className="btn sm start" onClick={() => choose({ level: null })}>Match my level, about {Math.min(usual, draft.style ? STYLE_LIMIT : usual)}</button>}
           {draft.style && <p className="small muted">With a style, the coach plays at up to {STYLE_LIMIT}.</p>}
-          {!open && last && <p className="small muted">You can also <Link to={`/review/${last.id}`}>review your last game</Link> with the coach.</p>}
+          {last && <p className="small muted">You can also <Link to={`/review/${last.id}`}>review your last game</Link> with the coach.</p>}
         </div>
         <div className="panel-foot">
           {error && <div className="note bad" role="alert">{error}</div>}
           <div className="small" role="status">{remark && `${remark} `}{!offers.length && practice && says}
             {offers.length > 0 && <div className="row wrap" style={{ marginTop: 8, gap: 6 }}>{offers.map((o) => <button key={o.title} className="btn sm" onClick={() => pick({ opening: o.opening, position: o.position })}>{o.title}</button>)}</div>}
-            {more.length > 0 && <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => { const [next, ...rest] = more; setDraft({ ...draft, opening: next.opening, position: next.position }); setMore(rest); setRemark('How about this instead?') }}>Something else</button></div>}
+            {more.length > 0 && <div style={{ marginTop: 8 }}><button className="btn sm" onClick={() => { const [next, ...rest] = more; const picked = { opening: next.opening, position: next.position }; setDraft({ ...draft, ...picked, color: withHabits({ ...NOTHING, ...picked, color: wanted }, habits).color }); setMore(rest); setRemark('How about this instead?') }}>Something else</button></div>}
           </div>
           <button className="btn primary lg block" disabled={busy || !practice} onClick={() => void go()}>Start game</button>
         </div>
