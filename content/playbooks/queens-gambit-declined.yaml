@@ -30,6 +30,6 @@ lines:
     pgn: |
       {White builds the same setup against everything. Black attacks the center before it is finished.}
       1. d4 d5 2. Bf4 Nf6 3. e3 c5 {Attacks d4 at once.} 4. c3
-      ( 4. dxc5 {White takes the pawn.} e6 {Attacks it with the bishop on f8.} 5. b4 {White tries to keep it.} a5 {Attacks the pawn that holds the chain.} 6. c3 axb4 7. cxb4 b6 {Breaks the chain. White cannot hold everything.} )
+      ( 4. dxc5 {White takes the pawn.} e6 {Attacks it with the bishop on f8.} 5. Nf3 ( 5. b4 {White tries to keep it.} a5 {Attacks the pawn that holds the chain.} 6. c3 Nc6 {A second attacker looks at b4. White can hold the pawn for a while, but has to spend moves on it.} ) 5... Bxc5 {Black has the pawn back and a good bishop.} )
       4... Nc6 {More pressure on d4.} 5. Nd2 e6 6. Ngf3 Bd6 {Offers to trade White's best bishop.} 7. Bg3
       O-O {The king is safe.} 8. Bd3 b6 {The other bishop will come to b7 and look at e4.}

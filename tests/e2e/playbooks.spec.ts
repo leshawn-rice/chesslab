@@ -52,6 +52,7 @@ test('ready-made playbooks can be read, practiced, copied and hidden, and are ne
     await expect(button('Play Black')).toHaveAttribute('aria-pressed', 'true')
     await move('a2', 'a1')
     await expect(page.getByText('Ra1 is wrong here')).toBeVisible()
+    await expect(button('Show me')).toBeEnabled() // the wrong move stays on the board for a moment
     await expect(page.locator('[data-square="a2"] [data-piece]')).toBeVisible()
     await move('a2', 'a6')
     await expect(page.getByText('The rook guards this whole row', { exact: false })).toBeVisible()

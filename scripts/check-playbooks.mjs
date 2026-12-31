@@ -19,20 +19,20 @@ const dir = fileURLToPath(new URL('../content/playbooks/', import.meta.url))
 const books = readdirSync(dir).map((f) => parse(readFileSync(dir + f, 'utf8'))).filter((b) => !args.length || args.includes(b.id))
 if (!books.length) throw new Error(`No such playbook: ${args.join(', ')}`)
 
-/** Every move of a line with its variations, and whether it is marked as a mistake or follows one. */
+/** Every move of a line with its variations, and whether it is marked as a mistake or follows one by the same side. */
 function moves(line) {
   const out = [], open = []
-  let at = new Chess(line.fen).fen(), before = at, off = false, last = null
+  let at = new Chess(line.fen).fen(), before = at, off = '', last = null
   for (const [t] of line.pgn.replace(/\{[^}]*\}/g, ' ').matchAll(/[()]|\$\d+|[^\s()]+/g)) {
-    if (t === '(') { open.push([at, before, off]); at = before; off = last.wasOff; continue }
+    if (t === '(') { open.push([at, before, off]); at = before; off = last.off; continue }
     if (t === ')') { [at, before, off] = open.pop(); continue }
-    if (t[0] === '$') { if (['$2', '$4'].includes(t)) { last.marked = true; off = true } continue }
+    if (t[0] === '$') { if (['$2', '$4', '$6'].includes(t)) { last.marked = true; off += last.turn } continue }
     const san = t.replace(/^\d+\.+/, '')
     if (!san) continue
     const g = new Chess(at)
     before = at
     const m = g.move(san)
-    last = { fen: at, san: m.san, after: g.fen(), turn: m.color, marked: false, wasOff: off, over: g.isGameOver(), draw: g.isDraw() }
+    last = { off, fen: at, san: m.san, after: g.fen(), turn: m.color, marked: false, wasOff: off.includes(m.color), over: g.isGameOver(), draw: g.isDraw() }
     out.push(last)
     at = last.after
   }
@@ -59,9 +59,11 @@ await Promise.all(Array.from({ length: Math.min(jobs, fens.length) }, async () =
 let bad = 0
 /** Beyond this, a side wins either way. */
 const cap = (n) => Math.max(-900, Math.min(900, n))
+/** From here on a slower win is no mistake, and the losing side may try anything. */
+const WON = 250
 for (const m of list) {
   const { score, best } = seen.get(m.fen), then = m.over ? (m.draw ? 0 : 10000) : -seen.get(m.after).score, loss = cap(score) - cap(then)
-  const ok = m.marked ? loss >= 80 : loss <= (m.mine ? 60 : 90) && (!m.mine || then > -90)
+  const ok = m.marked ? loss >= 80 : loss <= (m.mine ? 60 : 90) && (!m.mine || then > -90) || m.wasOff || then >= WON || (!m.mine && score <= -WON)
   if (!ok) bad++
   if (!ok || verbose) console.log(`${ok ? 'ok ' : 'BAD'} ${m.at}: ${m.mine ? 'learner' : 'other side'} ${m.san}${m.marked ? ' (marked)' : ''} loses ${loss}, now ${then} (best ${new Chess(m.fen).move(best).san}) in ${m.fen}`)
 }

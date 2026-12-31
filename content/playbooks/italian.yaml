@@ -32,9 +32,9 @@ lines:
       {When Black answers with the second knight, White can attack f7 with two pieces at once.}
       1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 {Black attacks e4, but nothing guards g5 now.}
       4. Ng5 {[%cal Gg5f7,Gc4f7] Knight and bishop both attack f7.} d5 {The best answer. It blocks the bishop.}
-      ( 4... Bc5 {Black ignores the threat and plans an attack on f2.} 5. Bxf7+ {Wins a pawn, and the king can no longer castle.} Ke7 6. Bb3 {The bishop is safe, and f7 is still a weak square.} )
+      ( 4... Bc5 $6 {Black ignores the threat and plans an attack on f2. This is the Traxler Counterattack, and it can get wild.} 5. Bxf7+ {Wins a pawn, and the king can no longer castle.} Ke7 6. Bb3 {The bishop is safe, and f7 is still a weak square.} )
       5. exd5 Na5 {Attacks the bishop.}
-      ( 5... Nxd5 {It looks natural to take back, but the king is about to get into trouble.} 6. Nxf7 {White gives up the knight to pull the king out. This is called the Fried Liver Attack.} Kxf7 7. Qf3+ {A check that also attacks the knight on d5.} Ke6 {The king has to help protect the knight.} 8. Nc3 {A third piece attacks d5. White is a knight down, but Black's king stands in the middle of the board.} )
+      ( 5... Nxd5 $6 {It looks natural to take back, but the king is about to get into trouble.} 6. Nxf7 {White gives up the knight to pull the king out. This is called the Fried Liver Attack.} Kxf7 7. Qf3+ {A check that also attacks the knight on d5.} Ke6 {The king has to help protect the knight.} 8. Nc3 {A third piece attacks d5. White is a knight down, but Black's king stands in the middle of the board.} )
       6. Bb5+ {The check gets the bishop out of danger without losing time.} c6
       7. dxc6 bxc6 {Black attacks the bishop again.}
       8. Be2 {A safe square.} h6 {Chases the knight.}
@@ -46,7 +46,7 @@ lines:
       {Here White does not wait. The center opens early, so every move counts.}
       1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6
       5. d4 {Takes the center and attacks the bishop.} exd4 6. cxd4 Bb4+ {The check gives Black time to fight back.}
-      ( 6... Bb6 {Too slow. Without a check, the pawns can start to roll.} 7. d5 {Chases one knight.} Ne7 8. e5 {Chases the other.} Ng4 9. d6 {The pawn attacks the knight on e7 and opens the way for the bishop to f7.} )
+      ( 6... Bb6 $2 {Too slow. Without a check, the pawns can start to roll.} 7. d5 {Chases one knight.} Ne7 8. e5 {Chases the other.} Ng4 9. d6 {The pawn attacks the knight on e7 and opens the way for the bishop to f7.} )
       7. Bd2 {Blocks the check and offers a trade.} Bxd2+ 8. Nbxd2 d5 {Black has to break up the center now.}
       9. exd5 Nxd5 10. Qb3 {[%cal Gb3d5,Gb3b7] The queen lines up behind the bishop against d5, and it also looks at b7.} Nce7 {Protects the knight on d5.}
       11. O-O O-O 12. Rfe1 {White's pawn on d4 has no neighbors to protect it, but White's pieces are active in return.}
@@ -55,7 +55,7 @@ lines:
     pgn: |
       {Black pins a knight, and White moves it anyway. The trap is known as Légal's mate.}
       1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 4. Nc3 Bg4 {[%cal Yg4d1] The knight on f3 is pinned. If it moves, the bishop can take the queen.}
-      5. h3 {Asks the bishop what it wants to do.} Bh5 {The bishop keeps the pin, but nothing protects it here.}
-      6. Nxe5 {The knight moves in spite of the pin.} Bxd1 {Black takes the queen and gets checkmated.}
+      5. h3 {Asks the bishop what it wants to do.} Bh5 $2 {The bishop keeps the pin, but nothing protects it here.}
+      6. Nxe5 {The knight moves in spite of the pin.} Bxd1 $4 {Black takes the queen and gets checkmated.}
       ( 6... Nxe5 {Better. Black takes the knight.} 7. Qxh5 {White takes the bishop, which had no protection.} Nxc4 {Black seems to win a piece.} 8. Qb5+ {A check that also attacks the knight on c4.} c6 9. Qxc4 {White has the piece back and is a pawn ahead.} )
       7. Bxf7+ Ke7 {The only move.} 8. Nd5# {[%csl Gd5,Ge5,Gf7] The bishop and the two knights cover every square the king could go to.}

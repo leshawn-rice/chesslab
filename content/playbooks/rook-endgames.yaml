@@ -3,7 +3,7 @@ name: Rook endgames
 group: more
 order: 13
 level: 1200 to 2000
-about: "The positions with a name that every rook endgame comes down to, played from start to finish."
+about: "The famous positions that many rook endgames come down to, played from start to finish."
 lessons: [er-lucena, er-philidor, er-vancura]
 positions: [lucena, philidor, rook-cuts-king, short-side, rook-active]
 lines:

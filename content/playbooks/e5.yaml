@@ -15,7 +15,7 @@ lines:
       Nc6 {Protects e5 and develops.} 3. Bc4 {[%cal Rh5f7,Rc4f7] Now White threatens checkmate on f7.}
       g6 {Blocks the queen's way to f7 and chases it.} 4. Qf3 {The same threat again.}
       Nf6 {Blocks the second threat and develops.} 5. Ne2
-      ( 5. Qb3 {Attacks f7 for the third time.} Nd4 {Counterattack. The knight attacks the queen.} 6. Bxf7+ Ke7 7. Qc4 {Protects the bishop and c2.} b5 {The queen has to move, and it cannot keep both jobs. Black wins material.} )
+      ( 5. Qb3 $2 {Attacks f7 for the third time.} Nd4 {Counterattack. The knight attacks the queen.} 6. Bxf7+ Ke7 7. Qc4 {Protects the bishop and c2.} b5 {The queen has to move, and it cannot keep both jobs. Black wins material.} )
       5... Bg7 6. d3 d6 {Opens the way for the other bishop.} 7. Nbc3 Bg4 {The queen is attacked again. Black has caught up and has the easier game.}
   - id: italian
     title: Against the Italian Game

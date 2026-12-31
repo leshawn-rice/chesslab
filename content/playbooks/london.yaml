@@ -27,9 +27,11 @@ lines:
       1. d4 d5 2. Bf4 c5 3. e3 Nc6 4. c3 {Holds d4.} Qb6 {[%cal Rb6b2] Attacks the pawn on b2.}
       5. Qb3 {Protects b2 and offers a trade of queens.} c4 {Black gains space and chases the queen.}
       ( 5... Qxb3 6. axb3 {White's rook has an open file without having moved.} )
-      6. Qc2 {The queen still protects b2.} Nf6 7. Nf3 {Develops and watches e5.} g6
-      8. Nbd2 Bf5 {Attacks the queen. The pawn on g6 protects the bishop.}
-      9. Qc1 {Steps away and keeps an eye on b2.}
+      6. Qc2 {The queen still protects b2.} Nf6
+      ( 6... Bf5 $2 {Black offers the bishop to pull the queen away from b2.} 7. Qxf5 {White can take it.} Qxb2 {Now the rook on a1 is attacked.} 8. Qxd5 {White keeps taking. Even if the rook falls, White's queen and bishop become very active.} )
+      7. Nd2 {Develops and gets ready for a push of the e-pawn.} g6
+      8. e4 {White opens the center while Black's king is still there.} Nxe4 9. Nxe4 dxe4
+      10. Bxc4 {White has the pawn back, and the bishop looks at f7.}
   - id: kings-indian
     title: Against the bishop on g7
     pgn: |
