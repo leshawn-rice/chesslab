@@ -109,7 +109,7 @@ export class UciEngine {
   }
 
   private async start(): Promise<void> {
-    if (this.closed) throw new Error('ChessLab is closing.')
+    if (this.closed) throw new Error('This engine is no longer in use.')
     if (this.proc) return
     this.failure = null
     this.crashed = false

@@ -36,6 +36,22 @@ it('does not start the engine again for an interrupted analysis when ChessLab cl
   await Promise.allSettled([deep, asked])
   expect(inside('explorer').proc).toBeNull()
 })
+it('starts no engine again for a bot that was removed, nor a first one once ChessLab closes', async () => {
+  open()
+  const bot = { id: 'custom-1', name: 'Slow', kind: 'uci', command: process.execPath, args: [resolve('tests/fixtures/slow-engine.mjs')], moveTimeMs: 3000, options: {} } as unknown as Bot
+  const engines = (bots as unknown as { engines: Map<string, UciEngine> }).engines
+  const two = [bots.move(bot, undefined, START, []), bots.move(bot, undefined, START, [])]
+  const engine = engines.get('custom-1') as unknown as { proc: unknown; jobs: unknown[]; doing: unknown }
+  expect(engine.jobs).toHaveLength(1)
+  bots.forget('custom-1')
+  for (const r of await Promise.allSettled(two)) expect(r.status).toBe('rejected')
+  expect([engine.proc, engine.doing]).toEqual([null, null])
+  // A changed bot gets a new engine, which works.
+  expect((await bots.move({ ...bot, moveTimeMs: 5 } as Bot, undefined, START, [])).uci).toBe('e2e4')
+  bots.close()
+  await expect(bots.move({ ...bot, id: 'custom-2' } as Bot, undefined, START, [])).rejects.toThrow('ChessLab is closing')
+  expect(engines.has('custom-2')).toBe(false)
+})
 describe('Stockfish with many things to do', { timeout: 120000 }, () => {
   it('gives a review the same scores while a game, hints, questions and the analysis board go on', async () => {
     open()

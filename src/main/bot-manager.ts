@@ -109,6 +109,7 @@ export class BotManager {
   }
 
   private custom(bot: Extract<Bot, { kind: 'uci' }>): UciEngine {
+    if (this.closed) throw new Error('ChessLab is closing.')
     let e = this.engines.get(bot.id)
     if (!e) this.engines.set(bot.id, (e = new UciEngine({ command: bot.command, args: bot.args })))
     return e
@@ -116,7 +117,7 @@ export class BotManager {
 
   /** Drops a running engine so that changed settings take effect. */
   forget(id: string): void {
-    this.engines.get(id)?.stop()
+    this.engines.get(id)?.close()
     this.engines.delete(id)
   }
 
