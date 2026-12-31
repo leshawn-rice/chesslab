@@ -177,6 +177,12 @@ describe('skills', () => {
     // Without the engine's line nobody knows which it is.
     expect(study(fen, ['a2a3'], [{ cp: 20, best: 'a2a3' }, { cp: 20, best: 'd5d8' }]).skills).toMatchObject({ tactics: { moves: 0 }, strategy: { moves: 0 } })
   })
+  it('does not count taking back what was just taken', () => {
+    // White takes the knight on c6, and Black takes back.
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 15', back = ['d7c6', 'e1g1', 'g8f6']
+    const s = studyGame({ startFen: fen, moves: ['b5c6', 'd7c6'], evals: [{ cp: 30, best: 'b5c6', line: ['b5c6', ...back] }, { cp: 30, best: 'd7c6', line: back }, { cp: 30, best: 'e1g1', line: back.slice(1) }] } as never, 'b').skills
+    expect(s).toMatchObject({ tactics: { moves: 0 }, strategy: { moves: 1 } })
+  })
   it('adds up moves, not games, and compares with the days before', () => {
     const skill = (sum: number, moves: number) => ({ skills: { ...noSkills(), tactics: { sum, moves } } })
     const s = stats([make(1, 80, skill(900, 10)), make(2, 80, skill(0, 1)), make(3, 80)])
@@ -216,9 +222,10 @@ it('compares results with what both ratings predict', () => {
 })
 it('takes ratings from before each game, and none from games with hints', () => {
   const g = (id: string, day: number, more = {}) => ({ id, createdAt: ago(day), botId: 'pip', botRating: 600, playerColor: 'w', result: '1-0', moves: ['e2e4', 'e7e5'], assisted: false, ...more }) as unknown as GameRecord
-  const all = [g('c', 1), g('b', 2, { assisted: true }), g('a', 3)], r = ratingsBefore(all.map((game) => ({ game, color: 'w' as const })), all)
-  // Nothing is known before the first game.
-  expect([...r]).toEqual([['c', { mine: 620, theirs: 600 }]])
+  const rated = (n: number) => Array.from({ length: n }, (_, i) => g(`r${i}`, 20 - i)), of = (all: GameRecord[]) => [...ratingsBefore(all.map((game) => ({ game, color: 'w' as const })), all).keys()]
+  // The first games say too little about how strong someone is.
+  expect(of([g('c', 1), g('b', 2, { assisted: true }), ...rated(4)])).toEqual([])
+  expect(of([g('c', 1), g('b', 2, { assisted: true }), ...rated(5)])).toEqual(['c'])
 })
 it('sums up puzzles, without the ones that were asked again', () => {
   const a = (days: number, kind: string, ok: boolean, mine: number) => ({ at: ago(days), kind, ref: `${days}`, themes: [], ok, mine }) as unknown as Attempt

@@ -10,7 +10,7 @@ export function Meter({ label, name, value, usual = null, usualWord = 'usual', m
   return (
     <div className="meter" data-testid="meter">
       <div className="row small"><span className="grow">{label}</span><span className="num"><b>{value === null ? '–' : show(value)}</b>{usual !== null && <span className="muted"> · {usualWord} {show(usual)}</span>}</span></div>
-      <div className="track" role="img" aria-label={`${name}: ${value === null ? 'no moves yet' : show(value)}${usual === null ? '' : `, ${usualWord} ${show(usual)}`}`}>
+      <div className="track" role="img" aria-label={`${name}: ${value === null ? 'not enough moves yet' : show(value)}${usual === null ? '' : `, ${usualWord} ${show(usual)}`}`}>
         {value !== null && <i style={{ width: at(value) }} />}
         {usual !== null && <u style={{ left: at(usual) }} />}
       </div>
@@ -19,11 +19,11 @@ export function Meter({ label, name, value, usual = null, usualWord = 'usual', m
   )
 }
 
-export interface Column { label: string; value: number; usual: number | null; about: string }
+export interface Column { label: string; /** Null when there is too little behind it. */ value: number | null; usual: number | null; about: string }
 /** Columns side by side, with the one under the pointer spelled out below. The arrow keys read them one by one. */
 export function Columns({ label, axis, columns, height = 120 }: { label: string; axis: string; columns: Column[]; height?: number }) {
   const [over, setOver] = useState<number | null>(null)
-  const top = Math.max(1, ...columns.flatMap((c) => [c.value, c.usual ?? 0])), at = over ?? columns.reduce((best, c, i) => (c.value > columns[best].value ? i : best), 0)
+  const top = Math.max(1, ...columns.flatMap((c) => [c.value ?? 0, c.usual ?? 0])), at = over ?? columns.reduce((best, c, i) => ((c.value ?? -1) > (columns[best].value ?? -1) ? i : best), 0)
   const key = (e: React.KeyboardEvent) => {
     const to = { ArrowLeft: at - 1, ArrowDown: at - 1, ArrowRight: at + 1, ArrowUp: at + 1, Home: 0, End: columns.length - 1 }[e.key]
     if (to === undefined) return
@@ -35,8 +35,8 @@ export function Columns({ label, axis, columns, height = 120 }: { label: string;
       <div className="plot" role="slider" tabIndex={0} aria-label={label} aria-readonly aria-valuemin={1} aria-valuemax={columns.length} aria-valuenow={at + 1} aria-valuetext={`${columns[at].label}: ${columns[at].about}`} onKeyDown={key} onBlur={() => setOver(null)} onMouseLeave={() => setOver(null)}>
         {columns.map((c, i) => (
           <div key={c.label} className={i === at ? 'on' : ''} onMouseEnter={() => setOver(i)}>
-            <span className="space" style={{ height }}><i style={{ height: `${(100 * c.value) / top}%` }} />{c.usual !== null && <u style={{ bottom: `${(100 * c.usual) / top}%` }} />}</span>
-            <span className="small muted num">{c.label}</span>
+            <span className="space" style={{ height }}>{c.value !== null && <i style={{ height: `${(100 * c.value) / top}%` }} />}{c.usual !== null && <u style={{ bottom: `${(100 * c.usual) / top}%` }} />}</span>
+            <span className={`small num ${c.value === null ? 'faint' : 'muted'}`}>{c.label}</span>
           </div>
         ))}
       </div>

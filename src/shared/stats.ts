@@ -370,6 +370,8 @@ const dayOf = (at: string) => new Date(at).toLocaleDateString('en-US', { month: 
 const spanOf = (first: string, last: string) => { const [a, b] = [dayOf(first), dayOf(last)]; return a === b ? a : `${a} to ${b}` }
 /** Moves behind one point of a skill's line. With fewer it only shows luck. */
 const FEWEST_IN_POINT = 15
+/** With fewer moves than these, one good or bad move changes the number too much to show it. */
+export const FEWEST_IN_SKILL = 15, FEWEST_IN_QUALITY = 100, FEWEST_IN_STAGE = 50
 /** A skill over time. Games are taken together, oldest first, until there are enough moves for a point. */
 function skillLine(games: Reviewed[], skill: Skill, moves: number): Point[] {
   const enough = Math.max(FEWEST_IN_POINT, moves / MOST_POINTS), parts: { list: Reviewed[]; sum: number; moves: number }[] = []

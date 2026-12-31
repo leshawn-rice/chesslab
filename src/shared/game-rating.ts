@@ -5,7 +5,7 @@ import { myColor } from './insights'
 import { openingAt } from './opening-names'
 import { readPlacement } from './placement'
 import { likely, situations, tablesOf } from './played-like'
-import { neverRated, ratingHistory } from './rating'
+import { neverRated, ratingHistory, SETTLED } from './rating'
 import { winChance, type Evaluation } from './review'
 
 /** Fewer moves than this, not counting the opening book and decided positions, say too little. */
@@ -81,7 +81,7 @@ export function ratingsBefore(games: { game: GameRecord; color: 'w' | 'b' }[], e
   const shown = new Set(games.map((g) => g.game.id))
   own.forEach((g, i) => {
     const history = ratingHistory(own.slice(0, i), placed && placed.at <= g.createdAt ? placed : null)
-    if (shown.has(g.id) && (history.length > 1 || (placed?.rating !== undefined && placed.at <= g.createdAt))) out.set(g.id, { mine: history.at(-1)!, theirs: g.botRating! })
+    if (shown.has(g.id) && (history.length > SETTLED || (placed?.rating !== undefined && placed.at <= g.createdAt))) out.set(g.id, { mine: history.at(-1)!, theirs: g.botRating! })
   })
   return out
 }

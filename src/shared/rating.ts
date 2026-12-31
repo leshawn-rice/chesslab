@@ -35,3 +35,6 @@ export function ratingHistory(games: RatedGame[], placement?: { at: string; rati
   place()
   return out
 }
+
+/** Rated games in ChessLab before its rating says more than one from a chess site. */
+export const SETTLED = 5

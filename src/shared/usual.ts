@@ -4,8 +4,8 @@ export const USUAL = {
   first: 900, last: 2300, games: 2335,
   at: {
     'opening': [85, 91, 94.6],
-    'tactics': [63.5, 74.6, 83.7],
-    'strategy': [83, 85.9, 89.5],
+    'tactics': [53, 60.7, 71.6],
+    'strategy': [83.5, 86.3, 89.9],
     'endgame': [88.1, 88.4, 92.6],
     'best': [34.6, 38.8, 45.2],
     'good': [51.6, 50.4, 47.8],

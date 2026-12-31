@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Skill } from '@shared/insights'
-import { END_KINDS, FEWEST_GAMES, FEWEST_TO_COMPARE, SPANS, type Change, type Chances, type Days, type Figure, type Group, type Month, type Point, type Stats, type Versus } from '@shared/stats'
+import { END_KINDS, FEWEST_GAMES, FEWEST_IN_QUALITY, FEWEST_IN_SKILL, FEWEST_IN_STAGE, FEWEST_TO_COMPARE, SPANS, type Change, type Chances, type Days, type Figure, type Group, type Month, type Point, type Stats, type Versus } from '@shared/stats'
 import type { WeekView } from '@shared/week'
 import { api } from '../api'
 import { LineChart } from '../components/LineChart'
@@ -110,12 +110,12 @@ function Skills({ s, days }: { s: Stats; days: Days }) {
   const values = line.map((x) => x.value), low = Math.max(0, Math.floor((Math.min(...values, usual ?? 100) - 5) / 10) * 10)
   return (
     <section className="card stack" style={{ gap: 18 }} aria-label="Accuracy by skill" data-testid="skills">
-      <div><h2>Accuracy by skill</h2><p className="small muted">How close your moves came to the best ones, from 0 to 100. Only moves in games that were still open count, because in a won or lost game nearly every move looks accurate.</p></div>
+      <div><h2>Accuracy by skill</h2><p className="small muted">How close your moves came to the best ones, from 0 to 100. Only moves in games that were still open count, because in a won or lost game nearly every move looks accurate. A tactics move in the opening or the endgame counts there, too.</p></div>
       <div className="pairs two">
         {s.skills.map(({ skill, figure: f, moves, usual }) => (
-          <Meter key={skill} label={<b>{SKILL[skill].name}</b>} name={`${SKILL[skill].name} accuracy`} value={f.now} usual={usual} show={percent}>
-            <span className="small muted">{SKILL[skill].about} {moves ? `${moves.toLocaleString('en-US')} ${moves === 1 ? 'move' : 'moves'} counted.` : 'None so far.'}</span>
-            {f.now !== null && <Trend f={f} days={days} show={percent} />}
+          <Meter key={skill} label={<b>{SKILL[skill].name}</b>} name={`${SKILL[skill].name} accuracy`} value={moves < FEWEST_IN_SKILL ? null : f.now} usual={usual} show={percent}>
+            <span className="small muted">{SKILL[skill].about} {moves && moves < FEWEST_IN_SKILL ? `Only ${moves} ${moves === 1 ? 'move' : 'moves'} so far, which is too few for a number.` : moves ? `${moves.toLocaleString('en-US')} ${moves === 1 ? 'move' : 'moves'} counted.` : 'None so far.'}</span>
+            {moves >= FEWEST_IN_SKILL && <Trend f={f} days={days} show={percent} />}
           </Meter>
         ))}
       </div>
@@ -123,7 +123,7 @@ function Skills({ s, days }: { s: Stats; days: Days }) {
       {drawn.length > 0 && <>
         <div className="row"><h3 className="grow">Over time</h3>{drawn.length > 1 && <Segmented label="Accuracy over time" value={drawn.some(([k]) => k === shown) ? shown : drawn[0][0]} options={drawn.map(([k, n]) => [k, n] as const)} onChange={setShown} />}</div>
         <LineChart key={name} values={values} min={low} max={100} baseline={usual ?? undefined} height={110} label={`Accuracy over time: ${name}`} describe={(i) => `${line[i].label}: ${line[i].value}% accuracy`} />
-        <p className="small faint">From {low}% at the bottom to 100% at the top.{usual !== null && ` The line across is the usual ${percent(usual)}.`}</p>
+        <p className="small faint">From {low}% at the bottom to 100% at the top.{name === 'All moves' && ' This line counts every move, also in games that were won or lost already.'}{usual !== null && ` The line across is the usual ${percent(usual)}.`}</p>
       </>}
     </section>
   )
@@ -136,20 +136,26 @@ function Moves({ s }: { s: Stats }) {
     <div className="grid wide">
       <section className="card stack" aria-label="How good your moves are" data-testid="quality">
         <h3>How good your moves are</h3>
+        {q.moves < FEWEST_IN_QUALITY ? <p className="small muted">Your analyzed games have {q.moves} {q.moves === 1 ? 'move' : 'moves'} so far. After {FEWEST_IN_QUALITY}, this shows how many of them are good.</p> : <>
         <p className="small muted">Of every 100 moves, {Math.round(both('per100')!)} are good{best.usual !== null && ` (usual ${Math.round(both('usual')!)})`}, and {Math.round(best.per100)} of those are the best move there is{best.usual !== null && ` (usual ${Math.round(best.usual)})`}. The rest, per 100 moves:</p>
         {(['inaccuracy', 'mistake', 'blunder'] as const).map((v) => <Meter key={v} label={<><VerdictIcon kind={v} size={17} />{WORDS[v]}</>} name={`${WORDS[v]} per 100 moves`} value={q.shares[v].per100} usual={q.shares[v].usual} max={worst} show={one} />)}
         <p className="small faint">From {q.moves.toLocaleString('en-US')} moves. An inaccuracy gives up at least 10% of your winning chances, a mistake at least 20% and a blunder at least 30%.</p>
+        </>}
       </section>
       <section className="card stack" aria-label="When you make mistakes" data-testid="stages">
         <h3>When you make mistakes</h3>
         <p className="small muted">Mistakes and blunders in every 100 moves, by move number.</p>
-        <Columns label="Mistakes by move number" axis="Move number" columns={s.stages.filter((x) => x.moves).map((x) => ({ label: x.label, value: x.per100, usual: x.usual, about: `${one(x.per100)} in 100 moves${x.usual === null ? '' : `, usual ${one(x.usual)}`}. ${x.count} in ${x.moves.toLocaleString('en-US')} moves.` }))} />
+        {s.stages.some((x) => x.moves >= FEWEST_IN_STAGE)
+          ? <Columns label="Mistakes by move number" axis="Move number" columns={s.stages.filter((x) => x.moves).map((x) => ({ label: x.label, usual: x.usual, ...(x.moves < FEWEST_IN_STAGE
+              ? { value: null, about: `Only ${x.moves} ${x.moves === 1 ? 'move' : 'moves'} so far, which is too few to say.` }
+              : { value: x.per100, about: `${one(x.per100)} in 100 moves${x.usual === null ? '' : `, usual ${one(x.usual)}`}. ${x.count} in ${x.moves.toLocaleString('en-US')} moves.` }) }))} />
+          : <p className="small muted">There are too few moves yet. A part of the game shows up once you have played {FEWEST_IN_STAGE} moves in it.</p>}
       </section>
     </div>
   )
 }
 const CHANCE: Record<Chances['kind'], { name: string; about: (r: Chances['rate']) => string }> = {
-  punished: { name: 'Mistakes you made use of', about: (r) => `Your opponents' mistakes offered you something ${r.of} ${r.of === 1 ? 'time' : 'times'}. You took it ${r.count} ${r.count === 1 ? 'time' : 'times'}.` },
+  punished: { name: 'Mistakes you made use of', about: (r) => `Your opponents' mistakes offered you something ${r.of} ${r.of === 1 ? 'time' : 'times'}. You made use of it ${r.count} ${r.count === 1 ? 'time' : 'times'}.` },
   won: { name: 'Winning positions you won', about: (r) => `You had a winning position in ${games(r.of)}, and won ${r.count}.` },
   saved: { name: 'Losing positions you saved', about: (r) => `You had a losing position in ${games(r.of)}, and won or drew ${r.count}.` }
 }

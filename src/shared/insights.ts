@@ -23,7 +23,7 @@ export const AREAS: Record<Area, { label: string; about: string; themes: string[
 
 /**
  * What the Statistics page gives an accuracy for. Opening and endgame are parts of a game. Tactics are moves in any part of it where
- * something could be won by force, or where the move let the opponent win something. Strategy is the rest of the middlegame.
+ * something could be won by force, not only taken back, or where the move let the opponent win something. Strategy is the rest of the middlegame.
  */
 export type Skill = 'opening' | 'tactics' | 'strategy' | 'endgame'
 export const SKILLS: readonly Skill[] = ['opening', 'tactics', 'strategy', 'endgame']
@@ -92,7 +92,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
-export const STUDY = 5
+export const STUDY = 6
 /** Changes when a game is analyzed again or its side changes. */
 export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
   let h = 0
@@ -113,8 +113,10 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
   let losing = 0
   let wasWinning = false, wasLosing = false
   const skills = noSkills(), verdicts = noVerdicts()
-  /** Whether the engine's line wins material or mates for the side to move. Null when no line was kept. */
-  const wins = (fen: string, e: Evaluation): boolean | null => (e.mate !== undefined ? (e.mate > 0) === (fen.split(' ')[1] === 'w') : e.line ? lineWins(fen, e.line) >= 2 : null)
+  /** Whether the engine's line wins material or mates for the side to move, beyond the `owed` points that it only takes back. Null when no line was kept. */
+  const wins = (fen: string, e: Evaluation, owed: number): boolean | null => (e.mate !== undefined ? (e.mate > 0) === (fen.split(' ')[1] === 'w') : e.line ? lineWins(fen, e.line) - owed >= 2 : null)
+  /** Points that the side to move has to take back to be even again, when the last moves were captures. */
+  let owed = 0
   let afterOpening: number | null = null
   const chances: GameFindings['chances'] = []
   const endgame: GameFindings['endgame'] = { kinds: {}, ahead: null }
@@ -135,6 +137,8 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const m = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
     const before = last
     last = { to: m.to, captured: !!m.captured }
+    const due = owed
+    owed = Math.max(0, (m.captured ? VALUE[m.captured] : 0) + (m.promotion ? VALUE[m.promotion] - 1 : 0) - due)
     const by = phaseOf(m.after) === 'endgame' ? lead(m.after) * (color === 'w' ? 1 : -1) : 0
     const size = by >= 3 ? 'piece' : by >= 1 ? 'pawn' : null
     kept = size && size === keeping ? kept + 1 : size ? 1 : 0
@@ -151,7 +155,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     if (open > OPEN && open < 100 - OPEN) {
       const count = (skill: Skill) => { skills[skill].moves++; skills[skill].sum += moveAccuracy(loss) }
       if (phase !== 'middlegame') count(phase)
-      const tactic = wins(fen, evals[ply]) || (loss >= 10 && !game.isGameOver() ? wins(m.after, evals[ply + 1]) : evals[ply].line ? false : null)
+      const tactic = wins(fen, evals[ply], due) || (loss >= 10 && !game.isGameOver() ? wins(m.after, evals[ply + 1], owed) : evals[ply].line ? false : null)
       if (tactic) count('tactics')
       else if (tactic === false && phase === 'middlegame') count('strategy')
     }
