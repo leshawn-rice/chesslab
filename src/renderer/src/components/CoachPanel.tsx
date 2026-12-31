@@ -6,7 +6,7 @@ import { isLocal, LLAMA_CPP, canUseModel } from '@shared/bots'
 import type { CoachView } from '@shared/coach'
 import type { Lesson } from '@shared/lesson-of'
 import type { WholeGame } from '@shared/game-answers'
-import type { Evaluation, Verdict } from '@shared/review'
+import type { Evaluation, Label } from '@shared/review'
 import type { Said, SaidBy } from '@shared/reports'
 import { api } from '../api'
 import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
@@ -15,7 +15,7 @@ import { VoiceControls } from './VoiceControls'
 import { VerdictIcon } from './VerdictIcon'
 import { CoachSource, type Proof } from './CoachSource'
 
-interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; /** Why the model did not answer. */ failed?: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; /** Why the model did not answer. */ failed?: string; label: string; verdict?: Label; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -24,6 +24,8 @@ interface Props {
   color: 'w' | 'b' | null
   /** The coach is the opponent. */
   playing: boolean
+  /** The other side is called White or Black, as in reviews. */
+  colors?: boolean
   /** A game in progress: the coach talks about the player's moves only, and the conversation stays on screen. */
   live?: boolean
   /** The opponent is a model that ChessLab runs itself, and only one of those can work at a time. */
@@ -46,7 +48,7 @@ const sanOf = (startFen: string, moves: string[]) => { const g = new Chess(start
 const source = (said: Said | null, c: { lead: string; plain: string }): Pick<Line, 'by' | 'facts' | 'model'> => (said?.by === 'worded' ? { by: 'worded', model: said.model, facts: [c.lead, c.plain].filter(Boolean) } : { by: 'checked', facts: [] })
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. It never delays a move. */
-export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -71,7 +73,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, opening, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
+  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, opening, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
 
   useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
   useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])

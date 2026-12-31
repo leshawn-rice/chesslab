@@ -1,4 +1,6 @@
 import { Chess } from 'chess.js'
+import { gainOf } from './exchange'
+import { bookPly } from './opening-names'
 
 /** Score of a position where the game has just ended in checkmate. */
 export const CHECKMATE = 10000
@@ -33,12 +35,20 @@ export const hasLines = (evals: Evaluation[]) => evals.some((e) => e.line)
 /** The engine's best lines so far, best first. */
 export interface Analysis { depth: number; lines: Array<{ cp: number; mate?: number; moves: string[] }> }
 export type Verdict = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder'
+/** What a move is called. The verdict only says how much it gave up, and the accuracy and the counts of costly moves go by that. */
+export type Label = Verdict | 'book' | 'missed'
+export const isWeak = (l: Label | undefined): boolean => l === 'inaccuracy' || l === 'mistake' || l === 'blunder' || l === 'missed'
+/** Worth going back to, and trying again. */
+export const isKey = (l: Label | undefined): boolean => l === 'mistake' || l === 'blunder' || l === 'missed'
+const CALLED: Record<Label, string> = { best: 'the best move', good: 'a good move', book: 'a book move', inaccuracy: 'an inaccuracy', mistake: 'a mistake', blunder: 'a blunder', missed: 'a missed win' }
+export const called = (l: Label) => CALLED[l]
 export interface ReviewedMove {
   ply: number
   san: string
   uci: string
   fenBefore: string
   verdict: Verdict
+  label: Label
   /** Winning chances given up, 0 to 100. */
   loss: number
   bestSan: string | null
@@ -52,6 +62,40 @@ export interface ReviewedMove {
 export const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
 /** Lichess's published conversion from engine score to winning chances. */
 export const winChance = (e: Evaluation) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, value(e))))) - 1)
+/** Someone who can force checkmate in this many moves should find it. */
+const SHORT_MATE = 3
+/** From here on the coach says that a side is winning, that it is clearly better, and that the game is about equal. */
+const WINNING = 450, CLEAR = 180, EVEN = 60
+/**
+ * Whether a move let a win go without doing any other harm: a forced checkmate in at most three moves, or a winning position that is about
+ * equal afterward. A move that loses a piece, or leaves its side worse off, is a mistake or a blunder instead.
+ */
+export function missesWin(before: string, uci: string, was: Evaluation, now: Evaluation): boolean {
+  const s = before.split(' ')[1] === 'w' ? 1 : -1, had = s * value(was), has = s * value(now), mate = was.mate !== undefined ? s * was.mate : 0
+  if (uci === was.best && !now.draw || has <= -EVEN || (now.mate !== undefined && has > 0)) return false
+  if (mate > 0 && mate <= SHORT_MATE ? has >= WINNING : had < WINNING || has >= CLEAR) return mate > 0 && mate <= SHORT_MATE
+  const g = new Chess(before), m = g.move(uci)
+  if (!now.best || now.draw || g.isGameOver()) return true
+  const reply = new Chess(g.fen()).move(now.best)
+  return gainOf(g.fen(), reply) - (m.captured ? PIECES[m.captured] : 0) < 2
+}
+/** A move this close to the best one counts as right. */
+export const CLOSE_ENOUGH = 5
+/** Whether this side can force checkmate in few moves. */
+const matesSoon = (e: Evaluation, white: boolean) => e.mate !== undefined && (white ? e.mate : -e.mate) > 0 && Math.abs(e.mate) <= SHORT_MATE
+/**
+ * What another try at a move is worth. The move from the game is never right: letting a checkmate go can cost next to nothing in a position
+ * that stays won. For the same reason, where there was a short checkmate only a move that still forces one is right.
+ */
+export function judgeRetry(move: Pick<ReviewedMove, 'uci' | 'bestUci' | 'label' | 'fenBefore'>, uci: string, before: Evaluation, after: { loss: number; mates: boolean }): 'right' | 'played' | 'wins' | 'wrong' {
+  if (uci === move.uci) return 'played'
+  if (uci === move.bestUci || after.mates) return 'right'
+  if (move.label === 'missed' && matesSoon(before, move.fenBefore.split(' ')[1] === 'w')) return after.loss < CLOSE_ENOUGH ? 'wins' : 'wrong'
+  return after.loss < CLOSE_ENOUGH ? 'right' : 'wrong'
+}
+const PIECES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+/** The name for a move. An opening move that costs a lot keeps its verdict, also when it is well known. */
+export const labelOf = (verdict: Verdict, book: boolean, missed: boolean): Label => (missed ? 'missed' : book && !isWeak(verdict) ? 'book' : verdict)
 /** Whether a move that led to `after` was about as good as the best one, for a lesson that hoped for another. Missing a forced mate or a clear win of material is not. */
 export function closeToBest(before: Evaluation, after: Evaluation, turn: 'w' | 'b'): boolean {
   const s = turn === 'w' ? 1 : -1
@@ -86,7 +130,7 @@ export function withRepetition(startFen: string, moves: string[], evals: Evaluat
 /** evals[i] is the position before move i; the last entry is the final position. */
 export function reviewGame(startFen: string, moves: string[], known: Evaluation[]): ReviewedMove[] {
   const evals = withRepetition(startFen, moves, known)
-  const game = new Chess(startFen)
+  const game = new Chess(startFen), book = bookPly(startFen, moves)
   return moves.map((uci, ply) => {
     const fenBefore = game.fen()
     const white = game.turn() === 'w'
@@ -98,10 +142,10 @@ export function reviewGame(startFen: string, moves: string[], known: Evaluation[
     const swing = winChance(evals[ply]) - winChance(evals[ply + 1])
     const loss = Math.max(0, white ? swing : -swing)
     const verdict = game.isCheckmate() ? 'best' : classify(loss, uci === best && !(repeats && loss >= 10))
-    const out: ReviewedMove = { ply, san: move.san, uci, fenBefore, verdict, loss, bestSan, bestUci: bestSan ? best : null }
+    const out: ReviewedMove = { ply, san: move.san, uci, fenBefore, verdict, label: labelOf(verdict, ply < book && !game.isCheckmate(), !game.isCheckmate() && missesWin(fenBefore, uci, evals[ply], evals[ply + 1])), loss, bestSan, bestUci: bestSan ? best : null }
     const shaky = Math.max(evals[ply].shaky ?? 0, evals[ply + 1].shaky ?? 0)
     if (shaky && !game.isCheckmate() && uci !== best && classify(Math.max(0, loss - shaky), false) !== classify(loss + shaky, false)) out.unsure = true
-    if (verdict === 'mistake' || verdict === 'blunder') out.practice = practiceFor(fenBefore, game.fen(), evals[ply], evals[ply + 1], white)
+    if (isKey(out.label)) out.practice = practiceFor(fenBefore, game.fen(), evals[ply], evals[ply + 1], white)
     return out
   })
 }

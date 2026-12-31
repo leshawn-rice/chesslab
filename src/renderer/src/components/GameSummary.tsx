@@ -1,9 +1,9 @@
 import { Fragment } from 'react'
-import type { ReviewedMove, Turning, Verdict } from '@shared/review'
+import type { ReviewedMove, Turning, Label } from '@shared/review'
 import { accuracyOf } from '@shared/review'
 import { VerdictIcon } from './VerdictIcon'
 
-export const WORDS: Record<Verdict, string> = { best: 'Best move', good: 'Good move', inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' }
+export const WORDS: Record<Label, string> = { best: 'Best move', good: 'Good move', book: 'Book move', inaccuracy: 'Inaccuracy', mistake: 'Mistake', missed: 'Missed win', blunder: 'Blunder' }
 
 interface Side { name: string; moves: ReviewedMove[]; rating: number | null }
 interface Props {
@@ -31,7 +31,7 @@ export function GameSummary({ sides, opening, turning, slow, retries, onRetry, o
         : 'This game has too few moves to estimate how strong the play was. Opening moves and moves in decided positions do not count.'}</p>
       <div className="counts" role="table" aria-label="Moves of each kind">
         <span role="row" style={{ display: 'contents' }}><span role="columnheader"><span className="sr">Kind</span></span>{sides.map((s) => <span key={s.name} role="columnheader" className="faint" title={s.name}>{s.name}</span>)}</span>
-        {(Object.keys(WORDS) as Verdict[]).map((v) => <Fragment key={v}><span role="row" style={{ display: 'contents' }}><span role="rowheader" className="row" style={{ gap: 8 }}><VerdictIcon kind={v} />{WORDS[v]}</span>{sides.map((s) => <span key={s.name} role="cell">{s.moves.filter((m) => m.verdict === v).length}</span>)}</span></Fragment>)}
+        {(Object.keys(WORDS) as Label[]).map((v) => <Fragment key={v}><span role="row" style={{ display: 'contents' }}><span role="rowheader" className="row" style={{ gap: 8 }}><VerdictIcon kind={v} />{WORDS[v]}</span>{sides.map((s) => <span key={s.name} role="cell">{s.moves.filter((m) => m.label === v).length}</span>)}</span></Fragment>)}
       </div>
       <dl className="facts">
         {opening && <><dt>Opening</dt><dd>{opening}</dd></>}
