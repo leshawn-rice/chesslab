@@ -182,7 +182,7 @@ export const STAGES = [{ label: '1–10', to: 10 }, { label: '11–20', to: 20 }
 /** The person's mistakes and blunders in each part of one game, out of their moves in it. */
 export function mistakesByMove(g: Pick<GameRecord, 'startFen' | 'moves' | 'drill'>, color: 'w' | 'b', found: Pick<GameFindings, 'slips'>): Tally[] {
   const [, turn, , , , first] = g.startFen.split(' '), out = STAGES.map(() => ({ count: 0, of: 0 })), black = turn === 'b' ? 1 : 0
-  const at = (ply: number) => { const n = Number(first) + Math.floor((ply + black) / 2); return out[STAGES.findIndex((s) => n <= s.to)] }
+  const at = (ply: number) => { const n = (Number(first) || 1) + Math.floor((ply + black) / 2); return out[STAGES.findIndex((s) => n <= s.to)] }
   for (let i = g.drill?.from ?? 0; i < g.moves.length; i++) if (((i + black) % 2 === 0) === (color === 'w')) at(i).of++
   for (const s of found.slips) if (s.loss >= 20) at(s.ply).count++
   return out

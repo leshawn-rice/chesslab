@@ -8,6 +8,8 @@ In progress.
 
 - The gauntlet, under Play: eight opponents who play like people, one after the other. Each has openings of its own and one kind of mistake that keeps coming back, such as leaving pieces unprotected or playing endgames badly. Beat one with White and with Black to get to the next. After a game you see how often the typical mistake came up and whether you punished it, with a lesson and puzzles about it.
 - When you practice mistakes from your own games, the answer now says what the strongest move does before it says what went wrong with yours. The coach's voice does the same.
+- Statistics show your accuracy in the opening, in tactics, in strategy and in the endgame, now and over time, next to what is usual for your rating. The usual numbers come from 2,335 Lichess games.
+- More on the Statistics page: how many of your moves are good, when in a game you make mistakes, how often you use your opponents' mistakes, win won positions and save lost ones, your score against stronger and weaker opponents, how your games end, and your puzzle rating over time. The page now has four parts.
 
 ## 0.12.0
 

@@ -98,9 +98,9 @@ const SKILL: Record<Skill, { name: string; about: string }> = {
   endgame: { name: 'Endgame', about: 'Moves with at most four pieces left on the board besides kings and pawns.' }
 }
 /** Whose games "usual" is about. */
-function Usual({ s, what = 'The mark shows' }: { s: Stats; what?: string }) {
+function Usual({ s }: { s: Stats }) {
   if (!s.level) return <p className="small muted">Once your rating is known, a mark here will show what is usual for it. Play five rated games, take the placement, or import games that have ratings.</p>
-  return <UsualKey>{what} what is usual for players rated about {s.level.nearest ?? s.level.rating} in games against each other.{s.level.nearest !== null && ` That is the nearest rating with numbers. Yours is ${s.level.rating}.`}</UsualKey>
+  return <UsualKey>The mark shows what is usual for players rated about {s.level.nearest ?? Math.round(s.level.rating / 50) * 50} in games against each other.{s.level.nearest !== null && ` That is the nearest rating with numbers. Yours is ${s.level.rating}.`}</UsualKey>
 }
 /** Accuracy in each part of the game, now and over time. */
 function Skills({ s, days }: { s: Stats; days: Days }) {
@@ -111,10 +111,10 @@ function Skills({ s, days }: { s: Stats; days: Days }) {
   return (
     <section className="card stack" style={{ gap: 18 }} aria-label="Accuracy by skill" data-testid="skills">
       <div><h2>Accuracy by skill</h2><p className="small muted">How close your moves came to the best ones, from 0 to 100. Only moves in games that were still open count, because in a won or lost game nearly every move looks accurate.</p></div>
-      <div className="pairs">
+      <div className="pairs two">
         {s.skills.map(({ skill, figure: f, moves, usual }) => (
           <Meter key={skill} label={<b>{SKILL[skill].name}</b>} name={`${SKILL[skill].name} accuracy`} value={f.now} usual={usual} show={percent}>
-            <span className="small muted">{SKILL[skill].about} {moves ? `${moves.toLocaleString('en-US')} ${moves === 1 ? 'move' : 'moves'}.` : 'None yet.'}</span>
+            <span className="small muted">{SKILL[skill].about} {moves ? `${moves.toLocaleString('en-US')} ${moves === 1 ? 'move' : 'moves'} counted.` : 'None so far.'}</span>
             {f.now !== null && <Trend f={f} days={days} show={percent} />}
           </Meter>
         ))}
@@ -138,14 +138,12 @@ function Moves({ s }: { s: Stats }) {
         <h3>How good your moves are</h3>
         <p className="small muted">Of every 100 moves, {Math.round(both('per100')!)} are good{best.usual !== null && ` (usual ${Math.round(both('usual')!)})`}, and {Math.round(best.per100)} of those are the best move there is{best.usual !== null && ` (usual ${Math.round(best.usual)})`}. The rest, per 100 moves:</p>
         {(['inaccuracy', 'mistake', 'blunder'] as const).map((v) => <Meter key={v} label={<><VerdictIcon kind={v} size={17} />{WORDS[v]}</>} name={`${WORDS[v]} per 100 moves`} value={q.shares[v].per100} usual={q.shares[v].usual} max={worst} show={one} />)}
-        <p className="small faint">From {q.moves.toLocaleString('en-US')} moves. An inaccuracy gives up 10% of your winning chances, a mistake 20% and a blunder 30%.</p>
-        <Usual s={s} />
+        <p className="small faint">From {q.moves.toLocaleString('en-US')} moves. An inaccuracy gives up at least 10% of your winning chances, a mistake at least 20% and a blunder at least 30%.</p>
       </section>
       <section className="card stack" aria-label="When you make mistakes" data-testid="stages">
         <h3>When you make mistakes</h3>
         <p className="small muted">Mistakes and blunders in every 100 moves, by move number.</p>
         <Columns label="Mistakes by move number" axis="Move number" columns={s.stages.filter((x) => x.moves).map((x) => ({ label: x.label, value: x.per100, usual: x.usual, about: `${one(x.per100)} in 100 moves${x.usual === null ? '' : `, usual ${one(x.usual)}`}. ${x.count} in ${x.moves.toLocaleString('en-US')} moves.` }))} />
-        <Usual s={s} />
       </section>
     </div>
   )
@@ -166,7 +164,6 @@ function Used({ s }: { s: Stats }) {
           </Meter>
         ))}
       </div>
-      <Usual s={s} />
     </section>
   )
 }
@@ -179,10 +176,10 @@ function Rivals({ rows }: { rows: Versus[] }) {
       <p className="small muted">Your score, where a draw counts half. Stronger and weaker mean by more than 100 rating points.</p>
       {rows.map((r) => (
         <Meter key={r.gap} label={GAP[r.gap]} name={`Score against ${GAP[r.gap].toLowerCase()}`} value={(100 * r.points) / r.games} usual={r.expected} usualWord="expected" show={percent}>
-          <span className="small muted">{games(r.games)}: {r.wins} won, {r.draws} drawn, {r.losses} lost.</span>
+          <span className="small muted">{games(r.games)}: {r.wins} won, {r.draws} drawn, {r.losses} lost.{r.games < FEWEST_FOR_SHARE && ' That is too few to say much.'}</span>
         </Meter>
       ))}
-      <UsualKey>The mark shows the score that both ratings promise.</UsualKey>
+      <UsualKey>The mark shows the score to expect from the two ratings.</UsualKey>
     </section>
   )
 }
@@ -192,7 +189,7 @@ function Endings({ s }: { s: Stats }) {
     <section className="card stack" aria-label="How your games end" data-testid="ended">
       <h3>How your games end</h3>
       <table className="plain-table">
-        <thead><tr><th scope="col"><span className="sr-only">Ending</span></th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th></tr></thead>
+        <thead><tr><th scope="col">Ending</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th></tr></thead>
         <tbody>{s.ended.map((e) => <tr key={e.how}><th scope="row">{e.how}</th><td>{e.wins || '–'}</td><td>{e.draws || '–'}</td><td>{e.losses || '–'}</td></tr>)}</tbody>
       </table>
       {known < s.results.games && <p className="small faint">For {games(s.results.games - known)}, how it ended is not known.</p>}
@@ -284,8 +281,9 @@ export function Statistics() {
           )}
 
           {view === 'overview' && <>
-          <section className="card stack" aria-label="Overview">
-            <h2>Overview</h2>
+          {s.reviewed > 0 && <Skills s={s} days={days} />}
+          <section className="card stack" aria-label="All games">
+            <h2>All games</h2>
             <p className="muted">{games(s.results.games)}: {s.results.wins} won, {s.results.draws} drawn, {s.results.losses} lost.{s.imported > 0 && ` ${s.imported} of them imported. Imported games count here, but not toward your ChessLab rating or goals.`}</p>
             <div className="accuracy" style={TILES}>
               <Tile label="Accuracy" f={s.accuracy} days={days} show={percent} />
@@ -295,12 +293,11 @@ export function Statistics() {
             </div>
             <p className="small faint">Pawns lost is what Stockfish says your moves gave away. Tactical mistakes lose pieces, miss a win of material, or have to do with checkmate. Positional ones are the rest.</p>
           </section>
-
-            {s.reviewed > 0 && <Skills s={s} days={days} />}
           </>}
 
           {view === 'moves' && <>
             {!s.quality && <p className="muted">This needs games that Stockfish has analyzed.</p>}
+            {s.quality && <Usual s={s} />}
             {s.quality && <Moves s={s} />}
             {s.chances.length > 0 && <Used s={s} />}
             {(s.endgames.length > 0 || s.conversion.length > 0) && (

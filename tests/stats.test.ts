@@ -1,10 +1,12 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
-import { endKind, studyGame, type Attempt, type GameFindings } from '@shared/insights'
+import { endKind, noSkills, noVerdicts, studyGame, type Attempt, type GameFindings } from '@shared/insights'
 import { cardId } from '@shared/practice'
 import { fewerBy, rateChange, rateOf, rateOver } from '@shared/rates'
-import { atMost, buildStats, changeOf, differsOf, pawnsLost, returnsOf } from '@shared/stats'
+import { ratingsBefore } from '@shared/game-rating'
+import { atMost, buildStats, changeOf, differsOf, mistakesByMove, pawnsLost, puzzlesOf, returnsOf, usualAt } from '@shared/stats'
+import { fromLichess, toLichess } from '@shared/double'
 
 const now = new Date('2026-12-28T12:00:00Z')
 const ago = (days: number) => new Date(now.getTime() - days * 86400000).toISOString()
@@ -12,7 +14,7 @@ let n = 0
 const make = (days: number, accuracy: number, more: Partial<GameFindings> = {}, result = '1-0') => ({
   game: { id: `g${n++}`, createdAt: ago(days), startFen: new Chess().fen(), moves: ['e2e4'], evals: [{ cp: 0, best: 'e2e4', line: ['e2e4'] }, { cp: 0, best: null }], result, clock: null, botId: 'pip', botName: 'Pip' } as unknown as GameRecord,
   color: 'w' as const,
-  found: { accuracy, slips: [], lossByPhase: { opening: { moves: 10, loss: 5 }, middlegame: { moves: 0, loss: 0 }, endgame: { moves: 0, loss: 0 } }, chances: [], gifts: [], wasWinning: false, afterOpening: null, endgame: { kinds: {}, ahead: null }, ...more } as GameFindings
+  found: { accuracy, slips: [], lossByPhase: { opening: { moves: 10, loss: 5 }, middlegame: { moves: 0, loss: 0 }, endgame: { moves: 0, loss: 0 } }, chances: [], gifts: [], wasWinning: false, afterOpening: null, endgame: { kinds: {}, ahead: null }, skills: noSkills(), verdicts: noVerdicts(), wasLosing: false, ...more } as GameFindings
 })
 const stats = (games: ReturnType<typeof make>[], days: 7 | 30 | 90 | null = 30, attempts: Attempt[] = []) => buildStats({ games, attempts, days, now })
 
@@ -154,4 +156,72 @@ it('notices kinds of endgames and a lead that was kept', () => {
   const g = { startFen: '4k3/8/8/8/8/8/P7/4K3 w - - 0 1', moves, evals: Array.from({ length: 7 }, () => ({ cp: 100, best: null })) } as unknown as GameRecord
   expect(studyGame(g, 'w').endgame).toEqual({ kinds: { pawn: { moves: 3, loss: 0 } }, ahead: 'pawn' })
   expect(studyGame(g, 'b').endgame.ahead).toBeNull()
+})
+
+describe('skills', () => {
+  const FEN = '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 30'
+  const study = (startFen: string, moves: string[], evals: object[]) => studyGame({ startFen, moves, evals } as never, 'w')
+  it('leaves out moves of games that are already decided', () => {
+    const at = (cp: number) => study(FEN, ['d1d2'], [{ cp, best: 'd1d3', line: ['d1d3'] }, { cp, best: null }]).skills
+    expect(at(100).endgame.moves).toBe(1)
+    expect(at(900).endgame.moves).toBe(0)
+    expect(at(-900).endgame.moves).toBe(0)
+  })
+  it('counts a move as tactics when something could be won, and otherwise as strategy in the middlegame', () => {
+    // Black's queen on d5 can be taken for free.
+    const fen = 'r1b1kbnr/ppp1pppp/2n5/3q4/8/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 15'
+    const line = ['c3d5', 'e7e6', 'd5c3'], won = study(fen, ['c3d5'], [{ cp: 200, best: 'c3d5', line }, { cp: 200, best: 'e7e6', line: line.slice(1) }]).skills
+    expect(won).toMatchObject({ tactics: { moves: 1, sum: expect.closeTo(100, 2) }, strategy: { moves: 0 } })
+    const quiet = ['a2a3', 'd5d8', 'd2d4'], calm = study(fen, ['a2a3'], [{ cp: 20, best: 'a2a3', line: quiet }, { cp: 20, best: 'd5d8', line: quiet.slice(1) }]).skills
+    expect(calm).toMatchObject({ tactics: { moves: 0 }, strategy: { moves: 1 } })
+    // Without the engine's line nobody knows which it is.
+    expect(study(fen, ['a2a3'], [{ cp: 20, best: 'a2a3' }, { cp: 20, best: 'd5d8' }]).skills).toMatchObject({ tactics: { moves: 0 }, strategy: { moves: 0 } })
+  })
+  it('adds up moves, not games, and compares with the days before', () => {
+    const skill = (sum: number, moves: number) => ({ skills: { ...noSkills(), tactics: { sum, moves } } })
+    const s = stats([make(1, 80, skill(900, 10)), make(2, 80, skill(0, 1)), make(3, 80)])
+    const tactics = s.skills.find((x) => x.skill === 'tactics')!
+    expect(tactics.figure.now).toBeCloseTo(900 / 11)
+    expect(tactics).toMatchObject({ moves: 11, usual: null, figure: { games: 2, change: null } })
+    const better = stats([1, 2, 3, 4, 5, 6].flatMap((d) => [make(d, 80, skill(900 + d, 10)), make(d + 31, 80, skill(500 + d, 10))]))
+    expect(better.skills.find((x) => x.skill === 'tactics')!.figure.change).toBe('better')
+    expect(better.skills.find((x) => x.skill === 'opening')!.figure).toMatchObject({ now: null, games: 0 })
+  })
+  it('counts mistakes by move number, also when Black starts', () => {
+    const slips = [{ ply: 0, loss: 25 }, { ply: 20, loss: 40 }, { ply: 22, loss: 12 }] as never
+    const white = mistakesByMove({ startFen: new Chess().fen(), moves: Array(24).fill('') }, 'w', { slips })
+    expect(white.slice(0, 3)).toEqual([{ count: 1, of: 10 }, { count: 1, of: 2 }, { count: 0, of: 0 }])
+    const black = mistakesByMove({ startFen: '4k3/8/8/8/8/8/8/4K3 b - - 0 10', moves: ['', '', ''] }, 'b', { slips: [] })
+    expect(black.slice(0, 2)).toEqual([{ count: 0, of: 1 }, { count: 0, of: 1 }])
+  })
+})
+describe('what is usual', () => {
+  it('grows between the ratings that were measured and stays the same beyond them', () => {
+    expect(usualAt('tactics', 500)).toBe(usualAt('tactics', 900))
+    expect(usualAt('tactics', 1250)).toBeGreaterThan(usualAt('tactics', 900))
+    expect(usualAt('tactics', 2600)).toBe(usualAt('tactics', 2300))
+  })
+  it('turns ratings into Lichess ratings and back', () => { for (const r of [700, 1000, 1200, 1300, 1400, 1450, 1900]) expect(Math.abs(fromLichess(toLichess(r)) - r)).toBeLessThanOrEqual(1) })
+  it('is only shown for a rating that is known', () => {
+    const of = (level?: { rating: number; from: string; guess?: true }) => buildStats({ games: [make(1, 80)], attempts: [], days: 30, now, level })
+    expect(of({ rating: 1200, from: 'x' })).toMatchObject({ level: { rating: 1200, nearest: null } })
+    expect(of({ rating: 400, from: 'x' }).level!.nearest).toBe(900)
+    expect(of({ rating: 600, from: 'x', guess: true })).toMatchObject({ level: null, skills: [{ usual: null }, {}, {}, {}] })
+  })
+})
+it('compares results with what both ratings predict', () => {
+  const s = buildStats({ games: [make(1, 80), make(2, 80, {}, '0-1')].map((g, i) => ({ ...g, ratings: { mine: 1200, theirs: i ? 1250 : 1500 } })), attempts: [], days: 30, now })
+  expect(s.versus).toMatchObject([{ gap: 'stronger', wins: 1 }, { gap: 'even', losses: 1 }])
+  expect(s.versus[0].expected).toBeCloseTo(15.1, 1)
+})
+it('takes ratings from before each game, and none from games with hints', () => {
+  const g = (id: string, day: number, more = {}) => ({ id, createdAt: ago(day), botId: 'pip', botRating: 600, playerColor: 'w', result: '1-0', moves: ['e2e4', 'e7e5'], assisted: false, ...more }) as unknown as GameRecord
+  const all = [g('c', 1), g('b', 2, { assisted: true }), g('a', 3)], r = ratingsBefore(all.map((game) => ({ game, color: 'w' as const })), all)
+  // Nothing is known before the first game.
+  expect([...r]).toEqual([['c', { mine: 620, theirs: 600 }]])
+})
+it('sums up puzzles, without the ones that were asked again', () => {
+  const a = (days: number, kind: string, ok: boolean, mine: number) => ({ at: ago(days), kind, ref: `${days}`, themes: [], ok, mine }) as unknown as Attempt
+  expect(puzzlesOf([a(1, 'puzzle', true, 830), a(3, 'puzzle', false, 800), a(2, 'review', true, 815), a(50, 'puzzle', true, 700)], ago(30))).toMatchObject({ tried: 2, right: 1, line: [{ value: 800 }, { value: 830 }] })
+  expect(puzzlesOf([], '')).toBeNull()
 })
