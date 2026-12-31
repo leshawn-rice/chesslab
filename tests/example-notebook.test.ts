@@ -5,7 +5,7 @@ import { chapterFromPgn } from '../src/shared/notebook'
 import { splitPgn } from '../src/shared/pgn'
 import { readTree } from '../src/shared/tree'
 
-test('the example notebook has two chapters with notes, a side line each and drawings, and the trap ends in mate', () => {
+test('the example playbook has two lines with notes, a variation each and drawings, and the trap ends in mate', () => {
   const chapters = splitPgn(EXAMPLE_PGN).map((g) => chapterFromPgn(g, 'none'))
   expect(chapters.map((c) => c.title)).toEqual(['The first moves', 'A trap with a queen sacrifice'])
   for (const c of chapters) {

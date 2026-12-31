@@ -7,8 +7,8 @@ const TIPS = {
   practice: 'Start with the card at the top. ChessLab picked it from your games and puzzles.',
   stats: 'These numbers cover the last 30 days. To see more of your games, choose a longer time at the top.',
   gauntlet: 'Each opponent has a typical mistake. Read about it before you start, and watch for it in the game.',
-  chapter: 'Play a move on the board to add it. To add a side line, go back a move and play something else.',
-  line: 'The coach plays the other side. Only the moves in the chapter count as right.'
+  chapter: 'Play a move on the board to add it. To add a variation, go back a move and play something else.',
+  line: 'The coach plays the other side. Only the moves in your line count as right.'
 }
 type TipId = keyof typeof TIPS
 

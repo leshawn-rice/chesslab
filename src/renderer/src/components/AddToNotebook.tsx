@@ -9,7 +9,7 @@ let usual = ''
 const NEW = 'new'
 
 /** Adds what is on the screen to a study notebook, as a new chapter. */
-export function AddToNotebook({ make, plain, label = 'Add to a notebook', onAdded }: { make: () => Draft; /** An ordinary button, for beside others that are. */ plain?: boolean; label?: string; /** Called with the way to the new chapter. */ onAdded?: (to: string) => void }) {
+export function AddToNotebook({ make, plain, label = 'Add to a playbook', onAdded }: { make: () => Draft; /** An ordinary button, for beside others that are. */ plain?: boolean; label?: string; /** Called with the way to the new chapter. */ onAdded?: (to: string) => void }) {
   const [books, setBooks] = useState<NotebookHead[] | null>(null)
   const [open, setOpen] = useState(false)
   const [book, setBook] = useState('')
@@ -24,7 +24,7 @@ export function AddToNotebook({ make, plain, label = 'Add to a notebook', onAdde
       if (gone) return
       setBooks(all)
       setBook(all.find((b) => b.id === usual)?.id ?? all[0]?.id ?? NEW)
-      setName(all.length ? '' : 'My notebook')
+      setName(all.length ? '' : 'My playbook')
     }).catch((e) => { if (!gone) { setResult({ ok: false, text: e.message }); setOpen(false) } })
     return () => { gone = true }
   }, [open])
@@ -54,10 +54,10 @@ export function AddToNotebook({ make, plain, label = 'Add to a notebook', onAdde
     <>
       {!open && <button className={`btn sm ${plain ? 'start' : 'quiet'}`} onClick={start}><NotebookPen size={15} aria-hidden /> {label}</button>}
       {open && books && <form className="stack" style={{ gap: 10 }} aria-label={label} onSubmit={(e) => { e.preventDefault(); void save() }}>
-        {books.length > 0 && <label className="field">Notebook<select value={book} onChange={(e) => setBook(e.target.value)}>{books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value={NEW}>New notebook…</option></select></label>}
-        {book === NEW && <label className="field">Name of the new notebook<input maxLength={LONGEST_NAME} value={name} onChange={(e) => setName(e.target.value)} /></label>}
-        <label className="field">Chapter title<input maxLength={LONGEST_NAME} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <div className="row"><button type="button" className="btn quiet" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary grow" disabled={busy || !title.trim() || (book === NEW && !name.trim())}>Add chapter</button></div>
+        {books.length > 0 && <label className="field">Playbook<select value={book} onChange={(e) => setBook(e.target.value)}>{books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}<option value={NEW}>New playbook…</option></select></label>}
+        {book === NEW && <label className="field">Name of the new playbook<input maxLength={LONGEST_NAME} value={name} onChange={(e) => setName(e.target.value)} /></label>}
+        <label className="field">Line title<input maxLength={LONGEST_NAME} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <div className="row"><button type="button" className="btn quiet" onClick={() => setOpen(false)}>Cancel</button><button className="btn primary grow" disabled={busy || !title.trim() || (book === NEW && !name.trim())}>Add line</button></div>
       </form>}
       {result && <p className="small" role={result.ok ? 'status' : 'alert'}>{result.text} {result.to && <Link to={result.to}>Open it</Link>}</p>}
     </>

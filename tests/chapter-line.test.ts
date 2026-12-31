@@ -38,9 +38,9 @@ describe('the lines of a chapter', () => {
     expect(sans(t, linesOf(t, 'b'))).toEqual(['d4 d5'])
   })
   it('have names that do not give a move away', () => {
-    expect(lineNames(tree, lines, 'w', none)).toEqual(['Main line', 'With 2... d6', 'With 1... e5', 'Line 4'])
+    expect(lineNames(tree, lines, 'w', none)).toEqual(['Main line', 'With 2... d6', 'With 1... e5', 'Variation 4'])
     expect(lineNames(tree, lines, 'w', new Set([3]))[3]).toBe('With 2. Bc4')
-    expect(lineNames(tree, linesOf(tree, 'b'), 'b', none)).toEqual(['Main line', 'Line 2', 'Line 3', 'With 2. Bc4'])
+    expect(lineNames(tree, linesOf(tree, 'b'), 'b', none)).toEqual(['Main line', 'Variation 2', 'Variation 3', 'With 2. Bc4'])
   })
   it('go on with any move of the chapter, and with no other', () => {
     expect(lineAfter(tree, lines, 1, 2, 'b1c3', none)).toBe(1)
@@ -85,7 +85,7 @@ describe('an exercise in a chapter with moves', () => {
   const pgn = (goal: string, moves: string) => `[Event "?"]\n[ExerciseGoal "${goal}"]\n\n${moves}\n`
   const own = (text: string) => ownPosition({ id: 'c', title: 'T', notebook: 'N', notebookId: 'n', pgn: text })!
   it('follows them unless it has a goal of its own', () => {
-    expect(own(pgn('play', '{Start} 1. e4 e5 *'))).toMatchObject({ follows: true, played: false, brief: 'Play the moves of this chapter.' })
+    expect(own(pgn('play', '{Start} 1. e4 e5 *'))).toMatchObject({ follows: true, played: false, brief: 'Play the moves of this line.' })
     expect(own(pgn('win', '1. e4 e5 *')).follows).toBe(false)
     expect(own(pgn('play', '{Think of 1. e4 here} *'))).toMatchObject({ follows: false, brief: 'Play this position out.' })
   })

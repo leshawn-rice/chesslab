@@ -31,12 +31,12 @@ export function ChapterPage() {
     setGot(null); setError('')
     Promise.all([api('notebooks:chapter', chapter), api('notebooks:get', id)]).then(([c, book]) => {
       if (gone) return
-      if (!c || !book) return setError('That chapter does not exist.')
-      try { setGot({ chapter: c, book, tree: readTree(c.pgn) }) } catch { setError('ChessLab cannot read this chapter.') }
+      if (!c || !book) return setError('That line does not exist.')
+      try { setGot({ chapter: c, book, tree: readTree(c.pgn) }) } catch { setError('ChessLab cannot read this line.') }
     }).catch((e) => { if (!gone) setError(e.message) })
     return () => { gone = true }
   }, [id, chapter])
-  if (error) return <div className="page"><Empty title={error}><Link className="btn" to={`/notebooks/${id}`}>Back to the notebook</Link></Empty></div>
+  if (error) return <div className="page"><Empty title={error}><Link className="btn" to={`/notebooks/${id}`}>Back to the playbook</Link></Empty></div>
   if (!got || got.chapter.id !== chapter) return <div className="page"><p className="faint">Loading…</p></div>
   return <Editor key={chapter} {...got} />
 }
@@ -71,7 +71,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
     const pgn = tree && treeToPgn(tree, kept.current)
     if (pgn === undefined && title === undefined && flipped === undefined) return true
     try {
-      if (pgn && pgn.length > LONGEST_PGN) throw new Error('This chapter is too long to save. Delete a line, or go on in a new chapter.')
+      if (pgn && pgn.length > LONGEST_PGN) throw new Error('This line is too long to save. Delete a variation, or go on in a new line.')
       await api('notebooks:change', { do: 'save', id: chapter.id, pgn, title, flipped })
       setMessage((m) => (m?.kind === 'bad' ? null : m))
       if (!Object.keys(waiting.current).length) setSaving('saved')
@@ -101,8 +101,8 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
   const keep = (moves: string[]) => {
     let next = tree, to = at
     for (const m of moves) { try { const r = addMove(next, to, m); next = r.tree; to = r.id } catch { break } }
-    if (next !== tree) write(next, { tree, at, what: 'Added the line' })
-    else setMessage({ kind: 'good', text: 'These moves are already in the chapter.' })
+    if (next !== tree) write(next, { tree, at, what: 'Added the moves' })
+    else setMessage({ kind: 'good', text: 'These moves are already in your line.' })
   }
   const remove = () => { setAt(node.parent); setTip(node.parent); write(removeMove(tree, at), { tree, at, what: `Deleted ${node.san}` }) }
   const mark = (m: string) => {
@@ -132,10 +132,10 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
         <div className="panel-head">
           <div><Back to={`/notebooks/${book.id}`} label={book.name} />
             <h1 className="sr">{title}</h1>
-            <div className="chapter-title"><input aria-label="Chapter title" maxLength={LONGEST_NAME} value={title} onChange={(e) => { setTitle(e.target.value); if (e.target.value.trim()) later({ title: e.target.value }) }} onBlur={() => { if (!title.trim()) setTitle(chapter.title) }} /><Pencil size={15} aria-hidden /></div>
+            <div className="chapter-title"><input aria-label="Line title" maxLength={LONGEST_NAME} value={title} onChange={(e) => { setTitle(e.target.value); if (e.target.value.trim()) later({ title: e.target.value }) }} onBlur={() => { if (!title.trim()) setTitle(chapter.title) }} /><Pencil size={15} aria-hidden /></div>
             <div className="row">{!here.isGameOver() && <Turn side={here.turn()} small>{here.turn() === 'w' ? 'White' : 'Black'} to move</Turn>}
               <span className={`small save-state ${saving === 'failed' ? 'bad' : 'muted'}`} data-testid="save-state" title="Changes are saved by themselves">{saving === 'failed' ? <><CircleAlert size={14} aria-hidden /> Not saved</> : saving === 'saving' ? 'Saving…' : <><Check size={14} aria-hidden /> All changes saved</>}</span></div></div>
-          <Segmented fill label="Part of the chapter" value={tab} onChange={(t) => { setTab(t); setPlaying(false) }} options={TABS} />
+          <Segmented fill label="Part of the line" value={tab} onChange={(t) => { setTab(t); setPlaying(false) }} options={TABS} />
         </div>
         <div className="panel-body">
           {message && <div className={`note ${message.kind}`} role={message.kind === 'bad' ? 'alert' : 'status'}>{message.text}</div>}
@@ -159,8 +159,8 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
           {tab === 'exercise' && <ExerciseBox tree={tree} at={at} title={title} headers={headers} chapter={chapter} onSave={flush} onHeaders={(h) => { kept.current = h; setHeaders(h); later({ tree }) }} onOpen={(c) => navigate(`/notebooks/${book.id}/${c}?tab=exercise`)} />}
           {tab === 'more' && (playing ? <PlayHere startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} onCancel={() => setPlaying(false)} /> : <>
             {chapter.link && <Link className="small start" to={chapter.link}>{chapter.link.startsWith('/review') ? 'Open the game review' : 'Open the lesson'}</Link>}
-            <div className="stack" style={{ gap: 6 }}><h2 className="h3">Play against a bot</h2><p className="small muted">Starts a game from the position on the board. The chapter does not change.</p><button className="btn start" disabled={here.isGameOver()} onClick={() => setPlaying(true)}>Play from here</button></div>
-            <div className="stack" style={{ gap: 6 }}><h2 className="h3">Use it in another program</h2><p className="small muted">A copy of this chapter with its moves, notes and drawings. You do not need it to keep your work.</p>
+            <div className="stack" style={{ gap: 6 }}><h2 className="h3">Play against a bot</h2><p className="small muted">Starts a game from the position on the board. Your line does not change.</p><button className="btn start" disabled={here.isGameOver()} onClick={() => setPlaying(true)}>Play from here</button></div>
+            <div className="stack" style={{ gap: 6 }}><h2 className="h3">Use it in another program</h2><p className="small muted">A copy of this line with its moves, notes and drawings. You do not need it to keep your work.</p>
               <div className="row wrap"><button className="btn" onClick={() => void save()}><Download size={15} /> Export PGN</button><button className="btn" onClick={() => void copy()}>{copied ? <Check size={15} /> : <Copy size={15} />} Copy PGN</button></div></div>
             <div className="stack" style={{ gap: 6 }}><h2 className="h3">Arrows and marks</h2><p className="small muted">Drag with the right mouse button to draw an arrow, or right-click a square to mark it. Hold Shift for red. From the keyboard, go to a square on the board, press M, and press M again where it ends.</p></div>
           </>)}
@@ -168,10 +168,10 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
         <div className="panel-foot">
           <BoardNav ply={Math.max(0, line.indexOf(at))} total={line.length - 1} onPly={(p) => go(line[p])} onFlip={() => { setFlipped(!flipped); later({ flipped: !flipped }) }} />
           {book.chapters.length > 1 && <div className="pair">
-            {before ? <Link className="btn sm" title={before.title} to={`/notebooks/${book.id}/${before.id}`}>Previous chapter</Link> : <button className="btn sm" disabled>Previous chapter</button>}
-            {after ? <Link className="btn sm" title={after.title} to={`/notebooks/${book.id}/${after.id}`}>Next chapter</Link> : <button className="btn sm" disabled>Next chapter</button>}
+            {before ? <Link className="btn sm" title={before.title} to={`/notebooks/${book.id}/${before.id}`}>Previous line</Link> : <button className="btn sm" disabled>Previous line</button>}
+            {after ? <Link className="btn sm" title={after.title} to={`/notebooks/${book.id}/${after.id}`}>Next line</Link> : <button className="btn sm" disabled>Next line</button>}
           </div>}
-          {hasMoves && <button className="btn primary block" onClick={() => void practice()}>Practice this chapter</button>}
+          {hasMoves && <button className="btn primary block" onClick={() => void practice()}>Practice this line</button>}
         </div>
       </aside>
     </div>

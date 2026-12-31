@@ -7,7 +7,7 @@ import { UndoNote } from './BackupSettings'
 import { forget, useJob, useUndoable } from './useKept'
 
 type What = 'progress' | 'everything'
-const PROGRESS = 'your games, including imported ones, your ratings, puzzle and practice results, finished lessons, goals and achievements, your own opening lines, your notebooks and puzzle collections, and your Chess.com and Lichess usernames'
+const PROGRESS = 'your games, including imported ones, your ratings, puzzle and practice results, finished lessons, goals and achievements, your own opening lines, your playbooks and puzzle collections, and your Chess.com and Lichess usernames'
 
 export function ResetSettings() {
   const { reload } = useApp()

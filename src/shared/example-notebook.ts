@@ -1,4 +1,4 @@
-// The notebook that shows what notebooks can do. The moves are common knowledge and the words are ours.
+// The playbook that shows what playbooks can do. The moves are common knowledge and the words are ours.
 
 export const EXAMPLE_NAME = 'Example: Italian Game'
 
