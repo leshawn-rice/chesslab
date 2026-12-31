@@ -160,7 +160,7 @@ function Feedback({ state, first, wrong, going, due }: { state: State; first: bo
   )
 }
 
-function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onResult, onNext }: ItemProps<'mistake'>) {
+function MistakeItem({ item: { slip, why, gameId, opponent, date, color }, head, onResult, onNext }: ItemProps<'mistake'>) {
   const ref = cardId.mistake(gameId, slip.ply)
   const { settle, later, gone, outcome, error, setError, due, effort, finish } = useItem(ref, async (ok, how) => (await api('practice:record', { kind: 'mistake', ref, themes: [slip.area], ok, ...how })).due, onResult)
   useEffect(() => effort.begin(), [])
@@ -195,7 +195,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
   }
   const show = () => { settle(false); finish(true); setTried(null); setState('shown') }
   const over = state !== 'solving'
-  const spoken = `${slip.bestSan} was the strongest move. ${slip.what}`
+  const spoken = [`${slip.bestSan} was the strongest move.`, why.best, why.yours].filter(Boolean).join(' ')
   useEffect(() => prepare([spoken]), [spoken])
   const arrows: Arrow[] = state === 'shown' ? [{ from: slip.bestUci.slice(0, 2), to: slip.bestUci.slice(2, 4) }] : []
   return (
@@ -209,7 +209,7 @@ function MistakeItem({ item: { slip, gameId, opponent, date, color }, head, onRe
         <p className="muted">From your game against {opponent} on {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. You played {slip.san}.</p>
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} due={due} wrong={!!tried} />}
         {error && <div className="note bad" role="alert">{error}</div>}
-        {over && <div className="note"><b>{slip.bestSan} was the strongest move.</b>{slip.what}</div>}
+        {over && <div className="note" data-testid="why"><b>{slip.bestSan} was the strongest move.</b>{why.best}<p style={{ marginTop: why.best ? 8 : 0 }}>{why.yours}</p></div>}
         {over && <Speak text={spoken} />}
         </div>
         <div className="panel-foot">

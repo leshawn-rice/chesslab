@@ -21,7 +21,7 @@ export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const at = (sq: string): [number, number] => [sq.charCodeAt(0) - 97, Number(sq[1]) - 1]
 const named = ([x, y]: [number, number]) => `${String.fromCharCode(97 + x)}${y + 1}` as Square
 const inside = ([x, y]: [number, number]) => x >= 0 && x < 8 && y >= 0 && y < 8
-const between = (a: string, b: string, sq: string): boolean => {
+export const between = (a: string, b: string, sq: string): boolean => {
   const [ax, ay] = at(a), [bx, by] = at(b), dx = bx - ax, dy = by - ay
   if (dx && dy && Math.abs(dx) !== Math.abs(dy)) return false
   for (let i = 1; i < Math.max(Math.abs(dx), Math.abs(dy)); i++) if (named([ax + Math.sign(dx) * i, ay + Math.sign(dy) * i]) === sq) return true
