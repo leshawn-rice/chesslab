@@ -181,7 +181,7 @@ export function follow(fen: string, line: string[] | undefined, owed: number): {
     // What the other side takes right back is not won yet.
     if (points < sum || (won[i + 1] ?? sum) < points || (sans.length < 2 && lineWins(fen, line) - owed > sum)) continue
     // A long line is hard to follow in a sentence, so only its first move is named.
-    return { moves: list(sans), line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, back: ahead(fen) - owed <= -points ? 'back ' : '', later: sans.length > 5 ? ' a few moves later' : '' }
+    return { moves: list(sans), line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 4 ? 'the value of a knight and a pawn' : points === 5 ? 'the value of a rook' : 'a lot of material', points, back: ahead(fen) - owed <= -points ? 'back ' : '', later: sans.length > 5 ? ' a few moves later' : '' }
   }
   return null
 }

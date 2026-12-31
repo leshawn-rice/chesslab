@@ -13,10 +13,10 @@ const why = (fen: string, played: string, was: [number, ...string[]], now: [numb
 }
 const KNIGHT = 'rnbqkb1r/p2p2pp/1p1PpP2/2p5/2P2n2/5N2/PP3PPP/RNBQKB1R b KQkq - 0 9'
 
-it('says what the strongest move does for the piece that was lost, and then what the other move did', () => {
+it('says what only the strongest move does for the piece that was lost, and then what the other move did', () => {
   const w = why(KNIGHT, 'gxf6', [-100, 'Qxf6', 'Nc3', 'Bb7'], [250, 'Bxf4', 'Bb7', 'Nc3'])
-  expect(w.best).toBe("It takes your opponent's pawn on f6 for free and protects your knight on f4.")
-  expect(w.yours).toBe('You played gxf6. Your knight on f4 was already under attack. That lets your opponent play Bxf4, taking your knight on f4 for free.')
+  expect(w.best).toBe('It protects your knight on f4.')
+  expect(w.yours).toBe('You played gxf6, which left your knight on f4 under attack. Your opponent can take it with Bxf4.')
 })
 it('compares the two moves when the board shows no reason', () => {
   const w = why('8/8/4k3/8/4K3/4P3/8/8 w - - 0 1', 'Kf4', [300, 'Kd4', 'Kd6', 'e4'], [0, 'Kf6', 'e4', 'Ke6'])
@@ -38,4 +38,17 @@ it('does not call a piece free when Stockfish expects it to be won back', () => 
   // Taking on e5 loses the knight again to the check on a5.
   const fen = 'rnbqkbnr/pp2pppp/2p5/4p3/4P3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 5'
   expect(why(fen, 'a3', [30, 'Nxe5', 'Qa5+', 'Nc3', 'Qxe5'], [0, 'Qxd1+', 'Kxd1', 'f6']).best).not.toContain('for free')
+})
+it('calls an even trade a trade', () => {
+  const w = why('3r1b2/1bp1qppk/p4n1p/2p5/P1B1PB2/2N2P2/2Q3PP/3R3K b - - 0 25', 'a5', [0, 'Rxd1+', 'Nxd1', 'Nh5'], [150, 'Rxd8', 'Qxd8', 'e5'])
+  expect(w.best).toContain('It trades rooks on d1')
+})
+it('does not praise the strongest move for what the other one did as well', () => {
+  const w = why('b7/P3k3/2n5/5rpp/2N5/6N1/1P5P/R3K3 b Q - 4 27', 'Rf7', [0, 'Rb5', 'Kd2', 'Rb4'], [200, 'Nxh5', 'Rh7', 'Ng3'])
+  expect(w.best).not.toContain('out of danger')
+})
+it('does not blame a move for a capture that follows the strongest move, too', () => {
+  const w = why('8/4r3/5k1p/p4PpP/4K3/6p1/P1R5/4R3 w - - 0 47', 'Kd3', [0, 'Kf3', 'Rxe1', 'Kxg3'], [-300, 'Rxe1', 'Kd2', 'Rg1'])
+  expect(w.yours).not.toContain('lets')
+  expect(w.yours).toContain('After your move, Kd3,')
 })
