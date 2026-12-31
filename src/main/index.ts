@@ -145,7 +145,7 @@ const offline = () => quitting || store.settings().offline === 'on'
 function coachModel(): { url: string; model: string } {
   const { coachUrl: url, coachModel: model } = store.settings()
   if (url && model && !canUseModel(store.settings())) throw new Error(OFFLINE)
-  if (!url || !model) throw new Error('Choose a model on the Coach page first.')
+  if (!url || !model) throw new Error('Choose a model in Settings, under Coach, first.')
   return { url, model }
 }
 /** The last move of a view, with Stockfish's opinion before and after it. */
