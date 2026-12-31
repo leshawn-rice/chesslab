@@ -98,7 +98,7 @@ const PHASES: Phase[] = ['opening', 'middlegame', 'endgame']
 const WORTH: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 const ASK_SIDE = 'Choose which side was yours at the top of the review, so that I can answer that.'
 
-export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' | 'color' | 'playing'>, game: WholeGame, known: Evaluation[], topic = gameTopic(q.question)): string | null {
+export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' | 'color' | 'playing' | 'colors'>, game: WholeGame, known: Evaluation[], topic = gameTopic(q.question)): string | null {
   if (!topic) return null
   const evals = withRepetition(q.startFen, game.moves, known)
   // On a busy computer, the search after a move can disagree with the one that chose it. The best move still cost nothing, and nothing was better.
@@ -121,7 +121,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   const at = (m: ReviewedMove) => `On move ${number(m)}`
   const verdict = (m: ReviewedMove) => (m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`)
   const why = (m: ReviewedMove) => {
-    const moment = momentOf({ startFen: q.startFen, moves: game.moves.slice(0, m.ply + 1), color: q.color, playing: q.playing }, evals[m.ply], evals[m.ply + 1])
+    const moment = momentOf({ startFen: q.startFen, moves: game.moves.slice(0, m.ply + 1), color: q.color, playing: q.playing, colors: q.colors }, evals[m.ply], evals[m.ply + 1])
     return whyBad(moment, q).join(' ')
   }
   /** One slip in full: which move, what it was called, and what was wrong with it. */
@@ -285,7 +285,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       if (did && weak(did.m)) return `${should ? 'Yes. ' : ''}${capital(me.is)} traded them with ${did.t.san} on move ${number(did.m)}, which was ${verdict(did.m)}. ${why(did.m)}`
       if (off) return `${capital(foe.is)} traded the queens, with ${off.san} on move ${number(off)}.`
       if (did) return `The queens came off with ${did.t.san} on move ${number(did.m)}. ${could[0] !== did ? `It was possible from move ${number(could[0].m)} on, but nothing was lost by waiting.` : 'That was the first chance to do it.'}`
-      return could.length ? `${should ? `${capital(me.is)} did keep them on, and that was fine.` : 'No.'} It was possible on ${could.length === 1 ? 'move' : 'moves'} ${list(could.slice(0, 4).map(({ m }) => String(number(m))))}, but it was not the best move there.` : `${capital(me.is)} never had the chance to take ${foe.own === 'their' && foe.is !== 'your opponent' ? foe.own : `${foe.has}`} queen with ${me.own} queen in this game.`
+      return could.length ? `${should ? `${capital(me.is)} did keep them on, and that was fine.` : 'No.'} It was possible on ${could.length === 1 ? 'move' : 'moves'} ${list(could.slice(0, 4).map(({ m }) => String(number(m))))}, but it was not the best move there.` : `${capital(me.is)} never had the chance to take ${foe.has} queen with ${me.own} queen in this game.`
     }
     case 'ahead': {
       const spots = evals.map((_, i) => i).filter((i) => i >= game.from), top = spots.reduce((a, i) => (chance(i, who) > chance(a, who) ? i : a), game.from)

@@ -85,7 +85,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
     const before = h.fen()
     h.move(moves.at(-1)!)
     const [was, now] = await Promise.all([tools.look(before), tools.look(h.fen())])
-    return momentOf({ startFen, moves, color: q.color, playing: q.playing }, was, now)
+    return momentOf({ startFen, moves, color: q.color, playing: q.playing, colors: q.colors }, was, now)
   }
   /** Weighs moves, after picking the best of each kind. */
   const weigh = async (c: Choices, startFen = q.startFen, yes = false): Promise<string> => {

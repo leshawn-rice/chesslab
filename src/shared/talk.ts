@@ -234,7 +234,7 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
   const all = [...asked, ...(best ? [best] : []), ...near].filter((m, i, xs) => xs.findIndex((x) => x.lan === m.lan) === i)
   const looks = await Promise.all(all.map((m) => tools.look(m.after)))
   const top = Math.max(...looks.map((e) => chance(e, c)))
-  const tried = all.map((m, i) => ({ m, now: looks[i], loss: top - chance(looks[i], c), was: momentOf({ startFen: q.startFen, moves: [...q.moves, m.lan], color: q.color, playing: q.playing }, root, looks[i]), chase: chased(m.after, looks[i].line ?? [], m.to), asked: asked.includes(m) })).sort((a, b) => a.loss - b.loss)
+  const tried = all.map((m, i) => ({ m, now: looks[i], loss: top - chance(looks[i], c), was: momentOf({ startFen: q.startFen, moves: [...q.moves, m.lan], color: q.color, playing: q.playing, colors: q.colors }, root, looks[i]), chase: chased(m.after, looks[i].line ?? [], m.to), asked: asked.includes(m) })).sort((a, b) => a.loss - b.loss)
   // Something that is far worse and that nobody asked about would only distract.
   const level = (t: (typeof tried)[number]) => t === tried[0] || t.loss < EVEN && equal(tried[0].now, t.now, c)
   // One other good move is enough when a move that was asked about is good itself.

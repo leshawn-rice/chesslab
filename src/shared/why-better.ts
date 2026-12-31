@@ -13,7 +13,7 @@ export interface Mistake { fen: string; uci: string; bestUci: string; /** The mo
 export interface Why { best: string; yours: string }
 
 const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
-const FREE = / (for free|in return|for (a|your|your opponent's) \w+)$/
+const FREE = / (for free|in return|for (a|your|White's|Black's) \w+)$/
 /** Two reasons as one sentence. A reason that has a comma in it gets one after it, too. */
 const both = ([a, b]: string[]) => (b ? `${a}${a.includes(', ') ? ',' : ''} and ${b}` : a)
 /** What a line wins. Too many moves are hard to follow, above all when they are read aloud, so then only the first one is named. */
@@ -33,7 +33,7 @@ function holds(fen: string, line: string[]): boolean {
 }
 
 export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
-  const color = new Chess(fen).turn(), foe = other(color), sign = color === 'w' ? 1 : -1, v: Company = { color, playing: false }
+  const color = new Chess(fen).turn(), foe = other(color), sign = color === 'w' ? 1 : -1, v: Company = { color, playing: false, colors: true }, them = nameFor(foe, v)
   const g = new Chess(fen), mine = g.move(uci), h = new Chess(fen), best = h.move(bestUci)
   const chance = (e: Evaluation) => Math.round(sign === 1 ? winChance(e) : 100 - winChance(e))
   const mates = (e: Evaluation) => e.mate !== undefined && e.mate * sign > 0
@@ -57,7 +57,7 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
     const free = best.captured && (was.line?.length ?? 0) >= 3 && lineWins(fen, was.line!) < gainOf(fen, best)
     // When Stockfish's line takes back at once, what the capture costs belongs to it.
     const on = (k: number) => was.line?.[k]?.slice(2, 4) === best.to
-    const mark = best.captured ? `your opponent's ${NAMES[best.captured]} on ${best.to}` : ''
+    const mark = best.captured ? `${them.has} ${NAMES[best.captured]} on ${best.to}` : ''
     const swap = !best.captured || best.promotion || best.isEnPassant() || (came?.captured && came.to === best.to) || !on(1) || (!free && gainOf(fen, best) === WORTH[best.captured]) ? ''
       : best.piece === best.captured ? `trades ${NAMES[best.piece]}s on ${best.to}`
       : on(2) ? (gainOf(fen, best) >= 2 ? `takes ${mark} for your ${NAMES[best.piece]}` : `starts an exchange on ${best.to}`)
@@ -78,7 +78,7 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
     // What a piece attacks or pins is no reason for a capture when that piece is taken next.
     const gone = !!best.captured && on(1)
     let ideas = ideasOf(fen, best.san, v, came).filter((i) => !shared(i) && !(gone && /^(attacks|pins)/.test(i))).slice(0, 3).map((i) => {
-      if (i.startsWith('takes your')) return again || swap || (free ? i.replace(FREE, '') : i)
+      if (i.startsWith(`takes ${them.has}`)) return again || swap || (free ? i.replace(FREE, '') : i)
       const kept = /^protects your (\w+) on (..)$/.exec(i)
       return kept && !guards(kept[2] as Square) ? `keeps your ${kept[1]} on ${kept[2]} safe` : i
     })
@@ -126,14 +126,14 @@ export function whyBetter({ fen, uci, bestUci, came, was, now }: Mistake): Why {
     const words = takes(g.fen(), lost, v, 'taking', mine), taking = sure && all ? words : words.replace(FREE, ''), piece = NAMES[lost.captured!], before = passed(fen)
     const left = lost.to !== mine.to && !lost.isEnPassant() && !!before && !!threatOn(before, lost.to)
     const open = lost.to !== mine.to && between(lost.from, lost.to, mine.from)
-    if (open) bad.push(`You played ${mine.san}. Your ${NAMES[mine.piece]} was shielding your ${piece} on ${lost.to} from your opponent's ${NAMES[lost.piece]} on ${lost.from}. That lets your opponent play ${lost.san}, ${taking}.`)
-    else if (left) bad.push(`You played ${mine.san}, which left your ${piece} on ${lost.to} under attack. Your opponent can take it${taking.endsWith(' for free') ? ' for free' : ''} with ${lost.san}.`)
-    else bad.push(`You played ${mine.san}. That lets your opponent play ${lost.san}, ${taking}.`)
+    if (open) bad.push(`You played ${mine.san}. Your ${NAMES[mine.piece]} was shielding your ${piece} on ${lost.to} from ${them.has} ${NAMES[lost.piece]} on ${lost.from}. That lets ${them.to} play ${lost.san}, ${taking}.`)
+    else if (left) bad.push(`You played ${mine.san}, which left your ${piece} on ${lost.to} under attack. ${them.is} can take it${taking.endsWith(' for free') ? ' for free' : ''} with ${lost.san}.`)
+    else bad.push(`You played ${mine.san}. That lets ${them.to} play ${lost.san}, ${taking}.`)
   } else if (mates(was) && !mates(now)) bad.push(`You played ${mine.san}, and then there was no forced checkmate.`)
   else {
     const idea = costs ? tactic(g.fen(), now, { to: mine.to, captured: !!mine.captured }) : null
-    if (idea) bad.push(`You played ${mine.san}, which ${idea.motif === 'pin' ? 'lets your opponent use a pin' : idea.motif === 'trapped' ? 'lets your opponent trap a piece' : `gives your opponent ${idea.what}`}: ${idea.line}.${idea.held(nameFor(color, v), nameFor(foe, v))}`)
-    else if (costs) bad.push(`You played ${mine.san}. Stockfish then expects ${said(costs, 'your opponent')}`)
+    if (idea) bad.push(`You played ${mine.san}, which ${idea.motif === 'pin' ? `lets ${them.to} use a pin` : idea.motif === 'trapped' ? `lets ${them.to} trap a piece` : `gives ${them.to} ${idea.what}`}: ${idea.line}.${idea.held(nameFor(color, v), nameFor(foe, v))}`)
+    else if (costs) bad.push(`You played ${mine.san}. Stockfish then expects ${said(costs, them.to)}`)
   }
   // Without a reason for both moves, how they compare is still known.
   if (!good.length || !bad.length) {

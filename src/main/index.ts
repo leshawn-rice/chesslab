@@ -30,7 +30,7 @@ import { treeToPgn } from '@shared/tree'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
-import { ideasOf, list } from '@shared/facts'
+import { byColor, ideasOf, list } from '@shared/facts'
 import { gameTopic, plainQuestion } from '@shared/game-answers'
 import { compareMoves, goOn, meaning, pastMove } from '@shared/talk'
 import { rivalBot, timesOf, type Rival } from '@shared/double'
@@ -194,7 +194,7 @@ function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true
 let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
 /** Finished comments, so that going back is instant. */
 const written = new Map<string, Said>()
-const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
+const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.colors, view.opening])
 /** The rest of a comment in the model's words, or null when something newer took over. */
 function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const { url, model } = coachModel()
@@ -215,7 +215,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
         const lead = leadOf(m, view)
         // A second try often works. After that the facts are used without the model.
         for (const heat of [0.3, 0.6]) {
-          const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
+          const text = afterLead(byColor(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(byColor(tidy(t), view), lead)))), view), lead)
           if (stop.signal.aborted) return null
           if (text && staysOnFacts(text, m, view)) { rest = { text: [start + text, closing(m, view)].filter(Boolean).join(' '), by: 'worded', model }; break }
         }
@@ -521,7 +521,7 @@ const handlers: Handlers = {
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
     if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
     for (const heat of [0.3, 0.6]) {
-      const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
+      const text = afterLead(((t) => (a.general ? t : byColor(t, asked)))(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000))), a.start)
       if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
     }
     return say(plainAnswer(a))

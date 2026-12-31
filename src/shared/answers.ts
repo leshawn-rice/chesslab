@@ -132,7 +132,7 @@ export function answerPrompt(q: CoachQuestionAsked, a: Answer): Message[] {
   ]
   const you = nameFor(q.color ?? 'w', q), them = nameFor(other(q.color ?? 'w'), q)
   return [
-    { role: 'system', content: `${VOICE} You are given true facts from a chess game. Answer the player's question with the facts that answer it, in your own words, in one to three short sentences. Add no other chess information: no other moves, pieces, squares, plans or reasons. ${NO_JUDGING} Keep straight who does what: ${q.color === null ? 'call the sides White and Black' : `"${you.is}" is the person you talk to, and "${them.is}" is the other side`}. If the question assumes something the facts contradict, follow the facts.${a.start ? ` Your answer already begins with "${a.start}" Continue from there without repeating it or judging the move again.` : ''}` },
+    { role: 'system', content: `${VOICE} You are given true facts from a chess game. Answer the player's question with the facts that answer it, in your own words, in one to three short sentences. Add no other chess information: no other moves, pieces, squares, plans or reasons. ${NO_JUDGING} Keep straight who does what: ${q.color === null ? 'call the sides White and Black' : `"${you.is}" is the person you talk to, and "${them.is}" is the other side${q.colors ? ', so never say "your opponent"' : ''}`}. If the question assumes something the facts contradict, follow the facts.${a.start ? ` Your answer already begins with "${a.start}" Continue from there without repeating it or judging the move again.` : ''}` },
     { role: 'user', content: `Facts:\n${a.facts.map((f) => `- ${f}`).join('\n')}\n\nQuestion: ${q.question}` }
   ]
 }
