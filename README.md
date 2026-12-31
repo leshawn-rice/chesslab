@@ -80,6 +80,8 @@ npm run dev
 
 The second line downloads llama.cpp and Google's Gemma 4 12B. Leave out `--model` to download only llama.cpp. The third downloads the voices. The Maia-3 network is made by `scripts/export-maia3.py`, with the package versions in `scripts/maia3-requirements.txt`. Without it, ChessLab uses Maia-2, made by `scripts/export-maia.py`.
 
+Started this way, ChessLab keeps its data in a folder of its own, `ChessLab Dev` next to the one of the installed app. Set `CHESSLAB_USER_DATA` to use another folder.
+
 If `npm install` skipped Electron's download, run `node node_modules/electron/install.js` once.
 
 `npm run package` makes an installer in `release`: a setup program on Windows, a `.deb` and an AppImage on Linux.

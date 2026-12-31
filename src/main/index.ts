@@ -55,8 +55,12 @@ import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
-// Tests run against their own profile.
-if (process.env.CHESSLAB_USER_DATA) app.setPath('userData', process.env.CHESSLAB_USER_DATA)
+// Tests run against their own profile. The app started from its source has a folder of its own too, so that trying something never changes the data of the installed one.
+const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
+if (ownFolder) {
+  mkdirSync(ownFolder, { recursive: true })
+  app.setPath('userData', ownFolder)
+}
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL
 
 let win: BrowserWindow | null = null
