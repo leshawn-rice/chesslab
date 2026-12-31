@@ -15,7 +15,7 @@ import { VoiceControls } from './VoiceControls'
 import { VerdictIcon } from './VerdictIcon'
 import { CoachSource, type Proof } from './CoachSource'
 
-interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; /** Why the model did not answer. */ failed?: string; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -128,7 +128,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, ...(live && at ? { commented: about.length } : {}), game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, writing: false }) }
+    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, ...(live && at ? { commented: about.length } : {}), game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, failed: a.trouble, writing: false }) }
     catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }
@@ -172,6 +172,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
             {l.question && <p className="asked">{l.question}</p>}
             {live && l.label && <span className="coach-move">{l.verdict && <VerdictIcon kind={l.verdict} size={17} />}{l.label}</span>}
             <p>{l.parts.join(' ')}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
+            {l.failed && <p className="small muted" role="status">The language model did not answer, so this comes from ChessLab alone. {l.failed}</p>}
             {l.source && <p className="small"><Link to={`/lesson/${l.source.id}`}>Lesson: {l.source.title}</Link></p>}
             {l.lesson && !l.writing && <dl className="lesson-of">{l.lesson.idea && <><dt>The idea</dt><dd>{l.lesson.idea}</dd></>}<dt>Next time</dt><dd>{l.lesson.next}</dd></dl>}
             {l.by && !l.writing && <CoachSource by={l.by} facts={l.facts ?? []} proof={proof(l)} onReport={(note) => report(l, note)} />}

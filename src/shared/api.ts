@@ -142,7 +142,7 @@ export interface ApiMap {
   'coach:comment': [[CoachView], { lead: string; plain: string; written: Said | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], Said | null]
-  'coach:ask': [[CoachQuestionAsked], { text: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[] }]
+  'coach:ask': [[CoachQuestionAsked], { text: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[]; /** Why the language model did not answer. */ trouble?: string }]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'reports:list': [[], CoachReport[]]
   'reports:add': [[NewReport], void]

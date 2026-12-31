@@ -90,10 +90,13 @@ test('the coach answers by itself when its language model fails', async () => {
     await call('settings:set', 'coachUrl', `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`)
     await call('settings:set', 'coachModel', 'broken')
     const moves = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7']
-    const said = await call('coach:ask', { startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: moves.slice(0, 6), color: 'b', playing: false, question: 'Why was my last move bad?', earlier: [] }) as { text: string; by: string }
+    const said = await call('coach:ask', { startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: moves.slice(0, 6), color: 'b', playing: false, question: 'Why was my last move bad?', earlier: [] }) as { text: string; by: string; trouble?: string }
     expect(asked).toBeGreaterThan(0)
     expect(said.by).toBe('checked')
-    expect(said.text).toMatch(/Nf6.*The language model did not answer, so this comes from ChessLab alone\.$/)
+    expect(said.text).toMatch(/Nf6/)
+    // Beside the answer, so that it is not read aloud.
+    expect(said.text).not.toContain('language model')
+    expect(said.trouble).toContain('500')
   } finally {
     await app.close()
     server.close()
