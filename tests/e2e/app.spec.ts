@@ -27,7 +27,7 @@ async function launch() {
   page.on('pageerror', (e) => problems.push(e.message))
 }
 const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive: true }); await page.waitForTimeout(350); await page.screenshot({ path: join(shots, `${name}.png`) }) } }
-const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
+const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
 const part = (name: string) => page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name }).click()
 const square = (s: string) => page.locator(`[data-square="${s}"]`)
 const move = async (from: string, to: string) => { await square(from).click(); await square(to).click() }

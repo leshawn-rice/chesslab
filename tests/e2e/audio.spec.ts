@@ -23,7 +23,7 @@ test('sounds play, lessons are read aloud, and both can be turned off', async ()
     })
     const played = () => page.evaluate(() => (window as unknown as { played: { sounds: number; voice: number } }).played)
     const set = (group: string, value: string) => page.getByRole('group', { name: group, exact: true }).getByRole('button', { name: value, exact: true }).click()
-    const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
+    const nav = (name: string) => page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
     const part = (name: string) => page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name }).click()
     const openLesson = () => page.evaluate(() => { location.hash = '#/lesson/wm-value' })
 
