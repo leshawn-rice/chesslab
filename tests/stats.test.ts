@@ -34,7 +34,7 @@ describe('changes', () => {
 })
 
 describe('blunders in a row', () => {
-  const bad = (...plies: number[]) => make(1, 80, { slips: plies.map((ply) => ({ ply, loss: 40, area: 'safety' })) as GameFindings['slips'] })
+  const bad = (...plies: number[]) => make(1, 80, { slips: plies.map((ply) => ({ ply, loss: 40, area: 'safety', details: [], gift: null })) as GameFindings['slips'] })
   const said = (...games: ReturnType<typeof make>[]) => buildInsights(games, [], []).habits.join(' ')
   it('are counted inside each game, not from one game to the next', () => {
     expect(said(bad(10), bad(12), bad(14))).not.toContain('right after another')
