@@ -95,6 +95,20 @@ test('the right button marks squares red until a click or another position', asy
   await expect.poll(red).toBe('a1')
   await page.locator('[data-square="h5"]').click()
   await expect.poll(red).toBe('')
+  // An arrow drawn with the same button marks nothing, and the next click still does. On Linux and Mac the context menu event comes when
+  // the button goes down and not when it goes up, so it is also sent here at that moment.
+  for (const early of [false, true]) {
+    const middle = async (s: string) => { const b = (await page.locator(`[data-square="${s}"]`).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const }
+    await page.mouse.move(...await middle('b1'))
+    await page.mouse.down({ button: 'right' })
+    if (early) await page.locator('[data-square="b1"]').dispatchEvent('contextmenu', { button: 2 })
+    await page.mouse.move(...await middle('b5'), { steps: 4 })
+    await page.mouse.up({ button: 'right' })
+    await right('h5')
+    await expect.poll(red).toBe('h5')
+    await page.locator('[data-square="h4"]').click()
+    await expect.poll(red).toBe('')
+  }
   // Stepping with the keys shows another position.
   await right('h5')
   await press('ArrowLeft')

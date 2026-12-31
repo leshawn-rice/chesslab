@@ -63,7 +63,7 @@ assert(format.CLOCKS.length > 0)
 const Keys = () => {
   const { wrap, extras } = board.useBoardKeys({ fen: new Chess().fen(), orientation: 'white', active: true, selected: null, targets: [], click() {}, clear() {}, play() {} })
   const { red, style, handlers } = board.useRedSquares(new Chess().fen())
-  assert.deepEqual([red, typeof style.backgroundColor, typeof handlers.onSquareRightClick, typeof handlers.onSquareMouseDown], [[], 'string', 'function', 'function'])
+  assert.deepEqual([red, typeof style.backgroundColor, typeof handlers.onSquareMouseDown, typeof handlers.onSquareMouseUp], [[], 'string', 'function', 'function'])
   return createElement('div', wrap, extras)
 }
 assert.match(renderToString(createElement(Keys)), /White to move/)

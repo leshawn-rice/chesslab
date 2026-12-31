@@ -8,6 +8,7 @@ In progress.
 
 - The coach answers the question you ask. "Why isn't it better to move my knight forward?" now compares those moves with the best ones and says what is wrong with them, and "why?" is about what was said before. With a language model it also understands moves that are only described, such as "jump into the middle with it".
 - When another move is as good as the best one, the coach says so.
+- On Linux, drawing an arrow with the right button no longer marks its first square red.
 
 ## 0.11.0
 
