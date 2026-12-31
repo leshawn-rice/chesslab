@@ -5,7 +5,7 @@ import { Chess } from 'chess.js'
 import { expect, test } from '@playwright/test'
 import { launchApp } from './launch'
 
-test('tips show up once, and an empty page offers an example', async () => {
+test('tips show up once, and an empty page says where to look', async () => {
   test.setTimeout(120_000)
   const profile = mkdtempSync(join(tmpdir(), 'chesslab-tips-'))
   const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
@@ -42,16 +42,13 @@ test('tips show up once, and an empty page offers an example', async () => {
     await go('/notebooks')
     await expect(page.getByRole('heading', { name: 'No playbooks yet' })).toBeVisible()
     await snap('notebooks-empty')
-    await button('Add an example').click()
-    await expect(page.getByText('This playbook is an example.', { exact: false })).toBeVisible()
-    await expect(page.getByTestId('chapter')).toHaveCount(2)
-    await snap('example')
-    await page.getByRole('link', { name: 'The first moves' }).click()
+    await expect(page.getByText('Look at the ready-made playbooks below.', { exact: false })).toBeVisible()
+    await page.getByRole('link', { name: /^Italian Game/ }).click()
+    await page.getByRole('link', { name: 'The quiet setup', exact: true }).click()
     await expect(page.getByTestId('tree')).toBeVisible()
-    // The example has a variation, so there is nothing to explain about them.
+    // Nothing can be added to a ready-made line, so there is nothing to explain about it.
     await expect(tip).toHaveCount(0)
-    await snap('example-chapter')
-    await button('Practice this line').click()
+    await page.getByRole('link', { name: 'Practice this line' }).click()
     await expect(tip).toContainText('The coach plays the other side.')
     await snap('line')
     await button('Close this tip').click()
@@ -74,12 +71,7 @@ test('tips show up once, and an empty page offers an example', async () => {
     await expect(tip).toHaveCount(0)
     await go('/notebooks')
     await page.getByText('How this works').click()
-    await expect(button('Add an example')).toHaveCount(0)
     await snap('notebooks-how')
-    await page.getByRole('link', { name: /^Example: Italian Game/ }).click()
-    await button('Delete playbook').click()
-    await page.getByRole('alertdialog').getByRole('button').first().click()
-    await expect(page.getByTestId('notebook')).toHaveCount(1)
 
     for (const days of [0, 60]) await page.evaluate(([startFen, id, at]) => (window as any).chesslab.invoke('games:save', {
       id, createdAt: at, updatedAt: '', botId: 'pip', botName: 'Pip', botRating: 250, playerColor: 'w', startFen,

@@ -1,0 +1,46 @@
+id: sicilian
+name: Sicilian Defense
+group: black
+order: 7
+level: 1200 to 2000
+about: "Fight for the center from the side. It leads to sharp games, so it helps to know the plans."
+lessons: [ob-sicilian]
+openings: [sicilian]
+lines:
+  - id: najdorf
+    title: The Najdorf
+    pgn: |
+      {The main line of the open Sicilian. Black gives up a side pawn for a center pawn.}
+      1. e4 c5 {Fights for d4.} 2. Nf3 d6 {Keeps White's pawn from going to e5.} 3. d4 cxd4 {A side pawn for a center pawn.} 4. Nxd4
+      Nf6 {Attacks e4.} 5. Nc3 a6 {Keeps White's pieces off b5 and prepares to gain space there.} 6. Be2
+      ( 6. Be3 {White plans to castle on the queenside and attack.} e5 {Chases the knight and takes the center.} 7. Nb3 Be6 {Watches d5.} 8. f3 Be7 9. Qd2 O-O 10. O-O-O Nbd7 {The kings are on opposite sides. Both players will push pawns at the other king.} )
+      ( 6. Bg5 {The sharpest try.} e6 {Now a capture on f6 will not double the pawns, since the queen can take back.} 7. f4 Be7 {Breaks the pin.} 8. Qf3 Qc7 {The queen gets on the half-open c-file.} 9. O-O-O Nbd7 {Protects the knight on f6. Black will gain space with the b-pawn next.} )
+      6... e5 {Takes the center and chases the knight.} 7. Nb3 Be7 8. O-O O-O 9. Be3 Be6 {Watches d5. If Black can push the d-pawn there one day, all problems are solved.}
+  - id: alapin
+    title: Against the Alapin
+    pgn: |
+      {White prepares a center of two pawns. Black attacks it before it stands firm.}
+      1. e4 c5 2. c3 {This pawn takes the knight's best square, so e4 has no natural protector.}
+      Nf6 {Attacks e4 at once.} 3. e5 Nd5 {The knight is safe here for now.} 4. d4 cxd4 5. Nf3
+      Nc6 {Develops and attacks e5.} 6. cxd4
+      ( 6. Bc4 {Attacks the knight.} Nb6 {Moves away and attacks the bishop.} 7. Bb3 d5 {Black takes a share of the center.} 8. exd6 Qxd6 {Black is developing well and still has the extra pawn for now.} )
+      6... d6 {Attacks the pawn on e5.} 7. Bc4 Nb6 {Moves away and attacks the bishop.} 8. Bb5 {Pins the knight on c6.}
+      dxe5 {Breaks up White's center.} 9. Nxe5 Bd7 {Protects the knight and breaks the pin. White's pawn on d4 stands alone.}
+  - id: morra
+    title: Against the Smith-Morra Gambit
+    pgn: |
+      {White gives a pawn for quick development. Black takes it and then has to develop with care.}
+      1. e4 c5 2. d4 cxd4 3. c3 dxc3 {Accepts the pawn.} 4. Nxc3 Nc6 5. Nf3
+      d6 {Keeps White's pawn from going to e5.} 6. Bc4 {[%cal Rc4f7] The bishop looks at f7.}
+      e6 {Closes the bishop's diagonal.} 7. O-O Nf6 8. Qe2 {Clears d1 for the rook, which will face Black's queen.}
+      Be7 {Gets ready to castle.} 9. Rd1 {The rook looks at d6, with the queen behind it.}
+      e5 {Stops White's pawn for good and frees the bishop on c8. Black keeps the extra pawn.}
+  - id: closed
+    title: When White keeps it closed
+    pgn: |
+      {White does not open the center. Black gets a strong bishop on g7 and plays on the queenside.}
+      1. e4 c5 2. Nc3 Nc6 3. g3
+      ( 3. f4 {White plans a quick attack on the king.} g6 {The bishop will be a good defender on g7.} 4. Nf3 Bg7 5. Bb5 {White may trade this bishop for the knight.} Nd4 {The knight leaves before it is taken, and it stands well in the middle.} )
+      3... g6 {Prepares a home for the bishop.} 4. Bg2 Bg7 {[%cal Gg7b2] The bishop looks along the long diagonal.} 5. d3 d6 6. f4
+      e6 {Leaves e7 for the knight and keeps White's pieces off d5.} 7. Nf3 Nge7 {Here the knight does not block the bishop on g7.}
+      8. O-O O-O {Black will push pawns on the queenside, and White will try to attack the king.}

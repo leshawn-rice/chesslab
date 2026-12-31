@@ -21,7 +21,7 @@ After a game, Stockfish looks for your mistakes, the coach explains them, and yo
 
 For practice, ChessLab works out your weak spots from your games, puzzles and lessons, and has you fix your own mistakes. There are about 24,500 puzzles from Lichess, endgame and middlegame positions, an opening trainer that takes your own lines and shows the weak spots in them, and drills for calculation and board vision. A weekly plan picks one thing to work on and says why, and the Statistics page shows whether those mistakes come up less often.
 
-The analysis board has variations and the best three lines. Playbooks hold your own lines with moves, variations, notes and arrows, and read and write PGN. You can practice a line's moves against the coach, who reads out your notes, or turn a position into an exercise.
+The analysis board has variations and the best three lines. Playbooks hold your own lines with moves, variations, notes and arrows, and read and write PGN. You can practice a line's moves against the coach, who reads out your notes, or turn a position into an exercise. 13 ready-made playbooks cover common openings and defenses, opening traps, checkmates and endgames.
 
 You can type moves such as `Nf3`, or move around the board with the arrow keys. Right-click a square to mark it, or drag to draw an arrow.
 

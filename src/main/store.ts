@@ -4,7 +4,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { EXAMPLE_NAME } from '@shared/example-notebook'
+import { EXAMPLE_NAME } from '@shared/playbooks'
 import type { GameRecord, Progress, Puzzle, Settings } from '@shared/api'
 import { MOST_REPORTS, type CoachReport } from '@shared/reports'
 import type { CustomBot } from '@shared/bots'

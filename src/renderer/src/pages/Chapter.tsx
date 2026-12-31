@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Check, CircleAlert, Copy, CornerLeftUp, Cpu, Download, Eraser, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { EXAMPLE_NAME } from '@shared/example-notebook'
+import { EXAMPLE_NAME, isReady } from '@shared/playbooks'
 import { chapterToPgn, headersOf, LONGEST_NAME, LONGEST_PGN, type Chapter, type Notebook } from '@shared/notebook'
 import { addMove, annotate, cleanNote, inMainLine, lineThrough, movesTo, promote, readTree, removeMove, SIGNS, treeToPgn, type Tree } from '@shared/tree'
 import { useEngine } from '../analysis'
@@ -17,6 +17,7 @@ import { PlayHere } from '../components/PlayHere'
 import { Turn } from '../components/Turn'
 import { Back, Empty, Segmented } from '../components/ui'
 import { Tip } from '../components/Tips'
+import { ReadyLine } from './ReadyPlaybook'
 
 const TABS = [['moves', 'Moves and notes'], ['exercise', 'Exercise'], ['more', 'More']] as const
 type Tab = (typeof TABS)[number][0]
@@ -39,7 +40,7 @@ export function ChapterPage() {
   }, [id, chapter])
   if (error) return <div className="page"><Empty title={error}><Link className="btn" to={`/notebooks/${id}`}>Back to the playbook</Link></Empty></div>
   if (!got || got.chapter.id !== chapter) return <div className="page"><p className="faint">Loading…</p></div>
-  return <Editor key={chapter} {...got} />
+  return isReady(chapter) ? <ReadyLine key={chapter} {...got} /> : <Editor key={chapter} {...got} />
 }
 
 function Editor({ chapter, book, tree: first, begun }: { chapter: Chapter; book: Notebook; tree: Tree; /** The person has lines with moves already. */ begun: boolean }) {

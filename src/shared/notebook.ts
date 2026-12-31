@@ -7,6 +7,7 @@ import { plainMoves, VariantError } from './pgn'
 import { explain } from './puzzles'
 import type { Evaluation, ReviewedMove } from './review'
 import type { Puzzle } from './api'
+import type { Ready } from './playbooks'
 import { addMove, annotate, cleanNote, headerLine, newTree, readTree, treeOf, treeToPgn, type Tree } from './tree'
 
 export interface ChapterHead { id: string; title: string }
@@ -21,7 +22,7 @@ export interface Chapter extends ChapterHead {
 /** What is needed for a new chapter. */
 export type Draft = Pick<Chapter, 'title' | 'pgn' | 'flipped'> & { link?: string }
 export interface NotebookHead { id: string; name: string; chapters: number; changedAt: string }
-export interface Notebook { id: string; name: string; chapters: ChapterHead[] }
+export interface Notebook { id: string; name: string; chapters: ChapterHead[]; /** Only for one that comes with ChessLab. */ ready?: Ready }
 export type NotebookChange =
   | { do: 'create' | 'rename'; id: string; name: string } | { do: 'delete'; id: string }
   | { do: 'add'; notebook: string; id: string; draft: Draft }

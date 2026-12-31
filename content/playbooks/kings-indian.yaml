@@ -1,0 +1,41 @@
+id: kings-indian
+name: King's Indian Defense
+group: black
+order: 9
+level: 1300 to 2000
+about: "Let White build a big center, then attack it. A good choice if you like to go for the king."
+lessons: [ob-kid]
+openings: [kings-indian]
+lines:
+  - id: classical
+    title: The classical center
+    pgn: |
+      {White takes the center with pawns. Black castles first and then strikes at it.}
+      1. d4 Nf6 2. c4 g6 {The bishop will go to g7.} 3. Nc3 Bg7 4. e4 {White has three pawns in the middle.} d6 {Keeps White's pawn from going to e5.} 5. Nf3 O-O {The king is safe before the fight starts.} 6. Be2
+      e5 {Black strikes at d4.} 7. O-O
+      ( 7. dxe5 dxe5 8. Qxd8 Rxd8 9. Nxe5 {White seems to win a pawn.} Nxe4 {[%cal Gg7e5] The bishop on g7 now attacks the knight on e5, so Black gets the pawn back.} 10. Nxe4 Bxe5 {Material is even, and the bishop is strong.} )
+      7... Nc6 {Attacks d4 again and makes White decide.} 8. d5 {White closes the center.}
+      Ne7 {The knight goes toward the kingside, where Black will attack.} 9. Ne1 Nd7 {Clears the way for the f-pawn.} 10. f3
+      f5 {The attack begins.} 11. Be3 f4 {Gains space and chases the bishop.} 12. Bf2 g5 {The pawns march toward White's king. White will be quick on the other side, so there is no time to lose.}
+  - id: samisch
+    title: White supports e4 with a pawn
+    pgn: |
+      {The Sämisch. White makes e4 very solid and may castle on the queenside.}
+      1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f3 {A strong support for e4, but it takes the knight's best square.}
+      O-O 6. Be3 e5 {Strikes at the center.} 7. d5
+      ( 7. Nge2 {White keeps the tension.} c6 {Prepares to open the center.} )
+      7... Nh5 {Clears the way for the f-pawn, and looks at f4.} 8. Qd2 f5 {Attacks e4. Black gets play before White's attack starts.}
+  - id: four-pawns
+    title: White pushes four pawns
+    pgn: |
+      {White takes as much space as possible. A center this big needs a lot of protection.}
+      1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. f4 {Four pawns in a row.}
+      O-O {Stay calm and castle first.} 6. Nf3 c5 {Attacks d4 from the side.} 7. d5
+      e6 {Attacks the front of the chain.} 8. Be2 exd5 9. cxd5 Re8 {The rook attacks e4. White has to look after the pawns all the time.}
+  - id: fianchetto
+    title: White copies the bishop
+    pgn: |
+      {White puts a bishop on g2, which makes the king very safe. Black plays in the center.}
+      1. d4 Nf6 2. c4 g6 3. Nf3 Bg7 4. g3 O-O 5. Bg2 d6 6. O-O
+      Nbd7 {Prepares a push in the center.} 7. Nc3 e5 {Takes a share of the center.} 8. e4
+      c6 {Limits White's bishop and gives the queen a way out.} 9. h3 Re8 {The rook looks at e4. Black can choose when to open the center.}

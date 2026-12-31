@@ -1,0 +1,70 @@
+id: traps
+name: Opening traps
+group: more
+order: 10
+level: 600 to 1500
+about: "Six traps that catch people in real games. Learn to set them, and to see them coming."
+lessons: [op-greed]
+lines:
+  - id: elephant
+    title: The Elephant Trap
+    side: black
+    pgn: |
+      {You play Black. White thinks that a pinned knight cannot move.}
+      1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 {Pins the knight to the queen.} Nbd7 {Supports the knight, and sets the trap.} 5. cxd5 exd5
+      6. Nxd5 $4 {White takes a pawn and trusts the pin.}
+      ( 6. e3 {White does not fall for it.} Be7 {Then Black simply has a normal position.} )
+      6... Nxd5 {The knight moves in spite of the pin.} 7. Bxd8 {White takes the queen.}
+      Bb4+ {White has only one way to answer the check, and it costs the queen.} 8. Qd2 Bxd2+ 9. Kxd2 Kxd8 {Black is a knight up for one pawn.}
+  - id: noahs-ark
+    title: Noah's Ark
+    side: black
+    pgn: |
+      {You play Black. In the Ruy Lopez, the pawns on the queenside can catch White's bishop.}
+      1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. d4 {White opens the center a little early.}
+      b5 {Chases the bishop first.} 6. Bb3 Nxd4 {Trades the knights.} 7. Nxd4 exd4
+      8. Qxd4 $2 {It looks natural to take back. But the queen can be chased here.}
+      ( 8. Bd5 {Careful. White attacks the rook before anything happens.} Rb8 {Moves the rook to safety.} )
+      8... c5 {Attacks the queen.} 9. Qd5 {White threatens checkmate on f7 and attacks the rook on a8.}
+      Be6 {Stops both threats and attacks the queen again.} 10. Qc6+ Bd7 {Blocks the check and attacks the queen once more.} 11. Qd5
+      c4 {[%csl Rb3] The bishop on b3 has no way out.}
+  - id: free-pawn
+    title: The free pawn on e5
+    side: white
+    pgn: |
+      {You play White. Black leaves a pawn unprotected on purpose.}
+      1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 $6 {The pawn on e5 has no protection now. Black hopes that White grabs it.}
+      4. Nxd4 {White trades the knights and leaves the bait alone.}
+      ( 4. Nxe5 $2 {White takes the bait.} Qg5 {Attacks the knight and the pawn on g2.} 5. Nxf7 $4 {This is the move that loses. White could still fight after castling, even with a knight less.} Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# {The bishop on e2 is pinned, so nothing can take the knight.} )
+      4... exd4 5. O-O {White is ahead in development.} d6
+      ( 5... Bc5 $2 {It protects d4, but nothing protects the bishop.} 6. Bxf7+ {Pulls the king out.} Kxf7 7. Qh5+ {A check that also attacks the bishop on c5.} g6 8. Qxc5 {White has won a pawn, and Black's king has lost its shelter.} )
+      6. c3 {Attacks d4 and prepares to build a center. White has the better game.}
+  - id: french-queen
+    title: The queen behind the bishop
+    side: white
+    pgn: |
+      {You play White, against the French. Black wins a pawn and loses the queen.}
+      1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Bd3 {The bishop blocks the queen's view of d4. That is the trap.} cxd4 7. cxd4
+      Nxd4 $4 {Black counts two attackers and one protector.}
+      ( 7... Bd7 {Black takes away the trick first. Now d4 really is in danger.} 8. Be2 {The bishop steps back, so the queen protects d4 again.} )
+      8. Nxd4 Qxd4 {Black has won a pawn. Look at the d-file.}
+      9. Bb5+ {[%cal Gd1d4] The bishop leaves the d-file with check, and White's queen attacks Black's.} Kd8 10. Qxd4 {White has won the queen for a pawn.}
+  - id: budapest
+    title: Checkmate by a knight
+    side: black
+    pgn: |
+      {You play Black. This is the Budapest Gambit. White's own pieces lock in the king.}
+      1. d4 Nf6 2. c4 e5 {Offers a pawn.} 3. dxe5 Ng4 {Attacks the pawn on e5.} 4. Bf4 Nc6 {Attacks it again.} 5. Nf3
+      Bb4+ {Develops with check.} 6. Nbd2 Qe7 {A third attacker on e5. The queen also looks down the e-file at the king.} 7. a3 {Attacks the bishop.}
+      Ngxe5 {Black leaves the bishop where it is.} 8. axb4 $4 {White takes it.}
+      ( 8. Nxe5 {White sees the danger.} Nxe5 {Takes back. The same threat is still there.} 9. e3 {Gives the king some air.} Bxd2+ {Trades the bishop before it is lost.} 10. Qxd2 d6 {Black has the pawn back and an easy game.} )
+      8... Nd3# {[%cal Ge7e1] The pawn on e2 is pinned by the queen, so it cannot take the knight.}
+  - id: caro-mate
+    title: Checkmate on move six
+    side: white
+    pgn: |
+      {You play White, against the Caro-Kann. One natural move by Black loses at once.}
+      1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 {Black wants to bring the other knight to f6.}
+      5. Qe2 {An odd move, but the queen now looks at the black king, with the knight and a pawn in between.} Ngf6 $4 {Black continues as planned.}
+      ( 5... Ndf6 {The correct knight. It leaves d7 free for the king.} 6. Nxf6+ Nxf6 7. Nf3 {White goes on developing.} )
+      6. Nd6# {[%cal Ge2e8] The pawn on e7 is pinned to the king, so it cannot take the knight.}
