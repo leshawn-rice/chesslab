@@ -46,7 +46,7 @@ import { openStockfish } from './stockfish-process'
 import { Trainer } from './practice'
 import { Sharer } from './share'
 import { SHARE_SERVER } from '@shared/share'
-import { GAUNTLET } from '@shared/gauntlet'
+import { GAUNTLET, gauntletReport } from '@shared/gauntlet'
 import { Keys } from './keys'
 import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
@@ -749,6 +749,7 @@ const handlers: Handlers = {
     return trainer.spar(practiceContent().positions, key, skip)
   },
   'practice:sparred': async (id) => { await trainer.ready(); return trainer.sparred(z.string().max(100).parse(id)) },
+  'gauntlet:report': (id) => { const game = store.game(z.string().max(100).parse(id)); return game ? gauntletReport(game) : null },
   'practice:drill': () => trainer.drill(),
   'practice:boards': () => trainer.boards(),
   'practice:problems': async () => { await trainer.ready(); return trainer.problems() },

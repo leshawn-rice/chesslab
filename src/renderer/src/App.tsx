@@ -10,6 +10,7 @@ import { Learn, CoursePage } from './pages/Learn'
 import { LessonPage } from './pages/Lesson'
 import { Play } from './pages/Play'
 import { GamePage } from './pages/Game'
+import { Gauntlet } from './pages/Gauntlet'
 import { Puzzles } from './pages/Puzzles'
 import { Practice } from './pages/Practice'
 import { PracticeSession } from './pages/PracticeSession'
@@ -90,6 +91,7 @@ export function App() {
           <Route path="/course/:id" element={<CoursePage />} />
           <Route path="/lesson/:id" element={<LessonPage />} />
           <Route path="/play" element={<Play />} />
+          <Route path="/gauntlet" element={<Gauntlet />} />
           <Route path="/double" element={<DoublePage key="double" />} />
           <Route path="/double/new" element={<CopyPlayer />} />
           <Route path="/double/:id" element={<DoublePage />} />

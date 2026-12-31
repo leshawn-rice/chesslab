@@ -8,7 +8,7 @@ import { Segmented } from './ui'
 
 /** Chooses a bot and a side, then starts an unrated game from a position. */
 export function PlayHere({ startFen, moves = [], onCancel, onStart }: { startFen: string; moves?: string[]; onCancel: () => void; onStart?: () => void }) {
-  const { bots } = useApp()
+  const bots = useApp().bots.filter((b) => b.kind !== 'human')
   const { start, myRating } = useDrill()
   const near = botNear(bots, myRating)
   const [here] = useState(() => { const c = new Chess(startFen); for (const m of moves) c.move(m); return c })

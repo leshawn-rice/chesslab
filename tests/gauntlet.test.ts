@@ -1,5 +1,5 @@
 // The opponents in the gauntlet: their openings, how they choose a move, and how someone gets past them.
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
@@ -22,6 +22,10 @@ describe('the opponents', () => {
     for (const list of [GAUNTLET.map((b) => b.id), GAUNTLET.map((b) => b.level.failing), GAUNTLET.map((b) => b.lesson)]) expect(new Set(list).size).toBe(GAUNTLET.length)
     const faces = [...Object.values(PORTRAITS), ...GAUNTLET.map((b) => FACES[b.id])].map((f) => `${f.piece} ${f.hue}`)
     expect(new Set(faces).size).toBe(faces.length)
+  })
+  it('point to a lesson and puzzles that exist', () => {
+    const lessons = readdirSync('content/courses').map((f) => readFileSync(`content/courses/${f}`, 'utf8')).join('\n'), puzzles = readFileSync('content/puzzles.csv', 'utf8')
+    for (const b of GAUNTLET) { expect(lessons).toMatch(new RegExp(`- id: ${b.lesson}\\s`)); expect(puzzles).toMatch(new RegExp(`[, ]${b.theme}[, ]`)) }
   })
   it('are not in the list that the website and its server use', () => {
     for (const { id } of GAUNTLET) { expect(SHARED_BOTS).not.toContain(id); expect(BUILT_IN_BOTS.some((b) => b.id === id)).toBe(false) }
@@ -79,6 +83,9 @@ describe('choosing a move', () => {
     while (!g.isGameOver()) { const all = g.moves(); g.move(g.turn() === 'w' ? huntMove(fens, random)! : all[Math.floor(random() * all.length)]); fens.push(g.fen()) }
     expect(g.isCheckmate()).toBe(true)
     expect(huntMove([START])).toBeNull()
+  })
+  it('still has a move when there is no time to look', () => {
+    expect(weigh(some('e2e4', 'd2d4'), [START], plain, -1)).toMatchObject([{ uci: 'e2e4', weight: 0.5 }, { uci: 'd2d4', weight: 0.5 }])
   })
   it('picks by weight', () => {
     const t = [{ uci: 'a', weight: 1 }, { uci: 'b', weight: 3 }].map((x) => ({ p: 0, chance: 0, loss: 0, into: [], ...x }))

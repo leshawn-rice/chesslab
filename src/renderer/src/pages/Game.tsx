@@ -15,6 +15,7 @@ import { useApp } from '../state'
 import { inTables, slip } from '@shared/tablebase'
 import { useDrill } from '../drill'
 import { sparOf } from '@shared/spar'
+import { inGauntlet } from '@shared/gauntlet'
 import { Board, type Arrow } from '../components/Board'
 import { OpeningLine } from '../components/OpeningLine'
 import { MoveList } from '../components/MoveList'
@@ -122,6 +123,7 @@ function Table({ saved }: { saved: GameRecord }) {
   // A held draw ends the game early, so that nobody has to play fifty quiet moves.
   const { drill } = game
   const from = drill?.from ?? 0
+  const gauntlet = !drill && inGauntlet(game.botId)
   const holding = myTurn && drill?.goal === 'draw' && game.moves.length - from >= HOLD * 2 && (game.moves.length - from) % 10 < 2
   useEffect(() => {
     if (!holding) return
@@ -300,8 +302,9 @@ function Table({ saved }: { saved: GameRecord }) {
           ) : (
             <div className="row wrap">
               {sparOf(game) && game.moves.length > from && <Link className="btn primary" to={`/practice/spar?game=${game.id}`}>See how you did</Link>}
-              {game.moves.length > 0 && <Link className={`btn ${sparOf(game) ? '' : 'primary'}`} to={`/review/${game.id}`}>Review this game</Link>}
-              {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : `/play?bot=${game.botId}`}>Play again</Link>}
+              {gauntlet && game.moves.length > 0 && <Link className="btn primary" to={`/gauntlet?game=${game.id}`}>See how you did</Link>}
+              {game.moves.length > 0 && <Link className={`btn ${sparOf(game) || gauntlet ? '' : 'primary'}`} to={`/review/${game.id}`}>Review this game</Link>}
+              {drill ? <button className="btn" onClick={again}>Play it again</button> : <Link className="btn" to={game.botId === 'coach' ? '/coach' : gauntlet ? `/gauntlet?with=${game.botId}` : `/play?bot=${game.botId}`}>Play again</Link>}
               {sparOf(game) ? <Link className="btn quiet" to="/practice/spar">More sparring</Link> : drill?.id.startsWith('review:') ? <Link className="btn quiet" to={`/review/${drill.id.slice(7)}`}>Back to the review</Link> : drill?.id.startsWith('double:') ? <Link className="btn quiet" to="/double">More about your double</Link> : drill?.id === 'custom' ? <Link className="btn quiet" to="/analysis">Back to the analysis</Link> : drill && <Link className="btn quiet" to={drill.id.startsWith(OWN) ? '/practice/positions?kind=mine' : drill.area === 'opening' ? '/practice/openings' : `/practice/positions?kind=${drill.area}`}>More to practice</Link>}
             </div>
           )}

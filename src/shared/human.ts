@@ -40,7 +40,6 @@ export interface OwnOpening { name: string; lines: string[] }
 export const BEHIND = 42, AHEAD = 75
 /** Winning chances a move has to cost before it counts as a mistake, the same as in a review. */
 export const COSTLY = 10
-export const moodAt = (fen: string, chance: number): Mood | null => (chance >= AHEAD ? 'ahead' : chance <= BEHIND ? 'behind' : phaseOf(fen) === 'endgame' ? 'endgame' : null)
 const inMood = (failing: Failing, fen: string, chance: number) => (failing === 'ahead' ? chance >= AHEAD : failing === 'behind' ? chance <= BEHIND : failing === 'endgame' && phaseOf(fen) === 'endgame')
 
 const BLIND: Failing[] = ['hanging', 'fork', 'pin', 'backRank']
@@ -113,7 +112,10 @@ export function weigh(policy: { uci: string; p: number }[], fens: string[], leve
     }
   } catch (e) { if (!(e instanceof Halt)) throw e }
 
-  const known = likely.filter((m) => scores.has(m.uci)), chances = known.map((m) => winChance({ cp: scores.get(m.uci)!, best: null })), top = Math.max(...chances)
+  const known = likely.filter((m) => scores.has(m.uci))
+  // With no time to look at anything, it plays what comes to mind.
+  if (!known.length) return likely.map(({ uci, p }) => ({ uci, p, chance: 50, loss: 0, into: [], weight: p }))
+  const chances = known.map((m) => winChance({ cp: scores.get(m.uci)!, best: null })), top = Math.max(...chances)
   const care = level.care * (inMood(level.failing, fen, top) ? level.much : 1), blind = BLIND.includes(level.failing)
   clock.left = level.nodes
   return known.map(({ uci, p }, i) => {
