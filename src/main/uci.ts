@@ -41,6 +41,9 @@ export class UciEngine {
   private doing: Job | null = null
   private low: boolean | null = null
   private failure: Error | null = null
+  /** The engine ended by itself, and not because it was stopped or could not be started. */
+  private crashed = false
+  private closed = false
   private current = new Map<string, string>()
   name = ''
 
@@ -66,7 +69,11 @@ export class UciEngine {
         const v = await job.run()
         if (job.cut) this.jobs.unshift(job)
         else job.resolve(v)
-      } catch (e) { job.reject(e) }
+      } catch (e) {
+        // It was to be done over anyway. If the engine then crashes again, that is reported.
+        if (job.cut && this.crashed) this.jobs.unshift(job)
+        else job.reject(e)
+      }
       this.doing = null
     }
   }
@@ -102,8 +109,10 @@ export class UciEngine {
   }
 
   private async start(): Promise<void> {
+    if (this.closed) throw new Error('ChessLab is closing.')
     if (this.proc) return
     this.failure = null
+    this.crashed = false
     this.current.clear()
     this.low = null
     const closing = new Set<() => void>()
@@ -113,7 +122,7 @@ export class UciEngine {
       if (line.startsWith('id name ')) this.name = line.slice(8).trim()
       for (const l of [...this.listeners]) l(line)
     }, (failure) => {
-      if (this.proc?.closing === closing) { this.proc = null; this.failure = failure ?? null }
+      if (this.proc?.closing === closing) { this.proc = null; this.failure = failure ?? null; this.crashed = !failure }
       for (const done of [...closing]) done()
     })
     this.proc = { ...proc, closing }
@@ -203,9 +212,16 @@ export class UciEngine {
     return this.enqueue(run, () => rank, rank !== RANK.now)
   }
 
+  /** Stops for good. Whatever is still waiting fails instead of starting the engine again. */
+  close(): void {
+    this.closed = true
+    this.stop()
+  }
+
   stop(): void {
     const p = this.proc
     this.proc = null
+    this.crashed = false
     p?.kill()
   }
 }

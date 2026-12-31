@@ -58,6 +58,22 @@ describe('an engine with several things to do', () => {
     await expect(engine.search(START, [], 'go movetime 5000', {}, 200)).rejects.toThrow(/did not answer in time/)
     expect((await engine.search(START, [], 'go movetime 5')).best).toBe('e2e4')
   })
+  it('goes on with an analysis when the engine crashes while it is interrupted, but not when it was stopped', async () => {
+    open()
+    const stop = new AbortController()
+    let over = '', starts = 0
+    const long = engine.analyze(START, 1, 'go movetime 7777', () => {}, stop.signal, 90000, RANK.watched).then(() => { over = 'done' }, () => { over = 'failed' })
+    const inside = engine as unknown as { send(line: string): void; proc: unknown; doing: unknown }
+    const send = inside.send.bind(engine)
+    inside.send = (line) => { if (line.includes('7777')) starts++; send(line) }
+    await expect.poll(() => starts, { timeout: 20000 }).toBe(1)
+    expect((await engine.search(START, [], 'go movetime 5')).best).toBe('e2e4')
+    await expect.poll(() => starts, { timeout: 20000 }).toBe(2)
+    expect(over).toBe('')
+    engine.stop()
+    await long
+    expect([over, starts, inside.proc]).toEqual(['failed', 2, null])
+  })
   it('stops an analysis when asked, without holding up the next one', async () => {
     open()
     // Starting the engine is not part of what is timed here.

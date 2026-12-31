@@ -27,6 +27,7 @@ path = [
   "src/**.css",
   "src/**.html",
   "tests/**.ts",
+  "tests/e2e/*.cjs",
   "tests/fixtures/*.mjs",
   "tests/fixtures/coach-claims.json",
 ]

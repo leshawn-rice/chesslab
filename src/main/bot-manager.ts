@@ -208,7 +208,7 @@ export class BotManager {
 
   close(): void {
     this.closed = true
-    for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.stop()
+    for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.close()
     void this.worker?.terminate()
   }
 }
