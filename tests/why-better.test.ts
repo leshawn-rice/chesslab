@@ -52,3 +52,22 @@ it('does not blame a move for a capture that follows the strongest move, too', (
   expect(w.yours).not.toContain('lets')
   expect(w.yours).toContain('After your move, Kd3,')
 })
+it('does not say the same thing twice', () => {
+  const w = why('r1bq1rk1/pp3ppp/2nbp3/8/3N2P1/2PB4/P1P2PP1/R1BQK2R b KQ - 3 11', 'Qc7', [100, 'g6', 'Bh6', 'Re8'], [400, 'Bxh7+', 'Kh8', 'Be4+'])
+  expect(w.best.match(/h7/g)?.length ?? 0).toBeLessThan(2)
+})
+it('says what the strongest move prevents when it does nothing else that shows', () => {
+  const mate = why('2r2r1k/Q5p1/1p5p/5q2/3B4/P5Pb/1P3P2/R3R1K1 b - - 2 30', 'Qf3', [0, 'Rf7', 'Qxb6', 'Kh7'], [0, 'Qxg7#'], { now: 1 })
+  expect(mate.best).toMatch(/^It stops Qxg7#\./)
+  const pawn = why('r5k1/3n2p1/2ppq1np/4p3/1PP1P3/3QPN1P/6P1/3R2K1 b - - 4 24', 'd5', [0, 'Nf6', 'b5', 'cxb5', 'cxb5'], [200, 'exd5', 'cxd5', 'Qxd5', 'Qxd5', 'Rxd5', 'Nf6'])
+  expect(pawn).toEqual({ best: 'It avoids losing your pawn.', yours: 'You played d5. That lets your opponent play exd5, taking your pawn on d5 for free.' })
+})
+it('says when a move gives more than it takes at first', () => {
+  const w = why('rn1q1rk1/p4p2/3p2pP/1ppPn3/7P/2P1RB2/PPQN1P2/4R1K1 w - - 0 22', 'Be4', [200, 'Rxe5', 'dxe5', 'd6'], [0, 'Qxh4', 'Bg2', 'Nbd7'])
+  expect(w.best).toMatch(/^It gives your rook for your opponent's knight on e5/)
+})
+it('names the piece that was a shield', () => {
+  // The knight on e4 stood between the two rooks.
+  const open = why('4r1k1/5ppp/8/8/4N3/7P/5PP1/4R1K1 w - - 0 1', 'Nc5', [300, 'f3', 'f5', 'Nc3'], [-500, 'Rxe1+', 'Kh2', 'Re2'])
+  expect(open.yours).toBe("You played Nc5. Your knight was shielding your rook on e1 from your opponent's rook on e8. That lets your opponent play Rxe1+, taking your rook on e1 for free.")
+})
