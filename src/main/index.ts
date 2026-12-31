@@ -619,7 +619,7 @@ const handlers: Handlers = {
     const read = z.discriminatedUnion('do', [
       z.object({ do: z.literal(['create', 'rename']), id, name }), z.object({ do: z.literal('delete'), id }),
       z.object({ do: z.literal('add'), notebook: id, id, draft: z.object({ title: name, pgn, flipped: z.boolean(), link: z.string().regex(LINK).optional() }) }),
-      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional() }),
+      z.object({ do: z.literal('save'), id, title: name.optional(), pgn: pgn.optional(), flipped: z.boolean().optional(), sameDate: z.boolean().optional() }),
       z.object({ do: z.literal('remove'), id }), z.object({ do: z.literal('move'), id, by: z.union([z.literal(1), z.literal(-1)]) })
     ]).safeParse(c)
     if (!read.success) throw new Error(read.error.issues[0].message)

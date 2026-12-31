@@ -24,7 +24,8 @@ export interface Notebook { id: string; name: string; chapters: ChapterHead[] }
 export type NotebookChange =
   | { do: 'create' | 'rename'; id: string; name: string } | { do: 'delete'; id: string }
   | { do: 'add'; notebook: string; id: string; draft: Draft }
-  | { do: 'save'; id: string; title?: string; pgn?: string; flipped?: boolean }
+  /** With `sameDate`, the notebook does not count as changed. */
+  | { do: 'save'; id: string; title?: string; pgn?: string; flipped?: boolean; sameDate?: boolean }
   | { do: 'remove'; id: string } | { do: 'move'; id: string; by: 1 | -1 }
 
 export const LONGEST_NAME = 80, LONGEST_PGN = 300_000, MOST_CHAPTERS = 500

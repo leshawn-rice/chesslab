@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { GraduationCap, Lightbulb, Volume2, VolumeX } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { answersAt, lineAfter, lineNames, linesOf, moverOf, nextLine, notesTold } from '@shared/chapter-line'
+import { answersAt, isCut, lineAfter, lineNames, linesOf, moverOf, nextLine, notesTold } from '@shared/chapter-line'
 import { asPlayed, OWN, readExercise, type Exercise } from '@shared/exercise'
 import { headersOf, type Chapter } from '@shared/notebook'
 import { phaseOf, START_FEN } from '@shared/position'
@@ -109,7 +109,7 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
     playSound('correct', 0.15)
     setFinished((all) => new Set([...all, at]))
     // For the list of exercises.
-    if (exercise && !exercise.played && !saved.current) { saved.current = true; api('notebooks:change', { do: 'save', id: chapter.id, pgn: asPlayed(chapter.pgn) }).catch((e) => setError(`This could not be saved. ${(e as Error).message}`)) }
+    if (exercise && !exercise.played && !saved.current) { saved.current = true; api('notebooks:change', { do: 'save', id: chapter.id, pgn: asPlayed(chapter.pgn), sameDate: true }).catch((e) => { saved.current = false; setError(`This could not be saved. ${(e as Error).message}`) }) }
   }, [over, at])
   useEffect(() => { if (aloud) prepare(line.slice(played, played + 2).map((id) => tree.nodes[id].note ?? '').filter(Boolean)) }, [at, played, aloud])
 
@@ -167,7 +167,7 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
       <div aria-live="polite" className="stack">
         {wrong && <div className="note bad"><b>{wrong.san} is wrong here</b>Try again.</div>}
         {helped && <div className="note info"><b>The chapter plays {next.san}</b>Play it to go on.</div>}
-        {over && <div className="note good"><b>Line complete</b>{missed.length ? `You missed ${missed.length} of ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}: ${missed.map((i) => tree.nodes[line[i]].san).join(', ')}.` : 'Every move was right.'}{lines.length > 1 && (following === null ? ' That was the last line of this chapter.' : ` You have finished ${new Set([...finished, at]).size} of ${lines.length} lines.`)}</div>}
+        {over && <div className="note good"><b>Line complete</b>{missed.length ? `You missed ${missed.length} of ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}: ${missed.map((i) => tree.nodes[line[i]].san).join(', ')}.` : 'Every move was right.'}{isCut(tree, line) && ' The chapter marks the next move as a mistake, so the line ends here.'}{lines.length > 1 && (following === null ? ' That was the last line of this chapter.' : ` You have finished ${new Set([...finished, at]).size} of ${lines.length} lines.`)}</div>}
       </div>
       <CoachNotes says={says} aloud={aloud} voiceOn={voiceOn} onAloud={() => { if (aloud) stopSpeaking(); void setSetting('coachVoice', aloud ? 'off' : 'on') }} />
       {!over && !wrong && !helped && <Turn side={color} small>{myTurn ? 'Your move' : 'The coach moves'}</Turn>}

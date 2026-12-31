@@ -7,7 +7,7 @@ What is new in each version. The Release workflow puts the part about a version 
 In progress.
 
 - The gauntlet, under Play: eight opponents who play like people, one after the other. Each has openings of its own and one kind of mistake that keeps coming back, such as leaving pieces unprotected or playing endgames badly. Beat one with White and with Black to get to the next. After a game you see how often the typical mistake came up and whether you punished it, with a lesson and puzzles about it.
-- A chapter of a notebook can be practiced like a lesson. The coach plays the other side with the chapter's moves, variations included, and reads out your notes. Moves that are not in the chapter, or that it marks as mistakes, are wrong and get another try, and a bar shows how far you are. At the end of a line you can go on with the next one, or play on against the coach.
+- A chapter of a notebook can be practiced like a lesson. The coach plays the other side with the chapter's moves, variations included, and reads out your notes. Moves that are not in the chapter, or that it marks as mistakes with ? or ??, are wrong and get another try, and a bar shows how far you are. At the end of a line you can go on with the next one, or play on against the coach.
 - Notebooks are easier to find your way around. A new chapter gets its title when you create it, a chapter page says whether everything is saved, and the exercise and the PGN export have tabs of their own, so there is more room for the moves. Chapters can be renamed in the list.
 - The voice reads moves in notes better, such as "...d7-d6".
 

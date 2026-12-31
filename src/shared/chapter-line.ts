@@ -5,18 +5,28 @@ type Color = 'w' | 'b'
 /** Whose move leads to a position. */
 export const moverOf = (tree: Tree, id: number) => tree.nodes[tree.nodes[id].parent].fen.split(' ')[1] as Color
 
-/** The signs ?, ?? and ?!. */
-const BAD = [2, 4, 6]
+/** The signs ? and ??, and with ?! as well. */
+const MISTAKE = [2, 4], DOUBTFUL = [...MISTAKE, 6]
+const marked = (tree: Tree, id: number, signs: number[]) => !!tree.nodes[id].nags?.some((n) => signs.includes(n))
+/** The moves of a position to practice. A mistake is never one, and a doubtful move only when the chapter has nothing better for that side. */
+function choices(tree: Tree, id: number, mine: Color): number[] {
+  const all = tree.nodes[id].children.filter((c) => moverOf(tree, c) !== mine || !marked(tree, c, MISTAKE))
+  const good = all.filter((c) => moverOf(tree, c) !== mine || !marked(tree, c, DOUBTFUL))
+  return good.length ? good : all
+}
+/** Whether a line stops only because the chapter marks every next move as a mistake. */
+export const isCut = (tree: Tree, line: number[]) => tree.nodes[line[line.length - 1]].children.length > 0
+
 /**
  * Every line of a chapter that one side can practice, as the numbers of its positions without the start, the main line first.
- * Moves of that side which the chapter marks as bad are left out, with all that follows them. The other side's mistakes stay, since they need an answer.
+ * Mistakes of that side are left out, with all that follows them. The other side's mistakes stay, since they need an answer.
  */
 export function linesOf(tree: Tree, mine: Color): number[][] {
   const out: number[][] = []
   const open: { id: number; line: number[] }[] = [{ id: 0, line: [] }]
   while (open.length) {
     const { id, line } = open.pop()!
-    const next = tree.nodes[id].children.filter((c) => moverOf(tree, c) !== mine || !tree.nodes[c].nags?.some((n) => BAD.includes(n)))
+    const next = choices(tree, id, mine)
     if (!next.length && line.some((x) => moverOf(tree, x) === mine)) out.push(line)
     open.push(...next.map((c) => ({ id: c, line: [...line, c] })).reverse())
   }
@@ -60,13 +70,20 @@ export function answersAt(tree: Tree, lines: number[][], line: number, played: n
 const NAMES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' }
 /** Whether a text names a move, in notation or in simple words. A pawn move can also be found where only its square is meant. */
 export function names(text: string, { san, uci }: { san: string; uci: string }): boolean {
-  const to = uci.slice(2, 4)
-  const forms = [`${uci.slice(0, 2)}\\s?[-–→]?\\s?${to}`]
-  if (san[0] === 'O') forms.push(san.startsWith('O-O-O') ? '[O0]-[O0]-[O0]|castl(?:e|es|ing) (?:queenside|long)' : '(?<!-)[O0]-[O0](?!-)|castl(?:e|es|ing)')
-  else if (NAMES[san[0]]) forms.push(`${san[0]}[a-h]?[1-8]?x?${to}`, `${NAMES[san[0]]} (?:(?:goes |moves |takes |captures )?(?:to |on )?)?${to}`)
+  const from = uci.slice(0, 2), to = uci.slice(2, 4)
+  const plain = text.replace(/[♔♕♖♗♘♚♛♜♝♞]/g, (c) => 'KQRBN'['♔♕♖♗♘♚♛♜♝♞'.indexOf(c) % 5]).replace(/[♙♟]/g, '')
+  const has = (forms: string[], flags: string) => new RegExp(`(?<![A-Za-z0-9])(?:${forms.join('|')})(?![A-Za-z0-9])`, flags).test(plain)
+  if (has([`${from}\\s?[-–→x×]?\\s?${to}`], 'i')) return true
+  if (san[0] === 'O') {
+    const long = san.startsWith('O-O-O')
+    // Castling without a side may be the move. Castling to the other side is not.
+    return has([long ? '[O0]-[O0]-[O0]' : '(?<!-)[O0]-[O0](?!-)', `castl(?:e|es|ing)(?! (?:(?:on|to) the )?${long ? '(?:king|short)' : '(?:queen|long)'})`], 'i')
+  }
+  // Only the case tells a bishop from the b-pawn.
+  const flags = san[0].toLowerCase() === 'b' ? '' : 'i'
+  if (NAMES[san[0]]) return has([`${san[0]}[a-h]?[1-8]?[-–x×]?${to}`], flags) || has([`${NAMES[san[0]]} (?:(?:goes |moves |takes |captures )?(?:to |on )?)?${to}`], 'i')
   // "My e4 repertoire" and "the e4 pawn" are not about playing it.
-  else forms.push(`${san.replace(/[=+#].*$/, '')}(?! (?:opening|repertoire|system|player|pawn|square)s?\\b)`, `(?:takes?|captures?|taking|capturing) (?:on )?${to}`)
-  return new RegExp(`(?<![A-Za-z0-9])(?:${forms.join('|')})(?![A-Za-z0-9])`, 'i').test(text)
+  return has([san.includes('x') ? `${san[0]}[x×]?${to}` : `${to}(?! (?:opening|repertoire|system|player|pawn|square)s?\\b)`], flags) || has([`(?:takes?|captures?|taking|capturing) (?:on )?${to}`], 'i')
 }
 
 /** Which notes of a line have been told after a number of moves. One that names the move to find waits until that move is played, or until the person has asked for it, at one of the positions in `asked`. */

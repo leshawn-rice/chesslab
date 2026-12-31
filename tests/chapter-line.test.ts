@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineAfter, lineNames, linesOf, moverOf, names, nextLine, notesTold } from '@shared/chapter-line'
+import { isCut, lineAfter, lineNames, linesOf, moverOf, names, nextLine, notesTold } from '@shared/chapter-line'
 import { asPlayed, ownPosition, readExercise } from '@shared/exercise'
 import { chapterToPgn, headersOf } from '@shared/notebook'
 import { readTree, type Tree } from '@shared/tree'
@@ -23,6 +23,14 @@ describe('the lines of a chapter', () => {
     // With nothing better in the chapter, the line ends before the mistake.
     const u = readTree('1. e4 e5 2. Ke2?? Nc6 *')
     expect(sans(u, linesOf(u, 'w'))).toEqual(['e4 e5'])
+    expect(isCut(u, linesOf(u, 'w')[0])).toBe(true)
+    expect(isCut(t, linesOf(t, 'w')[0])).toBe(false)
+  })
+  it('go on through a doubtful move when the chapter has nothing better', () => {
+    const t = readTree('1. e4 e5 2. Nf3 Nc6 3. h3?! {Slow.} Nf6 4. Nc3 d5 *')
+    expect(sans(t, linesOf(t, 'w'))).toEqual(['e4 e5 Nf3 Nc6 h3 Nf6 Nc3 d5'])
+    const u = readTree('1. e4 e5 2. Qh5?! (2. Ke2?? Nc6) 2... Nc6 *')
+    expect(sans(u, linesOf(u, 'w'))).toEqual(['e4 e5 Qh5 Nc6'])
   })
   it('need a move of the person', () => {
     expect(linesOf(readTree('1. e4 *'), 'b')).toEqual([])
@@ -53,7 +61,10 @@ describe('notes that give a move away', () => {
   it.each([
     ['Now Nf3 attacks the pawn', 'Nf3', 'g1f3', true], ['Now the knight goes to f3', 'Nf3', 'g1f3', true], ['Play g1-f3', 'Nf3', 'g1f3', true], ['Watch f3', 'Nf3', 'g1f3', false], ['My e4 repertoire', 'e4', 'e2e4', false], ['Start with e4', 'e4', 'e2e4', true], ['Not Nf6', 'Nf3', 'g1f3', false],
     ['provoke e4-e5', 'e5', 'e4e5', true], ['provoke e4-e5', 'Nc3', 'b1c3', false], ['So we take on d5', 'exd5', 'e4d5', true], ['exd5!', 'exd5', 'e4d5', true], ['Rxe8 mates', 'Rxe8#', 'e1e8', true],
-    ['Castle now', 'O-O', 'e1g1', true], ['0-0 is next', 'O-O', 'e1g1', true], ['O-O-O is next', 'O-O', 'e1g1', false], ['Castle queenside', 'O-O-O', 'e1c1', true]
+    ['Castle now', 'O-O', 'e1g1', true], ['0-0 is next', 'O-O', 'e1g1', true], ['O-O-O is next', 'O-O', 'e1g1', false], ['Castle queenside', 'O-O-O', 'e1c1', true],
+    ['Ng1-f3', 'Nf3', 'g1f3', true], ['♘f3 is next', 'Nf3', 'g1f3', true], ['♞xc3', 'Nxc3', 'd5c3', true], ['e4xd5', 'exd5', 'e4d5', true], ['ed5', 'exd5', 'e4d5', true], ['cxd5', 'exd5', 'e4d5', false],
+    ['castle on the queenside', 'O-O-O', 'e1c1', true], ['Castle now', 'O-O-O', 'e1c1', true], ['castle on the queenside', 'O-O', 'e1g1', false], ['castles kingside', 'O-O-O', 'e1c1', false],
+    ['Bc3', 'bxc3', 'b2c3', false], ['bxc3', 'bxc3', 'b2c3', true], ['bxc3', 'Bxc3', 'e1c3', false], ['Bxc3', 'Bxc3', 'e1c3', true]
   ] as const)('%s: %s', (text, san, uci, told) => expect(names(text, { san, uci })).toBe(told))
 
   it('wait until the move is played or asked for', () => {
