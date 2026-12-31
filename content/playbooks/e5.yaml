@@ -41,7 +41,7 @@ lines:
     title: Against the Scotch Game
     pgn: |
       {White opens the center on the third move. Black gets active pieces in return.}
-      1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4
+      1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 {White has a strong knight in the center. Black brings out the other knight now and attacks something with it.}
       ( 4. Bc4 {The Scotch Gambit. White leaves the pawn and develops.} Nf6 {Attacks e4.} 5. e5 {Attacks the knight.} d5 {Black attacks the bishop in return.} 6. Bb5 Ne4 {A strong square for the knight.} 7. Nxd4 Bd7 {Protects the knight on c6 again and breaks the pin.} )
       4... Nf6 {Develops and attacks e4.} 5. Nxc6
       ( 5. Nc3 {Protects e4.} Bb4 {[%cal Gb4c3] Pins the protector.} 6. Nxc6 bxc6 7. Bd3 d5 {Black strikes back in the center.} 8. exd5 cxd5 9. O-O O-O {Black has nothing to fear.} )

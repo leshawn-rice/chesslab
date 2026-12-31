@@ -22,7 +22,7 @@ lines:
     side: black
     fen: 4k3/7R/8/3KP3/8/8/r7/8 b - - 0 1
     pgn: |
-      {You play Black. This is the Philidor position. White wants to bring the king forward, and the rook can prevent it.}
+      {You play Black. This is the Philidor position. White wants to bring the king forward, and the rook can prevent it. This is the standard way to hold, though a few other moves draw too.}
       1... Ra6 {[%cal Ga6h6] The rook guards this whole row, so the white king cannot step onto it.}
       2. e6 {The pawn takes away the rook's row. But now the white king has nowhere to hide from checks.}
       Ra1 {As far away as possible, to have room for checks.} 3. Kd6 {White threatens checkmate.} Rd1+ {The checks begin.}

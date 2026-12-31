@@ -88,7 +88,11 @@ function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(
 const practiceContent = () => (practice ??= loadPractice(resource('content')))
 let choices: OpeningChoice[] | null = null
 const openings = () => (choices ??= openingChoices(practiceContent()))
-const playbooks = lazy(() => loadPlaybooks(resource('content')).playbooks)
+const playbooks = lazy(() => {
+  const { playbooks, errors } = loadPlaybooks(resource('content'))
+  for (const e of errors) console.error('A ready-made playbook is broken:', e)
+  return playbooks
+})
 const readyLines = lazy(() => playbooks().flatMap(readyChapters))
 const readyBook = (id: string) => (isReady(id) ? playbooks().find((b) => readyHead(b).id === id) : undefined)
 const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
@@ -626,7 +630,8 @@ const handlers: Handlers = {
     if (!b) throw new Error('That playbook does not exist.')
     const copy = randomUUID()
     store.changeNotebooks({ do: 'create', id: copy, name: `${b.name} (my copy)` })
-    store.addChapters(copy, readyChapters(b).map((c) => ({ id: randomUUID(), title: c.title, pgn: c.pgn, flipped: c.flipped })))
+    // Without its lines, the copy would only be in the way.
+    try { store.addChapters(copy, readyChapters(b).map((c) => ({ id: randomUUID(), title: c.title, pgn: c.pgn, flipped: c.flipped }))) } catch (e) { store.changeNotebooks({ do: 'delete', id: copy }); throw e }
     return copy
   },
   'notebooks:begun': () => store.notebooksBegun(),

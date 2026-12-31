@@ -46,7 +46,7 @@ lines:
       {Here White does not wait. The center opens early, so every move counts.}
       1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6
       5. d4 {Takes the center and attacks the bishop.} exd4 6. cxd4 Bb4+ {The check gives Black time to fight back.}
-      ( 6... Bb6 $2 {Too slow. Without a check, the pawns can start to roll.} 7. d5 {Chases one knight.} Ne7 8. e5 {Chases the other.} Ng4 9. d6 {The pawn attacks the knight on e7 and opens the way for the bishop to f7.} )
+      ( 6... Bb6 $2 {Too slow. Without a check, the pawns can start to roll.} 7. e5 {Chases the knight.} ( 7. d5 {Chasing the other knight first is good too.} Ne7 8. e5 {Now this knight has to move as well.} Ng4 9. d6 {The pawn attacks the knight on e7 and opens the way for the bishop to f7.} ) 7... d5 {Black attacks the bishop in return.} 8. exf6 {White takes the knight.} dxc4 {Black takes the bishop.} 9. d5 {Attacks the knight on c6. Material is even, and White has the better game.} )
       7. Bd2 {Blocks the check and offers a trade.} Bxd2+ 8. Nbxd2 d5 {Black has to break up the center now.}
       9. exd5 Nxd5 10. Qb3 {[%cal Gb3d5,Gb3b7] The queen lines up behind the bishop against d5, and it also looks at b7.} Nce7 {Protects the knight on d5.}
       11. O-O O-O 12. Rfe1 {White's pawn on d4 has no neighbors to protect it, but White's pieces are active in return.}

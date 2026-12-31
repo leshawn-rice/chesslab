@@ -14,7 +14,9 @@ lines:
       1. e4 c5 {Black fights for d4 from the side.} 2. c3 {White wants to take back on d4 with a pawn.} Nf6 {Attacks e4.}
       ( 2... d5 {Hits the center at once.} 3. exd5 Qxd5 4. d4 {The c3 pawn takes the knight's best square, but the center is worth it.} Nf6 5. Nf3 Bg4 {Pins the knight.} 6. Be2 {Breaks the pin.} e6 7. h3 Bh5 8. O-O Nc6 9. Be3 {Protects d4 once more. White can now think about taking on c5.} )
       3. e5 {Chases the knight and gains space.} Nd5 4. d4 cxd4
-      5. Nf3 {Development comes first. The pawn on d4 will not run away.} Nc6
+      5. Nf3 {Development comes first. The pawn on d4 will not run away.}
+      ( 5. cxd4 {Taking back at once is just as good.} d6 6. Nf3 Nc6 7. Bc4 {The same position as in the main line, with the moves in another order.} )
+      5... Nc6
       6. cxd4 d6 {Attacks the pawn on e5.} 7. Bc4 {Develops and attacks the knight in the middle.} Nb6 {Chases the bishop.}
       8. Bb5 {[%cal Gb5e8] Pins the knight on c6.} dxe5 9. Nxe5 {Two white pieces now attack c6.} Bd7
       10. Bxc6 Bxc6 11. Nxc6 bxc6 12. O-O {White's d-pawn and Black's c-pawn both stand alone. White's king is safe, and Black's is still in the center.}
@@ -24,7 +26,10 @@ lines:
       {White closes the center and gets more space. Then it is all about the pawn on d4.}
       1. e4 e6 2. d4 d5 3. e5 {Gains space. Black's bishop on c8 is stuck behind its own pawns.} c5 {[%cal Rc5d4] Attacks the base of White's chain.}
       4. c3 {Protects d4 with a pawn.} Nc6 5. Nf3 Qb6 {The queen looks at d4 too.}
-      6. a3 {Prepares to gain space on the queenside.} Nh6 {This knight is on its way to f5.}
+      6. a3 {Prepares to gain space on the queenside.}
+      ( 6. Be2 {A calm move that is about as good.} cxd4 7. cxd4 Nh6 {The knight wants to go to f5 and attack d4.} 8. Nc3 {White develops too. The game is about even.} )
+      ( 6. Bd3 {This sets a trap, which is shown in the playbook with opening traps.} cxd4 7. cxd4 Bd7 {Black does not fall for it.} 8. Be2 {The bishop steps back, so the queen protects d4 again.} )
+      6... Nh6 {This knight is on its way to f5.}
       ( 6... c4 {Stops White's plan on the queenside, but takes the pressure off d4.} 7. Nbd2 {Attacks c4.} )
       7. b4 cxd4 8. cxd4 {White takes back with the pawn and keeps the chain.} Nf5 {Now three black pieces look at d4.}
       9. Bb2 {White gives d4 one more protector.}

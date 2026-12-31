@@ -34,8 +34,8 @@ lines:
     pgn: |
       {You play White. Black leaves a pawn unprotected on purpose.}
       1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 $6 {The pawn on e5 has no protection now. Black hopes that White grabs it.}
-      4. Nxd4 {White takes the knight instead. Nothing bad can happen after that.}
-      ( 4. Nxe5 $2 {White takes the bait.} Qg5 {Attacks the knight and the pawn on g2.} 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# {The bishop on e2 is pinned, so nothing can take the knight.} )
+      4. Nxd4 {White trades the knights and leaves the bait alone.}
+      ( 4. Nxe5 $2 {White takes the bait.} Qg5 {Attacks the knight and the pawn on g2.} 5. Nxf7 $4 {This is the move that loses. White could still fight after castling, even with a knight less.} Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# {The bishop on e2 is pinned, so nothing can take the knight.} )
       4... exd4 5. O-O {White is ahead in development.} d6
       ( 5... Bc5 $2 {It protects d4, but nothing protects the bishop.} 6. Bxf7+ {Pulls the king out.} Kxf7 7. Qh5+ {A check that also attacks the bishop on c5.} g6 8. Qxc5 {White has won a pawn, and Black's king has lost its shelter.} )
       6. c3 {Attacks d4 and prepares to build a center. White has the better game.}
@@ -66,5 +66,5 @@ lines:
       {You play White, against the Caro-Kann. One natural move by Black loses at once.}
       1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 {Black wants to bring the other knight to f6.}
       5. Qe2 {An odd move, but the queen now looks at the black king, with the knight and a pawn in between.} Ngf6 $4 {Black continues as planned.}
-      ( 5... Ndf6 {The right knight. It leaves d7 free for the king.} 6. Nxf6+ Nxf6 7. Nf3 {White goes on developing.} )
+      ( 5... Ndf6 {The correct knight. It leaves d7 free for the king.} 6. Nxf6+ Nxf6 7. Nf3 {White goes on developing.} )
       6. Nd6# {[%cal Ge2e8] The pawn on e7 is pinned to the king, so it cannot take the knight.}
