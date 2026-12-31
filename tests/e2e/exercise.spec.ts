@@ -161,5 +161,13 @@ test('an exercise that follows its chapter counts as played after a line, and a 
   await expect(page.getByText('Every move was right.')).toBeVisible()
   await go('/practice/positions?kind=mine')
   await expect(row).toContainText('Played')
+  // A line that stops before a mistake says why.
+  await page.evaluate(async () => {
+    await (window as any).chesslab.invoke('notebooks:change', { do: 'add', notebook: 'rep', id: 'cut', draft: { title: 'A cut line', pgn: '1. e4 e5 2. Ke2?? Nc6 *', flipped: false } })
+    location.hash = '#/notebooks/rep/cut/practice'
+  })
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('A cut line')
+  await move('e2', 'e4')
+  await expect(page.getByText('The chapter marks the next move as a mistake, so the line ends here.')).toBeVisible()
   expect(problems).toEqual([])
 })
