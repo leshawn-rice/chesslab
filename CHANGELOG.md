@@ -2,7 +2,7 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
-## Next version
+## 0.13.0
 
 In progress.
 
