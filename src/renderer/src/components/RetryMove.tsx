@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
-import type { Evaluation, ReviewedMove } from '@shared/review'
-import { CLOSE_ENOUGH, lossOf } from '../better'
+import { judgeRetry, type Evaluation, type ReviewedMove } from '@shared/review'
+import { outcomeOf } from '../better'
 import { playSound } from '../audio'
 import { Board } from './Board'
 import { Turn } from './Turn'
@@ -36,21 +36,21 @@ export function RetryMove({ move, before, label, previous, orientation, count, o
   const onMove = async (uci: string) => {
     const san = new Chess(move.fenBefore).move(uci).san
     setTried({ uci, san }); setError(''); setSaid('')
-    let loss = uci === move.bestUci ? 0 : move.loss
+    let after = { loss: uci === move.bestUci ? 0 : move.loss, mates: false }
     if (uci !== move.bestUci && uci !== move.uci) {
       // Another move may be just as good, so Stockfish decides.
       setState('checking')
-      try { loss = await lossOf(move.fenBefore, uci, before) } catch (e) {
+      try { after = await outcomeOf(move.fenBefore, uci, before) } catch (e) {
         if (!gone.current) { setError((e as Error).message); setTried(null); setState('solving') }
         return
       }
       if (gone.current) return
     }
-    const right = loss < CLOSE_ENOUGH
+    const result = judgeRetry(move, uci, before, after), right = result === 'right'
     playSound(right ? 'correct' : 'wrong', 0.15)
     if (right) return setState('solved')
     setState('wrong')
-    setSaid(uci === move.uci ? `${san} is what you played. Look for something else.` : loss < move.loss * 0.6 ? `${san} is better than what you played, but there is something stronger.` : `${san} is not it. Look again at checks, captures and threats.`)
+    setSaid(result === 'played' ? `${san} is what you played. Look for something else.` : result === 'wins' ? `${san} still wins, but there is a forced checkmate.` : after.loss < move.loss * 0.6 ? `${san} is better than what you played, but there is something stronger.` : `${san} is not it. Look again at checks, captures and threats.`)
     timer.current = window.setTimeout(() => { setTried(null); setState('solving') }, 1100)
   }
   const over = state === 'solved' || state === 'shown'

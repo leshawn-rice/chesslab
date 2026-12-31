@@ -30,7 +30,7 @@ describe('studying games', () => {
   it('finds the same as when STUDY was last raised', () => {
     const found = JSON.stringify(studyGame(game('1'), 'b'))
     // If this fails on purpose, raise STUDY in insights.ts, so that saved findings are made again, and put the new value here.
-    expect([STUDY, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([7, '9cf03f3fc156'])
+    expect([STUDY, createHash('sha256').update(found).digest('hex').slice(0, 12)]).toEqual([8, '9cf03f3fc156'])
   })
   it('finds a defender that has too much to do', () => {
     // White could trade queens and take the knight, because one pawn protects both.

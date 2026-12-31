@@ -287,8 +287,8 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
         if (x.color === me && held.delete(x.from)) held.add(x.to)
         else if (x.color === foe && x.captured && WORTH[x.captured] > paid && held.has(x.to) && !l.moves({ verbose: true }).some((r) => r.to === x.to && r.captured && WORTH[x.piece] >= WORTH[x.captured!])) return `Not for long. ${m.san} keeps it for the moment, but Stockfish expects ${them.is === 'you' ? 'you' : them.is === 'I' ? 'me' : them.is} to take the ${NAMES[x.captured]} on ${x.to} with ${x.san} soon after.${m.lan === best ? ` ${m.san} is still the best move.` : ` ${await advice()}`}`
       }
-      const good = as.verdict === 'best' || as.verdict === 'good', lost = chance(as.now, me) < 35
-      return `${/\bhow\b/i.test(text) ? '' : 'Yes. '}${m.san} keeps the ${called} safe for now${m.lan === best ? ', and it is also the best move' : good && !lost ? ', and it is a good move' : ''}.${m.lan === best ? '' : ` ${good ? '' : `But it costs too much elsewhere. `}${await advice()}`}`.trim()
+      const good = !isWeak(as.label), lost = chance(as.now, me) < 35
+      return `${/\bhow\b/i.test(text) ? '' : 'Yes. '}${m.san} keeps the ${called} safe for now${m.lan === best ? ', and it is also the best move' : good && !lost ? ', and it is a good move' : ''}.${m.lan === best ? '' : ` ${good ? '' : as.label === 'missed' ? 'But it would be a missed win. ' : `But it costs too much elsewhere. `}${await advice()}`}`.trim()
     }
   }
   // "Did I just lose a pawn for nothing?"
@@ -413,7 +413,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
       if (captures.length) {
         const lan = await tools.among(fen, captures.map((m) => m.lan)), m = await moment(q.startFen, [...q.moves, lan])
         const move = captures.find((x) => x.lan === lan)!
-        if (m.verdict === 'best' || m.verdict === 'good') out.push(`${capital(mover.is)} can play ${m.san}, ${takes(fen, move, q, 'taking', g.history({ verbose: true }).at(-1))}.`)
+        if (!isWeak(m.label) || m.label === 'missed') out.push(`${capital(mover.is)} can play ${m.san}, ${takes(fen, move, q, 'taking', g.history({ verbose: true }).at(-1))}.${m.label === 'missed' ? ` But that would be a missed win${m.bestSan ? `: ${m.bestSan} is better` : ''}.` : ''}`)
       }
       if (!out.length) out.push(`${capital(mover.is)} cannot safely win anything by taking right now.`)
       if (g.isCheck()) out.unshift(`${capital(mover.has)} king is in check.`)

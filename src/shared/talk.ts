@@ -8,7 +8,7 @@ import { read } from './choices'
 import { askedAbout, topicsOf } from './answers'
 import { capital, ideasOf, list, nameFor, other, passed, sansIn, standing, squaresIn, threatOn, whyBad } from './facts'
 import { aboutChess } from './general'
-import { winChance, type Evaluation } from './review'
+import { called as calledAs, isWeak, winChance, type Evaluation } from './review'
 
 export interface Meant {
   /** Moves that can be played now, which the question is about. */
@@ -236,7 +236,8 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
   const top = Math.max(...looks.map((e) => chance(e, c)))
   const tried = all.map((m, i) => ({ m, now: looks[i], loss: top - chance(looks[i], c), was: momentOf({ startFen: q.startFen, moves: [...q.moves, m.lan], color: q.color, playing: q.playing, colors: q.colors }, root, looks[i]), chase: chased(m.after, looks[i].line ?? [], m.to), asked: asked.includes(m) })).sort((a, b) => a.loss - b.loss)
   // Something that is far worse and that nobody asked about would only distract.
-  const level = (t: (typeof tried)[number]) => t === tried[0] || t.loss < EVEN && equal(tried[0].now, t.now, c)
+  // Letting a checkmate go can cost next to nothing, and is still not as good.
+  const level = (t: (typeof tried)[number]) => t === tried[0] || t.loss < EVEN && equal(tried[0].now, t.now, c) && (t.was.label !== 'missed' || tried[0].was.label === 'missed')
   // One other good move is enough when a move that was asked about is good itself.
   const extra = tried.filter((t) => !t.asked && (asked.length === 1 ? t.loss < 12 : level(t))).slice(0, asked.length > 1 && tried.some((t) => t.asked && level(t)) ? 1 : 2)
   const kept = tried.filter((t) => t.asked || extra.includes(t))
@@ -253,7 +254,7 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
   if (even.length > 1) out.push(`${but}${names(even)} are about equally good here.`)
   else out.push(`${but}${names(even)} is ${good.some((m) => !tried.some((t) => t.m === m)) ? 'one of the best moves' : 'the best move'} here.`)
 
-  const mild = worse.filter((t) => t.was.verdict === 'best' || t.was.verdict === 'good')
+  const mild = worse.filter((t) => !isWeak(t.was.label))
   // Someone who is winning anyway can afford a lot, but such a move is not nearly as good.
   const costly = mild.filter((t) => t.loss < EVEN && standing(t.now, q) === standing(even[0].now, q)), slight = mild.filter((t) => !costly.includes(t))
   if (costly.length) out.push(`${names(costly)} ${costly.length > 1 ? 'are' : 'is'} clearly worse, although ${standing(costly[0].now, q)} either way.`)
@@ -262,7 +263,7 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
     const piece = NAMES[t.m.promotion ?? t.m.piece]
     if (!mild.includes(t)) {
       const why = whyBad({ ...t.was, bestSan: null }, q).filter((w) => !hit || !/already under attack\.$/.test(w)).slice(0, 2).join(' ').replace(' was shielding ', ' is shielding ').replace(' was already under attack', ' is already under attack').replace(/\bThat lets\b/, 'It lets')
-      out.push(`${t.m.san} would be ${t.was.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${t.was.verdict}`}. ${why}`.trim())
+      out.push(`${t.m.san} would be ${calledAs(t.was.label)}. ${why}`.trim())
       if (why) continue
     }
     if (t.chase) out.push(`After ${t.m.san}, Stockfish expects ${t.chase.by.san} to attack the ${piece}, which then has to move again, to ${t.chase.to.to}.`)

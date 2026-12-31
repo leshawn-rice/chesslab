@@ -73,12 +73,25 @@ const WINNING = 450, CLEAR = 180, EVEN = 60
 export function missesWin(before: string, uci: string, was: Evaluation, now: Evaluation): boolean {
   const s = before.split(' ')[1] === 'w' ? 1 : -1, had = s * value(was), has = s * value(now), mate = was.mate !== undefined ? s * was.mate : 0
   if (uci === was.best && !now.draw || has <= -EVEN || (now.mate !== undefined && has > 0)) return false
-  if (mate > 0 && mate <= SHORT_MATE) return true
-  if (had < WINNING || has >= CLEAR) return false
+  if (mate > 0 && mate <= SHORT_MATE ? has >= WINNING : had < WINNING || has >= CLEAR) return mate > 0 && mate <= SHORT_MATE
   const g = new Chess(before), m = g.move(uci)
   if (!now.best || now.draw || g.isGameOver()) return true
   const reply = new Chess(g.fen()).move(now.best)
   return gainOf(g.fen(), reply) - (m.captured ? PIECES[m.captured] : 0) < 2
+}
+/** A move this close to the best one counts as right. */
+export const CLOSE_ENOUGH = 5
+/** Whether this side can force checkmate in few moves. */
+const matesSoon = (e: Evaluation, white: boolean) => e.mate !== undefined && (white ? e.mate : -e.mate) > 0 && Math.abs(e.mate) <= SHORT_MATE
+/**
+ * What another try at a move is worth. The move from the game is never right: letting a checkmate go can cost next to nothing in a position
+ * that stays won. For the same reason, where there was a short checkmate only a move that still forces one is right.
+ */
+export function judgeRetry(move: Pick<ReviewedMove, 'uci' | 'bestUci' | 'label' | 'fenBefore'>, uci: string, before: Evaluation, after: { loss: number; mates: boolean }): 'right' | 'played' | 'wins' | 'wrong' {
+  if (uci === move.uci) return 'played'
+  if (uci === move.bestUci || after.mates) return 'right'
+  if (move.label === 'missed' && matesSoon(before, move.fenBefore.split(' ')[1] === 'w')) return after.loss < CLOSE_ENOUGH ? 'wins' : 'wrong'
+  return after.loss < CLOSE_ENOUGH ? 'right' : 'wrong'
 }
 const PIECES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 /** The name for a move. An opening move that costs a lot keeps its verdict, also when it is well known. */

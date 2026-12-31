@@ -3,8 +3,10 @@ import { Chess } from 'chess.js'
 import { closing, commentPrompt, leadOf, momentOf, plainRest, STOCK_LINES, type CoachView } from '@shared/coach'
 import { byColor } from '@shared/facts'
 import { studyGame } from '@shared/insights'
+import { compareChoices } from '@shared/choices'
 import { bookPly } from '@shared/opening-names'
-import { isWeak, labelOf, missesWin, reviewGame, type Evaluation } from '@shared/review'
+import { isWeak, judgeRetry, labelOf, missesWin, reviewGame, type Evaluation } from '@shared/review'
+import { compareMoves } from '@shared/talk'
 
 const START = new Chess().fen()
 const lan = (line: string, fen = START) => { const g = new Chess(fen); for (const s of line.split(' ')) g.move(s); return g.history({ verbose: true }).map((m) => m.lan) }
@@ -30,8 +32,52 @@ describe('missed wins', () => {
     expect(missesWin('3rk3/8/8/8/8/8/PP6/3RK3 w - - 0 1', 'd1d2', { cp: 500, best: 'd1d8' }, { cp: 40, best: 'd8d2' })).toBe(true)
     expect(missesWin('3rk3/8/8/8/8/8/PP6/3R2K1 w - - 0 1', 'd1d2', { cp: 500, best: 'd1d8' }, { cp: 40, best: 'd8d2' })).toBe(false)
   })
+  it('is not a move that gives the queen away instead of a checkmate, unless the position stays won', () => {
+    const fen = 'r5k1/p5pp/8/8/8/8/8/1Q4K1 w - - 0 1', was: Evaluation = { cp: 0, mate: 2, best: 'b1b3' }
+    expect(missesWin(fen, 'b1b6', was, { cp: 0, best: 'a7b6' })).toBe(false)
+    expect(missesWin(fen, 'b1b6', was, { cp: 700, best: 'a7b6' })).toBe(true)
+    expect(missesWin(fen, 'b1b2', was, { cp: 0, best: 'a7a6' })).toBe(true)
+  })
   it('works for Black, too', () => {
     expect(missesWin('3rk3/pp6/8/8/8/8/PP6/4K3 b - - 0 1', 'd8d7', { cp: -600, best: 'd8d3' }, { cp: -20, best: 'e1e2' })).toBe(true)
+  })
+})
+
+// Rb7 forces checkmate with Ra8 next. Kg2 keeps everything else.
+const ROOKS = '6k1/8/8/8/8/8/1R6/R5K1 w - - 0 1', SOON: Evaluation = { cp: 0, mate: 2, best: 'b2b7', line: ['b2b7', 'g8f8', 'a1a8'] }
+
+describe('trying a missed checkmate again', () => {
+  const move = { uci: 'g1g2', bestUci: 'b2b7', label: 'missed' as const, fenBefore: ROOKS }
+  it('never takes the move from the game, however little it cost', () => {
+    expect(judgeRetry(move, 'g1g2', SOON, { loss: 1, mates: false })).toBe('played')
+    expect(judgeRetry({ ...move, label: 'mistake' }, 'g1g2', { cp: 100, best: 'b2b7' }, { loss: 0, mates: false })).toBe('played')
+  })
+  it('takes another move only when it still forces checkmate', () => {
+    expect(judgeRetry(move, 'b2b7', SOON, { loss: 0, mates: false })).toBe('right')
+    expect(judgeRetry(move, 'a1a7', SOON, { loss: 0, mates: true })).toBe('right')
+    expect(judgeRetry(move, 'g1f2', SOON, { loss: 1, mates: false })).toBe('wins')
+    expect(judgeRetry(move, 'a1a8', SOON, { loss: 40, mates: false })).toBe('wrong')
+  })
+  it('goes by the chances where there was no short checkmate', () => {
+    expect(judgeRetry(move, 'g1f2', { cp: 600, best: 'b2b7' }, { loss: 2, mates: false })).toBe('right')
+    expect(judgeRetry(move, 'g1f2', { cp: 600, best: 'b2b7' }, { loss: 9, mates: false })).toBe('wrong')
+  })
+})
+
+describe('questions about a missed checkmate', () => {
+  const q = { startFen: ROOKS, moves: [], color: 'w' as const, playing: false, colors: true, question: 'Rb7 or Kg2?', earlier: [] }
+  const after = (san: string) => { const g = new Chess(ROOKS); g.move(san); return g.fen() }
+  const looks: Record<string, Evaluation> = { [ROOKS]: SOON, [after('Rb7')]: { cp: 0, mate: 1, best: 'g8f8', line: ['g8f8', 'a1a8'] }, [after('Kg2')]: { cp: 1200, best: 'g8f7', line: ['g8f7'] } }
+  it('get the same word as the label, and no "equally good"', async () => {
+    const said = await compareMoves(q, ['Rb7', 'Kg2'], { look: async (fen) => looks[fen], among: async (_, m) => m[0] })
+    expect(said).toContain('Rb7 is the best move here.')
+    expect(said).toContain('Kg2 would be a missed win.')
+    expect(said).not.toMatch(/equally good|blunder|playable/)
+  })
+  it('are not answered with yes', () => {
+    const m = momentOf({ ...q, moves: ['g1g2'] }, SOON, looks[after('Kg2')]), other = momentOf({ ...q, moves: ['b2b7'] }, SOON, looks[after('Rb7')])
+    expect(compareChoices({ notes: [], played: null }, [m], q, true)).toMatch(/^No\. .*a missed win.*The best move is Rb7/)
+    expect(compareChoices({ notes: [], played: null }, [m, other], q)).toMatch(/^Rb7 is better than Kg2 here\./)
   })
 })
 
