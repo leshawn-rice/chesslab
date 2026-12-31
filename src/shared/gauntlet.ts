@@ -25,13 +25,13 @@ const opponent = (id: string, name: string, rating: number, level: Partial<Human
 
 /** From the weakest to the strongest. */
 export const GAUNTLET: Opponent[] = [
-  opponent('benny', 'Benny', 700, { ask: 700, care: 0.035, failing: 'hanging', much: 0.45 }, {
+  opponent('benny', 'Benny', 700, { ask: 700, care: 0.028, failing: 'hanging', much: 0.5 }, {
     blurb: 'Attacks early and does not look back.',
     habits: ['Puts a bishop on c4 and hopes for an attack on f7', 'Jumps to g5 with his knight when f7 is weak'],
     mistake: 'Leaves pieces unprotected', beat: 'After every move of his, look at each of his pieces and ask what protects it. Sooner or later one of them is free.', lesson: 'wm-safety', theme: 'hangingPiece',
     own: {
       w: [o('Italian Game', 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5', 'e4 e5 Nf3 d6 Bc4 Nf6 Nc3', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4'), o('Bishop on c4 against the Sicilian', 'e4 c5 Bc4 Nc6 Nf3 e6 O-O', 'e4 c5 Bc4 e6 Nf3 d5 exd5'), o('French and Caro-Kann, Exchange', 'e4 e6 d4 d5 exd5 exd5 Nf3', 'e4 c6 d4 d5 exd5 cxd5'), o('Scandinavian', 'e4 d5 exd5 Qxd5 Nc3')],
-      b: [o('King pawn against king pawn', 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6', 'e4 e5 Bc4 Nf6'), o("Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
+      b: [o("King's Pawn Game", 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6', 'e4 e5 Bc4 Nf6'), o("Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
   opponent('cleo', 'Cleo', 900, { ask: 750, care: 0.033, failing: 'mate', much: 5 }, {
@@ -43,7 +43,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Scandinavian Defense', 'e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6', 'e4 d5 exd5 Qxd5 Nf3 Nf6', 'e4 d5 exd5 Qxd5 d4 Nf6', 'e4 d5 e5 Bf5 d4 e6', 'e4 d5 Nc3 dxe4 Nxe4 Nf6'), o('Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6', 'd4 d5 c4 c6 Nc3 Nf6 Nf3 e6', 'd4 d5 Bf4 Nf6 e3 c6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('walt', 'Walt', 1050, { ask: 800, care: 0.035, failing: 'fork', much: 12, depth: 4, nodes: 60000 }, {
+  opponent('walt', 'Walt', 1050, { ask: 850, care: 0.045, failing: 'fork', much: 12, depth: 4, nodes: 60000 }, {
     blurb: 'Builds the same solid wall in every game and stops looking once it stands.',
     habits: ['Plays the same setup whatever you do', 'Puts his pawns on c6 and d5 as Black'],
     mistake: 'Walks into forks', beat: 'Look for squares where one of your pieces attacks two of his. Knights are best at it, because they jump over his pawns.', lesson: 'wm-fork', theme: 'fork',
@@ -52,7 +52,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Caro-Kann Defense', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7', 'e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5', 'e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6', 'e4 c6 Nf3 d5 exd5 cxd5', 'e4 c6 Nc3 d5 Nf3 Bg4', 'e4 c6 Bc4 d5'), o('Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5', 'd4 d5 c4 c6 Nc3 Nf6 e3 e6', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('zara', 'Zara', 1200, { ask: 900, care: 0.03, failing: 'king', much: 0.05, style: 'attack', taste: 0.8 }, {
+  opponent('zara', 'Zara', 1200, { ask: 950, care: 0.038, failing: 'king', much: 0.05, style: 'attack', taste: 0.8 }, {
     blurb: 'Throws everything at your king and has no time to bring her own to safety.',
     habits: ['Offers a pawn in the first moves', 'Rarely castles'],
     mistake: 'Leaves her king in the center', beat: 'Get your pieces out and castle. Then open the center with a pawn, because her king is still standing there.', lesson: 'op-king', theme: 'mateIn2',
@@ -79,7 +79,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Petrov Defense', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Nc6 O-O Be7', 'e4 e5 Nf3 Nf6 d4 Nxe4 Bd3 d5 Nxe5 Nd7', 'e4 e5 Nf3 Nf6 Nc3 Nc6', 'e4 e5 Bc4 Nf6 d3 c6', 'e4 e5 Nc3 Nf6 Bc4 Nc6'), o("Queen's Gambit Accepted", 'd4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6', 'd4 d5 c4 dxc4 e3 Nf6 Bxc4 e6', 'd4 d5 c4 dxc4 e4 e5', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('kofi', 'Kofi', 1700, { ask: 1900, care: 0.18, failing: 'endgame', much: -0.1, sees: 0.06, depth: 5, nodes: 100000, style: 'active', taste: 0.4 }, {
+  opponent('kofi', 'Kofi', 1700, { ask: 1900, care: 0.25, failing: 'endgame', much: -0.07, sees: 0.1, depth: 5, nodes: 100000, style: 'active', taste: 0.4 }, {
     blurb: 'Knows his openings and is dangerous with many pieces on the board. He has never studied an endgame.',
     habits: ['Plays main lines, and plays them well', 'Puts his pieces where they have the most to do'],
     mistake: 'Plays endgames badly', beat: 'Trade pieces when the trade is fair, above all the queens. Then bring your king out before he does.', lesson: 'pe-king', theme: 'endgame',
