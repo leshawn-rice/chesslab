@@ -25,7 +25,7 @@ const opponent = (id: string, name: string, rating: number, level: Partial<Human
 
 /** From the weakest to the strongest. */
 export const GAUNTLET: Opponent[] = [
-  opponent('benny', 'Benny', 700, { ask: 700, care: 0.02, failing: 'hanging', much: 0.6 }, {
+  opponent('benny', 'Benny', 700, { ask: 700, care: 0.035, failing: 'hanging', much: 0.45 }, {
     blurb: 'Plays fast, attacks early and does not look back.',
     habits: ['Puts a bishop on c4 and hopes for an attack on f7', 'Goes after your pieces before his own are out'],
     mistake: 'Leaves pieces unprotected', beat: 'After every move of his, look at each of his pieces and ask what protects it. Sooner or later one of them is free.', lesson: 'wm-safety', theme: 'hangingPiece',
@@ -34,7 +34,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('King pawn against king pawn', 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6', 'e4 e5 Bc4 Nf6'), o("Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('cleo', 'Cleo', 900, { ask: 900, care: 0.05, failing: 'mate', much: 5 }, {
+  opponent('cleo', 'Cleo', 900, { ask: 750, care: 0.033, failing: 'mate', much: 5 }, {
     blurb: 'Castles, forgets about her king, and never gives it a way out.',
     habits: ['Leads with the queenside knight', 'Leaves the pawns in front of her king where they are'],
     mistake: 'Overlooks threats of checkmate', beat: 'Point your pieces at her king, and look at every check. Watch her back rank most of all: when nothing guards it, a rook or queen there can end the game.', lesson: 'cm-back-rank', theme: 'backRankMate',
@@ -43,7 +43,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Scandinavian Defense', 'e4 d5 exd5 Qxd5 Nc3 Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2 e6', 'e4 d5 exd5 Qxd5 Nf3 Nf6', 'e4 d5 exd5 Qxd5 d4 Nf6', 'e4 d5 e5 Bf5 d4 e6', 'e4 d5 Nc3 dxe4 Nxe4 Nf6'), o('Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 e6', 'd4 d5 c4 c6 Nc3 Nf6 Nf3 e6', 'd4 d5 Bf4 Nf6 e3 c6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('walt', 'Walt', 1050, { ask: 1000, care: 0.06, failing: 'fork', much: 12, depth: 4, nodes: 60000 }, {
+  opponent('walt', 'Walt', 1050, { ask: 800, care: 0.035, failing: 'fork', much: 12, depth: 4, nodes: 60000 }, {
     blurb: 'Builds the same solid wall in every game and stops looking once it stands.',
     habits: ['Plays the same setup whatever you do', 'Rarely attacks first'],
     mistake: 'Walks into forks', beat: 'Look for squares where one of your pieces attacks two of his. Knights are best at it, because they jump over his pawns.', lesson: 'wm-fork', theme: 'fork',
@@ -52,7 +52,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Caro-Kann Defense', 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7', 'e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 c5', 'e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6', 'e4 c6 Nf3 d5 exd5 cxd5', 'e4 c6 Nc3 d5 Nf3 Bg4', 'e4 c6 Bc4 d5'), o('Slav Defense', 'd4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5', 'd4 d5 c4 c6 Nc3 Nf6 e3 e6', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('zara', 'Zara', 1200, { ask: 1200, care: 0.07, failing: 'king', much: 0.05, style: 'attack', taste: 0.8 }, {
+  opponent('zara', 'Zara', 1200, { ask: 900, care: 0.03, failing: 'king', much: 0.05, style: 'attack', taste: 0.8 }, {
     blurb: 'Throws everything at your king and has no time to bring her own to safety.',
     habits: ['Offers a pawn in the first moves', 'Almost never castles'],
     mistake: 'Leaves her king in the center', beat: 'Get your pieces out and castle. Then open the center with a pawn, because her king is still standing there.', lesson: 'op-king', theme: 'mateIn2',
@@ -70,7 +70,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('French Defense', 'e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 Bxe7 Qxe7', 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6', 'e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6', 'e4 e6 d4 d5 Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6', 'e4 e6 Nf3 d5 exd5 exd5', 'e4 e6 Nf3 d5 e5 c5'), o("Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O', 'd4 d5 c4 e6 Nf3 Nf6 Bg5 Be7', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('mabel', 'Mabel', 1500, { ask: 1500, care: 0.12, failing: 'ahead', much: -0.2, sees: 0.03, depth: 4, nodes: 60000, style: 'trade', taste: 0.4 }, {
+  opponent('mabel', 'Mabel', 1500, { ask: 1800, care: 0.22, failing: 'ahead', much: -0.1, sees: 0.1, depth: 5, nodes: 100000, style: 'trade', taste: 0.4 }, {
     blurb: 'Plays well until she is winning. Then she thinks the work is done.',
     habits: ['Opens the center early and trades pieces', 'Plays on quickly once she is ahead'],
     mistake: 'Gets careless when she is ahead', beat: 'Do not give up when you are behind. Keep pieces on the board, set small problems, and check every move of hers for a gift.', lesson: 'ta-defense', theme: 'equality',
@@ -88,7 +88,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Sicilian Najdorf', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Be7', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Bg5 e6 f4 Be7 Qf3 Qc7', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2 e5 Nb3 Be7 O-O O-O', 'e4 c5 c3 Nf6 e5 Nd5 d4 cxd4 Nf3 Nc6', 'e4 c5 Nf3 d6 Bb5 Bd7 Bxd7 Qxd7', 'e4 c5 Nc3 Nc6'), o("King's Indian Defense", 'd4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O Be2 e5 O-O Nc6', 'd4 Nf6 c4 g6 Nf3 Bg7 g3 O-O Bg2 d6', 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O', 'd4 Nf6 Nf3 g6')]
     }
   }),
-  opponent('ingrid', 'Ingrid', 1900, { ask: 2200, care: 0.28, failing: 'behind', much: -0.3, sees: 0.12, depth: 6, nodes: 200000, style: 'squeeze', taste: 0.4 }, {
+  opponent('ingrid', 'Ingrid', 1900, { ask: 2200, care: 0.17, failing: 'behind', much: -0.45, sees: 0.06, depth: 6, nodes: 200000, style: 'squeeze', taste: 0.4 }, {
     blurb: 'Outplays you quietly when things go her way. When they do not, she loses her patience.',
     habits: ['Puts her bishop on the long diagonal and presses', 'Stops your plans before she starts her own'],
     mistake: 'Goes wrong under pressure', beat: 'Take the first small advantage and keep it. Do not hurry, and do not let her trade her way out. She makes it worse herself.', lesson: 'st-two-weaknesses', theme: 'quietMove',
