@@ -154,7 +154,7 @@ export class BotManager {
   }
 
   private choices = new Map<string, Promise<Analysis['lines']>>()
-  /** The four best moves in a position with their scores. */
+  /** The four best moves in a position with their scores. Someone waits for them, so the analysis board makes way. */
   several(fen: string): Promise<Analysis['lines']> {
     let found = this.choices.get(fen)
     if (!found) {
@@ -182,7 +182,7 @@ export class BotManager {
     this.exploring = null
     if (!fen) return
     const mine = (this.exploring = new AbortController())
-    await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
+    await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal, undefined, RANK.watched)
   }
 
   /** Restarts a crashed engine and goes on from the same position, up to three times in a review. `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */

@@ -14,6 +14,12 @@ In progress.
 - Home names only your opponent when it suggests an imported game for a review.
 - On a touchscreen, a long press marks a square red again.
 - In a small window, the clock and the start button on the Play and Gauntlet pages can be reached without scrolling past every opponent.
+- Reviews have two new labels. **Missed win** means that you let a checkmate in at most three moves go, or that a winning position is about even afterward although you lost no piece. **Book** means that the move follows a known opening. Games you have already reviewed get both without a new review, and the Statistics page counts missed wins. Accuracy is worked out as before.
+- In reviews, and when you practice your own games, the coach says White or Black instead of "your opponent".
+- The coach answers questions in a review without waiting for the engine to finish its own analysis, which could take more than 20 seconds.
+- When the coach's language model fails or takes too long, you get the answer ChessLab has without it, and the reason the model gave none.
+- Importing from Lichess works for people who play more than 1,000 games in a week. It used to get the same games again each time.
+- A download of the endgame tables that goes silent stops with a message after 30 seconds, and can be continued.
 
 ## 0.13.0
 

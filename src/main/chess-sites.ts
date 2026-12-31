@@ -85,7 +85,7 @@ export class ChessSites {
   private readonly resting = new Map<Site, number>()
 
   /** `hosts` is only for tests. */
-  constructor(private readonly store: () => Store, private readonly net: Fetch, private readonly hosts = HOSTS, private readonly now: () => number = Date.now, private readonly patience = 30_000, private readonly most = MOST_BYTES) {}
+  constructor(private readonly store: () => Store, private readonly net: Fetch, private readonly hosts = HOSTS, private readonly now: () => number = Date.now, private readonly patience = 30_000, private readonly most = MOST_BYTES, private readonly atOnce = MOST_GAMES) {}
 
   async once<T>(work: (signal: AbortSignal) => Promise<T>): Promise<T> {
     if (this.running) throw new Error('ChessLab is still importing. Wait for that to finish first.')
@@ -189,7 +189,7 @@ export class ChessSites {
         .map((g) => ({ ...g, ended: Number(g?.end_time) * 1000 })).filter((g) => g.ended >= start).sort((a, b) => a.ended - b.ended)
       for (const g of games) {
         signal.throwIfAborted()
-        if (read >= MOST_GAMES) { importer.result.more = true; return }
+        if (read >= this.atOnce) { importer.result.more = true; return }
         if (g.rules !== 'chess') importer.result.variants++
         else if (typeof g.pgn === 'string') importer.add(g.pgn, g.rated !== false)
         reached(g.ended)
@@ -203,18 +203,32 @@ export class ChessSites {
     const user = await this.json('lichess', `/api/user/${username}`, signal)
     if ((user as { disabled?: unknown } | null)?.disabled) throw new SiteError('That Lichess account is closed.')
     save({ ratings: lichessRatings(user), history: lichessHistory(await this.json('lichess', `/api/user/${username}/rating-history`, signal)), checkedAt: new Date(this.now()).toISOString() })
-    const want = new URLSearchParams({ since: String(Math.max(1356998400070, start - LICHESS_OVERLAP)), max: String(MOST_GAMES), sort: 'dateAsc', perfType: 'ultraBullet,bullet,blitz,rapid,classical,correspondence' })
+    let since = Math.max(1356998400070, start - LICHESS_OVERLAP), last = 0, read = 0, got = 0
+    const take = (pgn: string) => {
+      importer.add(pgn)
+      got++
+      onProgress(++read, null)
+      const day = /\[UTCDate "(\d{4})\.(\d\d)\.(\d\d)"\]/.exec(pgn), time = /\[UTCTime "([\d:]{8})"\]/.exec(pgn)
+      if (day && time) { last = Date.parse(`${day[1]}-${day[2]}-${day[3]}T${time[1]}Z`); reached(last) }
+    }
+    // Someone who plays a lot can have so many games in the overlap that nothing new fits in. Then it goes on from the last one that came.
+    for (;;) {
+      got = 0
+      await this.lichessGames(username, since, take, signal)
+      if (got < this.atOnce) return
+      if (last > start || last <= since) break
+      since = last
+    }
+    importer.result.more = true
+  }
+
+  /** Reads the games from a time on, oldest first, up to the most at once. */
+  private async lichessGames(username: string, since: number, take: (pgn: string) => void, signal: AbortSignal): Promise<void> {
+    const want = new URLSearchParams({ since: String(since), max: String(this.atOnce), sort: 'dateAsc', perfType: 'ultraBullet,bullet,blitz,rapid,classical,correspondence' })
     const r = await this.get('lichess', `/api/games/user/${username}?${want}`, signal, 'application/x-chess-pgn')
     const text = new TextDecoder()
     let waiting = ''
-    let read = 0
     let bytes = 0
-    const take = (pgn: string) => {
-      importer.add(pgn)
-      onProgress(++read, null)
-      const day = /\[UTCDate "(\d{4})\.(\d\d)\.(\d\d)"\]/.exec(pgn), time = /\[UTCTime "([\d:]{8})"\]/.exec(pgn)
-      if (day && time) reached(Date.parse(`${day[1]}-${day[2]}-${day[3]}T${time[1]}Z`))
-    }
     const reader = r.body!.getReader()
     for (;;) {
       let part: ReadableStreamReadResult<Uint8Array>
@@ -243,6 +257,5 @@ export class ChessSites {
       }
       if (part.done) break
     }
-    if (read >= MOST_GAMES) importer.result.more = true
   }
 }

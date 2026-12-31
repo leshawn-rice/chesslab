@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deeperThan, formatEval, QUALITIES, qualityOf, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
+import { deeperThan, formatEval, isKey, isWeak, QUALITIES, qualityOf, reviewGame, turningPoint, winChance, type Evaluation, type ReviewedMove } from '@shared/review'
 import { importedNames } from '@shared/insights'
 import { SITE_NAMES } from '@shared/sites'
 import { api } from '../api'
@@ -76,14 +76,14 @@ export function ReviewPage() {
   useEffect(() => {
     if (!game || !moves) return
     const own = game.botId === 'imported' ? game.side : game.playerColor
-    const big = moves.filter((m) => (!own || m.fenBefore.split(' ')[1] === own) && (m.verdict === 'mistake' || m.verdict === 'blunder') && m.bestUci)
+    const big = moves.filter((m) => (!own || m.fenBefore.split(' ')[1] === own) && isKey(m.label) && m.bestUci)
     for (const at of [ply - 1, retry?.ply]) if (big.some((m) => m.ply === at)) looked.current.add(`${game.id}:${at}`)
     if (big.filter((m) => looked.current.has(`${game.id}:${m.ply}`)).length >= Math.min(3, big.length)) api('games:reviewed', game.id).catch(console.error)
   }, [game?.id, game?.side, moves, ply, retry])
   const slow = useMemo(() => {
     if (!game || !moves || !evals) return []
     const color = game.botId === 'imported' ? game.side ?? null : game.playerColor
-    return stretchesOf(moves, evals, game.drill?.from ?? 0).slice(0, 2).map((s) => ({ ply: s.from, text: tellStretch(s, moves, evals, { color, playing: false }) }))
+    return stretchesOf(moves, evals, game.drill?.from ?? 0).slice(0, 2).map((s) => ({ ply: s.from, text: tellStretch(s, moves, evals, { color, playing: false, colors: true }) }))
   }, [game, moves, evals])
   // The better move is shown on the position before the mistake.
   const shownFen = positions?.fens[ply && better === ply ? ply - 1 : ply] ?? null
@@ -96,8 +96,8 @@ export function ReviewPage() {
   const own = imported ? game.side ?? null : game.playerColor
   const isMine = (p: number) => !own || (p % 2 === 0) === (firstWhite === (own === 'w'))
   const current = ply > 0 ? moves?.[ply - 1] : undefined
-  const weak = current && (current.verdict === 'inaccuracy' || current.verdict === 'mistake' || current.verdict === 'blunder')
-  const mistakes = moves?.filter((m) => isMine(m.ply) && (m.verdict === 'mistake' || m.verdict === 'blunder') && m.bestUci) ?? []
+  const weak = current && isWeak(current.label)
+  const mistakes = moves?.filter((m) => isMine(m.ply) && isKey(m.label) && m.bestUci) ?? []
   const sideOf = (m: ReviewedMove) => m.fenBefore.split(' ')[1]
   const mySide = own ?? 'w'
   const players = importedNames(game)
@@ -152,7 +152,7 @@ export function ReviewPage() {
       <div className="with-eval">
         <div className={`eval ${view === 'black' ? 'flip' : ''}`} role="img" aria-label={evals ? `White's chances ${Math.round(chance)}%` : 'Not evaluated yet'}><i style={{ height: `${chance}%` }} /></div>
         <Board fen={showBetter ? current.fenBefore : positions.fens[ply]} orientation={view} lastMove={showBetter ? undefined : game.moves[ply - 1]} arrows={arrows}
-          badge={current && !showBetter ? { square: current.uci.slice(2, 4), kind: current.verdict } : undefined} />
+          badge={current && !showBetter ? { square: current.uci.slice(2, 4), kind: current.label } : undefined} />
       </div>
       <aside className="side panel">
         <div className="panel-head">
@@ -166,8 +166,9 @@ export function ReviewPage() {
           {evals && moves && (
             <>
               {current ? (
-                <div className={`note is-${current.verdict}`} aria-live="polite">
-                  <b className="row" style={{ gap: 9 }}><VerdictIcon kind={current.verdict} size={24} /><span>{WORDS[current.verdict]}: {current.san}</span></b>
+                <div className={`note is-${current.label}`} aria-live="polite">
+                  <b className="row" style={{ gap: 9 }}><VerdictIcon kind={current.label} size={24} /><span>{WORDS[current.label]}: {current.san}</span></b>
+                  {current.label === 'book' && 'This follows a known opening.'}
                   {weak && current.bestSan && `${current.bestSan} was better.`}
                   {current.unsure && <p className="small" data-testid="unsure">This is a close call. Stockfish's score was still changing, so a deeper look could judge the move differently.</p>}
                   {current.practice && isMine(current.ply) && <> <Link to={`/puzzles?theme=${current.practice.theme}`}>Practice: {current.practice.label}</Link></>}
@@ -184,15 +185,15 @@ export function ReviewPage() {
               {!current && (again
                 ? <div className="stack"><p className="small muted">Stockfish is checking every move again.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>
                 : deeperThan(deeper, game.quality ?? 'normal') && <p className="small muted">This review is {QUALITIES[game.quality ?? 'normal'].label.toLowerCase()}. <button className="link" onClick={() => setAgain(true)}>Check the game again with {QUALITIES[deeper].label.toLowerCase()} analysis</button></p>)}
-              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0, names: sides(game) }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} colors evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0, names: sides(game) }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <EngineLines fen={shownFen!} on={engine} onToggle={() => setEngine(!engine)} view={lines} onPlay={follow} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
-                marks={moves.filter((m) => m.verdict === 'mistake' || m.verdict === 'blunder').map((m) => ({ i: m.ply + 1, color: m.verdict === 'blunder' ? 'var(--red)' : 'var(--orange)' }))}
+                marks={moves.filter((m) => isKey(m.label)).map((m) => ({ i: m.ply + 1, color: m.label === 'blunder' ? 'var(--red)' : m.label === 'missed' ? 'var(--pink)' : 'var(--orange)' }))}
                 describe={(i) => `${i === 0 ? 'Start' : `After ${positions.numbers[i - 1]}${positions.sans[i - 1]}`}: White's chances ${Math.round(winChance(evals[i]))}% (${formatEval(evals[i])})`} />
             </>
           )}
           <OpeningLine startFen={game.startFen} moves={game.moves.slice(0, showBetter ? ply - 1 : ply)} />
-          <MoveList sans={positions.sans} ply={ply} onSelect={setPly} blackFirst={!firstWhite} marks={moves?.map((m) => m.verdict)} />
+          <MoveList sans={positions.sans} ply={ply} onSelect={setPly} blackFirst={!firstWhite} marks={moves?.map((m) => m.label)} />
         </div>
         <div className="panel-foot">
           <BoardNav ply={ply} total={total} onPly={(p) => { setStep('move'); setPly(p) }} onFlip={() => setFlipped(!flipped)} />

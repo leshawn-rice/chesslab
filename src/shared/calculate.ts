@@ -130,7 +130,7 @@ export async function weigh(p: Pick<Problem, 'fen' | 'before'>, t: Pick<Thought,
     const says = mated ? ['It is checkmate.'] : over ? ['It ends the game in a draw.'] : [
       ...(ideas.length ? [`It ${list(ideas)}.`] : []),
       // The better move is told once, below all of them.
-      ...whyBad({ fenBefore: fen, fenAfter, san: move.san, color, verdict, bestSan: null, reply: reply?.san ?? null, came, was, now }, v)
+      ...whyBad({ fenBefore: fen, fenAfter, san: move.san, color, bestSan: null, reply: reply?.san ?? null, came, was, now }, v)
     ]
     if (reply && !says.some((s) => s.includes(reply.san))) says.push(`The strongest answer is ${reply.san}.`)
     if (!over) says.push(`Then ${standing(now, v)}.`)

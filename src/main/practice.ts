@@ -16,6 +16,7 @@ import { openingResults, type OpeningResult, type PlayedGame } from '@shared/res
 import { unclaimedNames } from '@shared/imports'
 import { describeDetail, type DetailKey } from '@shared/weakness'
 import type { Course } from '@shared/content'
+import { byColor } from '@shared/facts'
 import { readPlacement } from '@shared/placement'
 import { firstOf, planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
 import { ownStarts, pickStart, reportOf, setStarts, sparOf, stepOf, subjectOf, type SparReport, type SparView } from '@shared/spar'
@@ -40,7 +41,7 @@ function whyOf(game: GameRecord, slip: Slip): Why {
     let came: Move | null = null
     for (const m of game.moves.slice(0, slip.ply)) came = g.move(m)
     return whyBetter({ fen: slip.fen, uci: slip.uci, bestUci: slip.bestUci, came, was: evals[slip.ply], now: evals[slip.ply + 1] })
-  } catch { return { best: '', yours: `You played ${slip.san}. ${slip.what}` } }
+  } catch { return { best: '', yours: `You played ${slip.san}. ${byColor(slip.what, { color: slip.fen.split(' ')[1] as 'w' | 'b', playing: false, colors: true })}` } }
 }
 
 /** Enough games to show a pattern, and recent enough to match how the person plays now. */

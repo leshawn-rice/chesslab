@@ -296,7 +296,7 @@ test('patterns over several games show how sure they are, and missed chances can
   await gifts.scrollIntoViewIfNeeded()
   await shot('gifts')
   await gifts.getByRole('link', { name: 'Try the ones you missed' }).click()
-  await expect(page.getByText('Your opponent has just made a mistake.')).toBeVisible()
+  await expect(page.getByText(/^(White|Black) has just made a mistake\.$/)).toBeVisible()
   await expect.poll(fen).toContain('P2q')
   await move('f3', 'h4')
   await expect(page.getByText(/^Correct/).first()).toBeVisible()

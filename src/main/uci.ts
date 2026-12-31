@@ -168,18 +168,22 @@ export class UciEngine {
     return this.enqueue(run, rank, fresh)
   }
 
-  /** Looks at a position for as long as `go` allows or until told to stop, and reports its best lines as they get better. */
-  analyze(fen: string, lines: number, go: string, onInfo: (a: Analysis) => void, signal: AbortSignal, timeoutMs = 90000): Promise<void> {
+  /**
+   * Looks at a position for as long as `go` allows or until told to stop, and reports its best lines as they get better.
+   * With a rank below `now` it makes way for anything more urgent, and then starts over. What it had found stays until it is as deep again.
+   */
+  analyze(fen: string, lines: number, go: string, onInfo: (a: Analysis) => void, signal: AbortSignal, timeoutMs = 90000, rank: Rank = RANK.now): Promise<void> {
+    let reached = 0
     const run = async (): Promise<void> => {
       if (signal.aborted) return
       await this.start()
-      this.yieldTo(true)
+      this.yieldTo(rank !== RANK.now)
       await this.configure({ MultiPV: String(lines) })
       if (signal.aborted) return
       const sign = fen.split(' ')[1] === 'b' ? -1 : 1
       const found: Analysis = { depth: 0, lines: [] }
       let told = 0
-      const tell = () => { told = Date.now(); onInfo({ depth: found.depth, lines: found.lines.filter(Boolean) }) }
+      const tell = () => { if (found.depth < reached) return; reached = found.depth; told = Date.now(); onInfo({ depth: found.depth, lines: found.lines.filter(Boolean) }) }
       const done = this.until((l) => {
         const m = /\bdepth (\d+)\b.*\bmultipv (\d+)\b.*\bscore (cp|mate) (-?\d+)\b(?! (?:lowerbound|upperbound)).*\bpv (.+)$/.exec(l)
         if (m) {
@@ -192,11 +196,11 @@ export class UciEngine {
       const halt = () => this.send('stop')
       signal.addEventListener('abort', halt)
       this.send(`position fen ${fen}`)
-      this.send(go)
+      this.send(this.doing?.cut ? 'go depth 1' : go)
       try { await done } finally { signal.removeEventListener('abort', halt) }
-      if (!signal.aborted) tell()
+      if (!signal.aborted && !this.doing?.cut) tell()
     }
-    return this.enqueue(run)
+    return this.enqueue(run, () => rank, rank !== RANK.now)
   }
 
   stop(): void {

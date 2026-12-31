@@ -29,7 +29,7 @@ import type { Pace, Site, SiteAccount } from './sites'
 import type { RepReport } from './rep-report'
 import type { RepChange, RepMove, Side } from './repertoire'
 import type { OwnLine, PracticeContent } from './practice'
-import type { Analysis, Evaluation, Quality, Verdict } from './review'
+import type { Analysis, Evaluation, Label, Quality, Verdict } from './review'
 import type { Why } from './why-better'
 
 export interface Puzzle { id: string; fen: string; moves: string[]; rating: number; themes: string[]; /** A key of PUZZLE_OPENINGS, for puzzles from the first twenty moves. */ opening?: string }
@@ -139,10 +139,10 @@ export interface ApiMap {
   'engine:explore': [[{ id: number; fen: string } | null], void]
   'coach:explain': [[CoachQuestion], string]
   /** A comment on the last move: its opening line, the rest from Stockfish and the rules alone, and the rest in the model's words if that is already written. */
-  'coach:comment': [[CoachView], { lead: string; plain: string; written: Said | null; verdict: Verdict; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
+  'coach:comment': [[CoachView], { lead: string; plain: string; written: Said | null; verdict: Label; /** The idea behind a bad move, and what to do next time. */ lesson: Lesson | null }]
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], Said | null]
-  'coach:ask': [[CoachQuestionAsked], { text: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[] }]
+  'coach:ask': [[CoachQuestionAsked], { text: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[]; /** Why the language model did not answer. */ trouble?: string }]
   /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'reports:list': [[], CoachReport[]]
   'reports:add': [[NewReport], void]

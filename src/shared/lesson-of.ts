@@ -6,7 +6,7 @@ import type { CoachView, Moment } from './coach'
 import { capital, gainOf, ideasOf, list, nameFor, other, passed, threatOn, type Naming } from './facts'
 import { phaseOf } from './insights'
 import { motifsOf, pinnedBy } from './motifs'
-import type { Evaluation } from './review'
+import { isWeak, type Evaluation } from './review'
 import { lineWins, winningMotifs } from './weakness'
 
 export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string; /** Set when the idea says that something is won, which one more look can test. */ claim?: Claim }
@@ -72,7 +72,7 @@ export function tactic(fen: string, e: Evaluation, last: { to: string; captured:
 
 /** The lesson of a move that was not good, for the side that played it. Null for good moves. */
 export function lessonOf(m: Moment, v: CoachView): Lesson | null {
-  if (m.verdict === 'best' || m.verdict === 'good') return null
+  if (!isWeak(m.label)) return null
   const me = nameFor(m.color, v), foe = other(m.color), them = nameFor(foe, v)
   const before = new Chess(m.fenBefore), moved = before.move(m.san), after = new Chess(m.fenAfter)
   const reply = m.reply ? new Chess(m.fenAfter).move(m.reply) : null
@@ -85,7 +85,7 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
     after.move(reply.san)
     return backRow(after, m.color)
       ? { idea: `This is a back rank checkmate: ${me.has} own pieces kept ${me.own} king from leaving the back row.`, next: 'Once the big pieces are out, give your king a way out by moving a pawn in front of it, or keep a rook on the back row.' }
-      : { idea: '', next: `Before every move, look at each check ${v.color === m.color ? 'your opponent' : 'the other side'} could give afterward. There are usually only a few, and one of them may be checkmate.` }
+      : { idea: '', next: `Before every move, look at each check ${v.color === m.color && !v.colors ? 'your opponent' : 'the other side'} could give afterward. There are usually only a few, and one of them may be checkmate.` }
   }
   if (mateFor(m.was, m.color) && !mateFor(m.now, m.color)) return { idea: `${capital(me.is)} had a forced checkmate here.`, next: 'When the enemy king has few squares left, look at every check first, also the ones that seem to give a piece away.' }
   if (mateFor(m.now, foe) && !mateFor(m.was, foe)) return { idea: `${capital(me.has)} king can no longer get away from the checks.`, next: 'When your king is open, look at the checks against it before anything else, and bring pieces back to defend.' }
@@ -113,7 +113,7 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
       // The piece that moved now stands in the way of the one that protected it.
       const blocked = start.get(on)?.color === m.color ? start.attackers(on, m.color).find((s) => s !== moved.from && !after.attackers(on, m.color).includes(s)) : undefined
       if (blocked && !could) return { idea: `${capital(me.has)} ${piece} now stands between ${me.own} ${NAMES[start.get(blocked)!.type]} and ${me.own} ${lost} on ${on}, so the ${lost} lost its protection.`, next: 'Before you move, check that you are not stepping in the way of your own rook, bishop or queen.' }
-      if (could) return { idea: `There was already a threat to ${me.has} ${lost} on ${on}, and this move did not answer it.`, next: 'After each of your opponent\'s moves, ask what it attacks now. Deal with that first, or make a bigger threat of your own.' }
+      if (could) return { idea: `There was already a threat to ${me.has} ${lost} on ${on}, and this move did not answer it.`, next: `After each ${v.colors ? 'move of the other side' : 'of your opponent\'s moves'}, ask what it attacks now. Deal with that first, or make a bigger threat of your own.` }
     }
   }
   if (best?.captured && gainOf(m.fenBefore, best) >= 3) return missed(m, best, them.has, moved)
@@ -129,7 +129,7 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   const costs = worth(follow(m.fenAfter, m.now.line, took), -cp(m.now)), had2 = follow(m.fenBefore, m.was.line, 0), chance = worth(had2 && had2.points > took ? had2 : null, cp(m.was))
   // When the score says far more than the material, checks against the king are the reason.
   if (reply && chased(m.fenAfter, m.now.line) && cp(m.now) < -150 && swing >= Math.max(costs?.points ?? 0, chance?.points ?? 0) + (Math.max(costs?.points ?? 0, chance?.points ?? 0) > 2 ? 3 : 1.4)) return { idea: `After ${reply.san}, ${me.own === 'their' ? me.has : me.own} king comes under attack, with one check after another.`, next: 'Before every move, look at the checks against your king, and count how many squares it could go to.' }
-  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.back}${costs.what} for ${them.to}${costs.later}.`, claim: claimOf(m.fenAfter, m.now.line![0], took, (san) => `The answer ${san} threatens to win ${costs.back}${costs.what}.`), next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
+  if (costs && !(chance && chance.points > costs.points)) return { idea: `The answer ${costs.line} wins ${costs.back}${costs.what} for ${them.to}${costs.later}.`, claim: claimOf(m.fenAfter, m.now.line![0], took, (san) => `The answer ${san} threatens to win ${costs.back}${costs.what}.`), next: `Before you let go of a piece, look at every ${reply?.san.includes('+') ? 'check' : reply?.captured ? 'capture' : 'check and capture'} ${v.color === m.color && !v.colors ? 'your opponent' : 'the other side'} has afterward, and follow it for two or three moves.` }
   if (chance) return { idea: chance.later ? `${chance.line} would have won ${chance.back}${chance.what}${chance.later}.` : `${chance.line.includes(',') ? 'The line ' : ''}${chance.line} would have won ${chance.back}${chance.what}.`, claim: claimOf(m.fenBefore, m.was.line![0], 0, (san) => `${san} would have threatened to win ${chance.back}${chance.what}.`), next: 'Look at checks first, then captures, then threats, and follow each for two or three moves before you choose.' }
   if (moved.piece === 'k' && reply?.san.includes('+')) return { idea: `The king went where it can be put in check right away.`, next: 'Before you move your king, look along every row, column and diagonal that leads to its new square.' }
   if (moved.piece === 'k' && best?.piece !== 'k' && !moved.isKingsideCastle() && !moved.isQueensideCastle() && phaseOf(m.fenBefore) !== 'endgame' && new RegExp(m.color === 'w' ? '[KQ]' : '[kq]').test(m.fenBefore.split(' ')[2])) return { idea: 'Once the king has moved, it can never castle in this game.', next: 'Leave your king where it is until you can castle, unless it is in check and nothing else helps.' }

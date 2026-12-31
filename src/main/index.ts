@@ -30,7 +30,7 @@ import { treeToPgn } from '@shared/tree'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
-import { ideasOf, list } from '@shared/facts'
+import { byColor, ideasOf, list } from '@shared/facts'
 import { gameTopic, plainQuestion } from '@shared/game-answers'
 import { compareMoves, goOn, meaning, pastMove } from '@shared/talk'
 import { rivalBot, timesOf, type Rival } from '@shared/double'
@@ -56,8 +56,8 @@ import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
-// Tests run against their own profile. The app started from its source has a folder of its own too, so that trying something never changes the data of the installed one.
-const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
+// Tests run against their own profile. The app started from its source, or from a copy made for tests, has a folder of its own too, so that trying something never changes the data of the installed one.
+const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged && !existsSync(join(process.resourcesPath, 'testable-copy')) ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
 if (ownFolder) {
   mkdirSync(ownFolder, { recursive: true })
   app.setPath('userData', ownFolder)
@@ -194,7 +194,7 @@ function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true
 let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
 /** Finished comments, so that going back is instant. */
 const written = new Map<string, Said>()
-const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
+const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.colors, view.opening])
 /** The rest of a comment in the model's words, or null when something newer took over. */
 function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const { url, model } = coachModel()
@@ -215,7 +215,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
         const lead = leadOf(m, view)
         // A second try often works. After that the facts are used without the model.
         for (const heat of [0.3, 0.6]) {
-          const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
+          const text = afterLead(byColor(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(byColor(tidy(t), view), lead)))), view), lead)
           if (stop.signal.aborted) return null
           if (text && staysOnFacts(text, m, view)) { rest = { text: [start + text, closing(m, view)].filter(Boolean).join(' '), by: 'worded', model }; break }
         }
@@ -364,6 +364,61 @@ const knowledge = lazy(() => loadKnowledge(resource('content'), content().course
 const lessonTitle = (id: string) => content().courses.flatMap((c) => c.lessons).find((l) => l.id === id)?.title ?? 'the lesson'
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
+/** Answers a question to the coach. `failed` hears why its language model did not answer, or null once it did. */
+async function answerQuestion(q: CoachQuestionAsked, failed: (e: Error | null) => void): Promise<ApiMap['coach:ask'][1]> {
+  const { coachUrl: url, coachModel: model } = store.settings()
+  // Questions come before the comment being written.
+  writing?.stop.abort()
+  aim++
+  const g = new Chess(q.startFen)
+  for (const m of q.moves) g.move(m)
+  let asked: CoachQuestionAsked = { ...q, question: q.question.slice(0, 500), aim: undefined }
+  const tools = { look, among: (fen: string, moves: string[]) => bots.among(fen, moves), several: (fen: string) => bots.several(fen) }
+  // Most questions need no model.
+  const checked = fromLessons(asked.question, knowledge())
+  const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
+  if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
+  // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
+  const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000).catch((e) => { failed(e); throw e }) : null)
+  // The move an answer was about can be further on in the game than the position on the board.
+  if (meant?.aim && q.game && meant.aim > q.moves.length) {
+    q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
+    asked = { ...asked, moves: q.moves, evals: undefined }
+    for (const m of q.moves.slice(g.history().length)) g.move(m)
+  }
+  const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
+  if (compared) return { text: await withVoice(compared), by: 'checked' }
+  if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
+  const own = await answerNow(asked, { ...tools, known: () => !!checked })
+  if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
+  if (checked && !tied(asked.question)) return lesson()
+  const now = await look(g.fen())
+  const n = askedAbout(asked)
+  // A review's own scores belong to its last move only.
+  const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
+  const a = answerFor(asked, q.evals?.[1] ?? now, last)
+  // Someone who asks why a move of theirs was bad also gets something to take along.
+  const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
+  const say = async (text: string, by: SaidBy = 'checked') => {
+    const more = last && !a.general ? await goOn(asked, text, n, look) : text
+    if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
+    return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
+  }
+  // The model would only guess.
+  const open = a.general ? null : await judgment(asked, look)
+  if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
+  if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
+  for (const heat of [0.3, 0.6]) {
+    let reply: string
+    // The answer without the model is ready, so a model that fails or takes too long only gets a note.
+    try { reply = await chat(url, model, answerPrompt(asked, a), heat, 90000) } catch (e) { failed(e as Error); return say(plainAnswer(a)) }
+    failed(null)
+    const text = afterLead(a.general ? tidy(reply) : byColor(tidy(reply), asked), a.start)
+    if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
+  }
+  return say(plainAnswer(a))
+}
+
 const handlers: Handlers = {
   'content:get': () => content(),
   'bots:list': listBots,
@@ -459,7 +514,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
+    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.label, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
     const said = await write(view, false)
@@ -478,53 +533,10 @@ const handlers: Handlers = {
     }
   },
   'coach:ask': async (q) => {
-    const { coachUrl: url, coachModel: model } = store.settings()
-    // Questions come before the comment being written.
-    writing?.stop.abort()
-    aim++
-    const g = new Chess(q.startFen)
-    for (const m of q.moves) g.move(m)
-    let asked: CoachQuestionAsked = { ...q, question: q.question.slice(0, 500), aim: undefined }
-    const tools = { look, among: (fen: string, moves: string[]) => bots.among(fen, moves), several: (fen: string) => bots.several(fen) }
-    // Most questions need no model.
-    const checked = fromLessons(asked.question, knowledge())
-    const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
-    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
-    // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
-    const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000) : null)
-    // The move an answer was about can be further on in the game than the position on the board.
-    if (meant?.aim && q.game && meant.aim > q.moves.length) {
-      q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
-      asked = { ...asked, moves: q.moves, evals: undefined }
-      for (const m of q.moves.slice(g.history().length)) g.move(m)
-    }
-    const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
-    if (compared) return { text: await withVoice(compared), by: 'checked' }
-    if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
-    const own = await answerNow(asked, { ...tools, known: () => !!checked })
-    if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
-    if (checked && !tied(asked.question)) return lesson()
-    const now = await look(g.fen())
-    const n = askedAbout(asked)
-    // A review's own scores belong to its last move only.
-    const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
-    const a = answerFor(asked, q.evals?.[1] ?? now, last)
-    // Someone who asks why a move of theirs was bad also gets something to take along.
-    const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string, by: SaidBy = 'checked') => {
-      const more = last && !a.general ? await goOn(asked, text, n, look) : text
-      if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
-      return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
-    }
-    // The model would only guess.
-    const open = a.general ? null : await judgment(asked, look)
-    if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
-    if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
-    for (const heat of [0.3, 0.6]) {
-      const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
-    }
-    return say(plainAnswer(a))
+    let trouble: Error | null = null
+    const answer = await answerQuestion(q, (e) => { trouble = e })
+    // Beside the answer and not in it, so that it is not read aloud.
+    return trouble ? { ...answer, trouble: (trouble as Error).message } : answer
   },
   'reports:list': () => store.reports(),
   'reports:add': (r) => {

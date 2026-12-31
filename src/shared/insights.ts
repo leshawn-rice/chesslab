@@ -6,7 +6,7 @@ import { expectedScore } from './rating'
 import { openingResults, type OpeningResult } from './results'
 import type { Motif } from './motifs'
 import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
-import { accuracyOf, classify, moveAccuracy, winChance, withRepetition, type Evaluation, type Verdict } from './review'
+import { accuracyOf, classify, labelOf, missesWin, moveAccuracy, winChance, withRepetition, type Evaluation, type Label } from './review'
 
 export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
 export type Phase = 'opening' | 'middlegame' | 'endgame'
@@ -54,11 +54,13 @@ export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPh
   /** The accuracies of the moves that count toward each skill, added up. */
   skills: Record<Skill, { moves: number; sum: number }>
   /** The person's moves by how good they were. */
-  verdicts: Record<Verdict, number>
+  verdicts: Record<Judged, number>
   /** Like `wasWinning`, for the opponent. */
   wasLosing: boolean }
 export const noSkills = (): GameFindings['skills'] => ({ opening: { moves: 0, sum: 0 }, tactics: { moves: 0, sum: 0 }, strategy: { moves: 0, sum: 0 }, endgame: { moves: 0, sum: 0 } })
-export const noVerdicts = (): GameFindings['verdicts'] => ({ best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 })
+/** Book moves count by how good they were, like all others. */
+export type Judged = Exclude<Label, 'book'>
+export const noVerdicts = (): GameFindings['verdicts'] => ({ best: 0, good: 0, inaccuracy: 0, mistake: 0, missed: 0, blunder: 0 })
 export type EndKind = 'pawn' | 'rook' | 'minor' | 'queen' | 'mixed'
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
@@ -92,7 +94,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
-export const STUDY = 6
+export const STUDY = 8
 /** Changes when a game is analyzed again or its side changes. */
 export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
   let h = 0
@@ -150,7 +152,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const phase = phaseOf(fen)
     lossByPhase[phase].moves++
     lossByPhase[phase].loss += loss
-    verdicts[classify(loss, game.isCheckmate() || uci === evals[ply].best && loss < 10)]++
+    verdicts[labelOf(classify(loss, game.isCheckmate() || uci === evals[ply].best && loss < 10), false, !game.isCheckmate() && missesWin(fen, uci, evals[ply], evals[ply + 1])) as Judged]++
     const open = chance(evals[ply])
     if (open > OPEN && open < 100 - OPEN) {
       const count = (skill: Skill) => { skills[skill].moves++; skills[skill].sum += moveAccuracy(loss) }
@@ -284,8 +286,8 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
   if (slipped.length) habits.push(`You did not win ${slipped.length} of the ${times(winning.length, 'game')} where you had a winning position. When you are ahead, trade pieces and keep your king safe.`)
   const flagged = finished.filter((s) => s.game.ending === 'Out of time' && points(s.game, s.color) === 0)
   if (flagged.length) habits.push(`You ran out of time in ${times(flagged.length, 'game')}. Try a longer clock, or move faster in positions you know.`)
-  const hurried = real.flatMap((s) => s.found.slips.filter((x) => x.loss >= 30))
-  const streaks = hurried.filter((x, i) => hurried[i + 1] && hurried[i + 1].ply - x.ply === 2).length
+  // Move numbers start again in every game, so each game is looked at on its own.
+  const streaks = real.reduce((n, s) => { const bad = s.found.slips.filter((x) => x.loss >= 30); return n + bad.filter((x, i) => bad[i + 1] && bad[i + 1].ply - x.ply === 2).length }, 0)
   if (streaks >= 2) habits.push(`${streaks} times, one blunder came right after another. After a mistake, take a moment before your next move.`)
 
   return {

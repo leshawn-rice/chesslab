@@ -9,7 +9,7 @@ import { aboutChess, tied } from './general'
 import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
 import { openingName } from './openings'
-import { winChance, type Evaluation } from './review'
+import { called as calledAs, isWeak, winChance, type Evaluation } from './review'
 import { asksKing, openSubject, type Change } from './open-subjects'
 import { equal } from './talk'
 import { lineWins } from './weakness'
@@ -85,7 +85,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
     const before = h.fen()
     h.move(moves.at(-1)!)
     const [was, now] = await Promise.all([tools.look(before), tools.look(h.fen())])
-    return momentOf({ startFen, moves, color: q.color, playing: q.playing }, was, now)
+    return momentOf({ startFen, moves, color: q.color, playing: q.playing, colors: q.colors }, was, now)
   }
   /** Weighs moves, after picking the best of each kind. */
   const weigh = async (c: Choices, startFen = q.startFen, yes = false): Promise<string> => {
@@ -232,8 +232,8 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
   if (/\bwas (it (right|good|bad|wrong) to castle|castling)\b|\bcastling (was )?(a )?(good|bad|right|wrong|mistake)\b/i.test(text)) {
     const h = new Chess(q.startFen), at = q.moves.map((m) => h.move(m)).findLastIndex((m) => m.color === me && (m.isKingsideCastle() || m.isQueensideCastle()))
     if (at < 0) return `${capital(nameFor(me, q).is)} ${nameFor(me, q).is === 'you' ? 'have' : 'has'} not castled in this game.`
-    const m = await moment(q.startFen, q.moves.slice(0, at + 1)), n = m.fenBefore.split(' ')[5], good = m.verdict === 'best' || m.verdict === 'good'
-    return asked(`${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${m.verdict === 'best' ? 'the best move' : m.verdict === 'good' ? 'a good move' : m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim())
+    const m = await moment(q.startFen, q.moves.slice(0, at + 1)), n = m.fenBefore.split(' ')[5], good = !isWeak(m.label)
+    return asked(`${good ? 'Yes' : 'Not at that moment'}. Castling on move ${n} was ${calledAs(m.label)}. ${good ? `It put ${nameFor(me, q).own} king in a safer place.` : whyBad(m, q).join(' ')}`.trim())
   }
   // "Is trading queens good for me?"
   const swap = /\b(trading|exchanging|swapping|trade|exchange|swap)( off)?( the| our| my| of)? (queens?|rooks?|bishops?|knights?|pieces)\b|\b(queens?|rooks?|bishops?|knights?|pieces) (trade|exchange|swap)s?\b/i.exec(text)
@@ -287,8 +287,8 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
         if (x.color === me && held.delete(x.from)) held.add(x.to)
         else if (x.color === foe && x.captured && WORTH[x.captured] > paid && held.has(x.to) && !l.moves({ verbose: true }).some((r) => r.to === x.to && r.captured && WORTH[x.piece] >= WORTH[x.captured!])) return `Not for long. ${m.san} keeps it for the moment, but Stockfish expects ${them.is === 'you' ? 'you' : them.is === 'I' ? 'me' : them.is} to take the ${NAMES[x.captured]} on ${x.to} with ${x.san} soon after.${m.lan === best ? ` ${m.san} is still the best move.` : ` ${await advice()}`}`
       }
-      const good = as.verdict === 'best' || as.verdict === 'good', lost = chance(as.now, me) < 35
-      return `${/\bhow\b/i.test(text) ? '' : 'Yes. '}${m.san} keeps the ${called} safe for now${m.lan === best ? ', and it is also the best move' : good && !lost ? ', and it is a good move' : ''}.${m.lan === best ? '' : ` ${good ? '' : `But it costs too much elsewhere. `}${await advice()}`}`.trim()
+      const good = !isWeak(as.label), lost = chance(as.now, me) < 35
+      return `${/\bhow\b/i.test(text) ? '' : 'Yes. '}${m.san} keeps the ${called} safe for now${m.lan === best ? ', and it is also the best move' : good && !lost ? ', and it is a good move' : ''}.${m.lan === best ? '' : ` ${good ? '' : as.label === 'missed' ? 'But it would be a missed win. ' : `But it costs too much elsewhere. `}${await advice()}`}`.trim()
     }
   }
   // "Did I just lose a pawn for nothing?"
@@ -316,7 +316,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
       }
     }
     const slip = i > 0 && played[i - 1].color === me ? await moment(q.startFen, q.moves.slice(0, i)) : null
-    if (slip && slip.verdict !== 'best' && slip.verdict !== 'good') out.push(`The move before it, ${slip.san}, was ${slip.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${slip.verdict}`}.${slip.bestSan ? ` ${slip.bestSan} was better.` : ''}`)
+    if (slip && isWeak(slip.label)) out.push(`The move before it, ${slip.san}, was ${calledAs(slip.label)}.${slip.bestSan ? ` ${slip.bestSan} was better.` : ''}`)
     return out.join(' ')
   }
   const choices = choicesIn(q)
@@ -413,7 +413,7 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
       if (captures.length) {
         const lan = await tools.among(fen, captures.map((m) => m.lan)), m = await moment(q.startFen, [...q.moves, lan])
         const move = captures.find((x) => x.lan === lan)!
-        if (m.verdict === 'best' || m.verdict === 'good') out.push(`${capital(mover.is)} can play ${m.san}, ${takes(fen, move, q, 'taking', g.history({ verbose: true }).at(-1))}.`)
+        if (!isWeak(m.label) || m.label === 'missed') out.push(`${capital(mover.is)} can play ${m.san}, ${takes(fen, move, q, 'taking', g.history({ verbose: true }).at(-1))}.${m.label === 'missed' ? ` But that would be a missed win${m.bestSan ? `: ${m.bestSan} is better` : ''}.` : ''}`)
       }
       if (!out.length) out.push(`${capital(mover.is)} cannot safely win anything by taking right now.`)
       if (g.isCheck()) out.unshift(`${capital(mover.has)} king is in check.`)
