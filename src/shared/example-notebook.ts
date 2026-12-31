@@ -6,7 +6,7 @@ export const EXAMPLE_PGN = `[Event "?"]
 [ChapterName "The first moves"]
 [Orientation "white"]
 
-{This is an example. Step through the moves to read the notes. You can change anything here.}
+{The Italian Game is one of the oldest openings. Both sides bring their pieces out quickly and fight for the center.}
 1. e4 {Takes space in the center and makes way for the queen and the bishop.} 1... e5
 2. Nf3 {[%cal Gf3e5] Attacks the pawn on e5.} 2... Nc6 {Protects the pawn.}
 3. Bc4 {[%cal Rc4f7] This is the Italian Game. The bishop looks at f7, which only the king protects.} 3... Bc5
