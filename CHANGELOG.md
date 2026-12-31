@@ -13,6 +13,7 @@ In progress.
 - When you practice mistakes from your own games, the answer now says what the strongest move does before it says what went wrong with yours. The coach's voice does the same.
 - Statistics show your accuracy in the opening, in tactics, in strategy and in the endgame, now and over time, next to what is usual for your rating. The usual numbers come from 2,335 Lichess games.
 - More on the Statistics page: how many of your moves are good, when in a game you make mistakes, how often you use your opponents' mistakes, win won positions and save lost ones, your score against stronger and weaker opponents, how your games end, and your puzzle rating over time. The page now has four parts.
+- "What ChessLab sends, and when" in Settings now says everything an online model gets when you ask the coach a question. Since 0.12.0 that can include your last three questions with their answers, recent moves and the legal moves, and the page did not say so.
 
 ## 0.12.0
 
