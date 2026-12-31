@@ -109,6 +109,19 @@ test('the right button marks squares red until a click or another position', asy
     await page.locator('[data-square="h4"]').click()
     await expect.poll(red).toBe('')
   }
+  // On a touchscreen a long press does the same, and a second one takes the mark away.
+  const touch = await app.context().newCDPSession(page)
+  const longPress = async (s: string) => {
+    const b = (await page.locator(`[data-square="${s}"]`).boundingBox())!
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] })
+    await page.waitForTimeout(1200)
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  await longPress('h5')
+  await expect.poll(red).toBe('h5')
+  await longPress('h5')
+  await expect.poll(red).toBe('')
+  await touch.detach()
   // Stepping with the keys shows another position.
   await right('h5')
   await press('ArrowLeft')

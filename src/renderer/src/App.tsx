@@ -25,6 +25,7 @@ import { DoublePage } from './pages/Double'
 import { OpeningResultsPage } from './pages/OpeningResults'
 import { RepertoirePage } from './pages/Repertoire'
 import { RepertoireCheck } from './pages/RepertoireCheck'
+import { Unhandled } from './components/Unhandled'
 import { RepertoirePractice } from './pages/RepertoirePractice'
 import { PlacementPage } from './pages/Placement'
 import { ImportGames } from './pages/ImportGames'
@@ -139,6 +140,7 @@ export function App() {
           <Route path="/settings/share" element={<SharePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes></Trouble>
+        <Unhandled key={`failed ${pathname}`} />
       </main>
     </div>
   )

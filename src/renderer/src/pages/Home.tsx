@@ -2,7 +2,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react'
 import { Chess } from 'chess.js'
 import { Link, Navigate } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
-import { myColor } from '@shared/insights'
+import { myColor, opponentName } from '@shared/insights'
 import { lessonsAhead } from '@shared/week'
 import { readPlacement } from '@shared/placement'
 import { endingWord } from '@shared/ending'
@@ -34,6 +34,7 @@ export function Home() {
   const ratings = ratingHistory([...games].reverse(), placement)
   const finished = games.filter((g) => g.result !== '*' && g.moves.length > 3)
   const unreviewed = finished.find((g) => !g.evals)
+  const rival = unreviewed && (unreviewed.botId === 'coach' ? 'the coach' : opponentName(unreviewed))
   const low = Math.min(...ratings), high = Math.max(...ratings)
   const fresh = !games.length && !Object.keys(progress.lessons).length
   const courseDone = next ? next.course.lessons.filter((l) => progress.lessons[l.id]?.done).length : 0
@@ -83,7 +84,7 @@ export function Home() {
         </section>
         <section className="card stack">
           <div className="row"><SectionBadge of="coach" /><h3>Coach</h3></div>
-          <p className="muted">{unreviewed ? `Go through your game against ${unreviewed.botId === 'coach' ? 'the coach' : unreviewed.botName} together, or play one with comments as you go.` : 'Play a game with comments on every move. The coach also goes through your finished games with you.'}</p>
+          <p className="muted">{unreviewed ? `Go through ${rival ? `your game against ${rival}` : 'your latest game'} together, or play one with comments as you go.` : 'Play a game with comments on every move. The coach also goes through your finished games with you.'}</p>
           <div className="row wrap push">{unreviewed && <Link className="btn" to={`/review/${unreviewed.id}`}>Review it</Link>}<Link className={`btn ${unreviewed ? 'quiet' : ''}`} to="/coach">Play the coach</Link></div>
         </section>
       </div>

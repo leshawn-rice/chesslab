@@ -35,7 +35,9 @@ export function RepertoirePractice() {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState('')
   const [often, setOften] = useState<Often>('some')
-  const [run, setRun] = useState<Run | null>(null)
+  /** Rounds are numbered, because the next line can be the same as the last one. */
+  const [{ run, round }, setRound] = useState<{ run: Run | null; round: number }>({ run: null, round: 0 })
+  const setRun = (next: Run | null) => setRound((now) => ({ run: next, round: now.round + 1 }))
   const asked = useRef(new Set<string>())
   const load = useCallback(async () => {
     const [all, report, results] = await Promise.all([api('repertoire:get'), api('practice:report'), api('repertoire:results')])
@@ -46,14 +48,12 @@ export function RepertoirePractice() {
   useEffect(() => { load().catch((e) => setError(e.message)) }, [load])
   if (!data) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   const next = async () => {
-    try {
-      const { all, cards } = await load()
-      const r = planRun(all, side, cards, { deviate: often === 'always' || (often === 'some' && Math.random() < 0.5), skip: asked.current })
-      r?.line.filter(isMine).forEach((m) => asked.current.add(m.key))
-      setRun(r)
-    } catch (e) { setError((e as Error).message) }
+    const { all, cards } = await load()
+    const r = planRun(all, side, cards, { deviate: often === 'always' || (often === 'some' && Math.random() < 0.5), skip: asked.current })
+    r?.line.filter(isMine).forEach((m) => asked.current.add(m.key))
+    setRun(r)
   }
-  if (run) return <Line key={run.line.map((m) => m.uci).join() + asked.current.size + run.leaveAt} run={run} side={side} all={data.all} onAll={(all) => setData({ ...data, all })} onNext={next} onStop={() => { setRun(null); void load() }} />
+  if (run) return <Line key={round} run={run} side={side} all={data.all} onAll={(all) => setData({ ...data, all })} onNext={next} onStop={() => { setRun(null); void load() }} />
 
   const state = practiceState(data.all, side, data.cards)
   const hard = troubles(data.all, side, data.results).slice(0, 6)
@@ -67,7 +67,7 @@ export function RepertoirePractice() {
           <div className="field">How often should the opponent leave your lines?
             <Segmented label="How often should the opponent leave your lines?" value={often} onChange={setOften} options={[['never', 'Never'], ['some', 'Sometimes'], ['always', 'In every line']]} />
           </div>
-          <button className="btn primary start" onClick={() => void next()}>Start</button>
+          <button className="btn primary start" onClick={() => { setError(''); next().catch((e) => setError((e as Error).message)) }}>Start</button>
         </section>
         {hard.length > 0 && <section className="section">
           <h2>What you miss most</h2>
@@ -223,7 +223,7 @@ function Line({ run, side, all, onAll, onNext, onStop }: { run: Run; side: Side;
         <div className="panel-foot">
           {!odd && myTurn && !show && !busy && <button className="btn quiet" onClick={reveal}>Show me</button>}
           {answer && <button className="btn primary" onClick={() => setOdd(null)}>Back to my line</button>}
-          {over && <><button className="btn primary" onClick={() => void onNext()}>Next line</button><button className="btn" onClick={() => void playOn()}>Play on against a bot</button></>}
+          {over && <><button className="btn primary" onClick={() => { onNext().catch(fail) }}>Next line</button><button className="btn" onClick={() => void playOn()}>Play on against a bot</button></>}
         </div>
       </aside>
     </div>

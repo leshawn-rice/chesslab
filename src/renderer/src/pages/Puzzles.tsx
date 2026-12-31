@@ -65,7 +65,8 @@ export function Puzzles() {
     const r = await api('puzzles:record', { id: puzzle.id, solved, ms: effort.ms(), ...(hints ? { hints } : {}), ...(solved ? {} : { idea: ply > 1 }) })
     setProgress(r.progress); setDue(r.due)
   }
-  const miss = (hints = 0) => { if (!failed.current) { failed.current = true; record(false, hints).catch((e) => setError((e as Error).message)) } }
+  const save = (solved: boolean, hints = 0) => { record(solved, hints).catch((e) => setError(`This answer could not be saved. ${(e as Error).message}`)) }
+  const miss = (hints = 0) => { if (!failed.current) { failed.current = true; save(false, hints) } }
   const finish = (shown: boolean) => { if (puzzle) api('practice:finish', { ref: puzzle.id, tries: effort.tries(), ms: effort.ms(), shown }).catch((e) => setError((e as Error).message)) }
   const hint = () => { setHinted(true); miss(1) }
 
@@ -84,7 +85,7 @@ export function Puzzles() {
         setAlso(g.history().at(-1)!)
         setState('solved')
         playSound('correct')
-        if (!failed.current) void record(true)
+        if (!failed.current) save(true)
         return finish(false)
       }
       effort.miss()
@@ -98,7 +99,7 @@ export function Puzzles() {
     if (g.isCheckmate() || ply + 1 >= puzzle.moves.length) {
       setState('solved')
       playSound('correct', 0.15)
-      if (!failed.current) void record(true)
+      if (!failed.current) save(true)
       finish(false)
       return
     }

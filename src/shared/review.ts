@@ -52,6 +52,8 @@ export interface ReviewedMove {
 export const value = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * (CHECKMATE - Math.abs(e.mate)) : e.cp)
 /** Lichess's published conversion from engine score to winning chances. */
 export const winChance = (e: Evaluation) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1000, Math.min(1000, value(e))))) - 1)
+/** How a position stands for `me`, who only has to hold it. */
+export const standing = (e: Evaluation, me: 'w' | 'b'): 'lost' | 'level' | 'winning' => { const v = value(e) * (me === 'w' ? 1 : -1); return v < -200 ? 'lost' : v > 200 ? 'winning' : 'level' }
 /** Whether a move that led to `after` was about as good as the best one, for a lesson that hoped for another. Missing a forced mate or a clear win of material is not. */
 export function closeToBest(before: Evaluation, after: Evaluation, turn: 'w' | 'b'): boolean {
   const s = turn === 'w' ? 1 : -1

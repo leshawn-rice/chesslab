@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BookOpen, Crosshair, Eye, Flag, GraduationCap, Grid3x3, Scale, ShieldAlert, Swords, Timer, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { PracticeReport } from '@shared/api'
@@ -56,6 +56,9 @@ export function Practice() {
   }, [reloadGames])
   useEffect(() => { here.current = true; void load(); return () => { here.current = false } }, [load])
 
+  // Each of these needs the rating before that game, so it is worked out only when the games change.
+  const played = useMemo(() => games.filter((g) => !g.assisted && !g.drill && g.result !== '*').flatMap((g) => { const value = myGameRating(g, games, settings.placement); return value === null ? [] : [{ value, label: g.botName, at: g.createdAt }] }).sort((a, b) => a.at.localeCompare(b.at)).slice(-50), [games, settings.placement])
+
   if (!report) return <div className="page">{error ? <div className="note bad" role="alert">{error}</div> : <p className="faint">Loading…</p>}</div>
   const { insights } = report
   const { first } = report
@@ -63,7 +66,6 @@ export function Practice() {
   const main = first && insights.areas.find((a) => `area:${a.area}` === first.key)
   const focus = insights.areas.filter((a) => a !== main && a.evidence.length && a.need > 0.5).slice(0, first ? 2 : 3)
   const enough = !!first || insights.gamesStudied > 0 || insights.answers >= 4
-  const played = games.filter((g) => !g.assisted && !g.drill && g.result !== '*').flatMap((g) => { const value = myGameRating(g, games, settings.placement); return value === null ? [] : [{ value, label: g.botName, at: g.createdAt }] }).sort((a, b) => a.at.localeCompare(b.at)).slice(-50)
   const worst = Math.max(...insights.phases.map((p) => p.lossPerMove), 0.1)
   return (
     <div className="page">

@@ -83,6 +83,7 @@ function Table({ saved }: { saved: GameRecord }) {
   // The clocks start once both sides have moved.
   const ticking = live && !!game.clock && game.moves.length >= 2
 
+  const unsaved = useCallback((e: Error) => setProblem(`This game could not be saved. ${e.message}`), [])
   const update = useCallback((g: GameRecord) => {
     if (latest.current.result === '*' && g.result !== '*') playSound(g.result === '1/2-1/2' ? 'draw' : g.result === wins(g.playerColor) ? 'win' : 'loss', 0.3)
     const next = { ...g, updatedAt: new Date().toISOString() }
@@ -91,7 +92,7 @@ function Table({ saved }: { saved: GameRecord }) {
     setPly(next.moves.length)
     setHint([])
     setProblem('')
-    api('games:save', next).then(() => (next.result !== '*' ? reloadGames() : undefined)).catch((e) => setProblem(`This game could not be saved. ${e.message}`))
+    api('games:save', next).then(() => (next.result !== '*' ? reloadGames() : undefined)).catch(unsaved)
   }, [reloadGames])
 
   const play = useCallback((uci: string) => {
@@ -163,7 +164,7 @@ function Table({ saved }: { saved: GameRecord }) {
   }, [])
   useEffect(() => {
     // Every few seconds as well, in case the whole window is closed.
-    const timer = setInterval(() => void saveClock(), 3000)
+    const timer = setInterval(() => { saveClock().catch(unsaved) }, 3000)
     return () => { clearInterval(timer); void saveClock().then(reloadGames) }
   }, [reloadGames, saveClock])
 
@@ -210,7 +211,7 @@ function Table({ saved }: { saved: GameRecord }) {
       if (latest.current.moves.length !== at || latest.current.result !== '*' || !e.best) return
       const g = { ...latest.current, assisted: true }
       setGame(g)
-      void api('games:save', g)
+      api('games:save', g).catch(unsaved)
       setHint([{ from: e.best.slice(0, 2), to: e.best.slice(2, 4) }])
     } catch (e) { setProblem((e as Error).message) }
   }

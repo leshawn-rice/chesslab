@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { expect, it } from 'vitest'
-import type { Evaluation } from '@shared/review'
+import { standing, type Evaluation } from '@shared/review'
 import { whyBetter } from '@shared/why-better'
 
 /** The scores are White's. A line starts with the better move, or with the answer to the one that was played. */
@@ -80,4 +80,12 @@ it('does not claim that nothing is lost when the line stops before the last capt
 it('does not name an attack by a piece that is traded off', () => {
   const w = why('r1bq1rk1/ppp2pp1/3p1n1p/6B1/3pP3/P2P3P/1PP1BKP1/RN1Q1R2 w - - 0 11', 'Bh4', [0, 'Bxf6', 'Qxf6+', 'Kg1'], [-200, 'Nxe4+', 'dxe4', 'Qxh4+'])
   expect(w.best).toBe("It trades your bishop for your opponent's knight on f6.")
+})
+
+it('sees a position from the side of the one who holds it', () => {
+  expect(standing({ cp: 500, best: null }, 'w')).toBe('winning')
+  expect(standing({ cp: 500, best: null }, 'b')).toBe('lost')
+  expect(standing({ cp: 0, mate: -3, best: null }, 'b')).toBe('winning')
+  expect(standing({ cp: 0, mate: -3, best: null }, 'w')).toBe('lost')
+  expect(standing({ cp: -150, best: null }, 'w')).toBe('level')
 })

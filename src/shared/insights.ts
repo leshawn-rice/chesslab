@@ -179,6 +179,12 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
 }
 
 export const importedNames = (g: GameRecord): string[] => (g.botId === 'imported' ? g.botName.split(' vs. ') : [])
+/** Who the person played, or null when an imported game does not say which side was theirs, or gives no name. */
+export const opponentName = (g: GameRecord): string | null => {
+  if (g.botId !== 'imported') return g.botName
+  const me = myColor(g), name = me && importedNames(g)[me === 'w' ? 1 : 0]
+  return name && name !== '?' ? name : null
+}
 /** The name that most imported games share, once it is clear whose games they are. */
 export function guessName(games: GameRecord[]): string | null {
   const imported = games.filter((g) => g.botId === 'imported')
