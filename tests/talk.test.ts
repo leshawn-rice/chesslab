@@ -5,8 +5,9 @@ import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { answerNow } from '@shared/ask'
 import { askedAbout } from '@shared/answers'
+import type { Earlier } from '@shared/coach'
 import { QUALITIES } from '@shared/review'
-import { compareMoves, goOn, meaning, meantByRules, meantPrompt, readMeant, unclear } from '@shared/talk'
+import { compareMoves, goOn, meaning, meantByRules, meantPrompt, pastMove, readMeant, unclear } from '@shared/talk'
 import { BotManager } from '../src/main/bot-manager'
 
 // A busy computer would reach the time limit before the depth.
@@ -14,7 +15,7 @@ import { BotManager } from '../src/main/bot-manager'
 const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
 afterAll(() => bots.close())
 const tools = { look: (f: string) => bots.look(f), among: (f: string, m: string[]) => bots.among(f, m), several: (f: string) => bots.several(f) }
-type Said = Array<{ question: string; answer: string }>
+type Said = Earlier[]
 const asked = (line: string, question: string, earlier: Said = [], color: 'w' | 'b' | null = 'w') => {
   const g = new Chess()
   return { startFen: g.fen(), moves: line.split(' ').map((m) => g.move(m).lan), color, playing: false, question, earlier }
@@ -56,15 +57,53 @@ describe('what a question means', () => {
     expect(calls).toBe(1)
     expect(await meaning(asked(LINE, 'why not jump into the middle with it'), async () => { throw new Error('gone') })).toBeNull()
     // Danger has an answer of its own.
-    expect((await meaning(asked(LINE, 'is my knight in danger?'), reply({ now: ['Nb1'] })))?.moves).toEqual([])
+    expect(await meaning(asked(LINE, 'is my knight in danger?'), reply({ now: ['Nb1'] }))).toBeNull()
   })
   it('never takes a question about what the opponent did for one about a move to choose', async () => {
-    expect(await meaning(asked(LINE, 'why did they push that pawn?', BEST), reply({ now: ['e5'], played: null, question: 'Why not push e5?' }))).toEqual({ moves: [], aim: undefined })
+    expect(await meaning(asked(LINE, 'why did they push that pawn?', BEST), reply({ now: ['e5'], played: null, question: 'Why not push e5?' }))).toEqual({ moves: [], aim: 4 })
   })
   it('turns to the move that a model points out', async () => {
     const q = asked(LINE, 'and my move before it?', [{ question: 'why d4', answer: 'x' }]), m = await meaning(q, reply({ now: [], played: 3, question: 'Was my move Nc3 good?' }))
     expect(m).toEqual({ moves: [], aim: 3, question: 'Was my move Nc3 good?' })
     expect(askedAbout({ ...q, ...m!, question: m!.question! })).toBe(3)
+  })
+})
+
+describe('what is not a choice of moves', () => {
+  const WON = 'e4 e5 Nf3 Nc6 Nxe5 Nxe5 Nc3 Nf6', H4 = 'e4 e5 Nf3 Nc6 h4 Nf6'
+  it('does not take other uses of back and ahead for directions', () => {
+    for (const s of ['Can I win my knight back?', 'How can I get my knight back?', 'Should I trade my queen when I am ahead?', 'Should I trade knights when ahead?', 'Should I move my queen when I am ahead?', "Why can't Black's knight move back?", 'Can the enemy knight go back?', 'Is my advanced knight good?', 'why did I move my knight back?']) expect(meantByRules(asked(WON, s)), s).toBeNull()
+    for (const s of ['Should I bring my knight back?', "why isn't it better for White to move the knight back", 'should I retreat my knight?']) expect(meantByRules(asked(WON, s))?.moves.sort(), s).toEqual(['Nb1', 'Ne2'])
+    expect(meantByRules(asked(LINE, 'should I advance my knight?'))?.moves.sort()).toEqual(['Na4', 'Nb5', 'Nd5'])
+  })
+  it('forgets advice from another position', async () => {
+    const q = asked(H4, 'why?', [{ question: 'what should I play', answer: 'The best move for you is d4.', elsewhere: true }])
+    expect(meantByRules(q)).toBeNull()
+    expect(unclear(q)).toBe(false)
+    expect(meantPrompt(q)[1].content).not.toContain('best move for you is d4')
+  })
+  it('stays with a move that was played', () => {
+    const first = asked(H4, 'Was my last move good?'), answer = 'You played h4, and it was an inaccuracy. You should have played Bb5 instead.'
+    expect(pastMove(first, answer)).toBe(5)
+    expect(meantByRules(asked(H4, 'why?', [{ question: first.question, answer, about: 5 }]))).toEqual({ moves: [], aim: 5 })
+    expect(pastMove(asked(H4, 'what should I play?'), 'The best move for you is Bb5. It brings your bishop into the game.')).toBeUndefined()
+  })
+  it('never compares moves of the other side', async () => {
+    const m = await meaning(asked('e4 e5 Nf3 Nf6 Bc4 Bc5 h3', "why didn't I castle?"), reply({ now: ['O-O'], played: null }))
+    expect(m?.moves).toEqual([])
+    expect((await meaning(asked('e4 e5 Nf3 Nf6 Bc4 Bc5 h3', 'what about the other side'), reply({ now: ['O-O'] })))?.moves).toEqual([])
+  })
+  it('knows whose move was meant', async () => {
+    const coach = { ...asked(LINE, 'why did you push that pawn?'), playing: true }
+    expect(await meaning(coach, reply({ now: ['e5'], played: null }))).toEqual({ moves: [], aim: 4 })
+    expect((await meaning(asked(LINE, 'Why did they push that pawn?'), reply({ now: [], played: 1 })))?.aim).toBe(4)
+    expect((await meaning(asked(QUIET + ' h3 h6', 'did I castle too early'), reply({ now: [], played: null })))?.aim).toBe(11)
+    // "Why did you suggest that?" is about advice.
+    expect((await meaning(asked(LINE, 'why did you suggest that knight move', BEST), reply({ now: ['Nb1'] })))?.moves).toEqual(['Nb1'])
+  })
+  it('does not wait for a model to say what is in danger', () => {
+    expect(unclear(asked(LINE, 'is my knight in danger?'))).toBe(false)
+    expect(unclear(asked(LINE, 'why is my knight in danger?'))).toBe(true)
   })
 })
 
@@ -91,6 +130,13 @@ describe('comparing the moves', { timeout: 60000 }, () => {
   it('finds checkmate, and says nothing without a move', async () => {
     expect(await compareMoves(asked('e4 e5 Bc4 Nc6 Qh5 Nf6', 'why not take'), ['Qxf7#', 'Qxe5+'], tools)).toMatch(/^Qxf7# is checkmate\./)
     expect(await compareMoves(asked(LINE, 'x'), ['Qh7'], tools)).toBeNull()
+  })
+  it('does not call a move the best when one of another piece is as good', async () => {
+    const g = new Chess(), scores: Record<string, number> = { Bb3: 40, h3: 38, Bb5: 0, Bd5: -10 }
+    for (const m of QUIET.split(' ')) g.move(m)
+    const at = new Map(g.moves({ verbose: true }).map((m) => [m.after, { cp: scores[m.san] ?? -100, best: null, line: [] }])), lan = (san: string) => g.moves({ verbose: true }).find((m) => m.san === san)!.lan
+    const fixed = { look: async (f: string) => at.get(f) ?? { cp: 40, best: lan('Bb3'), line: [lan('Bb3')] }, among: async (_: string, m: string[]) => m[0], several: async () => Object.entries(scores).map(([san, cp]) => ({ cp, moves: [lan(san)] })) }
+    expect(await compareMoves(asked(QUIET, 'what about the other bishop move'), ['Bb3'], fixed)).toMatch(/^Bb3 and h3 are about equally good here\./)
   })
   it('names a move that is as good as the best one', async () => {
     expect(await answerNow(asked(LINE, 'whats the best move for white here?'), tools)).toMatch(/^The best move for you is N(b1|ce2)\. It .* N(b1|ce2) is about as good\.$/)

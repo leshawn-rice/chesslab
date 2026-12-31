@@ -15,7 +15,7 @@ import { VoiceControls } from './VoiceControls'
 import { VerdictIcon } from './VerdictIcon'
 import { CoachSource, type Proof } from './CoachSource'
 
-interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -41,6 +41,7 @@ interface Props {
 
 const ABOUT_GAME = ['How did I play?', 'What was my biggest mistake?', 'Where did I go wrong?', 'Did I miss any wins?', 'What should I learn from this game?']
 
+const sanOf = (startFen: string, moves: string[]) => { const g = new Chess(startFen); return moves.map((m) => g.move(m).san).at(-1)! }
 /** Who wrote a comment, and the facts it was checked against if a model did. */
 const source = (said: Said | null, c: { lead: string; plain: string }): Pick<Line, 'by' | 'facts' | 'model'> => (said?.by === 'worded' ? { by: 'worded', model: said.model, facts: [c.lead, c.plain].filter(Boolean) } : { by: 'checked', facts: [] })
 
@@ -60,7 +61,8 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const talks = on && !shared
   const { voiceOn } = audioSettings(settings)
   const aloud = voiceOn && settings.coachVoice !== 'off'
-  const here = moves.join(' ')
+  const here = moves.join(' '), latest = useRef(here)
+  latest.current = here
 
   // In a game, the move to talk about is the player's latest.
   const whiteFirst = startFen.split(' ')[1] === 'w'
@@ -122,11 +124,11 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     if (!q || asking || waiting) return
     const id = ++ids.current
     // In a review, what was said about another position does not belong to this conversation.
-    const earlier = lines.filter((l) => l.question && l.parts.length && (live || l.at === here)).slice(-3).map((l) => ({ question: l.question!, answer: l.parts.join(' ') }))
+    const earlier = lines.filter((l) => l.question && l.parts.length && (live || l.at === here)).slice(-3).map((l) => ({ question: l.question!, answer: l.parts.join(' '), about: l.about, elsewhere: l.at !== here }))
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], source: a.lesson, by: a.by, model: a.model, facts: a.facts, writing: false }) }
+    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, writing: false }) }
     catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }

@@ -31,7 +31,7 @@ import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
 import { ideasOf, list } from '@shared/facts'
 import { gameTopic, plainQuestion } from '@shared/game-answers'
-import { compareMoves, goOn, meaning } from '@shared/talk'
+import { compareMoves, goOn, meaning, pastMove } from '@shared/talk'
 import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
@@ -483,7 +483,7 @@ const handlers: Handlers = {
     if (compared) return { text: await withVoice(compared), by: 'checked' }
     if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
     const own = await answerNow(asked, { ...tools, known: () => !!checked })
-    if (own) return { text: await withVoice(own), by: 'checked' }
+    if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
     if (checked && !tied(asked.question)) return lesson()
     const now = await look(g.fen())
     const n = askedAbout(asked)
@@ -494,8 +494,8 @@ const handlers: Handlers = {
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
     const say = async (text: string, by: SaidBy = 'checked') => {
       const more = last && !a.general ? await goOn(asked, text, n, look) : text
-      if (more !== text) return { by: 'checked' as const, text: await withVoice(more) }
-      return { by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
+      if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
+      return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
     }
     // The model would only guess.
     const open = a.general ? null : await judgment(asked, look)

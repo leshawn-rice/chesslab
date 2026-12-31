@@ -5,7 +5,7 @@ import { Chess, type Color, type Move, type PieceSymbol } from 'chess.js'
 import { NAMES } from './bots'
 import { momentOf, type CoachQuestionAsked, type Message, type Moment } from './coach'
 import { read } from './choices'
-import { topicsOf } from './answers'
+import { askedAbout, topicsOf } from './answers'
 import { capital, ideasOf, list, nameFor, other, passed, sansIn, standing, squaresIn, threatOn, whyBad } from './facts'
 import { aboutChess } from './general'
 import { winChance, type Evaluation } from './review'
@@ -24,8 +24,29 @@ const bare = (san: string) => san.replace(/[+#]/g, '')
 const PIECES = Object.fromEntries(Object.entries(NAMES).map(([k, v]) => [v, k])) as Record<string, PieceSymbol>
 /** "Why?", "but why not", "how come?" */
 const ONLY_WHY = /^\W*(?:(?:ok|okay|but|and|so|yes|yeah|right|hmm|well|no|sure)\W+)*(?:why(?: (?:not|so|though|is that|is it|is that so))?|how come|how so|because\W*why|(?:can you |please )?explain(?: (?:that|it|why|more|further))?|what do you mean|tell me (?:more|why)|go on|i do(?:n't| not) (?:get|understand)(?: (?:it|that|why))?)\W*$/i
-const FORWARD = /\b(?:forwards?|ahead|up the board|further up|advanc\w*)\b/i
-const BACK = /\b(?:backwards?|retreat\w*)\b|\bback(?! (?:rank|row))\b/i
+// A direction counts only close behind a word for moving. "Can I win my knight back?" and "when I am ahead" are about something else.
+const GO = '\\b(?:mov(?:e|es|ing)|go(?:es|ing)?|bring(?:ing)?|put(?:ting)?|jump(?:ing)?|push(?:ing)?|step(?:ping)?|play(?:ing)?|send(?:ing)?|pull(?:ing)?|hop(?:ping)?|run(?:ning)?|com(?:e|ing))\\b(?:\\W+(?!(?:am|is|are|was|when|if|while)\\b)[\\w\']+){0,5}?\\W+'
+const FORWARD = new RegExp(`${GO}(?:forwards?|ahead|up the board|further up)\\b|\\badvanc(?:e|ing) (?:my|the|a|with)\\b`, 'i')
+const BACK = new RegExp(`${GO}(?:backwards?|back(?! (?:rank|row)))\\b|\\bretreat(?:ing)?\\b`, 'i')
+const NOT_A_MOVE = /\b(?:win|winning|get|getting|gain|gaining|take|taking|trad(?:e|es|ing)|swap\w*|exchang\w*)\b/i
+/** A question about something that was done, and who did it: "why did they push that pawn?". "Why did you suggest it?" is about advice. */
+const DONE = /\b(?:(?:did|didn't|have|has|haven't|hasn't) (they|he|she|you|we|white|black|(?:my|the|your) opponent)|(?:did|didn't) (i))\b(?! (?:say|suggest|recommend|mean|want|tell|give|mention|call|think|got|get)\b)/i
+/** Said about a move that was played, not about what to play. */
+const PAST = /\b(?:you|I|they|White|Black|opponent) played\b|\bshould have\b|\bwas (?:better|the best|a|an)\b/
+
+/** How many moves into the game the move was that an answer is about, when it is about one that was played. */
+export const pastMove = (q: CoachQuestionAsked, answer: string): number | undefined => (q.aim || PAST.test(answer) ? askedAbout(q) || undefined : undefined)
+/** What was said about the position on the board. Advice from another position no longer holds. */
+const talk = (q: CoachQuestionAsked) => q.earlier.filter((e) => !e.elsewhere)
+/** The side whose move a question names: "they", "my last move". */
+function sideOf(text: string, q: CoachQuestionAsked): Color | null {
+  const m = DONE.exec(text), who = (m?.[1] ?? m?.[2] ?? /\b(my|their|his|her|your|white|black)(?:'s)?(?: opponent's)? (?:\w+ )?move\b/i.exec(text)?.[1] ?? '').toLowerCase()
+  if (who === 'white' || who === 'black') return who === 'white' ? 'w' : 'b'
+  if (!who || !q.color) return null
+  if (/opponent/.test(who) || /\bmy opponent's (?:\w+ )?move\b/i.test(text)) return other(q.color)
+  if (who === 'i' || who === 'my' || who === 'we') return q.color
+  return who.startsWith('you') && !q.playing ? null : other(q.color)
+}
 const CHOOSING = /\b(?:why|better|worse|instead|should|could|can(?:'t|not)?|what (?:about|if)|how about|good|bad|wrong|not)\b/i
 
 function board(q: CoachQuestionAsked) {
@@ -40,7 +61,8 @@ const inDanger = (g: Chess, type: PieceSymbol) => {
 
 /** Reads the simple cases without a model. Null when the question is something else. */
 export function meantByRules(q: CoachQuestionAsked): Meant | null {
-  const { g, played, legal } = board(q), text = q.question.replace(/’/g, "'"), before = q.earlier.at(-1)
+  const { g, played, legal } = board(q), text = q.question.replace(/’/g, "'"), before = talk(q).at(-1)
+  if (ONLY_WHY.test(text) && before?.about) return { moves: [], aim: before.about }
   if (!legal.length || (q.color !== null && g.turn() !== q.color)) return null
   const pick = (named: string[]) => legal.filter((m) => named.some((n) => bare(n) === bare(m.san))).map((m) => m.san)
   if (ONLY_WHY.test(text) && before) {
@@ -56,8 +78,9 @@ export function meantByRules(q: CoachQuestionAsked): Meant | null {
     if (home) return { moves: [home.san] }
   }
   const type = PIECES[/\b(king|queen|rook|bishop|knight)s?\b/i.exec(text)?.[1].toLowerCase() ?? '']
+  const enemy = new RegExp(`\\b(?:their|your|his|her|enemy|opponent|opponent's|${g.turn() === 'w' ? 'black' : 'white'})\\b`, 'i')
   const ahead = FORWARD.test(text), back = BACK.test(text)
-  if (type && ahead !== back && CHOOSING.test(text) && !/\b(?:their|your|his|her|opponent's)\b/i.test(text)) {
+  if (type && ahead !== back && CHOOSING.test(text) && !enemy.test(text) && !NOT_A_MOVE.test(text) && !DONE.test(text)) {
     const danger = inDanger(g, type), up = g.turn() === 'w' ? 1 : -1
     const moves = legal.filter((m) => m.piece === type && (!danger.length || danger.includes(m.from)) && Math.sign(Number(m.to[1]) - Number(m.from[1])) * up === (ahead ? 1 : -1))
     if (moves.length) return { moves: moves.map((m) => m.san) }
@@ -69,9 +92,12 @@ export function meantByRules(q: CoachQuestionAsked): Meant | null {
 export const unclear = (q: CoachQuestionAsked): boolean => {
   const text = q.question.replace(/’/g, "'")
   if (aboutChess(text)) return false
+  // Asked again at a new position, "why?" is about the move the coach just talked about.
+  if (ONLY_WHY.test(text) && !talk(q).length) return false
   // "What is the best move here?" and "who is winning?" ask for nothing but that.
   const topics = topicsOf(text), more = /\b(?:why|not|instead|other|others|else|that|it|this|those|them|there)\b/i.test(text) || /\b(?:king|queen|rook|bishop|knight|horse|pawn|piece)s?\b/i.test(text)
   if (topics.length === 1 && (topics[0] === 'next' && !more || topics[0] === 'standing' && !/\bwhy\b/i.test(text))) return false
+  if (topics.length === 1 && topics[0] === 'danger' && !/\b(?:why|it|that|this|those|them|other|instead)\b/i.test(text)) return false
   return !read(text).some((t) => !t.wide && !t.bare) || /\b(?:why|than|other|others|forwards?|back|rather)\b/i.test(text)
 }
 
@@ -98,7 +124,7 @@ ${played.slice(from).map((m, i) => `${from + i + 1}: ${m.color === 'w' ? 'White'
 It is ${side}'s turn. Legal moves for ${side}:
 ${groups.join('\n') || '- none, the game is over'}
 
-${q.earlier.length ? `The conversation so far:\n${q.earlier.map((e) => `Player: ${e.question}\nCoach: ${e.answer.slice(0, 500)}`).join('\n')}\n\n` : ''}The question now: ${q.question}` }
+${talk(q).length ? `The conversation so far:\n${talk(q).map((e) => `Player: ${e.question}\nCoach: ${e.answer.slice(0, 500)}`).join('\n')}\n\n` : ''}The question now: ${q.question}` }
   ]
 }
 /** Takes only what fits the game from the model's reply. */
@@ -124,12 +150,19 @@ export async function meaning(q: CoachQuestionAsked, ask: ((m: Message[]) => Pro
   const m = readMeant(await ask(meantPrompt(q)).catch(() => ''), q)
   if (!m) return null
   const text = q.question.replace(/’/g, "'"), topics = topicsOf(text)
-  const refers = q.earlier.length > 0 && (text.trim().split(/\s+/).length <= 5 || /^\W*(?:but|and|so|then|ok|okay|right|what about|how about)\b|\b(?:that|it|this|those|these|them|instead|then)\b/i.test(text))
+  const { g, played } = board(q), refers = talk(q).length > 0 && (text.trim().split(/\s+/).length <= 5 || /^\W*(?:but|and|so|then|ok|okay|right|what about|how about)\b|\b(?:that|it|this|those|these|them|instead|then)\b/i.test(text))
   // Questions about danger or who is ahead have good answers of their own, also when they mention a piece.
   // "Why did they push that pawn?" is about what happened, never about a move to choose.
-  const past = /\b(?:did|have|has) (?:they|he|she|(?:my|the) opponent)\b/i.test(text)
-  const moves = past ? [] : /\bwhy\b/i.test(text) || refers || CHOOSING.test(text) || !topics.some((t) => t === 'danger' || t === 'standing') ? m.moves : []
-  return moves.length ? { moves } : { moves, ...(topics.includes('move') || !topics.length || refers ? { aim: m.aim } : {}), ...(refers && !past ? { question: m.question } : {}) }
+  const past = DONE.test(text), side = sideOf(text, q)
+  // The other side's moves are not a choice of the player's, and in a game with the coach they would give its plan away.
+  const free = !past && (q.color === null || g.turn() === q.color)
+  const fits = (n: number | undefined) => (n && (!side || played[n - 1].color === side) ? n : undefined)
+  // Without a usable number, it is that side's latest move with the piece that is named.
+  const kind = PIECES[/\b(king|queen|rook|bishop|knight|pawn)\b/i.exec(text)?.[1].toLowerCase() ?? ''], castled = /\bcastl/i.test(text)
+  const latest = past && side && (kind || castled) ? played.findLastIndex((m) => m.color === side && (castled ? m.san.startsWith('O-O') : m.piece === kind)) + 1 || undefined : undefined
+  const aim = fits(m.aim) ?? latest
+  const moves = !free ? [] : /\bwhy\b/i.test(text) || refers || CHOOSING.test(text) || !topics.some((t) => t === 'danger' || t === 'standing') ? m.moves : []
+  return moves.length ? { moves } : { moves, ...(topics.includes('move') || !topics.length || refers || latest ? { aim } : {}), ...(refers && !past ? { question: m.question } : {}) }
 }
 
 /** Winning chances, 0 to 100, that two moves may differ by and still be called about equally good. */
@@ -158,7 +191,7 @@ function chased(fen: string, line: string[], square: string): { by: Move; to: Mo
   return null
 }
 
-const LINES = 'Here is how Stockfish expects the game to go on.', RANKED = /\b(?:about equally good|is the best move) here\./
+const LINES = 'Here is how Stockfish expects the game to go on.', RANKED = /\b(?:about equally good|is the best move|is one of the best moves) here\./
 /** Compares the moves a question is about with each other and with the best move, and says why. */
 export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools: Looks): Promise<string | null> {
   const { g, played, legal } = board(q), fen = g.fen(), c = g.turn(), me = nameFor(c, q), them = nameFor(other(c), q)
@@ -172,8 +205,9 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
   }
   const root = await tools.look(fen), best = legal.find((m) => m.lan === root.best)
   const rows = tools.several ? await tools.several(fen).catch(() => []) : []
-  // A move alone is compared with what else there is, first with the same piece. Otherwise only what is as good as the best move is added.
-  const near = rows.filter((l) => asked.length === 1 || equal(rows[0], l, c)).flatMap((l) => legal.filter((m) => m.lan === l.moves[0] && m.lan !== asked[0].lan)).sort((a, b) => Number(b.from === asked[0].from) - Number(a.from === asked[0].from)).slice(0, 2)
+  // A move alone is compared with what else there is, first with what is as good as the best move, then with the same piece. With more moves only the good ones are added.
+  const good = rows.filter((l) => equal(rows[0], l, c)).flatMap((l) => legal.filter((m) => m.lan === l.moves[0]))
+  const near = [...good, ...(asked.length === 1 ? rows.flatMap((l) => legal.filter((m) => m.lan === l.moves[0])).sort((a, b) => Number(b.from === asked[0].from) - Number(a.from === asked[0].from)) : [])].filter((m, i, xs) => !asked.includes(m) && xs.indexOf(m) === i).slice(0, 2)
   const all = [...asked, ...(best ? [best] : []), ...near].filter((m, i, xs) => xs.findIndex((x) => x.lan === m.lan) === i)
   const looks = await Promise.all(all.map((m) => tools.look(m.after)))
   const top = Math.max(...looks.map((e) => chance(e, c)))
@@ -194,7 +228,7 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
   if (undo && asked.length === 1) out.push(`${undo.san} does undo ${mine!.san}, and that costs time.`)
   const but = undo && asked.length === 1 && even.some((t) => t.m === undo) ? 'Still, ' : ''
   if (even.length > 1) out.push(`${but}${names(even)} are about equally good here.`)
-  else out.push(`${but}${names(even)} is the best move here.`)
+  else out.push(`${but}${names(even)} is ${good.some((m) => !tried.some((t) => t.m === m)) ? 'one of the best moves' : 'the best move'} here.`)
 
   const mild = worse.filter((t) => t.was.verdict === 'best' || t.was.verdict === 'good')
   // Someone who is winning anyway can afford a lot, but such a move is not nearly as good.
@@ -218,13 +252,13 @@ export async function compareMoves(q: CoachQuestionAsked, sans: string[], tools:
   out.push(`After ${first.m.san}, ${standing(first.now, q)}.`)
   const said = out.join(' ')
   // Asked again, the same words would be no answer. Then the moves behind them are.
-  const before = q.earlier.at(-1)?.answer ?? ''
-  const again = ONLY_WHY.test(q.question) ? RANKED.test(before) || before.startsWith(LINES) : q.earlier.some((e) => e.question.trim().toLowerCase() === q.question.trim().toLowerCase() && alike(e.answer, said))
+  const spoken = talk(q), before = spoken.at(-1)?.answer ?? ''
+  const again = ONLY_WHY.test(q.question) ? RANKED.test(before) || before.startsWith(LINES) : spoken.some((e) => e.question.trim().toLowerCase() === q.question.trim().toLowerCase() && alike(e.answer, said))
   if (!again) return said
   const lines = kept.slice(0, 5).map((t) => ({ t, line: sansOf(t.m.after, t.now.line ?? []) })).filter((x) => x.line.length)
   if (!lines.length) return said
   const more = `${LINES} ${lines.map(({ t, line }) => `After ${t.m.san}: ${line.slice(0, 5).join(', ')}.${t.chase ? ` There ${t.chase.by.san} attacks the ${NAMES[t.m.piece]}, and moving it again gives ${them.is === 'I' ? 'me' : them.to} time for another useful move.` : ''} Then ${standing(t.now, q)}.`).join(' ')}`
-  return before.startsWith(LINES) || q.earlier.some((e) => alike(e.answer, more)) ? 'That is all I can say for sure about these moves. Try one of them on the board and ask again, and I will go on from there.' : more
+  return before.startsWith(LINES) || spoken.some((e) => alike(e.answer, more)) ? 'That is all I can say for sure about these moves. Try one of them on the board and ask again, and I will go on from there.' : more
 }
 /** What to add when an answer about a move that was played would only repeat the one before. */
 export async function goOn(q: CoachQuestionAsked, said: string, n: number, look: Looks['look']): Promise<string> {
