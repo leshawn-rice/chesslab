@@ -17,6 +17,7 @@ import { VoiceControls } from '../components/VoiceControls'
 import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Layout } from './Lesson'
+import { Tip } from '../components/Tips'
 
 type Side = 'white' | 'black'
 
@@ -164,6 +165,7 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
     : <button className="btn" disabled={!myTurn || helped || !!wrong?.shown} onClick={hint}><Lightbulb size={16} /> Show me</button>
   return (
     <Layout head={head} footer={footer} board={<Board fen={fen} orientation={side} movable={myTurn && !wrong?.shown ? color : null} onMove={onMove} lastMove={wrong?.shown ? wrong.uci : node.uci || null} marks={wrong?.shown ? undefined : marks} arrows={helped && !wrong?.shown ? [{ from: next.uci.slice(0, 2), to: next.uci.slice(2, 4) }] : []} />}>
+      <Tip of="line" />
       <div aria-live="polite" className="stack">
         {wrong && <div className="note bad"><b>{wrong.san} is wrong here</b>Try again.</div>}
         {helped && <div className="note info"><b>The chapter plays {next.san}</b>Play it to go on.</div>}

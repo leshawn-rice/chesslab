@@ -10,6 +10,7 @@ import { useApp } from '../state'
 import { ClockPicker, type Clock } from '../components/ClockPicker'
 import { useArrows } from '../components/useArrows'
 import { Back, Badge, Bar, Empty, PageHeader, Segmented } from '../components/ui'
+import { How, Tip } from '../components/Tips'
 
 /** Eight opponents who play like people, one after the other. */
 export function Gauntlet() {
@@ -63,7 +64,15 @@ function Ladder() {
   }
   return (
     <div className="page" style={{ maxWidth: 1240 }}>
-      <PageHeader title="Gauntlet" back={{ to: '/play', label: 'Play' }} sub="Eight opponents who play like people, each stronger than the one before. Beat one with White and with Black to get to the next. Games with hints or takebacks do not count, and you can try as often as you like." />
+      <PageHeader title="Gauntlet" back={{ to: '/play', label: 'Play' }} sub="Eight opponents who play like people, each stronger than the one before. Beat one with White and with Black to get to the next." />
+      <How points={[
+        'You start near your own level. The easier opponents are optional.',
+        'Win once with White and once with Black to get to the next opponent. You can try as often as you like.',
+        'Games with hints or takebacks do not count.',
+        'Each opponent keeps making one kind of mistake. The page says which, with a lesson or puzzles about it.',
+        'After a game you see how often that mistake came up, and whether you made use of it.'
+      ]} />
+      <Tip of="gauntlet" when={!games.some((g) => inGauntlet(g.botId))} />
       {open && <div className="note info row"><span className="grow">You have an unfinished game against {open.botName}.</span><Link className="btn sm" to={`/game/${open.id}`}>Resume</Link></div>}
       {run.next === null && <div className="note good" role="status"><b>You made it through</b>You have beaten everyone from {GAUNTLET[run.first].name} to {GAUNTLET.at(-1)!.name} with both colors.</div>}
       <div className="setup">

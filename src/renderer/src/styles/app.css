@@ -142,6 +142,14 @@ fieldset.plain legend { padding: 0; margin-bottom: 8px; }
 .tag.gold { color: var(--accent-text); background: var(--accent-soft); }
 
 .note { border-radius: var(--radius); padding: 12px 14px; background: var(--surface-2); line-height: 1.45; }
+/* A tip for the first time, and "How this works". */
+.tip { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid var(--border-mid); border-radius: var(--radius); font-size: var(--fs-sm); line-height: 1.45; }
+.tip > svg { flex: none; color: var(--accent); }
+.how { margin-top: -8px; }
+.how > summary { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); cursor: pointer; list-style: none; }
+.how > summary:hover { color: var(--text); }
+.how > .card { margin-top: 10px; }
+.how ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 72ch; }
 .note.good { background: var(--green-soft); }
 .note.bad { background: var(--red-soft); }
 .note.info { background: var(--blue-soft); }

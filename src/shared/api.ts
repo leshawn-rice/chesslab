@@ -100,7 +100,7 @@ export interface Progress {
   puzzlesDue: number
 }
 export interface CoachQuestion { fen: string; played: string; best: string; evalBefore: string; evalAfter: string; reply?: string }
-export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan' | /** The opponent that the gauntlet started with. */ 'gauntlet' | /** What was agreed to about sharing games. Only the main process sets it. */ 'sharing', string>>
+export type Settings = Partial<Record<'theme' | 'board' | 'pieces' | 'coordinates' | 'motion' | 'textSize' | 'coachUrl' | 'coachModel' | 'coachOffer' | 'coachAlone' | 'llamaModels' | 'puzzleRating' | 'playerName' | 'placement' | 'sound' | 'soundVolume' | 'voiceOn' | 'voice' | 'voiceVolume' | 'voiceSpeed' | 'voiceAuto' | 'coachVoice' | 'analysis' | 'offline' | 'weekPlan' | /** The opponent that the gauntlet started with. */ 'gauntlet' | /** The tips that were closed, with commas between them. */ 'tips' | /** What was agreed to about sharing games. Only the main process sets it. */ 'sharing', string>>
 
 /** What the window may know about AI connections. Keys themselves never leave the main process. */
 export interface AiStatus { llamaModels: string[]; keyOrigins: string[]; picked?: string }

@@ -14,6 +14,7 @@ import { WhichPlayer } from '../components/WhichPlayer'
 import { LineChart } from '../components/LineChart'
 import { Why } from '../components/Rates'
 import { Bar, Empty, PageHeader, THEMES } from '../components/ui'
+import { How, Tip } from '../components/Tips'
 
 const PHASES = { opening: 'Opening', middlegame: 'Middlegame', endgame: 'Endgame' }
 const COURSE_AREA: Partial<Record<Area, 'openings' | 'middlegame' | 'endgames'>> = { opening: 'openings', middlegame: 'middlegame', endgame: 'endgames' }
@@ -69,6 +70,13 @@ export function Practice() {
       <PageHeader title="Practice" section="practice" sub="Built from your own games, puzzles and lessons.">
         {report.streak > 1 && <span className="tag gold">{report.streak}-day streak</span>}
       </PageHeader>
+      <How points={[
+        'ChessLab looks at your games, puzzles and lessons, and puts what you need most under Work on this first.',
+        'Today’s practice mixes ten positions. It is a good choice when you have only a few minutes.',
+        'A position you miss comes back another day, until you know it.',
+        'The other exercises are for whenever you like, in any order.'
+      ]} />
+      <Tip of="practice" when={!!first && report.today === 0} />
       {error && <div className="note bad" role="alert">{error}</div>}
       {first && (
         <section className="section" aria-labelledby="work-first">

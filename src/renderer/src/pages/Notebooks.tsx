@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Download, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { EXAMPLE_NAME, EXAMPLE_PGN } from '@shared/example-notebook'
 import { IDEAS, LONGEST_NAME, type Notebook, type NotebookChange, type NotebookHead } from '@shared/notebook'
 import { readText } from '@shared/pgn'
 import { START_FEN } from '@shared/position'
 import { newTree, treeToPgn } from '@shared/tree'
 import { api } from '../api'
+import { How } from '../components/Tips'
 import { Empty, PageHeader, Segmented } from '../components/ui'
 
 const count = (n: number) => `${n} ${n === 1 ? 'chapter' : 'chapters'}`
@@ -20,10 +22,25 @@ export function Notebooks() {
     const id = crypto.randomUUID()
     try { await api('notebooks:change', { do: 'create', id, name: called }); navigate(`/notebooks/${id}`) } catch (e) { setError((e as Error).message) }
   }
+  const example = async () => {
+    const id = crypto.randomUUID()
+    try {
+      await api('notebooks:change', { do: 'create', id, name: EXAMPLE_NAME })
+      await api('notebooks:import', { notebook: id, pgn: EXAMPLE_PGN, title: '' })
+      navigate(`/notebooks/${id}`)
+    } catch (e) { setError((e as Error).message) }
+  }
   const ideas = IDEAS.filter((i) => !all?.some((b) => b.name.toLowerCase() === i.toLowerCase()))
   return (
     <div className="page">
       <PageHeader title="Notebooks" section="notebooks" sub="Keep games, openings and positions together, with your own notes, side lines and arrows." />
+      {all && <How points={[
+        'A notebook holds chapters. Each chapter is a board with moves, side lines and your notes.',
+        'Play moves on the board to add them. Everything is saved as you go.',
+        'Drag with the right mouse button to draw an arrow, or right-click a square to mark it.',
+        'To learn a chapter by heart, choose Practice this chapter. The coach plays the other side.',
+        'You can also choose “Add to a notebook” in a game review, a lesson, after a puzzle, in your repertoire or on the analysis board.'
+      ]}>{all.length > 0 && !all.some((b) => b.name === EXAMPLE_NAME) && <button className="btn sm start" onClick={() => void example()}>Open an example</button>}</How>}
       {error && <div className="note bad" role="alert">{error}</div>}
       {all && all.length > 0 && <div className="grid">
         {all.map((b) => (
@@ -34,13 +51,14 @@ export function Notebooks() {
         ))}
       </div>}
       {all && <section className="card stack">
-        <h2>{all.length ? 'New notebook' : 'Start your first notebook'}</h2>
+        <h2>{all.length ? 'New notebook' : 'No notebooks yet'}</h2>
+        {!all.length && <p>A notebook holds chapters, and each chapter is a board with moves and your notes. Use one for an opening you are learning, or for games you want to look at again.</p>}
         <form className="row wrap" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void create(name) }}>
           <input className="grow" aria-label="Name of the notebook" placeholder="What is it about?" maxLength={LONGEST_NAME} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="btn primary" disabled={!name.trim()}><Plus size={16} /> Create</button>
         </form>
         {ideas.length > 0 && <div className="row wrap" style={{ gap: 6 }}><span className="small muted">Or start with</span>{ideas.map((i) => <button key={i} className="btn sm" onClick={() => void create(i)}>{i}</button>)}</div>}
-        <p className="small muted">You can also choose “Add to a notebook” in a game review, a lesson, after a puzzle, in your repertoire or on the analysis board.</p>
+        {!all.length && <div className="row wrap small"><span className="muted">Not sure what to put in one?</span><button className="btn sm" onClick={() => void example()}>Open an example</button></div>}
       </section>}
     </div>
   )
@@ -115,6 +133,7 @@ export function NotebookPage() {
     <div className="page narrow">
       <PageHeader title={book.name} back={{ to: '/notebooks', label: 'Notebooks' }} sub={count(book.chapters.length)}>{!open && <button className="btn primary" onClick={() => setAdding(true)}><Plus size={16} /> New chapter</button>}</PageHeader>
       {message && <div className={`note ${message.kind}`} role="status">{message.text}</div>}
+      {book.name === EXAMPLE_NAME && <p className="note">This notebook is an example. You can change it, or delete it at the bottom of this page.</p>}
       {open && add}
       {!empty && <section className="card stack">
         {book.chapters.length > 8 && <input type="search" aria-label="Find a chapter" placeholder="Find a chapter" value={find} onChange={(e) => setFind(e.target.value)} />}

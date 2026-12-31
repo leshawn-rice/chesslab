@@ -15,6 +15,7 @@ import { OpeningLine } from '../components/OpeningLine'
 import { PlayHere } from '../components/PlayHere'
 import { Turn } from '../components/Turn'
 import { Back, Empty, Segmented } from '../components/ui'
+import { Tip } from '../components/Tips'
 
 const TABS = [['moves', 'Moves and notes'], ['exercise', 'Exercise'], ['more', 'More']] as const
 type Tab = (typeof TABS)[number][0]
@@ -139,6 +140,7 @@ function Editor({ chapter, book, tree: first }: { chapter: Chapter; book: Notebo
         <div className="panel-body">
           {message && <div className={`note ${message.kind}`} role={message.kind === 'bad' ? 'alert' : 'status'}>{message.text}</div>}
           {tab === 'moves' && <>
+            <Tip of="chapter" when={!Object.values(tree.nodes).some((n) => n.children.length > 1)} />
             <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
             <MoveTree tree={tree} at={at} onSelect={go} />
             <Note key={at} text={node.note ?? ''} about={at ? node.san : 'the starting position'} onText={(note) => write(annotate(tree, at, { note }))} />

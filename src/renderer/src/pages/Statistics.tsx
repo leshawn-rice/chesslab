@@ -10,6 +10,7 @@ import { VerdictIcon } from '../components/VerdictIcon'
 import { Pattern } from '../components/Patterns'
 import { Parts, Why } from '../components/Rates'
 import { Bar, Empty, PageHeader, Segmented } from '../components/ui'
+import { How, Tip } from '../components/Tips'
 
 const games = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`
 const CHANGE: Record<Exclude<Change, null>, [string, string]> = { better: ['Better', 'good'], worse: ['Worse', 'bad'], steady: ['No clear change', ''] }
@@ -263,9 +264,17 @@ export function Statistics() {
   return (
     <div className="page">
       {head}
+      <How points={[
+        'Wins, draws and losses count all your games. Accuracy and mistakes need games that Stockfish has analyzed. If some are missing, press Analyze.',
+        'Accuracy says how close your moves came to the best ones. 100% is the highest.',
+        'The mark on a bar shows what is usual for players with about your rating.',
+        'A number appears once there are enough moves or games for it.',
+        'Your moves, Results and Progress have the details.'
+      ]} />
+      <Tip of="stats" when={days === 30 && s.results.games > 0} />
       {error && <div className="note bad" role="alert">{error}</div>}
       <Segmented label="Part of the statistics" value={view} options={VIEWS} onChange={(v) => set({ view: v })} />
-      {!s.results.games && view !== 'progress' && <Empty title={days ? `No games in the last ${days} days` : 'No games yet'}><p>Play or import some games, and your numbers will show up here.</p><div className="row"><Link className="btn primary" to="/play">Play a game</Link><Link className="btn" to="/games/import">Import games</Link></div></Empty>}
+      {!s.results.games && view !== 'progress' && <Empty title={days ? `No games in the last ${days} days` : 'No games yet'}><p>Play a game or import some. Then you can see here how accurate your moves are, when you make mistakes, and what to work on.</p><div className="row"><Link className="btn primary" to="/play">Play a game</Link><Link className="btn" to="/games/import">Import games</Link></div></Empty>}
       {s.results.games > 0 && (
         <>
           {view === 'overview' && <>
