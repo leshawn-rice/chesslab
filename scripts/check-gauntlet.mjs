@@ -20,10 +20,11 @@ process.chdir(root)
 const arg = (name, or) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1] }
 const FILE = arg('file', 'out/gauntlet-mistakes.json'), EACH = Number(arg('games', 30)), until = Date.now() + Number(arg('minutes', 15)) * 60000, WORKERS = Number(arg('workers', 8)), only = arg('only', '').split(',').filter(Boolean)
 mkdirSync('out', { recursive: true })
-await Promise.all([bundle('scripts/measure-player.ts', 'out/measure-player.mjs'), bundle('src/shared/gauntlet.ts', 'out/gauntlet.mjs'), bundle('src/shared/insights.ts', 'out/insights.mjs'), bundle('src/shared/human.ts', 'out/human.mjs')])
+await Promise.all([bundle('scripts/measure-player.ts', 'out/measure-player.mjs'), bundle('src/shared/gauntlet.ts', 'out/gauntlet.mjs'), bundle('src/shared/insights.ts', 'out/insights.mjs'), bundle('src/shared/human.ts', 'out/human.mjs'), bundle('src/shared/review.ts', 'out/review.mjs')])
 const { GAUNTLET, isTypical } = await import('../out/gauntlet.mjs')
 const { studyGame, phaseOf } = await import('../out/insights.mjs')
 const { RULES } = await import('../out/human.mjs')
+const { winChance } = await import('../out/review.mjs')
 const START = new Chess().fen()
 const bots = GAUNTLET.filter((b) => !only.length || only.includes(b.id))
 
@@ -91,7 +92,9 @@ function count(g, color, failing) {
     if (!mine) return
     if (move.isKingsideCastle() || move.isQueensideCastle()) castled = 1
     // Every move is a chance to go wrong, except that being ahead, behind or in an endgame only counts while it lasts. A king in the center
-    // is something the bot brings about itself, so there every move counts too.
+    // is something the bot brings about itself, so there every move counts too. In a lost position there is nothing left to lose.
+    const chance = color === 'w' ? winChance(g.evals[i]) : 100 - winChance(g.evals[i])
+    if (failing === 'behind' && chance < 15) return
     could += !['ahead', 'behind', 'endgame'].includes(failing) || isTypical(failing, { before: g.evals[i], phase: phaseOf(fen), fen, details: [] }, color) ? 1 : 0
   })
   return { typical: f.slips.filter((s) => isTypical(failing, s, color, g.evals[s.ply + 1].line)).length, all: f.slips.length, moves: Object.values(f.lossByPhase).reduce((a, p) => a + p.moves, 0), could, castled }

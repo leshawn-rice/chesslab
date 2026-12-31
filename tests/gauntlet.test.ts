@@ -58,8 +58,8 @@ describe('choosing a move', () => {
     // After Qxh5 the knight forks the king and the rook.
     const fen = '1q3rk1/5pp1/8/4p2p/3n4/8/2P2PPP/R2QKB2 w - - 0 1', into = (failing: HumanLevel['failing']) => weigh(some('d1h5', 'd1d2', 'd1d3', 'a1c1'), [fen], { ...plain, failing, much: 5 }).find((t) => t.uci === 'd1h5')!
     expect(into('fork').into).toContain('fork')
-    expect(into('fork').weight).toBeCloseTo(5 / 4, 5)
-    expect(into('pin').weight).toBeLessThan(0.3 / 4)
+    expect(into('fork').weight).toBeCloseTo(5 * Math.sqrt(1 / 4), 5)
+    expect(into('lines').weight).toBeLessThan(0.3 / 4)
   })
   it('loses its care in the situation it handles badly', () => {
     const won = '4k3/8/3p4/2p5/8/8/3Q1PPP/4K3 w - - 0 1', risky = (level: Partial<HumanLevel>) => weigh(even(won), [won], { ...plain, ...level }).find((t) => t.uci === 'd2d6')!
@@ -77,7 +77,7 @@ describe('choosing a move', () => {
   })
   it('rarely castles when it forgets its king', () => {
     const fen = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', w = (failing: HumanLevel['failing']) => weigh(some('e1g1', 'd2d3', 'c2c3'), [fen], { ...plain, care: 0, failing, much: 0.05 }).find((t) => t.uci === 'e1g1')!.weight
-    expect(w('king')).toBeCloseTo(w('pin') * 0.05, 6)
+    expect(w('king')).toBeCloseTo(w('lines') * 0.05, 6)
   })
   it('mates a lone king, whatever its level', () => {
     const g = new Chess('8/8/3k4/8/8/8/3R4/K7 w - - 0 1'), random = seeded(3), fens = [g.fen()]
@@ -89,7 +89,7 @@ describe('choosing a move', () => {
     expect(weigh(some('e2e4', 'd2d4'), [START], plain, -1)).toMatchObject([{ uci: 'e2e4', weight: 0.5 }, { uci: 'd2d4', weight: 0.5 }])
   })
   it('picks by weight', () => {
-    const t = [{ uci: 'a', weight: 1 }, { uci: 'b', weight: 3 }].map((x) => ({ p: 0, chance: 0, loss: 0, into: [], ...x }))
+    const t = [{ uci: 'a', weight: 1 }, { uci: 'b', weight: 3 }].map((x) => ({ p: 0, chance: 0, loss: 0, into: [], falls: false, ...x }))
     expect([0, 0.24, 0.26, 0.99].map((r) => pickHuman(t, () => r))).toEqual(['a', 'a', 'b', 'b'])
   })
   it.skipIf(!existsSync('models/maia3-5m.onnx'))('gives a legal move for every opponent, in time', async () => {
