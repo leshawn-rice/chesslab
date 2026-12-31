@@ -26,6 +26,16 @@ it('does not start the engine again for a review when ChessLab closes', async ()
   await expect(review).rejects.toThrow()
   expect(inside('analyst').proc).toBeNull()
 })
+it('does not start the engine again for an interrupted analysis when ChessLab closes', async () => {
+  open()
+  let depth = 0
+  const deep = bots.explore(START, (a) => { depth = a.depth })
+  await expect.poll(() => depth, { timeout: 20000 }).toBeGreaterThan(3)
+  const asked = bots.several(START)
+  bots.close()
+  await Promise.allSettled([deep, asked])
+  expect(inside('explorer').proc).toBeNull()
+})
 describe('Stockfish with many things to do', { timeout: 120000 }, () => {
   it('gives a review the same scores while a game, hints, questions and the analysis board go on', async () => {
     open()
