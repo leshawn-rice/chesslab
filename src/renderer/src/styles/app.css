@@ -168,6 +168,9 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .part:hover { background: var(--surface); color: var(--text); }
 .part.on { background: var(--surface-2); color: var(--text); font-weight: 650; }
 .parts-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.parts-main .setting:last-child { padding-bottom: 0; }
+/* The page stays in place when only some sections need a scroll bar. */
+main:has(> .page.parts) { scrollbar-gutter: stable; }
 .swatches { display: flex; flex-wrap: wrap; gap: 12px 10px; }
 .swatch { padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); cursor: pointer; display: grid; gap: 5px; justify-items: center; border-radius: 10px; }
 .swatch i { width: 50px; height: 50px; box-shadow: 0 0 0 1px var(--border-mid); border-radius: 9px; overflow: hidden; display: grid; grid-template: 1fr 1fr / 1fr 1fr; outline: 2px solid transparent; outline-offset: 2px; }
@@ -337,6 +340,7 @@ a.lesson-row:hover { background: var(--surface-2); }
   .page { padding-inline: 20px; }
   .page.parts { grid-template-columns: minmax(0, 1fr); }
   .parts-side { position: static; }
+  .parts-title { display: none; }
   .parts-side nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
   .part { min-height: 34px; padding: 4px 10px; font-size: var(--fs-sm); gap: 7px; }
 }

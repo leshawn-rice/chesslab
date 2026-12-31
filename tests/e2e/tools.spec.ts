@@ -103,7 +103,7 @@ test('a review opens on the analysis board at the same move, and can be played f
   await coach.getByLabel(/What is wrong with it/).fill('This is a test.')
   await shot('review-proof')
   await coach.getByRole('button', { name: 'Save report' }).click()
-  await expect(coach.getByRole('status')).toContainText('Your reports are in Settings.')
+  await expect(coach.getByRole('status')).toContainText('Your reports are in Settings, under Coach.')
   // The engine can look on from here, and its moves lead to the analysis board.
   await button('Engine').click()
   await expect(page.getByTestId('engine-line').first()).toBeVisible({ timeout: 15000 })

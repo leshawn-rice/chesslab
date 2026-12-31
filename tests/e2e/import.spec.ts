@@ -94,7 +94,7 @@ test('a pasted game is imported, and reviewed from the side of the person', asyn
 test('a review can be made again with a deeper look', async () => {
   test.setTimeout(120_000)
   const review = page.url()
-  const set = async (label: string) => { await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click(); await page.getByRole('link', { name: 'Analysis', exact: true }).last().click(); await page.getByRole('group', { name: 'Analysis of game reviews' }).getByRole('button', { name: label }).click(); await page.waitForTimeout(200) }
+  const set = async (label: string) => { await page.getByRole('navigation').getByRole('link', { name: 'Settings' }).click(); await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Analysis' }).click(); await page.getByRole('group', { name: 'Analysis of game reviews' }).getByRole('button', { name: label }).click(); await page.waitForTimeout(200) }
   // The review was normal, so a fast look offers nothing better.
   await set('Fast')
   await page.goto(review)

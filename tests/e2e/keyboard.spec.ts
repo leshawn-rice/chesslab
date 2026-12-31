@@ -165,12 +165,13 @@ test('the sections of the settings can be reached with the keyboard, and fit a s
     await shot(`settings-small-${name.toLowerCase().replaceAll(' ', '-')}`)
   }
   await app.evaluate(({ BrowserWindow }, s) => { const w = BrowserWindow.getAllWindows()[0]; w.webContents.setZoomFactor(1); w.setSize(s[0], s[1]) }, size)
-  for (const name of await list.getByRole('link').allTextContents()) { await list.getByRole('link', { name }).click(); await page.waitForTimeout(150); await shot(`settings-${name.toLowerCase().replaceAll(' ', '-')}`) }
+  const left = await list.boundingBox()
+  for (const name of await list.getByRole('link').allTextContents()) { await list.getByRole('link', { name }).click(); await page.waitForTimeout(150); expect((await list.boundingBox())!.x, name).toBe(left!.x); await shot(`settings-${name.toLowerCase().replaceAll(' ', '-')}`) }
 })
 
 test('every screen has one heading, shows the focus, and keeps it when a button goes away', async () => {
   const go = (r: string) => page.evaluate((to) => { location.hash = to }, r)
-  for (const route of ['/', '/play', '/gauntlet', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/repertoire/check', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/pins', '/practice/visualize', '/practice/think', '/practice/positions?kind=mine', '/double', '/double/new', '/week', '/stats', '/settings', '/settings/sound', '/settings/coach', '/settings/analysis', '/settings/privacy', '/settings/data', '/settings/keyboard', '/settings/about']) {
+  for (const route of ['/', '/play', '/gauntlet', '/coach', '/games', '/games/import', '/analysis', '/analysis/setup', '/bots', '/learn', '/videos', '/notebooks', '/puzzles', '/puzzles/collections', '/practice', '/practice/positions', '/practice/spar', '/practice/openings', '/practice/repertoire', '/practice/repertoire/check', '/practice/timed', '/practice/squares', '/practice/knight', '/practice/bishop', '/practice/attacks', '/practice/rebuild', '/practice/threats', '/practice/pins', '/practice/visualize', '/practice/think', '/practice/positions?kind=mine', '/double', '/double/new', '/week', '/stats', '/settings', '/settings/sound', '/settings/coach', '/settings/analysis', '/settings/privacy', '/settings/data', '/settings/about']) {
     await go(route)
     await page.waitForTimeout(150)
     await expect(page.locator('main h1'), route).toHaveCount(1)

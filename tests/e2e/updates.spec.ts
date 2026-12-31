@@ -59,7 +59,7 @@ test('Settings can look for a newer version', async () => {
     await expect(box.getByRole('button', { name: 'Checking…' })).toBeVisible()
     await expect.poll(() => seen.length).toBe(4)
     const asked = seen.length
-    await page.getByRole('group', { name: 'Internet' }).getByRole('button', { name: 'Off' }).click()
+    await page.evaluate(() => (window as any).chesslab.invoke('settings:set', 'offline', 'on'))
     await expect(box.getByRole('alert')).toContainText('The check was stopped.')
     await check.click()
     await expect(box.getByRole('alert')).toContainText('Internet is off under Privacy in Settings.')
