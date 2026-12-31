@@ -1,12 +1,12 @@
 // Turns stored games and answers into a report and practice sessions.
 import { Chess, type Move } from 'chess.js'
 import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
-import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings, type Slip } from '@shared/insights'
+import { AREAS, buildInsights, dayStreak, importedNames, myColor, noSkills, noVerdicts, studyGame, studyStamp, type Area, type GameFindings, type Slip } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
 import { OWN } from '@shared/exercise'
 import { FEWEST_PIECES, isDiscovery, MOST_PIECES } from '@shared/drills'
-import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
+import { doubleMove, learn, levelOf, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
 import { type OpeningCourse, cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
 import { hasLines, withRepetition } from '@shared/review'
@@ -19,6 +19,7 @@ import type { Course } from '@shared/content'
 import { readPlacement } from '@shared/placement'
 import { firstOf, planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
 import { ownStarts, pickStart, reportOf, setStarts, sparOf, stepOf, subjectOf, type SparReport, type SparView } from '@shared/spar'
+import { ratingsBefore } from '@shared/game-rating'
 import { ratingHistory } from '@shared/rating'
 import { whyBetter, type Why } from '@shared/why-better'
 import type { Store } from './store'
@@ -27,7 +28,7 @@ import type { Store } from './store'
 function findingsOf(game: GameRecord, color: 'w' | 'b'): GameFindings {
   try { return studyGame(game, color) } catch {
     const none = () => ({ moves: 0, loss: 0 })
-    return { accuracy: null, slips: [], lossByPhase: { opening: none(), middlegame: none(), endgame: none() }, wasWinning: false, afterOpening: null, chances: [], gifts: [], endgame: { kinds: {}, ahead: null } }
+    return { accuracy: null, slips: [], lossByPhase: { opening: none(), middlegame: none(), endgame: none() }, wasWinning: false, wasLosing: false, afterOpening: null, chances: [], gifts: [], endgame: { kinds: {}, ahead: null }, skills: noSkills(), verdicts: noVerdicts() }
   }
 }
 
@@ -208,7 +209,8 @@ export class Trainer {
   }
   /** Numbers for the Statistics page. Imported games count, and practice positions do not. */
   stats(days: Days): Stats {
-    return buildStats({ games: this.whole(), attempts: this.store.attempts(20000), days, now: this.now() })
+    const games = this.whole(), all = this.store.ownGames(), { placement } = this.store.settings(), ratings = ratingsBefore(games, all, placement)
+    return buildStats({ games: games.map((g) => ({ ...g, ratings: ratings.get(g.game.id) ?? null })), attempts: this.store.attempts(20000), days, now: this.now(), level: levelOf(games, all, placement) })
   }
 
   /** The training plan for this week, brought up to date and saved. */

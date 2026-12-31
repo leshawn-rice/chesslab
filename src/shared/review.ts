@@ -116,8 +116,9 @@ function practiceFor(before: string, after: string, was: Evaluation, now: Evalua
   return undefined
 }
 
-export const accuracyOf = (moves: Pick<ReviewedMove, 'loss'>[]) =>
-  moves.length ? Math.round(moves.reduce((a, m) => a + Math.max(0, 103.1668 * Math.exp(-0.04354 * m.loss) - 3.1669), 0) / moves.length) : null
+/** Lichess's published accuracy of one move, 0 to 100, from the winning chances it gave up. */
+export const moveAccuracy = (loss: number) => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669))
+export const accuracyOf = (moves: Pick<ReviewedMove, 'loss'>[]) => (moves.length ? Math.round(moves.reduce((a, m) => a + moveAccuracy(m.loss), 0) / moves.length) : null)
 
 /** The move that decided a game: whose it was, and their winning chances before and after it. */
 export interface Turning { ply: number; white: boolean; from: number; to: number }

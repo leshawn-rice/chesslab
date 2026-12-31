@@ -172,6 +172,25 @@ input[type='range'] { padding: 0; border: 0; min-height: 24px; accent-color: var
 .bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width var(--dur) var(--ease); }
 .bar.done > i { background: var(--green); }
 .bar.loss > i { background: var(--orange); }
+/* A number as a bar or a column, with a mark where the usual one is. */
+.meter { display: flex; flex-direction: column; gap: 6px; }
+.meter .track { position: relative; height: 10px; border-radius: 0 4px 4px 0; background: var(--blue-soft); }
+.meter .track > i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--blue); }
+.meter .track > u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.meter .verdict { display: inline-block; vertical-align: -3px; margin-right: 7px; }
+.usual-key > i { display: inline-block; width: 2px; height: 14px; margin: 0 9px 0 3px; vertical-align: -2px; background: var(--text); }
+.columns { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.columns .plot { display: flex; }
+.columns .plot > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 6px; border-radius: 6px 6px 0 0; }
+.columns .plot > .on { background: var(--surface-2); }
+.columns .space { position: relative; width: 100%; border-bottom: 1px solid var(--border-strong); }
+.columns .space > i { position: absolute; bottom: 0; left: 50%; width: min(24px, 60%); translate: -50% 0; border-radius: 4px 4px 0 0; background: var(--blue); }
+.columns .space > u { position: absolute; left: 50%; width: min(38px, 86%); height: 2px; translate: -50% 50%; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px 32px; }
+.grid.wide { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.plain-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.plain-table th, .plain-table td { padding: 6px 0; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+.plain-table th:first-child { text-align: left; } .plain-table thead th { color: var(--text-3); font-weight: 550; }
 .ticks { display: flex; gap: 4px; }
 .ticks i { flex: 1; height: 5px; border-radius: 3px; background: var(--border-mid); }
 .ticks i.past { background: var(--green); } .ticks i.miss { background: var(--red); } .ticks i.now { background: var(--accent); }
@@ -379,7 +398,7 @@ details ul { margin: 8px 0 0; padding-left: 20px; }
 @media (forced-colors: active) {
   .btn.on, .card.selected, .nav-item.active, .moves button.on, .tree-move button.on, button.lesson-row[aria-pressed='true'], .clock.on { outline: 2px solid Highlight; outline-offset: -2px; }
   .bar { border: 1px solid; }
-  .bar > i, .ticks i, .lives i, .week i, .eval, .eval i, .wdl span, .board-wrap, .mini, .swatch i, .swatch span, .palette .btn, .verdict, .chip, .turn .king, .cursor { forced-color-adjust: none; }
+  .bar > i, .meter .track > *, .columns .space > *, .usual-key > i, .ticks i, .lives i, .week i, .eval, .eval i, .wdl span, .board-wrap, .mini, .swatch i, .swatch span, .palette .btn, .verdict, .chip, .turn .king, .cursor { forced-color-adjust: none; }
 }
 
 /* The high-contrast theme: what is chosen gets a thick edge, and what was only a tint gets a line. */

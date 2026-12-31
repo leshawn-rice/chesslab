@@ -6,7 +6,7 @@ import { expectedScore } from './rating'
 import { openingResults, type OpeningResult } from './results'
 import type { Motif } from './motifs'
 import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
-import { accuracyOf, winChance, withRepetition, type Evaluation } from './review'
+import { accuracyOf, classify, moveAccuracy, winChance, withRepetition, type Evaluation, type Verdict } from './review'
 
 export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
 export type Phase = 'opening' | 'middlegame' | 'endgame'
@@ -20,6 +20,18 @@ export const AREAS: Record<Area, { label: string; about: string; themes: string[
   middlegame: { label: 'Middlegame plans', about: 'With no tactic on the board, improve your worst piece.', themes: [] },
   endgame: { label: 'Endgames', about: 'Bring the king out, and know the basic wins and draws.', themes: ['endgame', 'pawnEndgame', 'rookEndgame', 'bishopEndgame', 'knightEndgame', 'queenEndgame', 'queenRookEndgame', 'promotion', 'underPromotion', 'zugzwang'] }
 }
+
+/**
+ * What the Statistics page gives an accuracy for. Opening and endgame are parts of a game. Tactics are moves in any part of it where
+ * something could be won by force, or where the move let the opponent win something. Strategy is the rest of the middlegame.
+ */
+export type Skill = 'opening' | 'tactics' | 'strategy' | 'endgame'
+export const SKILLS: readonly Skill[] = ['opening', 'tactics', 'strategy', 'endgame']
+/**
+ * Moves only count while the game is open: with more than this chance of winning, and of losing. Nearly every move keeps a game that is
+ * already won or lost as it is. With those moves in it, the endgame accuracy of 2,335 Lichess games was the same at 800 and at 2300.
+ */
+export const OPEN = 10
 
 /** One answer to a puzzle, lesson question or practice task. */
 export interface Attempt { at: string; kind: 'puzzle' | 'review' | 'rush' | 'lesson' | 'mistake' | 'opening'; ref: string; themes: string[]; ok: boolean; rating: number | null; mine: number | null
@@ -38,7 +50,15 @@ export interface GameFindings { accuracy: number | null; slips: Slip[]; lossByPh
   /** The opponent's mistakes that offered something. */
   gifts: { kind: Gift; ply: number; taken: boolean }[]
   /** Loss by kind of endgame, and the biggest lead the person kept for three moves in one. */
-  endgame: { kinds: Partial<Record<EndKind, { moves: number; loss: number }>>; ahead: 'pawn' | 'piece' | null } }
+  endgame: { kinds: Partial<Record<EndKind, { moves: number; loss: number }>>; ahead: 'pawn' | 'piece' | null }
+  /** The accuracies of the moves that count toward each skill, added up. */
+  skills: Record<Skill, { moves: number; sum: number }>
+  /** The person's moves by how good they were. */
+  verdicts: Record<Verdict, number>
+  /** Like `wasWinning`, for the opponent. */
+  wasLosing: boolean }
+export const noSkills = (): GameFindings['skills'] => ({ opening: { moves: 0, sum: 0 }, tactics: { moves: 0, sum: 0 }, strategy: { moves: 0, sum: 0 }, endgame: { moves: 0, sum: 0 } })
+export const noVerdicts = (): GameFindings['verdicts'] => ({ best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 })
 export type EndKind = 'pawn' | 'rook' | 'minor' | 'queen' | 'mixed'
 
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
@@ -72,7 +92,7 @@ function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluati
 const NAMES: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
 
 /** Raise this whenever studyGame can find something else in the same game. Findings saved by an earlier version are then made again. */
-export const STUDY = 4
+export const STUDY = 5
 /** Changes when a game is analyzed again or its side changes. */
 export function studyStamp(g: Pick<GameRecord, 'moves' | 'evals' | 'drill'>, color: 'w' | 'b'): string {
   let h = 0
@@ -90,7 +110,11 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
   const lossByPhase: GameFindings['lossByPhase'] = { opening: { moves: 0, loss: 0 }, middlegame: { moves: 0, loss: 0 }, endgame: { moves: 0, loss: 0 } }
   const losses: number[] = []
   let winning = 0
-  let wasWinning = false
+  let losing = 0
+  let wasWinning = false, wasLosing = false
+  const skills = noSkills(), verdicts = noVerdicts()
+  /** Whether the engine's line wins material or mates for the side to move. Null when no line was kept. */
+  const wins = (fen: string, e: Evaluation): boolean | null => (e.mate !== undefined ? (e.mate > 0) === (fen.split(' ')[1] === 'w') : e.line ? lineWins(fen, e.line) >= 2 : null)
   let afterOpening: number | null = null
   const chances: GameFindings['chances'] = []
   const endgame: GameFindings['endgame'] = { kinds: {}, ahead: null }
@@ -105,6 +129,8 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     winning = chance(evals[ply]) >= 85 ? winning + 1 : 0
     // Three positions in a row, so that a single engine blip does not count.
     if (winning >= 3) wasWinning = true
+    losing = chance(evals[ply]) <= 100 - 85 ? losing + 1 : 0
+    if (losing >= 3) wasLosing = true
     const own = game.turn() === color && ply >= from
     const m = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
     const before = last
@@ -120,6 +146,15 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const phase = phaseOf(fen)
     lossByPhase[phase].moves++
     lossByPhase[phase].loss += loss
+    verdicts[classify(loss, game.isCheckmate() || uci === evals[ply].best && loss < 10)]++
+    const open = chance(evals[ply])
+    if (open > OPEN && open < 100 - OPEN) {
+      const count = (skill: Skill) => { skills[skill].moves++; skills[skill].sum += moveAccuracy(loss) }
+      if (phase !== 'middlegame') count(phase)
+      const tactic = wins(fen, evals[ply]) || (loss >= 10 && !game.isGameOver() ? wins(m.after, evals[ply + 1]) : evals[ply].line ? false : null)
+      if (tactic) count('tactics')
+      else if (tactic === false && phase === 'middlegame') count('strategy')
+    }
     if (phase === 'endgame') { const k = (endgame.kinds[endKind(fen)] ??= { moves: 0, loss: 0 }); k.moves++; k.loss += loss }
     const bestUci = evals[ply].best
     const there = winningMotifs(fen, evals[ply], before)
@@ -136,7 +171,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const best = new Chess(fen).move(bestUci)
     slips.push({ ply, phase, loss, fen, san: m.san, uci, bestSan: best.san, bestUci, before: evals[ply], previous: g.moves[ply - 1] ?? null, details, gift, ...classifySlip(fen, m.after, evals[ply], evals[ply + 1], mine, best) })
   })
-  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, afterOpening, chances, gifts, endgame }
+  return { accuracy: accuracyOf(losses.map((loss) => ({ loss }))), slips, lossByPhase, wasWinning, wasLosing, afterOpening, chances, gifts, endgame, skills, verdicts }
 }
 
 export const importedNames = (g: GameRecord): string[] => (g.botId === 'imported' ? g.botName.split(' vs. ') : [])

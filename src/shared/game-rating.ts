@@ -5,7 +5,7 @@ import { myColor } from './insights'
 import { openingAt } from './opening-names'
 import { readPlacement } from './placement'
 import { likely, situations, tablesOf } from './played-like'
-import { ratingHistory } from './rating'
+import { neverRated, ratingHistory } from './rating'
 import { winChance, type Evaluation } from './review'
 
 /** Fewer moves than this, not counting the opening book and decided positions, say too little. */
@@ -68,4 +68,20 @@ export function knownRatings(g: GameRecord, games: GameRecord[], placement?: str
   const history = ratingHistory(before, placed)
   const mine = history.length > 1 || placed?.rating !== undefined ? history.at(-1)! : null
   return g.playerColor === 'w' ? [mine, g.botRating] : [g.botRating, mine]
+}
+
+/** Both ratings before each game that says something about strength, by the game's id. Hints, takebacks and opponents that are never rated leave a game out. */
+export function ratingsBefore(games: { game: GameRecord; color: 'w' | 'b' }[], everything: GameRecord[], placement?: string): Map<string, { mine: number; theirs: number }> {
+  const out = new Map<string, { mine: number; theirs: number }>()
+  for (const { game: { id, imported }, color } of games) {
+    const [mine, theirs] = color === 'w' ? [imported?.whiteRating, imported?.blackRating] : [imported?.blackRating, imported?.whiteRating]
+    if (mine && theirs) out.set(id, { mine, theirs })
+  }
+  const placed = readPlacement(placement), own = everything.filter((g) => !g.imported && g.botRating !== null && !g.assisted && !g.drill && !neverRated(g.botId) && g.result !== '*').sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const shown = new Set(games.map((g) => g.game.id))
+  own.forEach((g, i) => {
+    const history = ratingHistory(own.slice(0, i), placed && placed.at <= g.createdAt ? placed : null)
+    if (shown.has(g.id) && (history.length > 1 || (placed?.rating !== undefined && placed.at <= g.createdAt))) out.set(g.id, { mine: history.at(-1)!, theirs: g.botRating! })
+  })
+  return out
 }
