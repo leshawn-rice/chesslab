@@ -280,8 +280,8 @@ export function buildInsights(studied: { game: GameRecord; color: 'w' | 'b'; fou
   if (slipped.length) habits.push(`You did not win ${slipped.length} of the ${times(winning.length, 'game')} where you had a winning position. When you are ahead, trade pieces and keep your king safe.`)
   const flagged = finished.filter((s) => s.game.ending === 'Out of time' && points(s.game, s.color) === 0)
   if (flagged.length) habits.push(`You ran out of time in ${times(flagged.length, 'game')}. Try a longer clock, or move faster in positions you know.`)
-  const hurried = real.flatMap((s) => s.found.slips.filter((x) => x.loss >= 30))
-  const streaks = hurried.filter((x, i) => hurried[i + 1] && hurried[i + 1].ply - x.ply === 2).length
+  // Move numbers start again in every game, so each game is looked at on its own.
+  const streaks = real.reduce((n, s) => { const bad = s.found.slips.filter((x) => x.loss >= 30); return n + bad.filter((x, i) => bad[i + 1] && bad[i + 1].ply - x.ply === 2).length }, 0)
   if (streaks >= 2) habits.push(`${streaks} times, one blunder came right after another. After a mistake, take a moment before your next move.`)
 
   return {

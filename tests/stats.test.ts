@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
-import { endKind, noSkills, noVerdicts, studyGame, type Attempt, type GameFindings } from '@shared/insights'
+import { buildInsights, endKind, noSkills, noVerdicts, studyGame, type Attempt, type GameFindings } from '@shared/insights'
 import { cardId } from '@shared/practice'
 import { fewerBy, rateChange, rateOf, rateOver } from '@shared/rates'
 import { ratingsBefore } from '@shared/game-rating'
@@ -30,6 +30,15 @@ describe('changes', () => {
     const s = stats([...[1, 5, 9, 14, 20].map((d, i) => make(d, 90 + i)), ...[31, 35, 40, 50, 59].map((d, i) => make(d, 60 + i)), make(61, 5)])
     expect(s.accuracy).toEqual({ now: 92, games: 5, before: 62, gamesBefore: 5, change: 'better' })
     expect(stats([make(1, 80), make(200, 20)], null).accuracy).toMatchObject({ now: 50, games: 2, before: null, change: null })
+  })
+})
+
+describe('blunders in a row', () => {
+  const bad = (...plies: number[]) => make(1, 80, { slips: plies.map((ply) => ({ ply, loss: 40, area: 'safety' })) as GameFindings['slips'] })
+  const said = (...games: ReturnType<typeof make>[]) => buildInsights(games, [], []).habits.join(' ')
+  it('are counted inside each game, not from one game to the next', () => {
+    expect(said(bad(10), bad(12), bad(14))).not.toContain('right after another')
+    expect(said(bad(10, 12), bad(14), bad(20, 22))).toContain('2 times, one blunder came right after another.')
   })
 })
 
