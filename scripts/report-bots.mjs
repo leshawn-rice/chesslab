@@ -25,7 +25,7 @@ const games = arg('games', 'out/pool.json').split(',').filter(existsSync).flatMa
 const strength = fit(PLAYERS, games), wide = ranges(PLAYERS, games)
 const played = (key) => games.filter(([a, b]) => a === key || b === key).length
 
-const human = read('scripts/human-play.json')[PACE], { rate, spread } = rater(expand(human.curves))
+const human = read('src/shared/human-play.json')[PACE], { rate, spread } = rater(expand(human.curves))
 const places = existsSync(arg('places', 'out/places.json')) ? read(arg('places', 'out/places.json')) : []
 const answers = (of) => places.flatMap((d) => {
   const uci = of(d)
@@ -89,6 +89,8 @@ ${house.some((b) => b.strength === null) ? 'A bot needs 100 games with its setti
 
 The tables come from ${human.games.toLocaleString('en-US')} rated ${PACE} games on Lichess that Stockfish had analyzed. They were tried on ${twenty.players} players who were not used for the tables, with ${twenty.games} games each. The estimate was typically ${twenty.typical} points off, and more than ${twenty.most} off for one player in ten. How good somebody's moves are does not say more than that about their rating.
 
+**Games that nobody had analyzed.** All the games behind the tables had been analyzed on Lichess, and people may pick special games for that. So 1,200 analyzed games and 1,135 others from November 2026, blitz and rapid with ratings from 800, were reviewed with the app's own Stockfish and compared at the same pace and rating. The analyzed games looked 28 points stronger, with a 95% range from 16 weaker to 82 stronger. That is no clear difference, but a small one is possible. \`scripts/compare-analyzed.mjs\` does this comparison.
+
 People in the same positions as the bots, put into groups by their real rating:
 
 ${table(['People rated', 'Average rating', 'Estimate from their moves', 'Winning chances lost per move', 'Blunders'], people.filter((p) => p.like !== undefined).map((p) => [`${p.from} to ${p.to}`, p.really, about(p.like) + span(p.range), `${p.loss}%`, `${p.blunders}%`]))}
@@ -139,7 +141,7 @@ node scripts/measure-bots.mjs --maia --within 20 --weak 40 --workers 10 --minute
 node scripts/report-bots.mjs
 \`\`\`
 
-The tables for people are in \`scripts/human-play.json\`, made by \`scripts/rate-play.mjs\` from these files of the [Lichess database](https://database.lichess.org) (CC0):
+The tables for people are in \`src/shared/human-play.json\`, made by \`scripts/rate-play.mjs\` from these files of the [Lichess database](https://database.lichess.org) (CC0):
 
 ${table(['File', 'SHA-256', 'Read from the start'], read('scripts/human-games-sources.json').map((s) => [s.file, `\`${s.sha256}\``, `${s.gigabytes} GB`]))}
 `)

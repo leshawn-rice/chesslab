@@ -47,11 +47,12 @@ export class CoachModelSetup {
   async status(): Promise<CoachModelStatus> {
     const { download, folder } = this.my
     const computer = await this.computer()
-    const model = (this.phase || this.problem ? this.at : null) ?? this.present() ?? recommended(this.models, computer)
-    const has = download.has(model)
     let room = folder
     while (!existsSync(room) && dirname(room) !== room) room = dirname(room)
     const disk = await statfs(room).then((s) => s.bavail * s.bsize, () => null)
+    // Nothing may be waited for from here on. The setup goes on in the meantime, and half of the answer would be from before.
+    const model = (this.phase || this.problem ? this.at : null) ?? this.present() ?? recommended(this.models, computer)
+    const has = download.has(model)
     return {
       computer, model, disk, on: has && this.my.inUse() === model.file, problem: this.problem, test: this.test, alone: !!this.my.alone(),
       tryAlone: this.failed && has && !this.my.alone() && fitsProcessor(model, computer), speed: download.speed,

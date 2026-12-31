@@ -60,6 +60,8 @@ describe('an engine with several things to do', () => {
   })
   it('stops an analysis when asked, without holding up the next one', async () => {
     open()
+    // Starting the engine is not part of what is timed here.
+    await ask([], 'start', 10, RANK.now)
     const stop = new AbortController()
     const first = engine.analyze(START, 1, 'go movetime 5000', () => {}, stop.signal)
     await new Promise((r) => setTimeout(r, 300))

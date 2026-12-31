@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
-import { estimate, FEWEST, gameRatings, knownRatings, playOf, type Play } from '@shared/game-rating'
+import { estimate, FEWEST, gameRatings, knownRatings, playOf } from '@shared/game-rating'
 import type { Evaluation } from '@shared/review'
 
 const FEN = '4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1'
 const even = (n: number): Evaluation[] => Array.from({ length: n + 1 }, () => ({ cp: 0, best: 'e2e4' }))
-const good: Play = { moves: 30, loss: 1, best: 0.7 }
-const poor: Play = { moves: 30, loss: 12, best: 0.2 }
+// Middlegame moves in an even position: most gave up nothing, or one in five gave up 20 winning chances or more.
+const good = Array.from({ length: 30 }, () => 224), poor = good.map((m, i) => m + (i % 5 ? 2 : 6))
 
 describe('the estimated rating for a game', () => {
   it('is higher for better play, and in steps of 50', () => {
@@ -14,13 +14,13 @@ describe('the estimated rating for a game', () => {
     expect(estimate(good, null)! % 50).toBe(0)
   })
   it('stays closer to a known rating in a short game', () => {
-    const short = { ...good, moves: 10 }
+    const short = good.slice(0, 10)
     expect(estimate(good, 600)!).toBeLessThan(estimate(good, null)!)
     expect(estimate(good, 600)!).toBeGreaterThan(600)
     expect(estimate(short, 600)!).toBeLessThanOrEqual(estimate(good, 600)!)
   })
   it('says nothing about a game that is too short', () => {
-    expect(estimate({ ...good, moves: FEWEST - 1 }, 1500)).toBeNull()
+    expect(estimate(good.slice(0, FEWEST - 1), 1500)).toBeNull()
     expect(gameRatings({ startFen: FEN, moves: ['e2e4', 'e7e5'] }, even(2), [1500, 1500])).toEqual([null, null])
   })
   it('counts losses for the side that moved, and leaves out decided positions', () => {

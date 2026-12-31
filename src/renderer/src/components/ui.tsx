@@ -3,7 +3,7 @@ import { Fragment, useRef, type ReactNode } from 'react'
 import { ChevronLeft, Cpu, Fish, GraduationCap, MessageSquareText, VenetianMask, Waves } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { GameRecord } from '@shared/api'
-import type { Bot } from '@shared/bots'
+import { PORTRAITS, type Bot } from '@shared/bots'
 import { PIECES } from './pieces'
 import { useArrows } from './useArrows'
 
@@ -23,14 +23,9 @@ export function Prose({ md }: { md: string }) {
     </div>
   )
 }
-const PORTRAITS: Record<string, [piece: string, hue: string]> = {
-  pip: ['wP', 'green'], greta: ['wN', 'orange'], milo: ['wB', 'blue'], nadia: ['wR', 'pink'], otto: ['wQ', 'gold'], maia: ['wK', 'red'],
-  tilda: ['bQ', 'pink'], hugo: ['bN', 'green'], vera: ['bR', 'blue'], soren: ['bB', 'gold'], iris: ['bK', 'orange'],
-  rosa: ['bP', 'red'], felix: ['wP', 'blue'], dana: ['wR', 'green']
-}
 /** An opponent's portrait. */
 export function Badge({ bot, size = '' }: { bot: Pick<Bot, 'kind'> & { id?: string }; size?: '' | 'sm' | 'lg' }) {
-  const [piece, hue] = PORTRAITS[bot.id ?? ''] ?? []
+  const { piece, hue } = PORTRAITS[bot.id ?? ''] ?? {}
   const px = size === 'lg' ? 40 : size === 'sm' ? 19 : 26
   const Icon = bot.id === 'stockfish-full' ? Waves : bot.kind === 'coach' ? GraduationCap : bot.kind === 'double' ? VenetianMask : bot.kind === 'stockfish' ? Fish : bot.kind === 'llm' ? MessageSquareText : Cpu
   return (

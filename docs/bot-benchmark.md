@@ -31,6 +31,8 @@ How strong ChessLab's bots are and how they play. Made on December 29, 2026 by `
 
 The tables come from 62,272 rated rapid games on Lichess that Stockfish had analyzed. They were tried on 453 players who were not used for the tables, with 20 games each. The estimate was typically 184 points off, and more than 434 off for one player in ten. How good somebody's moves are does not say more than that about their rating.
 
+**Games that nobody had analyzed.** All the games behind the tables had been analyzed on Lichess, and people may pick special games for that. So 1,200 analyzed games and 1,135 others from November 2026, blitz and rapid with ratings from 800, were reviewed with the app's own Stockfish and compared at the same pace and rating. The analyzed games looked 28 points stronger, with a 95% range from 16 weaker to 82 stronger. That is no clear difference, but a small one is possible. `scripts/compare-analyzed.mjs` does this comparison.
+
 People in the same positions as the bots, put into groups by their real rating:
 
 | People rated | Average rating | Estimate from their moves | Winning chances lost per move | Blunders |
@@ -139,7 +141,7 @@ node scripts/measure-bots.mjs --maia --within 20 --weak 40 --workers 10 --minute
 node scripts/report-bots.mjs
 ```
 
-The tables for people are in `scripts/human-play.json`, made by `scripts/rate-play.mjs` from these files of the [Lichess database](https://database.lichess.org) (CC0):
+The tables for people are in `src/shared/human-play.json`, made by `scripts/rate-play.mjs` from these files of the [Lichess database](https://database.lichess.org) (CC0):
 
 | File | SHA-256 | Read from the start |
 | --- | ---: | ---: |

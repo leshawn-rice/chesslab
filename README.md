@@ -5,7 +5,7 @@
 >
 > ChessLab is and always will be free, open-source software.
 
-An app for learning chess, from the first move to a rating of about 2000. It needs no account, and your games and progress stay on your computer. It is free software under the AGPL.
+An app for learning chess, from the first move to a rating of about 2000. It needs no account, and your games and progress stay on your computer unless you choose to send something. It is free software under the AGPL.
 
 ## What is in it
 
@@ -59,7 +59,9 @@ To copy another player, open **Play** and choose **Copy a player**. ChessLab sen
 
 Games, progress and settings are in the file `chesslab.sqlite`. On Windows it is in `%APPDATA%\chesslab`, and on Linux in `~/.config/chesslab`. API keys are encrypted for your account. On Linux that takes a password store such as GNOME Keyring or KWallet, and without one ChessLab does not save keys. Nothing else is encrypted, so turn on disk encryption if your computer could be lost.
 
-ChessLab uses the internet for videos, online models, importing games and downloading endgame tables. **Privacy** in Settings lists what is sent to an online model, and has a switch to turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
+ChessLab uses the internet for videos, online models, importing games and downloading endgame tables. **Privacy** in Settings lists what is sent and when, and has a switch to turn the internet off for ChessLab. An engine you add is a separate program with full access to your files, so only add engines you trust.
+
+You can share your finished games against the built-in bots with ChessLab's developers, who use them to check how strong the bots are. This is off, and ChessLab never asks for it. To read what is sent, where it goes and how long it is kept, open **What ChessLab sends, and when** under **Privacy** in Settings. The page behind the link there shows the exact text of each game, and turns sharing on only after you type a word.
 
 **Backup** in Settings saves everything but API keys to one file, with a password if you want one. You can restore it on any computer. To start over, use **Clear progress** or **Clear everything** under **Reset ChessLab**. You can undo that until you close ChessLab, except that API keys have to be entered again. Before restoring or clearing, ChessLab saves a copy of your data in the `backups` folder next to that file.
 
@@ -117,10 +119,10 @@ GitHub runs four workflows from `.github/workflows`. None of them uses secrets. 
 
 | Workflow | When | What it does |
 | --- | --- | --- |
-| Tests | Every push and pull request | Type check, unit tests, a build, and a check that every file has a license |
+| Tests | Every push and pull request | Type check, unit tests, a build, the package for the website, and a check that every file has a license |
 | Dependencies | When packages change, and every Monday | Looks for known security problems and checks package signatures |
 | Installer | When the version changes | Builds the Windows installer and the Linux package, installs each on a clean computer and runs the main app tests there, apart from videos. It also builds and tries the AppImage |
-| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the three files with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
+| Release | When a tag such as `v0.8.0` is pushed | Checks that the tag is on `main` and matches `package.json`, does everything the Installer workflow does, and publishes the installer, both Linux files and the package for the website with their checksums, a signed record of where they were built, and the notes from `CHANGELOG.md` |
 
 Dependabot opens pull requests with package updates into `development` every week. Stockfish, llama.cpp and the models are updated by hand.
 
@@ -139,10 +141,11 @@ Dependabot opens pull requests with package updates into `development` every wee
 | `src/main` | Storage, bots and engines |
 | `src/renderer` | The window |
 | `src/shared` | Our own chess engine and logic used by both |
+| `src/package` | What ChessLab's website uses from here. `npm run shared` makes a package of it, `@chesslab/shared`, and tries it |
 
 ### How the ratings are estimated
 
-"Played like" in a review is a rough estimate from that game's moves, fitted to 540 Lichess games between people rated 400 to 2200. On other games it was typically off by about 350 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it stays within about 150 points of it.
+"Played like" in a review is a rough estimate from that game's moves, on Lichess's scale. It compares how much each move gave up with what people of each rating do in similar positions, counted in 62,272 rapid games. On 2,335 other reviewed games it was typically off by about 280 points from the moves alone, too high for weak players and too low for strong ones. With a rating to start from it was off by about 100, and a single game rarely moves it far from that rating.
 
 Bot ratings are approximate. Those of our own bots come from about 73,000 games between them, Maia and Stockfish at set strengths (`node scripts/measure-bots.mjs` runs more), not from games against rated players. [The bot benchmark](docs/bot-benchmark.md) has the latest measurements and their limits. The lowest ones are the least certain.
 

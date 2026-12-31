@@ -139,7 +139,7 @@ describe('backup', () => {
   }, 120_000)
   it('knows every table, so that new ones are not forgotten', () => {
     const tables = (new Store(':memory:') as any).db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map((t: { name: string }) => t.name)
-    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'reports', 'reviews', 'rivals', 'scores', 'settings', 'sites'])
+    expect(tables).toEqual(['api_keys', 'attempts', 'cards', 'chapters', 'collection_puzzles', 'collections', 'custom_bots', 'findings', 'games', 'lesson_progress', 'notebooks', 'own_lines', 'puzzle_state', 'repertoire', 'reports', 'reviews', 'rivals', 'scores', 'settings', 'shared', 'sites'])
   })
   it('brings an engine back only if it starts exactly as one that was set up here', () => {
     const e = bot as Extract<CustomBot, { kind: 'uci' }>, two = { ...e, options: { Hash: '16', Threads: '1' } }

@@ -15,9 +15,16 @@ updates:
         patterns: ['*']
         exclude-patterns: [electron]
         update-types: [minor, patch]
+      # The React plugin asks for a certain major version of Vite, so the two only install together.
+      vite:
+        patterns: [vite, '@vitejs/*']
+        update-types: [major]
     # The strength of the bots is measured with one version of Stockfish, so that is changed by hand.
     ignore:
       - dependency-name: stockfish
+      # The types have to fit the Node inside Electron. Raise them by hand when Electron moves to a new one.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: development

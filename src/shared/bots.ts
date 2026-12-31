@@ -26,6 +26,7 @@ export type Bot = BotBase &
     | { kind: 'uci'; command: string; args: string[]; moveTimeMs: number; options: Record<string, string> }
     | { kind: 'llm'; baseUrl: string; model: string; temperature: number }
   )
+export type HouseBot = Extract<Bot, { kind: 'house' }> & { rating: number }
 export type CustomBot = Extract<Bot, { kind: 'uci' | 'llm' }>
 
 /** Weaker bots do not know any openings. */
@@ -58,6 +59,19 @@ export const BUILT_IN_BOTS: Bot[] = [
   { id: 'stockfish', kind: 'stockfish', name: 'Stockfish', badge: 'SF', range: { min: 1320, max: 3000, step: 20 }, blurb: 'One of the strongest chess engines, held back to the rating you pick.' },
   { id: 'stockfish-full', kind: 'stockfish', full: true, name: 'Stockfish Unleashed', badge: 'SF', rating: 3300, blurb: 'Stockfish at full strength. No person can beat it, but you can see how long you last.' }
 ]
+/** The bots whose games can be shared with ChessLab's developers. The server takes games against these and no others. */
+export const SHARED_BOTS: readonly string[] = BUILT_IN_BOTS.filter((b) => b.kind === 'house' || b.kind === 'maia' || b.kind === 'stockfish').map((b) => b.id)
+
+/** The characters, from the weakest to the strongest. */
+export const HOUSE_BOTS: HouseBot[] = BUILT_IN_BOTS.filter((b): b is HouseBot => b.kind === 'house').sort((a, b) => a.rating - b.rating)
+
+/** The piece and the color of each portrait. */
+export const PORTRAITS: Record<string, { piece: string; hue: string }> = {
+  pip: { piece: 'wP', hue: 'green' }, greta: { piece: 'wN', hue: 'orange' }, tilda: { piece: 'bQ', hue: 'pink' }, milo: { piece: 'wB', hue: 'blue' },
+  rosa: { piece: 'bP', hue: 'red' }, hugo: { piece: 'bN', hue: 'green' }, felix: { piece: 'wP', hue: 'blue' }, nadia: { piece: 'wR', hue: 'pink' },
+  iris: { piece: 'bK', hue: 'orange' }, dana: { piece: 'wR', hue: 'green' }, otto: { piece: 'wQ', hue: 'gold' }, vera: { piece: 'bR', hue: 'blue' }, soren: { piece: 'bB', hue: 'gold' },
+  maia: { piece: 'wK', hue: 'red' }
+}
 
 /** A bot near a rating: Maia where it can play at that level, one of the characters below and above that, and Stockfish for the strongest. */
 export function botNear(bots: Bot[], rating: number): { bot: Bot; rating: number | null } {

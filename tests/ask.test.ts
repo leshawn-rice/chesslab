@@ -3,8 +3,11 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { answerNow } from '@shared/ask'
+import { QUALITIES } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
 
+// A busy computer would reach the time limit before the depth, and the same position would then get another answer.
+;(QUALITIES.normal as { ms: number }).ms = 60_000
 const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
 afterAll(() => bots.close())
 const play = (line: string) => { const g = new Chess(); return line.split(' ').filter(Boolean).map((m) => g.move(m).lan) }

@@ -2,10 +2,12 @@
 import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 import { afterEach, expect, it } from 'vitest'
-import type { Analysis } from '@shared/review'
+import { QUALITIES, type Analysis } from '@shared/review'
 import { BotManager } from '../src/main/bot-manager'
 
 const stockfish = { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }
+// A busy computer would reach the time limit before the depth, and the same position would then get another score.
+;(QUALITIES.fast as { ms: number }).ms = 60_000
 let manager: BotManager
 const open = () => (manager = new BotManager({ stockfish, maia: { maia3: 'missing.onnx', maia2: 'missing.onnx' }, houseWorker: '' }))
 afterEach(() => manager.close())

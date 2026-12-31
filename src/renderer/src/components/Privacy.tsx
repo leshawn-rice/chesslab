@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { isLocal } from '@shared/bots'
+import type { ShareStatus } from '@shared/share'
+import { api } from '../api'
 import { useApp } from '../state'
 import { Segmented } from './ui'
 
@@ -26,17 +30,20 @@ export function WhatIsSent({ url, use }: { url: string; use: keyof typeof SENT }
 export function PrivacySettings() {
   const { settings, setSetting } = useApp()
   const off = settings.offline === 'on'
+  const [share, setShare] = useState<ShareStatus | null>(null)
+  useEffect(() => { api('share:status').then(setShare, () => undefined) }, [])
   return (
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Privacy</h2>
       <div className="setting">
-        <div><b>Internet</b><p className="small muted">{off ? 'ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports. A chess engine you added is a program of its own, and this does not stop it.' : 'Used only for online models, videos, importing your games from a chess site, downloading endgame tables or the coach’s model, and checking for updates. Turn it off to keep everything on this computer.'}</p></div>
+        <div><b>Internet</b><p className="small muted">{off ? `ChessLab uses nothing outside this computer: no online models, videos, downloads or game imports.${share?.on ? ' Games you share wait until it is back on.' : ''} A chess engine you added is a program of its own, and this does not stop it.` : `Used only for ${share?.on ? 'the games you share, ' : ''}online models, videos, importing your games from a chess site, downloading endgame tables or the coach’s model, and checking for updates. Turn it off to keep everything on this computer.`}</p></div>
         <Segmented label="Internet" value={off ? 'off' : 'on'} onChange={(v) => void setSetting('offline', v === 'off' ? 'on' : 'off')} options={[['on', 'Allowed'], ['off', 'Off']]} />
       </div>
       <details className="more">
         <summary>What ChessLab sends, and when</summary>
         <div className="stack small" style={{ gap: 10, paddingTop: 10 }}>
           <p>ChessLab has no accounts and collects no usage statistics.</p>
+          {share?.server && <p><b>Sharing games with the developers</b> is {share.on ? 'on' : 'off, and stays off unless you turn it on'}. <Link to="/settings/share">{share.on ? 'What is sent, and how to turn it off' : 'What it would send'}</Link></p>}
           <div><b>An online model as your coach</b><ul>{SENT.coach.map((s) => <li key={s}>{s}</li>)}</ul></div>
           <div><b>An online model as a bot</b><ul>{SENT.bot.map((s) => <li key={s}>{s}</li>)}</ul></div>
           <p>Your API key goes with each request to its own service and nowhere else. {NEVER}</p>

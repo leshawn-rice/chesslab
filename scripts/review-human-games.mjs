@@ -2,10 +2,10 @@
 //
 //   node scripts/review-human-games.mjs <games.pgn from https://database.lichess.org (CC0)> [--games 240] [--minutes 20] [--from 800] [--out out/human-games.json]
 //
-// Also takes a .jsonl from sample-human-games.mjs. --plain then takes only the games that had no scores yet.
+// Also takes a .jsonl from sample-human-games.mjs. --plain then takes only the games that had no scores yet. --more goes on with a stopped run.
 // Writes the games without names. Runs at low priority on at most half the cores.
 import { fork } from 'node:child_process'
-import { createReadStream, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { availableParallelism, constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +32,8 @@ if (process.argv[2] === '--work') {
   await build({ entryPoints: ['src/main/uci.ts'], outfile: 'out/uci.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
   const low = Math.floor(arg('from', 800) / 200), named = process.argv.indexOf('--out'), OUT = named < 0 ? 'out/human-games.json' : process.argv[named + 1]
   // The same number from each stretch of 200 points.
-  const bands = new Map(), picked = []
+  const bands = new Map()
+  let picked = []
   let h = {}
   if (process.argv[2].endsWith('.jsonl')) for await (const l of createInterface({ input: createReadStream(process.argv[2]) })) {
     const g = JSON.parse(l), band = Math.floor((g.r[0] + g.r[1]) / 400)
@@ -55,13 +56,16 @@ if (process.argv[2] === '--work') {
     picked.push({ ratings: [w, b], result: h.Result, moves })
     if (picked.length >= want) break
   }
+  // Games that are already in the file are kept, so a stopped run goes on where it was.
+  const done = process.argv.includes('--more') && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : []
+  const had = new Set(done.map((g) => `${g.ratings} ${g.moves.join(' ')}`))
+  picked = picked.filter((g) => !had.has(`${g.ratings} ${g.moves.join(' ')}`))
   picked.sort(() => Math.random() - 0.5)
-  console.log(`${picked.length} games`, Object.fromEntries(bands))
-  const done = []
+  console.log(`${picked.length} games to do, ${done.length} done`, Object.fromEntries(bands))
   await Promise.all(Array.from({ length: Math.min(6, Math.floor(availableParallelism() / 2)) }, () => new Promise((end) => {
     const child = fork(fileURLToPath(import.meta.url), ['--work'])
     const next = () => { const g = Date.now() < until && picked.pop(); if (g) child.send(g); else { child.kill(); end() } }
-    child.on('message', (g) => { done.push(g); writeFileSync(OUT, JSON.stringify(done)); if (done.length % 40 === 0) console.log(done.length); next() })
+    child.on('message', (g) => { done.push(g); writeFileSync(`${OUT}.new`, JSON.stringify(done)); renameSync(`${OUT}.new`, OUT); if (done.length % 40 === 0) console.log(done.length); next() })
     next()
   })))
   console.log(`Done: ${done.length}`)

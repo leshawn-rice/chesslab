@@ -2,6 +2,21 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.11.0
+
+You can help get the bots' ratings right by sharing your games against them, "Played like" is more accurate, and the installer is smaller.
+
+- You can share your finished games against the bots with ChessLab's developers, to help get the bots' ratings right. It is off until you turn it on. The page about it is under **Privacy** in Settings, in "What ChessLab sends, and when". It says what is sent, where and for how long, and shows each game's exact text for a day before it goes out.
+- "Played like" in a review is closer to the players' ratings. It now compares each move with what people of every rating do in similar positions, from 62,272 Lichess games. A single game moves the number less than before.
+- When the coach's setup finishes, its card can no longer say that the coach is off although it is on.
+- The Windows installer is 9% smaller, and the `.deb` 10%. The app is only better compressed, so installing takes a few seconds longer.
+- The tools that build ChessLab are up to date.
+- Each release has one more file, `chesslab-shared-<version>.tgz`. It is for ChessLab's website, and the app does not need it.
+
+You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.11.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.11.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
+
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay. After that, older versions can no longer open your data.
+
 ## 0.10.0
 
 The characters you play against have more personality, the coach can judge a position in more ways, more lessons say what they teach, and ChessLab can tell you when there is a newer version.

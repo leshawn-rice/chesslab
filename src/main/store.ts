@@ -70,7 +70,9 @@ export const MIGRATIONS = [
   // Other players to play against. Their games stay apart from the person's own.
   'CREATE TABLE rivals (id TEXT PRIMARY KEY, record TEXT NOT NULL);',
   // What the coach said that the person reported as wrong.
-  'CREATE TABLE reports (id TEXT PRIMARY KEY, record TEXT NOT NULL);'
+  'CREATE TABLE reports (id TEXT PRIMARY KEY, record TEXT NOT NULL);',
+  // For people who turned sharing on: games that wait, with the text that is sent, and games that are not to be sent (again). Not in backups.
+  'CREATE TABLE shared (game_id TEXT PRIMARY KEY, state TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL);'
 ]
 /** The migration that added the repertoire. */
 const REPERTOIRE = 7
@@ -95,6 +97,10 @@ const COLUMNS = { games: ['id', 'record', 'id'], custom_bots: ['id', 'config', '
 const cell = (v: unknown): Cell => (v === null || typeof v === 'string' || Number.isFinite(v) ? (v as Cell) : v instanceof Uint8Array ? { base64: Buffer.from(v).toString('base64') } : typeof v === 'bigint' ? { integer: String(v) } : String(v))
 const uncell = (v: Cell) => (v === null || typeof v !== 'object' ? v : 'integer' in v ? BigInt.asIntN(64, BigInt(v.integer)) : Buffer.from(v.base64, 'base64'))
 type Row = Record<string, unknown>
+export interface SharedRow { id: string; state: 'waiting' | 'sent' | 'skipped'; at: string; /** Exactly what is sent about the game, while it waits. */ text: string }
+
+/** Whether games are shared is decided on each computer, so it stays out of backups. */
+const withoutSharing = ({ sharing: _s, ...rest }: Settings) => rest as Record<string, string>
 
 export class Store {
   private readonly db: DatabaseSync
@@ -187,6 +193,19 @@ export class Store {
   }
   deleteReport(id: string): void {
     this.db.prepare('DELETE FROM reports WHERE id = ?').run(id)
+  }
+  shared(): SharedRow[] {
+    return this.db.prepare('SELECT game_id id, state, at, text FROM shared ORDER BY rowid').all() as unknown as SharedRow[]
+  }
+  /** `at` is when the game was put on the list, sent or taken out. */
+  markShared(id: string, state: SharedRow['state'], at: string, text = ''): void {
+    this.db.prepare('INSERT INTO shared VALUES (?, ?, ?, ?) ON CONFLICT(game_id) DO UPDATE SET state = excluded.state, at = excluded.at, text = excluded.text').run(id, state, at, text)
+  }
+  unmarkShared(id: string): void {
+    this.db.prepare('DELETE FROM shared WHERE game_id = ?').run(id)
+  }
+  dropWaiting(): void {
+    this.db.exec("DELETE FROM shared WHERE state = 'waiting'")
   }
   rivals(): Rival[] {
     return this.records('rivals')
@@ -532,7 +551,7 @@ export class Store {
   private contents(): BackupData {
     const all = (sql: string) => this.db.prepare(sql).all() as never[]
     return {
-      settings: this.settings() as Record<string, string>, bots: this.customBots(), games: this.games(), damaged: [],
+      settings: withoutSharing(this.settings()), bots: this.customBots(), games: this.games(), damaged: [],
       lessons: all('SELECT lesson_id, step, done FROM lesson_progress'), puzzles: all(`SELECT puzzle_id, solved, ${CARD} FROM puzzle_state`),
       lines: this.ownLines(),
       repertoire: this.repertoire(),
@@ -554,7 +573,7 @@ export class Store {
   load(d: BackupData): void {
     this.good.clear()
     this.together(() => {
-      for (const t of ['reports', 'settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
+      for (const t of ['shared', 'reports', 'settings', 'custom_bots', 'games', 'lesson_progress', 'puzzle_state', 'attempts', 'cards', 'scores', 'own_lines', 'repertoire', 'sites', 'findings', 'collections', 'collection_puzzles', 'notebooks', 'chapters', 'reviews', 'rivals']) this.db.exec(`DELETE FROM ${t}`)
       const put = (sql: string, rows: Array<Array<string | number | null | Uint8Array>>) => { const s = this.db.prepare(sql); for (const r of rows) s.run(...r) }
       put('INSERT INTO settings VALUES (?, ?)', Object.entries(d.settings))
       for (const b of d.bots) this.saveBot(b)

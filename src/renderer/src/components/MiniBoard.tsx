@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useApp } from '../state'
-import { BOARD_COLORS } from './Board'
+import { boardColors } from '@shared/board-colors'
 import { Coordinates, useOutside } from './Coordinates'
 import { usePieces } from './pieces'
 
@@ -9,7 +9,7 @@ export function MiniBoard({ fen, orientation = 'white', width, labels }: { fen: 
   const { settings } = useApp()
   const outside = useOutside()
   const pieces = usePieces()
-  const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
+  const colors = boardColors(settings.board)
   const squares = useMemo(() => {
     const all = fen.split(' ')[0].split('/').flatMap((r) => [...r].flatMap((ch) => (/\d/.test(ch) ? Array<string>(Number(ch)).fill('') : [ch])))
     return orientation === 'white' ? all : all.reverse()

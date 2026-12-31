@@ -44,6 +44,7 @@ import { CoachPage } from './pages/Coach'
 import { WeekPage } from './pages/Week'
 import { Statistics } from './pages/Statistics'
 import { SettingsPage } from './pages/Settings'
+import { SharePage } from './pages/Share'
 
 /** The sidebar. A new screen needs a section in sections.tsx, its name here and a route below. */
 const NAV: Array<{ label: string; items: Section[] }> = [
@@ -130,6 +131,7 @@ export function App() {
           <Route path="/week" element={<WeekPage />} />
           <Route path="/stats" element={<Statistics />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/share" element={<SharePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes></Trouble>
       </main>

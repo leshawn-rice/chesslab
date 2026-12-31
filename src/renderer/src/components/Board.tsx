@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
+import { boardColors } from '@shared/board-colors'
 import { placementOf } from '@shared/position'
 import { useNamedSquare } from '../audio'
 import { useApp } from '../state'
@@ -9,17 +10,9 @@ import { lessMotion } from '../motion'
 import { Coordinates, useOutside } from './Coordinates'
 import { useBoardKeys, useNoPieceStops } from './useBoardKeys'
 import { useMoveSound } from './useMoveSound'
+import { useRedSquares } from './useRedSquares'
 import { VerdictIcon, type Mark } from './VerdictIcon'
 
-export const BOARD_COLORS: Record<string, { name: string; light: string; dark: string }> = {
-  green: { name: 'Green', light: '#ecedd4', dark: '#74965a' },
-  wood: { name: 'Wood', light: '#edd9b7', dark: '#b28560' },
-  blue: { name: 'Blue', light: '#e4eaf0', dark: '#7394b4' },
-  slate: { name: 'Slate', light: '#d3d7da', dark: '#79858d' },
-  walnut: { name: 'Walnut', light: '#e3c69d', dark: '#9c6b45' },
-  purple: { name: 'Purple', light: '#ece6f3', dark: '#8f7bb8' },
-  contrast: { name: 'Contrast', light: '#ffffff', dark: '#6f8fa8' }
-}
 export type Arrow = { from: string; to: string; color?: string }
 
 /** Where a square's top right corner is, kept inside the board. */
@@ -62,15 +55,13 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   const outside = useOutside()
   const pieces = usePieces()
   useMoveSound(fen, lastMove)
-  const colors = BOARD_COLORS[settings.board ?? 'green'] ?? BOARD_COLORS.green
+  const colors = boardColors(settings.board)
   const [selected, setSelected] = useState<string | null>(null)
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
-  /** Squares marked red with the right button. */
-  const [marked, setMarked] = useState<string[]>([])
+  const { red, style: redStyle, handlers: redHandlers } = useRedSquares(fen, !onMark)
   const game = useMemo(() => new Chess(fen), [fen])
   const active = !!movable && game.turn() === movable && !game.isGameOver()
   useEffect(() => { setSelected(null); setPromotion(null) }, [fen, active])
-  useEffect(() => setMarked([]), [fen])
 
   const named = useNamedSquare()
   /** An arrow being drawn, with the right button or from the keyboard. */
@@ -147,7 +138,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
   if (drawing?.keys) add(drawing.from, { boxShadow: `inset 0 0 0 5px ${MARKS[drawing.color]}` })
   if (named) add(named, { backgroundColor: 'rgba(61, 143, 226, 0.72)' })
   if (selected) add(selected, { backgroundColor: 'rgba(247, 209, 60, 0.72)' })
-  for (const s of marked) add(s, { backgroundColor: 'rgba(226, 74, 58, 0.78)' })
+  for (const s of red) add(s, redStyle)
   if (game.isCheck()) for (const s of game.findPiece({ type: 'k', color: game.turn() })) add(s, { backgroundImage: 'radial-gradient(circle, rgba(214, 60, 40, 0.95) 20%, rgba(214, 60, 40, 0) 75%)' })
   for (const m of targets) add(m.to, { backgroundImage: m.captured ? 'radial-gradient(circle, transparent 56%, rgba(20, 30, 20, 0.28) 58%)' : 'radial-gradient(circle, rgba(20, 30, 20, 0.28) 22%, transparent 24%)' })
 
@@ -173,8 +164,7 @@ export function Board({ fen, orientation = 'white', movable = null, onMove, last
           arrows: shown.map((a) => ({ startSquare: a.from, endSquare: a.to, color: a.color ?? '#f0921e' })),
           canDragPiece: ({ piece }) => active && piece.pieceType[0] === movable,
           onPieceDrop: ({ sourceSquare, targetSquare }) => !!targetSquare && active && attempt(sourceSquare, targetSquare),
-          onSquareRightClick: ({ square }) => !onMark && setMarked((all) => (all.includes(square) ? all.filter((s) => s !== square) : [...all, square])),
-          onSquareMouseDown: (_s, e) => { if (e.button === 0) setMarked((all) => (all.length ? [] : all)) },
+          ...redHandlers,
           onSquareClick: ({ square }) => (onSquare ? onSquare(square) : click(square))
         }}
       /></div>

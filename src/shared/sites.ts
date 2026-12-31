@@ -1,12 +1,11 @@
 // What ChessLab knows about the person's accounts on chess sites. Only public games and ratings are read, and only when they ask.
 import type { GameRecord } from './api'
+import { PACES, type Pace, type Site } from './game-words'
 
-export type Site = 'chesscom' | 'lichess'
+export { PACES, type Pace, type Site } from './game-words'
+
 export const SITES: Site[] = ['chesscom', 'lichess']
 export const SITE_NAMES: Record<Site | 'pgn', string> = { chesscom: 'Chess.com', lichess: 'Lichess', pgn: 'PGN' }
-/** Paces, in the order they are listed. Chess.com's daily games are Lichess's correspondence games. */
-export const PACES = ['Bullet', 'Blitz', 'Rapid', 'Classical', 'Daily'] as const
-export type Pace = (typeof PACES)[number]
 export interface SiteRating { pace: Pace; rating: number; best?: number; games?: number; /** The site is not sure of it yet. */ rough?: boolean }
 /** Rating over time, oldest first. */
 export interface SiteHistory { pace: Pace; points: Array<[date: string, rating: number]> }

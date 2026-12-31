@@ -2,7 +2,7 @@
 //
 //   node scripts/play-reviewed-games.mjs [--games 180] [--minutes 25] [--file out/reviewed-games.json] [--maia]
 //
-// Adds to out/reviewed-games.json. scripts/fit-game-rating.mjs reads it. Runs at low priority on at most half the cores.
+// Adds to out/reviewed-games.json. scripts/compare-bots.mjs and rate-play.mjs read it. Runs at low priority on at most half the cores.
 import { fork } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
