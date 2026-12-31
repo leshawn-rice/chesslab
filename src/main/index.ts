@@ -255,7 +255,7 @@ function show(file: string): BackupSummary {
 }
 const JSON_FILE = [{ name: 'ChessLab backup', extensions: ['json'] }]
 /** Saves what is there now before it is replaced or cleared. */
-async function keepCopy(before: 'restore' | 'reset'): Promise<{ old: BackupData; copy: string }> {
+async function keepCopy(before: 'restore' | 'reset' | 'undo'): Promise<{ old: BackupData; copy: string }> {
   const now = new Date()
   const old = store.dump()
   const dir = join(app.getPath('userData'), 'backups')
@@ -803,8 +803,11 @@ const handlers: Handlers = {
   }),
   'backup:undo': () => chessSites.once(async () => {
     if (!replaced) throw new Error('There is nothing to undo.')
+    // The undo can come hours later, so what was done since then is kept in a file.
+    const { copy } = await keepCopy('undo')
     swapData(replaced.data)
     replaced = null
+    return { copy }
   }),
   'backup:undoable': () => replaced?.by ?? null,
   'data:reset': (what) => chessSites.once(async () => {

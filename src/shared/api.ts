@@ -260,7 +260,8 @@ export interface ApiMap {
   'backup:unlock': [[password: string], BackupSummary]
   /** Replaces everything with the backup opened last. `copy` is where the old data went, `skipped` names engine bots that have to be added again, `models` model files that have to be chosen again. */
   'backup:restore': [[], { copy: string; skipped: string[]; models: string[] }]
-  'backup:undo': [[], void]
+  /** `copy` is where the data went that was there until the undo. */
+  'backup:undo': [[], { copy: string }]
   /** What backup:undo would undo, until ChessLab closes. */
   'backup:undoable': [[], 'restore' | 'progress' | 'everything' | null]
   /** Clears progress, or everything. Keeps a copy of what was there, and backup:undo brings it back, apart from API keys. */

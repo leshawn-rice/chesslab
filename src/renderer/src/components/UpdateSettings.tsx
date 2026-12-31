@@ -24,7 +24,7 @@ export function UpdateSettings() {
   // Kept, because the answer sends people to Progress and backup first.
   const [{ found, error, busy }, setCheck] = useKept('update', NOTHING)
   const setError = (error: string) => setCheck((now) => ({ ...now, error }))
-  useEffect(() => () => setCheck((now) => (now.busy ? now : { ...now, error: '' })), [setCheck])
+  useEffect(() => () => setCheck((now) => (now.busy ? now : now.found?.newer.length ? { ...now, error: '' } : NOTHING)), [setCheck])
   useEffect(() => { api('update:version').then(setMine, () => undefined) }, [])
   const check = async () => {
     setCheck({ ...NOTHING, busy: true })
