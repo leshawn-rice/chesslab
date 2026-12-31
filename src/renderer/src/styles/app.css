@@ -77,7 +77,8 @@ button.card:hover, a.card:hover { border-color: var(--border-strong); }
 button.card.stack, a.card.stack, .card.row { display: flex; }
 .card.selected, .card.selected:hover { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
 .setup { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-.setup > .card { position: sticky; top: 8px; }
+/* It stays in view beside a long list. In a short window it scrolls by itself, so the start button is never out of reach. */
+.setup > .card { position: sticky; top: 8px; max-height: calc(100vh - var(--titlebar-h) - 16px); overflow-y: auto; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 48px 24px; }
 .empty .art { width: 72px; opacity: 0.85; }
