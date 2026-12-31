@@ -32,7 +32,7 @@ const NOT_A_MOVE = /\b(?:wins?|winning|gets?|getting|gains?|gaining|takes?|takin
 /** A question about something that was done, and who did it: "why did they push that pawn?". "Why did you suggest it?" is about advice. */
 const DONE = /\b(?:(?:did|didn't|have|has|haven't|hasn't) (they|he|she|you|we|white|black|(?:my|the|your) opponent)|(?:did|didn't) (i))\b(?! (?:say|suggest|recommend|mean|want|tell|give|mention|call|think|got|get)\b)/i
 /** Said about a move that was played, not about what to play. */
-const PAST = /\b(?:you|I|they|White|Black|opponent) played\b|\bshould have\b|\bwas (?:better|the best|a|an)\b/
+const PAST = /\b(?:[Yy]ou|I|[Tt]hey|White|Black|opponent) played\b|\bshould have\b|\bwas (?:better|the best|a|an)\b/
 
 /** How many moves into the game the move was that an answer is about, when it is about one that was played. */
 export function pastMove(q: CoachQuestionAsked, answer: string): number | undefined {
@@ -44,11 +44,14 @@ export function pastMove(q: CoachQuestionAsked, answer: string): number | undefi
   const named = [...sansIn(from), ...squaresIn(from)].map(bare)
   if (!numbered && !named.length) return q.aim
   // Both sides can play the same move, such as Nxe5 and Nxe5.
-  const by = /\b(you|I|opponent|White|Black) played\b|\b(your|my|opponent's|White's|Black's) move\b|\bby (?:your )?(you|me|opponent|White|Black)\b/.exec(numbered?.[0] ?? answer)
-  const who = (by?.[1] ?? by?.[2] ?? by?.[3])?.replace(/'s$/, '')
-  const mover = who === 'White' ? 'w' : who === 'Black' ? 'b' : !who || !q.color ? null : who.startsWith('you') ? q.color : other(q.color)
+  // "It is your move" says nothing about who played, so "they played" counts before "your move".
+  const told = numbered?.[0] ?? answer, by = /\b(you|I|they|opponent|White|Black) played\b/i.exec(told) ?? /\b(your|my|opponent's|White's|Black's) move\b|\bby (?:your )?(you|me|opponent|White|Black)\b/i.exec(told)
+  const who = (by?.[1] ?? by?.[2])?.replace(/'s$/, '').toLowerCase()
+  const mover = who === 'white' ? 'w' : who === 'black' ? 'b' : !who || !q.color ? null : who.startsWith('you') ? q.color : other(q.color)
   const fits = (i: number) => !!played[i] && (!mover || played[i].color === mover) && (!numbered || Number(played[i].before.split(' ')[5]) === Number(numbered[1])) && (named.includes(bare(played[i].san)) || (/\bcastl/i.test(from) && played[i].san.startsWith('O-O') && (!q.color || played[i].color === q.color)))
-  return q.moves.length && fits(n - 1) ? n : played.findLastIndex((_, i) => fits(i)) + 1 || undefined
+  // "The most costly was Nxe5 on move 3" names no side. After "where did I go wrong?" it is the player's.
+  const own = numbered && !mover && /\b(?:I|my)\b/i.test(q.question) && !/\b(?:opponent|they|their)\b/i.test(q.question) ? played.findLastIndex((m, i) => m.color === q.color && fits(i)) + 1 : 0
+  return own || (q.moves.length && fits(n - 1) ? n : played.findLastIndex((_, i) => fits(i)) + 1 || undefined)
 }
 /** What was said about the position on the board. Advice from another position no longer holds. */
 const talk = (q: CoachQuestionAsked) => q.earlier.filter((e) => !e.elsewhere)
