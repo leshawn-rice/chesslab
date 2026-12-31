@@ -185,7 +185,7 @@ export interface ApiMap {
   /** The chapters that are exercises, ready to play out. */
   'notebooks:exercises': [[], OwnPosition[]]
   /** Adds every game of a PGN as a chapter. */
-  'notebooks:import': [[{ notebook: string; pgn: string }], { added: number; skipped: number }]
+  'notebooks:import': [[{ notebook: string; pgn: string; /** For a PGN with a single game. */ title?: string }], { added: number; skipped: number; /** The first new chapter. */ first: string }]
   /** Saves a notebook, or one chapter of it, as a PGN file. Gives the file's name, or null when canceled. */
   'notebooks:export': [[{ notebook: string; chapter?: string }], string | null]
   'collections:list': [[], Collection[]]

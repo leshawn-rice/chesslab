@@ -62,7 +62,8 @@ export function chapterFromPgn(pgn: string, fallback: string): Draft {
 }
 /** A chapter as other programs can read it, with its name and the notebook's. */
 export const chapterToPgn = (notebook: string, c: Pick<Chapter, 'title' | 'pgn' | 'flipped'>): string =>
-  withHeaders(c.pgn, { StudyName: notebook, ChapterName: c.title, Orientation: c.flipped ? 'black' : 'white' })
+  // Whether an exercise was played is about the person, not the chapter.
+  withHeaders(c.pgn.replace(/^\[ExercisePlayed "[^"\n]*"\]\n/m, ''), { StudyName: notebook, ChapterName: c.title, Orientation: c.flipped ? 'black' : 'white' })
 /** Adds headers to a PGN that ChessLab wrote. Reading all its moves again would make saving a long notebook slow. */
 function withHeaders(pgn: string, more: Record<string, string>): string {
   const end = pgn.indexOf('\n\n')

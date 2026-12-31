@@ -32,7 +32,7 @@ export function Positions() {
   const list: Array<PracticePosition | OwnPosition> = kind === 'mine' ? own ?? [] : all.filter((p) => p.kind === kind).sort((a, b) => a.level - b.level)
   const status = (p: PracticePosition) => {
     const played = games.filter((g) => g.drill?.id === p.id && g.result !== '*')
-    if (p.goal === 'play') return played.length ? 'Played' : ''
+    if (p.goal === 'play') return played.length || ('played' in p && p.played) ? 'Played' : ''
     return played.some((g) => !g.assisted && reachedGoal(g)) ? 'Done' : played.length ? 'Try again' : ''
   }
   // Start at the first one not done yet.
@@ -52,17 +52,17 @@ export function Positions() {
           <div className="panel-now">
             <h2 className="h3">{pos.title}</h2>
             <p>{pos.brief}</p>
-            <p className="small muted">You play {pos.side === 'white' ? 'White' : 'Black'}. {pos.kind === 'endgame' ? 'Stockfish defends as well as it can.' : `Your opponent is ${rival.bot.name}${rival.rating ? `, about ${rival.rating}` : ''}.`}</p>
-            {pos.kind === 'middlegame' && <Segmented fill label="Difficulty" value={step} onChange={setStep} options={STEPS.map(([l, s]) => [s, l] as const)} />}
-            <button className="btn primary block" onClick={() => startPosition(pos, step).catch((e) => setError(e.message))}>{GOALS[pos.goal]}</button>
-            {mine && <Link className="small start" to={`/notebooks/${mine.notebookId}/${mine.chapter}`}>Change it in {mine.notebook}</Link>}
+            <p className="small muted">You play {pos.side === 'white' ? 'White' : 'Black'}. {mine?.follows ? 'The coach plays the other side and tells you what your notes say.' : pos.kind === 'endgame' ? 'Stockfish defends as well as it can.' : `Your opponent is ${rival.bot.name}${rival.rating ? `, about ${rival.rating}` : ''}.`}</p>
+            {pos.kind === 'middlegame' && !mine?.follows && <Segmented fill label="Difficulty" value={step} onChange={setStep} options={STEPS.map(([l, s]) => [s, l] as const)} />}
+            {mine?.follows ? <Link className="btn primary block" to={`/notebooks/${mine.notebookId}/${mine.chapter}/practice`}>Practice this chapter</Link> : <button className="btn primary block" onClick={() => startPosition(pos, step).catch((e) => setError(e.message))}>{GOALS[pos.goal]}</button>}
+            {mine && <Link className="small start" to={`/notebooks/${mine.notebookId}/${mine.chapter}?tab=exercise`}>Change it in {mine.notebook}</Link>}
           </div>
         )}
         {kind === 'mine' && own?.length === 0 && <div className="panel-body"><h2 className="h3">No exercises of your own yet</h2><p className="muted">Set up any position and save it as an exercise. You can also make one from a chapter in a notebook.</p><Link className="btn primary start" to="/analysis/setup">Set up a position</Link></div>}
         <div ref={picks} {...keys} className="picks" role="group" aria-label="Positions">
           {list.map((p) => (
             <button key={p.id} className="lesson-row" aria-pressed={p === pos} onClick={() => setId(p.id)}>
-              <span className="grow"><b>{p.title}</b><br /><span className="small muted">{GOALS[p.goal]}, {'chapter' in p ? `from ${p.notebook}` : `from about ${p.level}`}</span></span>
+              <span className="grow"><b>{p.title}</b><br /><span className="small muted">{'follows' in p && p.follows ? 'Follow the chapter' : GOALS[p.goal]}, {'chapter' in p ? `from ${p.notebook}` : `from about ${p.level}`}</span></span>
               {status(p) && <span className={`tag ${status(p) === 'Try again' ? 'warn' : 'good'}`}>{status(p)}</span>}
             </button>
           ))}

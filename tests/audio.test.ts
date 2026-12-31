@@ -13,7 +13,10 @@ describe('spoken chess', () => {
     ['1. e4 e5 2. Nf3 Nc6', '‹e4› ‹e5› knight ‹f3› knight ‹c6›'], ['After 12...Nf6 you win.', 'After knight ‹f6› you win.'],
     ['e2e4', '‹e2› to ‹e4›'], ['the a1-h8 diagonal', 'the ‹a1› to ‹h8› diagonal'], ['the a-pawn and e-file', 'the ‹a› pawn and ‹e› file'],
     ['a pawn on a4', 'a pawn on ‹a4›'], ['Nf3! wins', 'knight ‹f3› wins'], ['Was it Nf3?', 'Was it knight ‹f3›?'], ['from +1.0 to -3.0', 'from plus 1 point 0 to minus 3 point 0'],
-    ['**Look** at *this*', 'Look at this'], ['about 1850', 'about 18 50'], ['- one\n- two', 'one. two'], ['rated 1500-2000', 'rated 15 hundred to 2000'], ['Be4 is a move, but Be careful.', 'bishop ‹e4› is a move, but Be careful.']
+    ['**Look** at *this*', 'Look at this'], ['about 1850', 'about 18 50'], ['- one\n- two', 'one. two'], ['rated 1500-2000', 'rated 15 hundred to 2000'], ['Be4 is a move, but Be careful.', 'bishop ‹e4› is a move, but Be careful.'],
+    // As people write them in their notes.
+    ['he can answer ...d7-d6.', 'he can answer ‹d7› to ‹d6›.'], ['the main reply -2... e5 is solid, but2... d6 is fine', 'the main reply, ‹e5› is solid, but ‹d6› is fine'],
+    ['e2 - e4', '‹e2› to ‹e4›'], ['goes4... g4 , or takes with4... xc3 .', 'goes ‹g4› , or takes with takes ‹c3› .'], ['Wait... e4 is better', 'Wait... ‹e4› is better']
   ])('%s', (text, spoken) => expect(speakable(text)).toBe(spoken))
 
   it('spells out the notation of every legal move in many positions', () => {
