@@ -87,6 +87,7 @@ test('the coach gets a model with one button', async () => {
     await box.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(box.getByRole('button', { name: 'Set up the coach' })).toBeVisible()
     await page.evaluate(() => { location.hash = '/coach' })
+    await page.getByRole('link', { name: 'Set up the coach' }).click()
     await expect(box.getByRole('button', { name: 'Set up the coach' })).toBeVisible()
     await snap('page')
     // Turned down once, it does not come back on Home.
