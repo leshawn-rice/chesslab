@@ -1,7 +1,7 @@
 import { canUseModel } from '@shared/bots'
 import { useEffect, useMemo, useState } from 'react'
 import { Chess } from 'chess.js'
-import { describePlan, ideasFor, levelFor, openingChoices, settleSide, sideFor, STYLE_LIMIT, STYLES, type Broad, type Idea, type PlanDraft } from '@shared/plan'
+import { describePlan, ideasFor, levelFor, openingChoices, readHabits, settleSide, sideFor, STYLE_LIMIT, STYLES, withHabits, type Broad, type Habits, type Idea, type PlanDraft } from '@shared/plan'
 import { setUp, type PracticeContent } from '@shared/practice'
 import { api } from '../api'
 import { useDrill } from '../drill'
@@ -12,10 +12,10 @@ const NOTHING: PlanDraft = { opening: null, position: null, color: null, style: 
 
 /** Sets up a game with the coach, from a request in plain words or from the lists. */
 export function PlanGame() {
-  const { bots, games, settings } = useApp()
+  const { bots, games, settings, setSetting } = useApp()
   const { start, myRating } = useDrill()
   const [practice, setPractice] = useState<PracticeContent | null>(null)
-  const [draft, setDraft] = useState(NOTHING)
+  const [draft, setDraft] = useState(() => withHabits(NOTHING, readHabits(settings.coachGame)))
   const [request, setRequest] = useState('')
   const [busy, setBusy] = useState(false)
   const [remark, setRemark] = useState('')
@@ -29,10 +29,13 @@ export function PlanGame() {
   if (!practice) return error ? <div className="note bad" role="alert">{error}</div> : null
 
   const usual = Math.round(Math.min(2200, Math.max(400, myRating)) / 100) * 100
+  const habits = readHabits(settings.coachGame)
   const level = levelFor(draft, usual)
   const side = sideFor(draft, choices, practice)
   const says = describePlan(draft, choices, practice, usual)
   const change = (d: Partial<PlanDraft>) => { setDraft({ ...draft, ...d }); if ('opening' in d) { setRemark(''); setMore([]); setOffers([]) } }
+  /** A choice made with the controls is there again next time. */
+  const choose = (h: Partial<Habits>) => { change(h); setSetting('coachGame', JSON.stringify({ ...habits, ...h })).catch((e) => setError((e as Error).message)) }
   const recent = games.flatMap((g) => g.plan?.opening ?? g.drill?.id ?? [])
   const ideas = (kind: Exclude<Broad, 'weakness'>, rating = usual, color = draft.color) => ideasFor(kind, practice, choices, rating, recent, color)
   /** What the player loses the most by, as a kind of game. */
@@ -49,20 +52,20 @@ export function PlanGame() {
       const matched = r && (r.broad || r.draft.opening || r.draft.position || r.draft.style || r.draft.level || r.draft.color || r.harder)
       const without = r?.missing && `I do not have the ${r.missing.replace(/\b[a-z]/g, (c) => c.toUpperCase())}.`
       if (!matched) {
-        setDraft(NOTHING)
+        setDraft(withHabits(NOTHING, habits))
         setOffers([ideas('opening', usual, null)[0], ideas('middlegame', usual, null)[0], ideas('endgame', usual, null)[0]])
         setRemark('I could not tell what to practice from that. Would one of these do?')
         return
       }
-      const level = r.draft.level ?? (r.harder ? Math.min(2200, Math.max(400, usual + r.harder * 300)) : null)
+      const level = r.draft.level ?? (r.harder ? Math.min(2200, Math.max(400, (habits.level ?? usual) + r.harder * 300)) : null)
       if (!r.broad) {
-        setDraft({ ...r.draft, level })
+        setDraft(withHabits({ ...r.draft, level }, habits))
         setRemark(without ? `${without} This is the closest I can do.` : r.exact ? '' : 'I do not have exactly that. This is the closest I can do.')
         return
       }
       const kind = r.broad === 'weakness' ? await weakest() : r.broad
       const [first, ...rest] = ideas(kind, level ?? usual, r.draft.color)
-      setDraft({ ...r.draft, level, opening: first.opening, position: first.position })
+      setDraft(withHabits({ ...r.draft, level, opening: first.opening, position: first.position }, habits))
       setMore(rest)
       setRemark(without ? `${without} How about this instead?` : r.broad === 'weakness' ? (kind === 'any' ? 'I have not seen enough of your games to know your weak spots yet, so I picked something for your level.' : `Your games say ${{ opening: 'openings', middlegame: 'middlegames', endgame: 'endgames', tactics: 'sharp positions' }[kind]} need the most work.`) : 'I picked something that suits your level.')
     } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
@@ -90,7 +93,7 @@ export function PlanGame() {
       )}
       <div className="plan-fields">
         <label className="field">Practice
-          <select value={draft.position ? `p:${draft.position}` : draft.opening ? `o:${draft.opening}` : ''} onChange={(e) => { const v = e.target.value; change({ opening: v.startsWith('o:') ? v.slice(2) : null, position: v.startsWith('p:') ? v.slice(2) : null, color: draft.color === 'random' ? 'random' : null }) }}>
+          <select value={draft.position ? `p:${draft.position}` : draft.opening ? `o:${draft.opening}` : ''} onChange={(e) => { const v = e.target.value; const picked = { opening: v.startsWith('o:') ? v.slice(2) : null, position: v.startsWith('p:') ? v.slice(2) : null }; change({ ...picked, color: withHabits({ ...NOTHING, ...picked }, habits).color }) }}>
             <option value="">A normal game</option>
             <optgroup label="Openings">{choices.map((c) => <option key={c.name} value={`o:${c.name}`}>{c.name}</option>)}</optgroup>
             <optgroup label="Middlegames">{positions('middlegame')}</optgroup>
@@ -98,15 +101,15 @@ export function PlanGame() {
           </select>
         </label>
         <label className="field">How the coach plays
-          <select value={draft.style ?? ''} onChange={(e) => change({ style: (e.target.value || null) as PlanDraft['style'] })}>
+          <select value={draft.style ?? ''} onChange={(e) => choose({ style: (e.target.value || null) as PlanDraft['style'] })}>
             <option value="">No special style</option>
             {STYLES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         <label className="field"><span className="row"><span className="grow">Coach’s level</span><b className="num">{level}</b></span>
-          <input type="range" aria-label="Coach’s level" min={400} max={draft.style ? STYLE_LIMIT : 2200} step={draft.style ? 50 : 100} value={level} onChange={(e) => change({ level: Number(e.target.value) })} />
+          <input type="range" aria-label="Coach’s level" min={400} max={draft.style ? STYLE_LIMIT : 2200} step={draft.style ? 50 : 100} value={level} onChange={(e) => { const n = Number(e.target.value); choose({ level: n === usual ? null : n }) }} />
         </label>
-        {!draft.position && <div className="field">You play<Segmented fill label="You play" value={side} onChange={(c) => change({ color: c })} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} /></div>}
+        {!draft.position && <div className="field">You play<Segmented fill label="You play" value={side} onChange={(c) => choose({ color: c })} options={[['w', 'White'], ['b', 'Black'], ['random', 'Random']]} /></div>}
       </div>
       {draft.style && <p className="small faint">With a style, the coach plays at up to {STYLE_LIMIT}.</p>}
       {error && <div className="note bad" role="alert">{error}</div>}

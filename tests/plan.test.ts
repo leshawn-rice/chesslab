@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Chess } from 'chess.js'
 import { BUILT_IN_BOTS, coachOpponent, type Bot } from '@shared/bots'
 import { leftOpening, momentOf, plainRest } from '@shared/coach'
-import { bookView, describePlan, ideasFor, openingChoices, planMove, planPrompt, readPlan, settleSide, sideFor, SUGGESTED, type PlanDraft } from '@shared/plan'
+import { bookView, describePlan, ideasFor, openingChoices, planMove, planPrompt, readHabits, readPlan, settleSide, sideFor, SUGGESTED, withHabits, type PlanDraft } from '@shared/plan'
 import { loadPractice } from '../src/main/content'
 
 const practice = loadPractice('content')
@@ -90,6 +90,17 @@ describe('coach game plans', () => {
     expect(readPlan('{"opening":"Italian Game","color":"random","exact":true}', 'x', choices, practice)?.draft.color).toBe('random')
   })
 
+  it('remembers the last choices, and leaves an opening the side it belongs to', () => {
+    const h = readHabits('{"color":"b","style":"attack","level":1200}')
+    expect(h).toEqual({ color: 'b', style: 'attack', level: 1200 })
+    expect(withHabits(none, h)).toMatchObject(h)
+    expect(sideFor(withHabits({ ...none, opening: 'Italian Game' }, h), choices, practice)).toBe('w')
+    expect(withHabits({ ...none, opening: 'Italian Game' }, { ...h, color: 'random' }).color).toBe('random')
+    expect(withHabits({ ...none, position: 'dragon-black' }, { ...h, color: 'random' }).color).toBeNull()
+    expect(withHabits({ ...none, color: 'w', style: 'trade', level: 900 }, h)).toMatchObject({ color: 'w', style: 'trade', level: 900 })
+    expect(withHabits({ ...none, level: 2100 }, h)).toMatchObject({ level: 2100, style: null })
+    for (const bad of [undefined, '', '[]', 'null', '{"color":"green","level":9000}']) expect(readHabits(bad)).toEqual({ color: null, style: null, level: null })
+  })
   it('describes the game that the plan starts', () => {
     expect(describePlan({ ...none, opening: 'Caro-Kann Defense' }, choices, practice, 900)).toBe("We'll play the Caro-Kann Defense, and you have Black. I'll play at about 900. It starts 1. e4 c6 2. d4 d5.")
     expect(describePlan({ ...none, style: 'attack', level: 2000 }, choices, practice, 900)).toContain('about 1950, going for your king')
