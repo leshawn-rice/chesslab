@@ -3,7 +3,7 @@
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import type { CoachView, Moment } from './coach'
-import { capital, gainOf, ideasOf, nameFor, other, passed, threatOn, type Naming } from './facts'
+import { capital, gainOf, ideasOf, list, nameFor, other, passed, threatOn, type Naming } from './facts'
 import { phaseOf } from './insights'
 import { motifsOf, pinnedBy } from './motifs'
 import type { Evaluation } from './review'
@@ -56,7 +56,7 @@ function pinIn(fens: string[], pinned: Color): { on: Square; by: Square; g: Ches
  * A tactic that starts at once and wins something, with the moves that show it. Pieces left hanging and defenders that are drawn
  * away are told from the board elsewhere, because their names are wrong too often.
  */
-function tactic(fen: string, e: Evaluation, last: { to: string; captured: boolean } | null): { motif: Named; what: string; line: string; held: (theirs: Naming, by: Naming) => string } | null {
+export function tactic(fen: string, e: Evaluation, last: { to: string; captured: boolean } | null): { motif: Named; what: string; line: string; held: (theirs: Naming, by: Naming) => string } | null {
   if (!e.line || e.line.length < 3) return null
   const start = e.line.slice(0, 3), won = winningMotifs(fen, e, last ?? undefined), early = motifsOf(fen, start, last ?? undefined)
   const motif = (['fork', 'skewer', 'discovered', 'trapped', 'pin'] as const).find((x) => won.includes(x) && early.includes(x))
@@ -166,7 +166,7 @@ function even(fen: string, line: string[] | undefined): boolean {
   })
 }
 /** Material that a line wins within its first moves, beyond what it has to make up for, and the moves that show it. */
-function follow(fen: string, line: string[] | undefined, owed: number): { line: string; what: string; points: number; /** Set when it only makes up for material that was lost before. */ back: string; later: string } | null {
+export function follow(fen: string, line: string[] | undefined, owed: number): { line: string; /** Every move up to there, such as "Nf3, Bg5 and Bxd8". */ moves: string; what: string; points: number; /** Set when it only makes up for material that was lost before. */ back: string; later: string } | null {
   if (!line || line.length < 3 || lineWins(fen, line) <= owed) return null
   const g = new Chess(fen), me = g.turn(), sans: string[] = []
   let sum = -owed
@@ -181,7 +181,7 @@ function follow(fen: string, line: string[] | undefined, owed: number): { line: 
     // What the other side takes right back is not won yet.
     if (points < sum || (won[i + 1] ?? sum) < points || (sans.length < 2 && lineWins(fen, line) - owed > sum)) continue
     // A long line is hard to follow in a sentence, so only its first move is named.
-    return { line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, back: ahead(fen) - owed <= -points ? 'back ' : '', later: sans.length > 5 ? ' a few moves later' : '' }
+    return { moves: list(sans), line: sans.length > 5 || sans.length === 1 ? sans[0] : `${sans[0]}, then ${sans.length === 3 ? `${sans[1]} and ${sans[2]}` : sans.slice(1, -1).join(', ') + ` and ${sans.at(-1)}`},`, what: points === 1 ? 'a pawn' : points === 2 ? 'the value of two pawns' : points === 3 ? 'the value of a knight or bishop' : points === 5 ? 'the value of a rook' : 'a lot of material', points, back: ahead(fen) - owed <= -points ? 'back ' : '', later: sans.length > 5 ? ' a few moves later' : '' }
   }
   return null
 }

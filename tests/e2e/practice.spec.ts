@@ -54,7 +54,7 @@ test('a mistake from the game can be fixed, and is then done for the day', async
   await move('g4', 'd7')
   await expect(page.getByText('That is not it.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Show answer' }).click()
-  await expect(page.getByText(/was the strongest move/)).toBeVisible()
+  await expect(page.getByTestId('why')).toContainText(/was the strongest move\.It .*You played Qxd7/)
   await shot('practice-mistake')
 })
 

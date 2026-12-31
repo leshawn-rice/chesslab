@@ -7,6 +7,7 @@ What is new in each version. The Release workflow puts the part about a version 
 In progress.
 
 - The gauntlet, under Play: eight opponents who play like people, one after the other. Each has openings of its own and one kind of mistake that keeps coming back, such as leaving pieces unprotected or playing endgames badly. Beat one with White and with Black to get to the next. After a game you see how often the typical mistake came up and whether you punished it, with a lesson and puzzles about it.
+- When you practice mistakes from your own games, the answer now says what the strongest move does before it says what went wrong with yours. The coach's voice does the same.
 
 ## 0.12.0
 

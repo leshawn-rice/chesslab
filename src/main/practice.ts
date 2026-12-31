@@ -1,6 +1,7 @@
 // Turns stored games and answers into a report and practice sessions.
+import { Chess, type Move } from 'chess.js'
 import type { GameRecord, How, PracticeReport, Puzzle, SessionItem, SessionMode } from '@shared/api'
-import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings } from '@shared/insights'
+import { AREAS, buildInsights, dayStreak, importedNames, myColor, studyGame, studyStamp, type Area, type GameFindings, type Slip } from '@shared/insights'
 import { buildGoals, playedGames, type Goals } from '@shared/goals'
 import { after, worthThinking, type Problem } from '@shared/calculate'
 import { OWN } from '@shared/exercise'
@@ -8,7 +9,7 @@ import { FEWEST_PIECES, isDiscovery, MOST_PIECES } from '@shared/drills'
 import { doubleMove, learn, rivalGames, viewDouble, viewRival, type DoubleView, type Habits } from '@shared/double'
 import { type OpeningCourse, cardId, type PracticePosition } from '@shared/practice'
 import { buildStats, type Days, type Stats } from '@shared/stats'
-import { hasLines } from '@shared/review'
+import { hasLines, withRepetition } from '@shared/review'
 import { reportOn, type RepReport } from '@shared/rep-report'
 import { isMine, type Side } from '@shared/repertoire'
 import { openingResults, type OpeningResult, type PlayedGame } from '@shared/results'
@@ -19,6 +20,7 @@ import { readPlacement } from '@shared/placement'
 import { firstOf, planWeek, readWeek, viewWeek, type WeekChange, type WeekFacts, type WeekView } from '@shared/week'
 import { ownStarts, pickStart, reportOf, setStarts, sparOf, stepOf, subjectOf, type SparReport, type SparView } from '@shared/spar'
 import { ratingHistory } from '@shared/rating'
+import { whyBetter, type Why } from '@shared/why-better'
 import type { Store } from './store'
 
 /** What a game shows. Errors from a damaged game are caught here, so that practice and statistics still work. */
@@ -27,6 +29,17 @@ function findingsOf(game: GameRecord, color: 'w' | 'b'): GameFindings {
     const none = () => ({ moves: 0, loss: 0 })
     return { accuracy: null, slips: [], lossByPhase: { opening: none(), middlegame: none(), endgame: none() }, wasWinning: false, afterOpening: null, chances: [], gifts: [], endgame: { kinds: {}, ahead: null } }
   }
+}
+
+type Mistake = Extract<SessionItem, { kind: 'mistake' }>
+/** Why the better move was better. A damaged game still says what is known about the mistake. */
+function whyOf(game: GameRecord, slip: Slip): Why {
+  try {
+    const evals = withRepetition(game.startFen, game.moves, game.evals!), g = new Chess(game.startFen)
+    let came: Move | null = null
+    for (const m of game.moves.slice(0, slip.ply)) came = g.move(m)
+    return whyBetter({ fen: slip.fen, uci: slip.uci, bestUci: slip.bestUci, came, was: evals[slip.ply], now: evals[slip.ply + 1] })
+  } catch { return { best: '', yours: `You played ${slip.san}. ${slip.what}` } }
 }
 
 /** Enough games to show a pattern, and recent enough to match how the person plays now. */
@@ -98,7 +111,7 @@ export class Trainer {
   }
 
   /** Big mistakes ready to try, worst first. Pass every game, because old mistakes come back too. */
-  private mistakes(studied: Studied[], least = 20): Extract<SessionItem, { kind: 'mistake' }>[] {
+  private mistakes(studied: Studied[], least = 20): Omit<Mistake, 'why'>[] {
     const cards = this.store.cards()
     const now = this.now().toISOString()
     return studied.flatMap(({ game, color, found }) => found.slips
@@ -233,13 +246,19 @@ export class Trainer {
     return out.length ? out : first.map((theme) => ({ theme, why: 'A good place to start' }))
   }
 
+  /** Adds why the better move is better. Only for the mistakes that are asked, because each one takes a few milliseconds. */
+  private explained(list: Omit<Mistake, 'why'>[]): Mistake[] {
+    const games = new Map(this.look().everything.map((x) => [x.game.id, x.game]))
+    return list.map((m) => ({ ...m, why: whyOf(games.get(m.gameId)!, m.slip) }))
+  }
+
   session(mode: SessionMode, area?: Area, detail?: DetailKey): SessionItem[] {
     const { studied, everything } = this.look()
     // A narrow subject has few examples, so smaller mistakes count as well.
-    if (mode === 'gifts') return this.mistakes(everything, 10).filter((m) => m.slip.gift).slice(0, 10)
+    if (mode === 'gifts') return this.explained(this.mistakes(everything, 10).filter((m) => m.slip.gift).slice(0, 10))
     if (detail) {
       const { label, theme } = describeDetail(detail)
-      const items: SessionItem[] = this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, !theme ? 10 : detail.startsWith('allowed') ? 7 : 4)
+      const items: SessionItem[] = this.explained(this.mistakes(everything, 10).filter((m) => m.slip.details.includes(detail)).slice(0, !theme ? 10 : detail.startsWith('allowed') ? 7 : 4))
       const used = new Set<string>()
       while (theme && items.length < 10) {
         const puzzle = this.store.nextPuzzle(this.puzzles().filter((p) => !used.has(p.id)), { theme }, this.random)
@@ -250,12 +269,12 @@ export class Trainer {
       return items
     }
     const own = this.mistakes(everything).filter((m) => !area || m.slip.area === area)
-    if (mode === 'mistakes') return own.slice(0, 10)
+    if (mode === 'mistakes') return this.explained(own.slice(0, 10))
     const items: SessionItem[] = []
     const used = new Set<string>()
     const add = (p: Puzzle | null, why: string, review: boolean) => { if (p && !used.has(p.id)) { used.add(p.id); items.push({ kind: 'puzzle', puzzle: p, why, review }) } }
     if (mode === 'daily') {
-      items.push(...own.slice(0, 3))
+      items.push(...this.explained(own.slice(0, 3)))
       for (const p of this.store.duePuzzles(this.puzzles()).slice(0, 3)) add(p, 'You missed this one before', true)
     }
     const themes = this.weakThemes(studied, area)
