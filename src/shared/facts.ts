@@ -145,10 +145,10 @@ export function whyBad(m: { fenBefore: string; fenAfter: string; san: string; co
     const mate = m.was.mate !== undefined && Math.sign(m.was.mate) === (m.color === 'w' ? 1 : -1) ? Math.abs(m.was.mate) : 0
     if (m.label === 'missed' && mate > 1) ideas.unshift(`forces checkmate in ${mate} moves`)
     const g2 = new Chess(m.fenBefore), best = g2.move(m.bestSan)
-    if (lost && !best.captured && best.from === lost.square && !ideas.some((i) => i.startsWith('moves'))) ideas.push(`moves ${me.own} ${NAMES[best.piece]} away`)
+    if (lost && !best.captured && best.from === lost.square && !ideas.some((i) => i.startsWith('moves'))) ideas.push(`moves ${v.colors ? me.has : me.own} ${NAMES[best.piece]} away`)
     else if (lost && best.from !== lost.square) {
       const p = g2.get(lost.square as Square), square = p && p.color === m.color ? lost.square : null
-      if (square && square !== best.to && !threatOn(g2, square) && !ideas.some((i) => i.endsWith(square))) ideas.push(`keeps ${me.own} ${NAMES[p!.type]} on ${square} safe`)
+      if (square && square !== best.to && !threatOn(g2, square) && !ideas.some((i) => i.endsWith(square))) ideas.push(`keeps ${v.colors ? me.has : me.own} ${NAMES[p!.type]} on ${square} safe`)
     }
     out.push(`${m.bestSan} was better${ideas.length ? `: it ${list(ideas)}` : ''}.`)
   }
