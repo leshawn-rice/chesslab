@@ -55,6 +55,7 @@ export const wordFor = (question: string) => (/^\W*((is|are|was|were) there|was|
 
 /** How many moves into the game the move in question was. In a game with the coach, "that" is the player's own move, because the comments are about those. */
 export function askedAbout(q: CoachQuestionAsked): number {
+  if (q.aim) return q.aim
   const g = new Chess(q.startFen)
   const played = q.moves.map((m) => g.move(m))
   const plain = (s: string) => s.replace(/[+#?!]/g, '')

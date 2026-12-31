@@ -89,6 +89,8 @@ test('what an older version saved is still there after an update', async () => {
       db.prepare('INSERT INTO repertoire VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run('white', key, 'e2e4', 'e4', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq -', 'Go', 0, 0)
       db.prepare('INSERT INTO sites VALUES (?, ?)').run('lichess', JSON.stringify({ site: 'lichess', username: 'QuietKnight', from: 1, through: 2, checkedAt: at, ratings: [], history: [] }))
       db.prepare('INSERT INTO rivals VALUES (?, ?)').run('rival:a', JSON.stringify({ id: 'rival:a', name: 'A', site: 'pgn', at, games: [{ color: 'w', moves: ['e2e4'], result: '1-0', at, rating: null }] }))
+      // Sharing stays off, and this one is marked as skipped, so nothing goes to the real server.
+      db.prepare('INSERT INTO shared VALUES (?, ?, ?, ?)').run('old-game', 'skipped', at, '')
       db.close()
       const rows = rowsOf(file)
       // Findings are worked out again from the games, so they may be missing. Everything else has to have something to lose.

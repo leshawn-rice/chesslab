@@ -20,9 +20,9 @@ permissions: {}
 
 # The version that is updated here, with the checksums that GitHub shows for its files.
 env:
-  OLD: 0.10.0
-  OLD_EXE: e1315bcb685ab1cc1db5788764375d42afb95ef6acbeb451cf251c6f1f1b73b8
-  OLD_DEB: 1cf4970aae4e2d69b1cf4e45e3e0e37aede3cc844a3018c5b4c45526425cc9fe
+  OLD: 0.11.0
+  OLD_EXE: a81e64c5009a7149a7dec92eb1515755a5830c68120299acb15b969ff2bf4c4d
+  OLD_DEB: d08fab16cf27b0c4b50b0289f19b1ced5aff8606de387fae7625bb905d8f1236
   # How long the app is kept open and busy in one test.
   CHESSLAB_LONG: 15
 

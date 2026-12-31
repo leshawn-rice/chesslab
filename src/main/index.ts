@@ -18,7 +18,7 @@ import { answerNow, asksHere, judgment } from '@shared/ask'
 import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
-import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView, type Moment } from '@shared/coach'
+import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachQuestionAsked, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
 import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
 import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
@@ -30,6 +30,8 @@ import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
 import { ideasOf, list } from '@shared/facts'
+import { gameTopic, plainQuestion } from '@shared/game-answers'
+import { compareMoves, goOn, meaning, pastMove } from '@shared/talk'
 import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
@@ -469,13 +471,25 @@ const handlers: Handlers = {
     aim++
     const g = new Chess(q.startFen)
     for (const m of q.moves) g.move(m)
-    const asked = { ...q, question: q.question.slice(0, 500) }
+    let asked: CoachQuestionAsked = { ...q, question: q.question.slice(0, 500), aim: undefined }
+    const tools = { look, among: (fen: string, moves: string[]) => bots.among(fen, moves), several: (fen: string) => bots.several(fen) }
     // Most questions need no model.
     const checked = fromLessons(asked.question, knowledge())
     const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
     if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
-    const own = await answerNow(asked, { look, among: (fen, moves) => bots.among(fen, moves), known: () => !!checked })
-    if (own) return { text: await withVoice(own), by: 'checked' }
+    // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
+    const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000) : null)
+    // The move an answer was about can be further on in the game than the position on the board.
+    if (meant?.aim && q.game && meant.aim > q.moves.length) {
+      q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
+      asked = { ...asked, moves: q.moves, evals: undefined }
+      for (const m of q.moves.slice(g.history().length)) g.move(m)
+    }
+    const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
+    if (compared) return { text: await withVoice(compared), by: 'checked' }
+    if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
+    const own = await answerNow(asked, { ...tools, known: () => !!checked })
+    if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
     if (checked && !tied(asked.question)) return lesson()
     const now = await look(g.fen())
     const n = askedAbout(asked)
@@ -484,7 +498,11 @@ const handlers: Handlers = {
     const a = answerFor(asked, q.evals?.[1] ?? now, last)
     // Someone who asks why a move of theirs was bad also gets something to take along.
     const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string, by: SaidBy = 'checked') => ({ by, ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) })
+    const say = async (text: string, by: SaidBy = 'checked') => {
+      const more = last && !a.general ? await goOn(asked, text, n, look) : text
+      if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
+      return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
+    }
     // The model would only guess.
     const open = a.general ? null : await judgment(asked, look)
     if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
