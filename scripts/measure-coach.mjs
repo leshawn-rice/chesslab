@@ -7,14 +7,12 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const MODEL = resolve(process.argv[2]), CPU = process.argv.includes('--cpu')
-await build({
-  stdin: { contents: `export * from './src/shared/coach.ts'; export { planPrompt, readPlan, openingChoices } from './src/shared/plan.ts'; export { loadPractice } from './src/main/content.ts'; export { LlamaServer } from './src/main/llama.ts'; export { chat } from './src/main/llm.ts'`, resolveDir: process.cwd() },
-  outfile: 'out/measure-coach.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error'
-})
+writeFileSync('out/measure-coach-parts.ts', `export * from '../src/shared/coach.ts'; export { planPrompt, readPlan, openingChoices } from '../src/shared/plan.ts'; export { loadPractice } from '../src/main/content.ts'; export { LlamaServer } from '../src/main/llama.ts'; export { chat } from '../src/main/llm.ts'`)
+await bundle('out/measure-coach-parts.ts', 'out/measure-coach.mjs')
 const { momentOf, worthWords, commentPrompt, leadOf, afterLead, tidy, staysOnFacts, planPrompt, readPlan, openingChoices, loadPractice, LlamaServer, chat } = await import('../out/measure-coach.mjs')
 
 /** The same choices on every run. */

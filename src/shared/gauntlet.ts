@@ -4,7 +4,7 @@ import { Chess } from 'chess.js'
 import type { GameRecord } from './api'
 import type { HumanBot } from './bots'
 import { AHEAD, BEHIND, type Failing, type HumanLevel, type OwnOpening } from './human'
-import { points, studyGame, type Slip } from './insights'
+import { phaseOf, points, studyGame, type Slip } from './insights'
 import type { Placement } from './placement'
 import { ratingHistory } from './rating'
 import { winChance } from './review'
@@ -112,13 +112,11 @@ export const counts = (g: Played): boolean => inGauntlet(g.botId) && g.result !=
 export interface Standing { id: string; /** Won with each color. */ w: boolean; b: boolean; past: boolean; /** Whether it can be played yet. */ open: boolean; games: number }
 export interface Run { standings: Standing[]; /** The first opponent, chosen by the person's rating before their first game here. */ first: number; /** Who comes next, or null once everyone from the first on is beaten. */ next: number | null }
 
-/** Where someone stands. `games` may be in any order. */
-export function runOf(games: Played[], placement?: Placement | null): Run {
-  const order = [...games].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), begun = order.findIndex((g) => inGauntlet(g.botId))
-  // Later games must not move the start, or somebody could jump over an opponent by gaining rating.
-  const before = begun < 0 ? order : order.slice(0, begun), known = placement && (begun < 0 || placement.at <= order[begun].createdAt) ? placement : null
-  const rating = ratingHistory(before, known).at(-1)!
-  const first = GAUNTLET.reduce((best, b, i) => (Math.abs(b.rating - rating) < Math.abs(GAUNTLET[best].rating - rating) ? i : best), 0)
+/** Where someone stands. `games` may be in any order. `began` is the opponent they started with, which is saved with the first game: later games
+ * and placements change the rating, and must not move the start. */
+export function runOf(games: Played[], placement?: Placement | null, began?: string): Run {
+  const order = [...games].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), rating = ratingHistory(order, placement).at(-1)!, saved = GAUNTLET.findIndex((b) => b.id === began)
+  const first = saved >= 0 ? saved : GAUNTLET.reduce((best, b, i) => (Math.abs(b.rating - rating) < Math.abs(GAUNTLET[best].rating - rating) ? i : best), 0)
   const standings = GAUNTLET.map((b): Standing => {
     const mine = order.filter((g) => g.botId === b.id && counts(g)), won = (c: 'w' | 'b') => mine.some((g) => g.playerColor === c && points(g as GameRecord, c) === 1)
     return { id: b.id, w: won('w'), b: won('b'), past: won('w') && won('b'), open: false, games: mine.length }
@@ -130,17 +128,25 @@ export function runOf(games: Played[], placement?: Placement | null): Run {
 /** The color to play next against an opponent: the one that is still missing. */
 export const colorFor = (s: Standing): 'w' | 'b' => (s.w && !s.b ? 'b' : 'w')
 
-export interface Moment { ply: number; number: string; san: string; what: string; /** Whether the person's answer kept what the mistake gave them. */ punished: boolean }
+export interface Moment { ply: number; number: string; san: string; what: string; /** Whether the person's answer kept what the mistake gave them, or null when the game ended with the mistake. */ punished: boolean | null }
 export interface GauntletReport { id: string; name: string; mistake: string; /** The bot's own moves in the game. */ moves: number; /** Its typical mistakes. */ typical: Moment[]; /** How many other mistakes it made. */ others: number; text: string; good: boolean }
 
-const home = (fen: string, color: 'w' | 'b') => { const k = new Chess(fen).findPiece({ type: 'k', color })[0]; return 'de'.includes(k[0]) }
-/** Whether a mistake is the kind that this bot keeps making. `slip` is seen from the bot's side. */
-export function isTypical(failing: Failing, slip: Slip, color: 'w' | 'b'): boolean {
+/** Whether a king still stands in the center while there are enough pieces to attack it. */
+export const inCenter = (fen: string, color: 'w' | 'b'): boolean => phaseOf(fen) !== 'endgame' && /^[de][1278]$/.test(new Chess(fen).findPiece({ type: 'k', color })[0])
+/** Whether the best answers to a mistake go for the king: one of the first three gives check. */
+function chased(slip: Slip, answers: string[]): boolean {
+  const g = new Chess(slip.fen)
+  g.move(slip.uci)
+  return answers.slice(0, 5).some((uci, i) => { const m = g.move(uci); return i % 2 === 0 && /[+#]$/.test(m.san) })
+}
+/** Whether a mistake is the kind that this bot keeps making. `slip` is seen from the bot's side, and `answers` is the best line after it. */
+export function isTypical(failing: Failing, slip: Slip, color: 'w' | 'b', answers: string[] = []): boolean {
   const chance = color === 'w' ? winChance(slip.before) : 100 - winChance(slip.before)
   if (failing === 'ahead') return chance >= AHEAD
   if (failing === 'behind') return chance <= BEHIND
   if (failing === 'endgame') return slip.phase === 'endgame'
-  if (failing === 'king') return home(slip.fen, color)
+  // A piece that was simply left hanging has nothing to do with the king.
+  if (failing === 'king') return inCenter(slip.fen, color) && !slip.details.includes('allowed:hanging') && chased(slip, answers)
   return slip.details.includes(`allowed:${failing}`)
 }
 
@@ -151,11 +157,12 @@ export function gauntletReport(g: GameRecord): GauntletReport | null {
   if (!bot || g.result === '*' || g.evals?.length !== g.moves.length + 1) return null
   const color = g.playerColor === 'w' ? 'b' : 'w', { slips, lossByPhase } = studyGame(g, color), mine = studyGame(g, g.playerColor)
   const missed = new Set(mine.slips.map((s) => s.ply))
-  const typical = slips.filter((s) => isTypical(bot.level.failing, s, color)).map((s): Moment => ({
-    ply: s.ply, number: `${s.fen.split(' ')[5]}${color === 'w' ? '.' : '...'}`, san: s.san, what: `${s.bestSan} was better.`, punished: s.ply + 1 < g.moves.length && !missed.has(s.ply + 1)
+  const typical = slips.filter((s) => isTypical(bot.level.failing, s, color, g.evals![s.ply + 1].line)).map((s): Moment => ({
+    ply: s.ply, number: `${s.fen.split(' ')[5]}${color === 'w' ? '.' : '...'}`, san: s.san, what: `${s.bestSan} was better.`, punished: s.ply + 1 < g.moves.length ? !missed.has(s.ply + 1) : null
   }))
-  const hit = typical.filter((m) => m.punished).length
+  const hit = typical.filter((m) => m.punished).length, answered = typical.filter((m) => m.punished !== null).length, n = typical.length
   const text = !typical.length ? `${bot.name} did not make the usual mistake in this game.`
-    : `It happened ${times(typical.length)}, and you ${hit === typical.length ? `punished it${hit > 1 ? ' every time' : ''}` : hit ? `punished it ${times(hit)}` : 'let it go'}.`
-  return { id: bot.id, name: bot.name, mistake: bot.mistake, moves: Object.values(lossByPhase).reduce((a, p) => a + p.moves, 0), typical, others: slips.length - typical.length, text, good: hit > 0 && hit === typical.length }
+    : !answered ? 'It happened once, and the game ended with it.'
+    : `It happened ${times(n)}, and you ${hit === answered ? `punished it${hit > 1 && hit === n ? ' every time' : ''}` : hit ? `punished it ${times(hit)}` : 'let it go'}.`
+  return { id: bot.id, name: bot.name, mistake: bot.mistake, moves: Object.values(lossByPhase).reduce((a, p) => a + p.moves, 0), typical, others: slips.length - typical.length, text, good: hit > 0 && hit === answered }
 }

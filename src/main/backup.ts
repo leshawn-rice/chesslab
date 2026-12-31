@@ -18,7 +18,7 @@ const count = z.number().int().min(0)
 const flag = z.number().int().min(0).max(1)
 const move = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)
 /** A new setting has to be listed here, or this does not compile. */
-const SETTINGS: Record<Exclude<keyof Settings, 'coachAlone' | 'sharing'>, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, textSize: true, coachUrl: true, coachModel: true, coachOffer: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, weekPlan: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true, offline: true }
+const SETTINGS: Record<Exclude<keyof Settings, 'coachAlone' | 'sharing'>, true> = { theme: true, board: true, pieces: true, coordinates: true, motion: true, textSize: true, coachUrl: true, coachModel: true, coachOffer: true, llamaModels: true, puzzleRating: true, playerName: true, placement: true, weekPlan: true, gauntlet: true, sound: true, soundVolume: true, voiceOn: true, voice: true, voiceVolume: true, voiceSpeed: true, voiceAuto: true, coachVoice: true, analysis: true, offline: true }
 
 // Loose, so that fields added to games later are kept.
 const Game = z.looseObject({
@@ -162,7 +162,7 @@ export function modelsToChoose({ settings: saved, bots }: Pick<BackupData, 'sett
 export function cleared(d: BackupData, what: 'progress' | 'everything', now: Date): BackupData {
   const none = { games: [], damaged: [], lessons: [], puzzles: [], attempts: [], cards: [], scores: [], lines: [], repertoire: [], sites: [], collections: [], notebooks: [], reviews: [], rivals: [], reports: [] }
   if (what === 'everything') return { ...none, settings: {}, bots: [] }
-  const { puzzleRating: _p, playerName: _n, weekPlan: _w, placement, ...settings } = d.settings
+  const { puzzleRating: _p, playerName: _n, weekPlan: _w, gauntlet: _g, placement, ...settings } = d.settings
   // Without its rating, the placement only says that the person has been asked before.
   if (placement) settings.placement = JSON.stringify({ at: now.toISOString(), known: [], missed: [] })
   return { ...none, settings, bots: d.bots, rivals: d.rivals, damaged: d.damaged.filter((x) => x.table === 'custom_bots' || x.table === 'rivals') }

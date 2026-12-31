@@ -8,12 +8,12 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 setPriority(constants.priority.PRIORITY_LOW)
 const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : Number(process.argv[i + 1]) }
 const files = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !all[i - 1]?.startsWith('--')), count = arg('count', 100), from = arg('from', 60000)
-for (const [f, name] of [['src/shared/motifs.ts', 'motifs'], ['src/shared/weakness.ts', 'weakness'], ['src/main/uci.ts', 'uci']]) await build({ entryPoints: [f], outfile: `out/${name}.mjs`, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+for (const [f, name] of [['src/shared/motifs.ts', 'motifs'], ['src/shared/weakness.ts', 'weakness'], ['src/main/uci.ts', 'uci']]) await bundle(f, `out/${name}.mjs`)
 const { motifsOf, defenderIn } = await import('../out/motifs.mjs'), { lineWins } = await import('../out/weakness.mjs'), { UciEngine } = await import('../out/uci.mjs')
 
 const cases = { puzzles: [], games: [] }

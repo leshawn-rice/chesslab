@@ -5,7 +5,7 @@ import { Chess } from 'chess.js'
 import { BOOK_FROM, BUILT_IN_BOTS } from '@shared/bots'
 import { chooseMove, positionKey, type HouseLevel } from '@shared/engine'
 import { GAUNTLET } from '@shared/gauntlet'
-import { ownMove, type HumanLevel, type Repertoire } from '@shared/human'
+import { ownMove, RULES, type HumanLevel, type Repertoire } from '@shared/human'
 import { bookMove } from '@shared/openings'
 import { CHECKMATE, type Evaluation } from '@shared/review'
 import { askFor, samplePolicy } from '@shared/maia'
@@ -24,8 +24,8 @@ export const PLAYERS: Player[] = [
   // Maia at the ratings the app offers, asked the way the app asks.
   ...[1200, 1300, 1400, 1500, 1600].map((r): Player => ({ key: `maia3-app-${r}`, id: `maia3-app-${r}`, kind: 'maia', start: askFor(r, MAIA3_SEEN) })),
   { key: `helper ${JSON.stringify([HELPER])}`, id: 'helper', kind: 'helper', start: 0, level: HELPER },
-  // The opponents in the gauntlet. Their openings are long, so the key only has a short code for them.
-  ...GAUNTLET.map((b): Player => ({ key: `${b.id} ${JSON.stringify(b.level)} ${createHash('sha256').update(JSON.stringify(b.own)).digest('hex').slice(0, 8)}`, id: b.id, kind: 'human', start: b.rating, human: b.level, own: b.own })),
+  // The opponents in the gauntlet. Their openings are long, so the key only has a short code for them and the rules.
+  ...GAUNTLET.map((b): Player => ({ key: `${b.id} ${JSON.stringify(b.level)} ${createHash('sha256').update(JSON.stringify([RULES, b.own])).digest('hex').slice(0, 8)}`, id: b.id, kind: 'human', start: b.rating, human: b.level, own: b.own })),
   // Levels to try out before a bot gets them: BOTS='[{"key":"try-1","id":"try-1","kind":"house","start":1500,"level":{…}}]'
   ...(JSON.parse(process.env.BOTS ?? '[]') as Player[])
 ]

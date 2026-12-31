@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -17,7 +17,7 @@ const target = arg('games', 180), until = Date.now() + arg('minutes', 25) * 6000
 const named = process.argv.indexOf('--file')
 const FILE = named < 0 ? 'out/reviewed-games.json' : process.argv[named + 1], MAIA = process.argv.includes('--maia')
 mkdirSync('out', { recursive: true })
-await build({ entryPoints: ['scripts/measure-player.ts'], outfile: 'out/measure-player.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': join(root, 'src/shared') }, logLevel: 'error' })
+await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
 // Maia needs many threads and its strength is less sure, so it stays out unless asked for. Then every game has a Maia in it.
 const players = PLAYERS.filter((p) => MAIA || p.kind !== 'maia')

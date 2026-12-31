@@ -41,7 +41,7 @@ export function Play() {
   const opponents = useRef<HTMLDivElement>(null)
   const keys = useArrows(opponents)
   const rating = botRating(bot, ratings[bot.id])
-  const at = runOf(games, readPlacement(settings.placement)).next
+  const at = runOf(games, readPlacement(settings.placement), settings.gauntlet).next
   const open = games.find((g) => g.result === '*' && g.botId !== 'imported')
 
   const start = async () => {

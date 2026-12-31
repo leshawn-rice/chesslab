@@ -6,14 +6,14 @@
 // --of names the version whose bots were measured, when it is not the one in package.json.
 // The measurements come from measure-bots.mjs and measure-positions.mjs. Results of bots whose settings have changed since are left out.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 import { fit, ranges } from './elo.mjs'
 import { expand, mean, mid, pack, rater, winChance } from './rate-play.mjs'
 
 const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), PACE = arg('pace', 'rapid'), SAVED = 'scripts/bot-benchmark.json'
-await build({ entryPoints: ['scripts/measure-player.ts'], outfile: 'out/measure-player.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
-await build({ entryPoints: ['src/shared/bots.ts'], outfile: 'out/bots.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
+await bundle('src/shared/bots.ts', 'out/bots.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs'), { BUILT_IN_BOTS } = await import('../out/bots.mjs')
 const players = PLAYERS.filter((p) => p.kind !== 'helper' && (p.kind !== 'maia' || p.id.startsWith('maia3-app')))
 const nameOf = (p) => (p.kind === 'house' ? BUILT_IN_BOTS.find((b) => b.id === p.id).name : p.kind === 'maia' ? `Maia at ${p.id.split('-').at(-1)}` : `Stockfish at ${p.start}`)

@@ -10,9 +10,9 @@ import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { Worker } from 'node:worker_threads'
 import { createZstdDecompress } from 'node:zlib'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
-await build({ entryPoints: ['src/shared/puzzles.ts'], outfile: 'out/puzzles.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+await bundle('src/shared/puzzles.ts', 'out/puzzles.mjs')
 const { PUZZLE_OPENINGS, readPuzzles, writePuzzle } = await import('../out/puzzles.mjs')
 
 const URL_ = 'https://database.lichess.org/lichess_db_puzzle.csv.zst'

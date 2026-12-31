@@ -6,11 +6,11 @@
 import { createReadStream } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const from = Number(arg('from', 0)), count = Number(arg('count', 20000)), plies = Number(arg('plies', 99)), show = arg('show', '')
-await build({ entryPoints: ['src/shared/motifs.ts'], outfile: 'out/motifs.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', logLevel: 'error' })
+await bundle('src/shared/motifs.ts', 'out/motifs.mjs')
 const { MOTIFS, motifsOf } = await import('../out/motifs.mjs')
 const ALSO = { discovered: ['discoveredAttack', 'discoveredCheck', 'doubleCheck'] }
 const tally = Object.fromEntries(Object.keys(MOTIFS).map((m) => [m, { both: 0, only: 0, missed: 0 }]))

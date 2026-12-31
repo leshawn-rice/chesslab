@@ -17,7 +17,7 @@ import { availableParallelism } from 'node:os'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 import { Chess } from 'chess.js'
 import { startCrew } from './crew.mjs'
 import { fit, Network, ranges } from './elo.mjs'
@@ -34,7 +34,6 @@ const FILE = arg('file', 'out/bot-games.json'), STOP = 'out/stop-measuring', WIT
 
 mkdirSync('out', { recursive: true })
 rmSync(STOP, { force: true })
-const bundle = (entry, outfile) => build({ entryPoints: [entry], outfile, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': join(root, 'src/shared') }, logLevel: 'error' })
 await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
 const players = PLAYERS.filter((p) => (p.kind !== 'helper' || WITHIN) && (p.kind !== 'maia' || (process.argv.includes('--maia') && p.id.startsWith('maia3-app'))) && (p.kind !== 'human' || GAUNTLET))

@@ -4,7 +4,8 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import type { GameRecord } from '@shared/api'
 import { BUILT_IN_BOTS, PORTRAITS, SHARED_BOTS } from '@shared/bots'
-import { colorFor, FACES, GAUNTLET, gauntletReport, runOf } from '@shared/gauntlet'
+import { colorFor, FACES, GAUNTLET, gauntletReport, inCenter, isTypical, runOf } from '@shared/gauntlet'
+import type { Slip } from '@shared/insights'
 import { huntMove, ownMove, pickHuman, weigh, type HumanLevel } from '@shared/human'
 import { humanMove } from '../src/main/maia'
 
@@ -126,10 +127,11 @@ describe('getting through', () => {
     const run = runOf([game('benny', 'w', '0-1'), game('benny', 'w', '1/2-1/2'), game('benny', 'w', '1-0', { assisted: true }), game('benny', 'b', '0-1', { drill }), game('benny', 'b', '*')])
     expect(run.standings[0]).toMatchObject({ w: false, b: false, games: 2 })
   })
-  it('keeps the start where it was, however the rating changes later', () => {
+  it('keeps the saved start, however the rating changes later', () => {
     const wins = Array.from({ length: 40 }, () => game('soren', 'w', '1-0', { botRating: 2150 }))
     expect(runOf(wins).first).toBeGreaterThan(4)
-    expect(runOf([game('benny', 'w', '1-0', { createdAt: '2025-12-31T00:00:00Z' }), ...wins])).toMatchObject({ first: 0, next: 0 })
+    expect(runOf(wins, null, 'cleo')).toMatchObject({ first: 1, next: 1 })
+    expect(runOf([], null, 'someone')).toMatchObject({ first: 0, next: 0 })
   })
   it('ends once everyone from the start on is beaten', () => {
     expect(runOf(GAUNTLET.flatMap((b) => [game(b.id, 'w', '1-0'), game(b.id, 'b', '0-1')])).next).toBeNull()
@@ -148,6 +150,20 @@ describe('the report on a game', () => {
     expect(hit.typical).toMatchObject([{ ply: 4, number: '3.', san: 'Nc3', punished: true }])
     expect(hit).toMatchObject({ good: true, text: 'It happened once, and you punished it.' })
     expect(missed).toMatchObject({ good: false, text: 'It happened once, and you let it go.' })
+  })
+  it('does not say that a mistake which ended the game was let go', () => {
+    const g = left('c8g4'), end = { ...g, moves: g.moves.slice(0, 5), evals: g.evals!.slice(0, 6) }
+    expect(gauntletReport(end)).toMatchObject({ good: false, typical: [{ punished: null }], text: 'It happened once, and the game ended with it.' })
+  })
+  it('blames the king in the center only when the punishment goes for it', () => {
+    const slip = (fen: string, uci: string, details: Slip['details'] = []) => ({ fen, uci, details, phase: 'opening', before: { cp: 0, best: null } }) as unknown as Slip
+    // After ...f6 the queen's check on h5 is the point.
+    const open = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2'
+    expect(isTypical('king', slip(open, 'f7f6'), 'b', ['f3e5', 'f6e5', 'd1h5'])).toBe(true)
+    expect(isTypical('king', slip(open, 'f7f6'), 'b', ['b1c3', 'b8c6'])).toBe(false)
+    expect(isTypical('king', slip(open, 'f7f6', ['allowed:hanging']), 'b', ['f3e5', 'f6e5', 'd1h5'])).toBe(false)
+    expect(inCenter('8/5p2/4k3/8/8/4K3/5P2/8 b - - 0 40', 'b')).toBe(false)
+    expect(inCenter('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQ1RK1 b - - 0 6', 'b')).toBe(false)
   })
   it('needs a finished and analyzed game against one of them', () => {
     expect(gauntletReport({ ...left('c8g4'), evals: null })).toBeNull()

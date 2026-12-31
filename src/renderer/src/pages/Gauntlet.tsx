@@ -31,10 +31,10 @@ function Study({ bot }: { bot: Opponent }) {
 }
 
 function Ladder() {
-  const { games, settings, reloadGames } = useApp()
+  const { games, settings, setSetting, reloadGames } = useApp()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const run = runOf(games, readPlacement(settings.placement))
+  const run = runOf(games, readPlacement(settings.placement), settings.gauntlet)
   const asked = GAUNTLET.findIndex((b) => b.id === params.get('with'))
   const at = asked >= 0 ? asked : run.next ?? GAUNTLET.length - 1
   const bot = GAUNTLET[at], standing = run.standings[at]
@@ -55,6 +55,7 @@ function Ladder() {
       clock, timeLeft: clock && [clock.minutes * 60000, clock.minutes * 60000], assisted: false, evals: null
     }
     try {
+      if (!settings.gauntlet) await setSetting('gauntlet', GAUNTLET[run.first].id)
       await api('games:save', game)
       await reloadGames()
       navigate(`/game/${game.id}`)
@@ -123,7 +124,7 @@ function Result({ id }: { id: string }) {
   }, [id, over, reloadGames])
 
   if (!over) return <div className="page"><Empty title={game ? 'This game is not over yet' : 'That game does not exist'}><Link className="btn" to={game ? `/game/${id}` : '/gauntlet'}>{game ? 'Back to the game' : 'Gauntlet'}</Link></Empty></div>
-  const run = runOf(games, readPlacement(settings.placement)), i = GAUNTLET.findIndex((b) => b.id === game.botId), bot = GAUNTLET[i], s = run.standings[i]
+  const run = runOf(games, readPlacement(settings.placement), settings.gauntlet), i = GAUNTLET.findIndex((b) => b.id === game.botId), bot = GAUNTLET[i], s = run.standings[i]
   const next = run.next === null ? null : GAUNTLET[run.next]
   return (
     <div className="page">
@@ -144,7 +145,7 @@ function Result({ id }: { id: string }) {
         <section className="card stack" data-testid="gauntlet-report">
           <h2>{report.mistake}</h2>
           <div className={`note ${report.good ? 'good' : 'info'}`} role="status">{report.text}</div>
-          {report.typical.length > 0 && <ul>{report.typical.map((m) => <li key={m.ply}><b className="num">{m.number} {m.san}</b> {m.what} {m.punished ? 'You made use of it.' : 'You let it go.'}</li>)}</ul>}
+          {report.typical.length > 0 && <ul>{report.typical.map((m) => <li key={m.ply}><b className="num">{m.number} {m.san}</b> {m.what} {m.punished === null ? 'The game ended with it.' : m.punished ? 'You made use of it.' : 'You let it go.'}</li>)}</ul>}
           <p className="muted">{bot.beat}</p>
           <Study bot={bot} />
         </section>

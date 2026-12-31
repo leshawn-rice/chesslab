@@ -43,6 +43,8 @@ export const COSTLY = 10
 const inMood = (failing: Failing, fen: string, chance: number) => (failing === 'ahead' ? chance >= AHEAD : failing === 'behind' ? chance <= BEHIND : failing === 'endgame' && phaseOf(fen) === 'endgame')
 
 const BLIND: Failing[] = ['hanging', 'fork', 'pin', 'backRank']
+/** Goes up by one when the rules below change how a bot plays. The scripts that measure bots then start over. */
+export const RULES = 2
 /** Moves that Maia finds less likely than this are never played. */
 const RARE = 0.005
 const MOST = 12
@@ -82,16 +84,19 @@ export function weigh(policy: { uci: string; p: number }[], fens: string[], leve
     const u = b.make(m)
     try { return past.has(b.key()) ? 0 : -search(depth - 1, -INF, -alpha, 1) } finally { b.unmake(m, u) }
   }
-  /** The best of all moves, looking a little deeper each time. */
-  const best = (depth: number): Move | null => {
-    let order = b.legal()
-    for (let d = 1; d <= depth && order.length > 1; d++) {
-      let top = -INF
-      const worth = new Map<Move, number>()
-      for (const m of order) { const v = look(m, d, top === -INF ? -INF : top - 1); worth.set(m, v); top = Math.max(top, v) }
-      order = [...order].sort((x, y) => worth.get(y)! - worth.get(x)!)
-    }
-    return order[0] ?? null
+  /** The best of all moves and its value, looking a little deeper each time. When it runs out of positions, what it found so far counts. */
+  const best = (depth: number): { m: Move; v: number } | null => {
+    let order = b.legal(), found: { m: Move; v: number } | null = null
+    try {
+      for (let d = 1; d <= depth && order.length; d++) {
+        let top = -INF
+        const worth = new Map<Move, number>()
+        for (const m of order) { const v = look(m, d, top === -INF ? -INF : top - 1); worth.set(m, v); top = Math.max(top, v) }
+        order = [...order].sort((x, y) => worth.get(y)! - worth.get(x)!)
+        found = { m: order[0], v: worth.get(order[0])! }
+      }
+    } catch (e) { if (!(e instanceof Halt)) throw e }
+    return found
   }
 
   const likely = policy.filter((m) => m.p >= RARE && legal.has(m.uci)).slice(0, MOST)
@@ -104,29 +109,33 @@ export function weigh(policy: { uci: string; p: number }[], fens: string[], leve
       for (const { uci } of likely) next.set(uci, look(legal.get(uci)!, d))
       scores = next
     }
-    const top = best(level.depth), uci = top && moveToUci(top)
-    if (uci && level.sees) {
-      const known = likely.find((m) => m.uci === uci)
-      if (!known) { likely.push({ uci, p: level.sees }); scores.set(uci, look(top, level.depth)) }
-      else if (known.p < level.sees) likely[likely.indexOf(known)] = { uci, p: level.sees }
-    }
   } catch (e) { if (!(e instanceof Halt)) throw e }
+  clock.left = level.nodes
+  const seen = level.sees ? best(level.depth) : null
+  if (seen) {
+    const uci = moveToUci(seen.m), at = likely.findIndex((m) => m.uci === uci)
+    if (at < 0) { likely.push({ uci, p: level.sees }); scores.set(uci, seen.v) }
+    else if (likely[at].p < level.sees) likely[at] = { uci, p: level.sees }
+  }
 
   const known = likely.filter((m) => scores.has(m.uci))
   // With no time to look at anything, it plays what comes to mind.
   if (!known.length) return likely.map(({ uci, p }) => ({ uci, p, chance: 50, loss: 0, into: [], weight: p }))
   const chances = known.map((m) => winChance({ cp: scores.get(m.uci)!, best: null })), top = Math.max(...chances)
   const care = level.care * (inMood(level.failing, fen, top) ? level.much : 1), blind = BLIND.includes(level.failing)
-  clock.left = level.nodes
   return known.map(({ uci, p }, i) => {
     const m = legal.get(uci)!, loss = top - chances[i]
     let into: Motif[] = []
     if (blind && loss >= COSTLY) {
-      const move = new Chess(fen).move(uci), line: string[] = [], made: [Move, ReturnType<Board['make']>][] = []
-      try {
-        made.push([m, b.make(m)])
-        while (line.length < PUNISHMENT) { const r = best(level.depth - 1); if (!r) break; line.push(moveToUci(r)); made.push([r, b.make(r)]) }
-      } catch (e) { if (!(e instanceof Halt)) throw e } finally { for (const [x, u] of made.reverse()) b.unmake(x, u) }
+      const move = new Chess(fen).move(uci), line: string[] = [], made: [Move, ReturnType<Board['make']>][] = [[m, b.make(m)]]
+      while (line.length < PUNISHMENT) {
+        clock.left = level.nodes / PUNISHMENT
+        const r = best(level.depth - 1)?.m
+        if (!r) break
+        line.push(moveToUci(r))
+        made.push([r, b.make(r)])
+      }
+      for (const [x, u] of made.reverse()) b.unmake(x, u)
       into = motifsOf(move.after, line, { to: move.to, captured: !!move.captured })
     }
     const unseen = into.includes(level.failing as Motif)

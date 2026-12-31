@@ -9,7 +9,7 @@ import { fork } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 process.chdir(root)
@@ -17,7 +17,6 @@ const arg = (name, or) => { const i = process.argv.indexOf(`--${name}`); return 
 const named = process.argv.indexOf('--file'), FILE = named < 0 ? 'out/sparring.json' : process.argv[named + 1]
 const EACH = arg('games', 60), until = Date.now() + arg('minutes', 30) * 60000
 mkdirSync('out', { recursive: true })
-const bundle = (from, to) => build({ entryPoints: [from], outfile: to, bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': join(root, 'src/shared') }, logLevel: 'error' })
 await Promise.all([bundle('scripts/measure-player.ts', 'out/measure-player.mjs'), bundle('src/shared/bots.ts', 'out/bots.mjs'), bundle('src/shared/insights.ts', 'out/insights.mjs'), bundle('src/shared/maia.ts', 'out/maia.mjs'), bundle('src/shared/maia3.ts', 'out/maia3.mjs')])
 const { BUILT_IN_BOTS, botNear, coachOpponent } = await import('../out/bots.mjs')
 const { askFor } = await import('../out/maia.mjs')

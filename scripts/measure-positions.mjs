@@ -8,14 +8,14 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { build } from 'esbuild'
+import { bundle } from './bundle.mjs'
 import { Chess } from 'chess.js'
 import { startCrew } from './crew.mjs'
 import { chancesOf, look } from './rate-play.mjs'
 
 const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 const want = Number(arg('positions', 3000)), until = Date.now() + Number(arg('minutes', 120)) * 60000, FILE = arg('file', 'out/places.json'), LOOK = `go depth ${arg('depth', 16)}`
-await build({ entryPoints: ['scripts/measure-player.ts'], outfile: 'out/measure-player.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', alias: { '@shared': './src/shared' }, logLevel: 'error' })
+await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
 const who = PLAYERS.filter((p) => p.kind !== 'helper' && (p.kind !== 'maia' || p.id.startsWith('maia3-app'))).map((p) => p.key)
 
