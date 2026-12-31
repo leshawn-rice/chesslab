@@ -7,7 +7,8 @@
 // how sure the players in between are too, and brings in a helper that fills the gap between Pip and Greta. --games does not matter then. --total stops at that many saved games. --openings starts the games
 // from the first moves of games between people. Each opening is played twice, with colors swapped.
 //
-// --gauntlet measures the opponents in the gauntlet against each other, the other bots and Stockfish, and only those unless --only says otherwise.
+// --gauntlet measures the opponents in the gauntlet against the other bots and Stockfish, and only those unless --only says otherwise. They never
+// play each other: what one does badly can be just what another one steers for, and people do not meet them that way. It cannot be used with --within.
 //
 // Stockfish's own ratings are the fixed points; everything else is fitted to the results. The games
 // are kept in out/bot-games.json, so a later run adds to them. A bot whose settings changed starts over.
@@ -54,13 +55,17 @@ if (lines.length) console.log(`${lines.length} openings`)
 /** Results as [white, black, score for White, opening, seed]. Keys hold the settings, so old settings never mix with new ones. */
 let games = existsSync(FILE) && !process.argv.includes('--fresh') ? JSON.parse(readFileSync(FILE, 'utf8')) : []
 
-const played = (key) => games.reduce((n, [a, b]) => n + (a === key || b === key), 0)
+/** Games that count: both players still have these settings, and they are not both from the gauntlet. */
+const apart = (x, y) => x && y && !(x.kind === 'human' && y.kind === 'human')
+const valid = () => games.filter(([a, b]) => apart(by.get(a), by.get(b)))
+if (GAUNTLET && WITHIN) throw new Error('--gauntlet and --within do not work together.')
 /** How long a game of each pair takes, from the games so far. Until one is over, longer for stronger players. */
 const spent = new Map(), couple = (a, b) => [a, b].sort().join('|')
 const seconds = (x, y) => { const s = spent.get(couple(x.key, y.key)); return s ? s[0] / s[1] : Math.max(0.5, (x.start + y.start) / 400) }
 /** With --within, the games that help most for the time they take, through all the players in between. Otherwise each bot against those nearest to it. */
 function nextPairs() {
-  const r = fit(players, games)
+  const good = valid(), r = fit(players, good), played = new Map()
+  for (const [a, b] of good) for (const k of [a, b]) played.set(k, (played.get(k) ?? 0) + 1)
   const wanted = players.filter((p) => !p.anchor && p.kind !== 'helper' && (only.length ? only.includes(p.id) : !GAUNTLET || p.kind === 'human')), pairs = []
   const add = (p, q) => { const moves = lines[Math.floor(Math.random() * lines.length)]; pairs.push([p.key, q.key, moves], [q.key, p.key, moves]) }
   if (WITHIN) {
@@ -69,8 +74,8 @@ function nextPairs() {
     return pairs
   }
   for (const p of wanted) {
-    if (played(p.key) >= target) continue
-    const near = players.filter((q) => q !== p).sort((a, b) => Math.abs(r.get(a.key) - r.get(p.key)) - Math.abs(r.get(b.key) - r.get(p.key))).slice(0, 5)
+    if ((played.get(p.key) ?? 0) >= target) continue
+    const near = players.filter((q) => q !== p && apart(p, q)).sort((a, b) => Math.abs(r.get(a.key) - r.get(p.key)) - Math.abs(r.get(b.key) - r.get(p.key))).slice(0, 5)
     for (const q of near) add(p, q)
   }
   return pairs
@@ -90,11 +95,10 @@ function finish() {
   if (WITHIN) console.log([...spent].map(([k, [s, n]]) => `${k.split('|').map((x) => x.split(' ')[0]).join(' - ')}: ${(s / n).toFixed(1)} s a game, ${n} games`).join('\n'))
 }
 function report() {
-  const r = fit(players, games), wide = ranges(players, games)
-  const mine = games.filter(([a, b]) => by.has(a) && by.has(b))
+  const mine = valid(), r = fit(players, mine), wide = ranges(players, mine)
   console.log(`\n${mine.length} games\nbot                 rating  +/-  games  now shown`)
   for (const p of [...players].sort((a, b) => r.get(a.key) - r.get(b.key))) {
-    console.log(`${p.id.padEnd(18)} ${String(Math.round(r.get(p.key))).padStart(7)} ${p.anchor ? 'fixed' : String(Math.round(wide.get(p.key))).padStart(4)} ${String(played(p.key)).padStart(6)}  ${p.start}`)
+    console.log(`${p.id.padEnd(18)} ${String(Math.round(r.get(p.key))).padStart(7)} ${p.anchor ? 'fixed' : String(Math.round(wide.get(p.key))).padStart(4)} ${String(mine.filter(([a, b]) => a === p.key || b === p.key).length).padStart(6)}  ${p.start}`)
   }
 }
 process.on('SIGINT', finish)

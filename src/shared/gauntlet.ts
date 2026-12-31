@@ -23,9 +23,10 @@ const o = (name: string, ...lines: string[]): OwnOpening => ({ name, lines })
 const opponent = (id: string, name: string, rating: number, level: Partial<HumanLevel> & Pick<HumanLevel, 'ask' | 'failing' | 'much'>, rest: Omit<Opponent, 'id' | 'name' | 'badge' | 'rating' | 'kind' | 'level'>): Opponent =>
   ({ id, kind: 'human', name, badge: name[0], rating, level: { care: 0.05, sees: 0, depth: 3, nodes: 40000, ...level }, ...rest })
 
-/** From the weakest to the strongest. The ratings were measured on 2026-12-31 in at least 300 games each, to within about 60 points. */
+/** From the weakest to the strongest. The ratings were measured on 2026-12-31 in at least 300 games each
+ * against bots outside the gauntlet, to within about 60 points. */
 export const GAUNTLET: Opponent[] = [
-  opponent('benny', 'Benny', 650, { ask: 700, care: 0.028, failing: 'hanging', much: 0.5 }, {
+  opponent('benny', 'Benny', 550, { ask: 700, care: 0.028, failing: 'hanging', much: 0.5 }, {
     blurb: 'Attacks early and does not look back.',
     habits: ['Puts a bishop on c4 and hopes for an attack on f7', 'Jumps to g5 with his knight when f7 is weak'],
     mistake: 'Leaves pieces unprotected', beat: 'After every move of his, look at each of his pieces and ask what protects it. Sooner or later one of them is free.', lesson: 'wm-safety', theme: 'hangingPiece',
@@ -34,9 +35,9 @@ export const GAUNTLET: Opponent[] = [
       b: [o("King's Pawn Game", 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5', 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6', 'e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6', 'e4 e5 Bc4 Nf6'), o("Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('cleo', 'Cleo', 850, { ask: 750, care: 0.033, failing: 'mate', much: 5 }, {
+  opponent('cleo', 'Cleo', 800, { ask: 650, care: 0.023, failing: 'mate', much: 5 }, {
     blurb: 'Busy with her own plans, and forgets about her king.',
-    habits: ['Leads with the queenside knight', 'Brings her queen out early as Black'],
+    habits: ['Leads with the queenside knight', 'Brings her queen out early when you open with your king pawn'],
     mistake: 'Overlooks threats of checkmate', beat: 'Point your pieces at her king, and look at every check. Watch her back rank most of all: when nothing guards it, a rook or queen there can end the game.', lesson: 'cm-back-rank', theme: 'backRankMate',
     own: {
       w: [o('Vienna Game', 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Nf3 Be7 d4', 'e4 e5 Nc3 Nc6 Bc4 Nf6 d3 Bc5', 'e4 e5 Nc3 Bc5 Nf3 d6 Bc4'), o('Closed Sicilian', 'e4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6', 'e4 c5 Nc3 d6 g3 Nc6 Bg2'), o('French, Classical', 'e4 e6 d4 d5 Nc3 Nf6 e5 Nfd7', 'e4 e6 d4 d5 Nc3 Bb4 e5'), o('Caro-Kann, Two Knights', 'e4 c6 Nc3 d5 Nf3 dxe4 Nxe4'), o('Scandinavian', 'e4 d5 exd5 Qxd5 Nc3 Qa5 d4')],
@@ -63,14 +64,14 @@ export const GAUNTLET: Opponent[] = [
   }),
   opponent('ivan', 'Ivan', 1350, { ask: 1400, care: 0.09, failing: 'lines', much: 8, depth: 4, nodes: 60000 }, {
     blurb: 'Likes slow, clever positions and does not look along the open lines.',
-    habits: ['Opens with his c-pawn instead of a center pawn', 'Starts with a small step to e6 as Black'],
+    habits: ['Opens with his c-pawn instead of a center pawn', 'Answers your king pawn with a small step to e6'],
     mistake: 'Overlooks attacks along lines', beat: 'Put your bishops, rooks and queen on open lines. When two of his pieces, or a piece and his king, stand on the same line, look for a pin, a skewer or a discovered attack.', lesson: 'tp-pin', theme: 'pin',
     own: {
       w: [o('English Opening', 'c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2 Nb6 O-O', 'c4 e5 Nc3 Nc6 g3 g6 Bg2 Bg7 d3 d6', 'c4 c5 Nf3 Nf6 Nc3 Nc6 g3 g6 Bg2 Bg7', 'c4 Nf6 Nc3 e6 Nf3 d5 d4 Be7 Bg5', 'c4 Nf6 Nc3 g6 g3 Bg7 Bg2 O-O', 'c4 e6 Nc3 d5 d4 Nf6 Nf3', 'c4 c6 Nf3 d5 g3', 'c4 d5 cxd5 Qxd5 Nc3')],
       b: [o('French Defense', 'e4 e6 d4 d5 Nc3 Nf6 Bg5 Be7 e5 Nfd7 Bxe7 Qxe7', 'e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6', 'e4 e6 d4 d5 exd5 exd5 Nf3 Nf6 Bd3 Bd6', 'e4 e6 d4 d5 Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6', 'e4 e6 Nf3 d5 exd5 exd5', 'e4 e6 Nf3 d5 e5 c5'), o("Queen's Gambit Declined", 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O', 'd4 d5 c4 e6 Nf3 Nf6 Bg5 Be7', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('mabel', 'Mabel', 1550, { ask: 1800, care: 0.22, failing: 'ahead', much: -0.1, sees: 0.1, depth: 5, nodes: 100000, style: 'trade', taste: 0.4 }, {
+  opponent('mabel', 'Mabel', 1500, { ask: 1800, care: 0.22, failing: 'ahead', much: -0.1, sees: 0.1, depth: 5, nodes: 100000, style: 'trade', taste: 0.4 }, {
     blurb: 'Plays well until she is winning. Then she thinks the work is done.',
     habits: ['Opens the center early and trades pieces', 'Copies your first moves when you open with your king pawn'],
     mistake: 'Gets careless when she is ahead', beat: 'Do not give up when you are behind. Keep pieces on the board, set small problems, and check every move of hers for a gift.', lesson: 'ta-defense', theme: 'equality',
@@ -79,7 +80,7 @@ export const GAUNTLET: Opponent[] = [
       b: [o('Petrov Defense', 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3 Nc6 O-O Be7', 'e4 e5 Nf3 Nf6 d4 Nxe4 Bd3 d5 Nxe5 Nd7', 'e4 e5 Nf3 Nf6 Nc3 Nc6', 'e4 e5 Bc4 Nf6 d3 c6', 'e4 e5 Nc3 Nf6 Bc4 Nc6'), o("Queen's Gambit Accepted", 'd4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6', 'd4 d5 c4 dxc4 e3 Nf6 Bxc4 e6', 'd4 d5 c4 dxc4 e4 e5', 'd4 d5 Bf4 Nf6 e3 e6', 'd4 d5 Nf3 Nf6')]
     }
   }),
-  opponent('kofi', 'Kofi', 1600, { ask: 1900, care: 0.25, failing: 'endgame', much: -0.07, sees: 0.1, depth: 5, nodes: 100000, style: 'active', taste: 0.4 }, {
+  opponent('kofi', 'Kofi', 1700, { ask: 1900, care: 0.25, failing: 'endgame', much: -0.07, sees: 0.1, depth: 5, nodes: 100000, style: 'active', taste: 0.4 }, {
     blurb: 'Knows his openings and is dangerous with many pieces on the board. He has never studied an endgame.',
     habits: ['Plays main lines, and plays them well', 'Puts his pieces where they have the most to do'],
     mistake: 'Plays endgames badly', beat: 'Trade pieces when the trade is fair, above all the queens. Then bring your king out before he does.', lesson: 'pe-king', theme: 'endgame',

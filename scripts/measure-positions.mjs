@@ -17,7 +17,7 @@ const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 
 const want = Number(arg('positions', 3000)), until = Date.now() + Number(arg('minutes', 120)) * 60000, FILE = arg('file', 'out/places.json'), LOOK = `go depth ${arg('depth', 16)}`
 await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
-const who = PLAYERS.filter((p) => p.kind !== 'helper' && (p.kind !== 'maia' || p.id.startsWith('maia3-app'))).map((p) => p.key)
+const who = PLAYERS.filter((p) => p.kind !== 'helper' && p.kind !== 'human' && (p.kind !== 'maia' || p.id.startsWith('maia3-app'))).map((p) => p.key)
 
 const done = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : [], had = new Map(done.map((d) => [d.id, d]))
 let answered = 0

@@ -14,7 +14,7 @@ const shot = async (name: string) => { if (shots) { mkdirSync(shots, { recursive
 const go = async (to: string) => { await page.evaluate((h) => { location.hash = h }, to) }
 const START = new Chess().fen()
 const save = (id: string, more: object) => page.evaluate(([id, startFen, more]) => (window as any).chesslab.invoke('games:save', {
-  id, createdAt: new Date().toISOString(), updatedAt: '', botId: 'benny', botName: 'Benny', botRating: 650, playerColor: 'w', startFen, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: '1-0', ending: 'Benny resigned',
+  id, createdAt: new Date().toISOString(), updatedAt: '', botId: 'benny', botName: 'Benny', botRating: 550, playerColor: 'w', startFen, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], result: '1-0', ending: 'Benny resigned',
   clock: null, timeLeft: null, assisted: false, evals: null, ...(more as object)
 }), [id, START, more] as const)
 
@@ -26,7 +26,7 @@ test.beforeAll(async () => {
   page = await app.firstWindow()
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('pageerror', (e) => problems.push(e.message))
-  await page.evaluate(() => (window as any).chesslab.invoke('placement:save', { at: '2026-12-01T10:00:00Z', rating: 700, puzzleRating: 700, known: [], missed: [] }))
+  await page.evaluate(() => (window as any).chesslab.invoke('placement:save', { at: '2026-12-01T10:00:00Z', rating: 600, puzzleRating: 600, known: [], missed: [] }))
   await page.reload()
 })
 test.afterAll(async () => { await app?.close(); rmSync(profile, { recursive: true, force: true }) })
@@ -52,7 +52,7 @@ test('the opponent answers with an opening of its own, and then thinks for itsel
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByRole('heading', { name: 'Game with Benny' })).toBeVisible()
   await expect(page.getByText('e4', { exact: true }).first()).toBeVisible({ timeout: 20000 })
-  const answer = await page.evaluate(([startFen]) => (window as any).chesslab.invoke('bots:move', { botId: 'benny', startFen, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1', 'g8f6', 'd2d3', 'd7d6', 'b1c3', 'e8g8'], rating: 650 }), [START])
+  const answer = await page.evaluate(([startFen]) => (window as any).chesslab.invoke('bots:move', { botId: 'benny', startFen, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1', 'g8f6', 'd2d3', 'd7d6', 'b1c3', 'e8g8'], rating: 550 }), [START])
   expect(answer.uci).toMatch(/^[a-h][1-8][a-h][1-8]/)
   expect(answer.note).toBeUndefined()
 })

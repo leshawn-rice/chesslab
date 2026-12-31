@@ -20,7 +20,7 @@ mkdirSync('out', { recursive: true })
 await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 const { PLAYERS } = await import('../out/measure-player.mjs')
 // Maia needs many threads and its strength is less sure, so it stays out unless asked for. Then every game has a Maia in it.
-const players = PLAYERS.filter((p) => MAIA || p.kind !== 'maia')
+const players = PLAYERS.filter((p) => p.kind !== 'human' && (MAIA || p.kind !== 'maia'))
 const games = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
 const count = new Map(players.map((p) => [p.id, 0]))
 for (const g of games) for (const id of [g.white, g.black]) count.set(id, (count.get(id) ?? 0) + 1)

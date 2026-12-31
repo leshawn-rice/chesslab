@@ -14,7 +14,9 @@ const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 
 const read = (f) => JSON.parse(readFileSync(f, 'utf8')), PACE = arg('pace', 'rapid'), SAVED = 'scripts/bot-benchmark.json'
 await bundle('scripts/measure-player.ts', 'out/measure-player.mjs')
 await bundle('src/shared/bots.ts', 'out/bots.mjs')
-const { PLAYERS } = await import('../out/measure-player.mjs'), { BUILT_IN_BOTS } = await import('../out/bots.mjs')
+const { PLAYERS: ALL } = await import('../out/measure-player.mjs'), { BUILT_IN_BOTS } = await import('../out/bots.mjs')
+// The opponents in the gauntlet have a page of their own, docs/gauntlet.md.
+const PLAYERS = ALL.filter((p) => p.kind !== 'human')
 const players = PLAYERS.filter((p) => p.kind !== 'helper' && (p.kind !== 'maia' || p.id.startsWith('maia3-app')))
 const nameOf = (p) => (p.kind === 'house' ? BUILT_IN_BOTS.find((b) => b.id === p.id).name : p.kind === 'maia' ? `Maia at ${p.id.split('-').at(-1)}` : `Stockfish at ${p.start}`)
 const shown = (p) => (p.kind === 'maia' ? Number(p.id.split('-').at(-1)) : p.start)
