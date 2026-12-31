@@ -2,6 +2,13 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.12.0
+
+In progress.
+
+- The coach answers the question you ask. "Why isn't it better to move my knight forward?" now compares those moves with the best ones and says what is wrong with them, and "why?" is about what was said before. With a language model it also understands moves that are only described, such as "jump into the middle with it".
+- When another move is as good as the best one, the coach says so.
+
 ## 0.11.0
 
 You can help get the bots' ratings right by sharing your games against them, "Played like" is more accurate, and the installer is smaller.
