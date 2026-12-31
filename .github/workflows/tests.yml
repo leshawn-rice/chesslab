@@ -36,15 +36,15 @@ jobs:
       - run: pipx run --spec 'reuse[charset-normalizer]==6.3.0' reuse lint
 
   maia:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/linux-app-tests'
+    if: github.event_name == 'pull_request'
     uses: ./.github/workflows/maia.yml
     permissions:
       contents: read
 
   # The app as it is built from the source. The installed one is tested in installer.yml, and so is updating it (older.spec.ts).
   app:
+    name: app (${{ matrix.part }})
     needs: maia
-    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
