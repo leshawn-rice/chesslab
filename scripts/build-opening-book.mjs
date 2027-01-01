@@ -1,12 +1,12 @@
 // Builds src/shared/opening-book.json: which opening moves people play, by rating, counted in games from Lichess (CC0, https://database.lichess.org).
 // Usage: node scripts/build-opening-book.mjs <lichess_db_standard_rated_....pgn.zst>...
 // Stockfish then drops moves that throw the game away. No game or player name is kept.
-import { spawn } from 'node:child_process'
 import { createReadStream, writeFileSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { createInterface } from 'node:readline'
 import { createZstdDecompress } from 'node:zlib'
 import { Chess } from 'chess.js'
+import { startStockfish } from './stockfish.mjs'
 
 /** Half-moves counted, and the ratings that split players into three groups. */
 const PLIES = 14, BANDS = [1500, 1800]
@@ -75,14 +75,13 @@ console.log(`${wanted.size} positions to check`)
 
 class Engine {
   constructor() {
-    this.sf = spawn(process.execPath, ['node_modules/stockfish/bin/stockfish-19-lite-single.js'])
-    createInterface({ input: this.sf.stdout }).on('line', (l) => {
+    this.sf = startStockfish((l) => {
       const m = /score (cp|mate) (-?\d+)/.exec(l)
       if (m) this.score = m[1] === 'cp' ? +m[2] : Math.sign(+m[2]) * 10000
       if (l.startsWith('bestmove')) this.done(this.score)
     })
   }
-  look(fen) { return new Promise((r) => { this.done = r; this.sf.stdin.write(`position fen ${fen}\ngo depth ${DEPTH}\n`) }) }
+  look(fen) { return new Promise((r) => { this.done = r; this.sf.send(`position fen ${fen}\ngo depth ${DEPTH}`) }) }
 }
 const scores = new Map()
 const fens = [...new Map([...wanted].flatMap(([key, p]) => [[key, p.fen], ...p.moves.map((m) => [keyOf(m.after), m.after])]))]
@@ -90,7 +89,7 @@ let i = 0
 await Promise.all(Array.from({ length: Math.max(1, cpus().length >> 1) }, async () => {
   const e = new Engine()
   while (i < fens.length) { const [key, fen] = fens[i++]; scores.set(key, await e.look(fen)) }
-  e.sf.kill()
+  e.sf.quit()
 }))
 
 /** Each position is written where it is first reached: { move: [percent in each group, the moves after it] }. */

@@ -8,6 +8,7 @@ import { phaseOf } from './insights'
 import { motifsOf, pinnedBy } from './motifs'
 import { isWeak, type Evaluation } from './review'
 import { lineWins, winningMotifs } from './weakness'
+import { WORTH_IN_ATTACK } from './worth'
 
 export interface Lesson { /** The principle behind it, or empty. */ idea: string; next: string; /** Set when the idea says that something is won, which one more look can test. */ claim?: Claim }
 /** The position after the first move of the line, what the other side's best answer may still win back there, and what to say when it wins back more. */
@@ -21,10 +22,9 @@ export function settle({ claim, ...rest }: Lesson, e: Evaluation | null): Lesson
 }
 function claimOf(fen: string, first: string, owed: number, idea: (san: string) => string): Claim {
   const g = new Chess(fen), x = g.move(first)
-  return { fen: g.fen(), spare: (x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0) - owed - 1, idea: idea(x.san) }
+  return { fen: g.fen(), spare: (x.captured ? WORTH_IN_ATTACK[x.captured] : 0) + (x.promotion ? WORTH_IN_ATTACK[x.promotion] - 1 : 0) - owed - 1, idea: idea(x.san) }
 }
 
-const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const mateFor = (e: { mate?: number }, c: Color) => e.mate !== undefined && Math.sign(e.mate) === (c === 'w' ? 1 : -1)
 
 /** Whether a mate happens along the king's own back row because its own pieces shut it in. */
@@ -92,14 +92,14 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
 
   if (reply?.captured) {
     // What the move itself took counts too, or an even trade would look like a lost piece.
-    const took = moved.captured ? WORTH[moved.captured] : 0, gain = gainOf(m.fenAfter, reply) - took
+    const took = moved.captured ? WORTH_IN_ATTACK[moved.captured] : 0, gain = gainOf(m.fenAfter, reply) - took
     // Nor is anything lost when Stockfish's line wins it back.
     const back = (m.now.line?.length ?? 0) >= 3 && lineWins(m.fenAfter, m.now.line!) <= took
     if (gain > 0 && !back) {
       const lost = NAMES[reply.captured], on = reply.to
       if (reply.isEnPassant()) return { idea: 'A pawn that moves two squares can be taken in passing, as if it had moved only one.', next: 'Before you move a pawn two squares, look for an enemy pawn beside the square where it lands.' }
       if (on === moved.to) {
-        const cheap = WORTH[reply.piece] < WORTH[reply.captured], guards = after.attackers(on, m.color).length
+        const cheap = WORTH_IN_ATTACK[reply.piece] < WORTH_IN_ATTACK[reply.captured], guards = after.attackers(on, m.color).length
         return { idea: `${capital(them.has)} ${NAMES[reply.piece]} was already watching ${on}${cheap ? `, and it is worth less than ${me.has} ${piece}` : guards ? '' : `, and nothing of ${me.has === 'your' ? 'yours' : me.has === 'my' ? 'mine' : me.has} protected it there`}.`, next: 'Before you let go of a piece, look at the square it is going to and ask who can take there. Check enemy pawns first.' }
       }
       const start = new Chess(m.fenBefore), free = passed(m.fenBefore)
@@ -122,7 +122,7 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   const had = tactic(m.fenBefore, m.was, m.came && { to: m.came.to, captured: !!m.came.captured })
   if (had) return { idea: `${capital(me.is)} had ${had.what} here: ${had.line}.${had.held(them, me)}`, next: ADVICE[had.motif].use }
   if (best?.captured && gainOf(m.fenBefore, best) > 0) return missed(m, best, them.has, moved)
-  const took = moved.captured ? WORTH[moved.captured] : 0
+  const took = moved.captured ? WORTH_IN_ATTACK[moved.captured] : 0
   // A line can win something and still be no good, so the score has to agree. Winning back what was lost only has to even things out.
   const sign = m.color === 'w' ? 1 : -1, cp = (e: Evaluation) => (e.mate !== undefined ? Math.sign(e.mate) * 2000 : e.cp) * sign, swing = (cp(m.was) - cp(m.now)) / 100
   const worth = (x: ReturnType<typeof follow>, good: number) => (x && (x.back || good >= 80) ? x : null)
@@ -136,7 +136,7 @@ export function lessonOf(m: Moment, v: CoachView): Lesson | null {
   if (reply && !reply.captured && !'kp'.includes(moved.piece) && after.get(moved.to)) {
     const g = new Chess(m.fenAfter)
     g.move(reply.san)
-    if (g.attackers(moved.to, foe).includes(reply.to) && (WORTH[reply.piece] < WORTH[moved.piece] || !g.attackers(moved.to, m.color).length)) return { idea: `${capital(me.has)} ${piece} can be attacked on ${moved.to} right away, so it has to move again or be protected.`, next: 'Before you move a piece, ask whether a pawn or a smaller piece can attack it on its new square.' }
+    if (g.attackers(moved.to, foe).includes(reply.to) && (WORTH_IN_ATTACK[reply.piece] < WORTH_IN_ATTACK[moved.piece] || !g.attackers(moved.to, m.color).length)) return { idea: `${capital(me.has)} ${piece} can be attacked on ${moved.to} right away, so it has to move again or be protected.`, next: 'Before you move a piece, ask whether a pawn or a smaller piece can attack it on its new square.' }
   }
   if (best?.captured && moved.captured && moved.to === best.to) return missed(m, best, them.has, moved)
   if (best) return plans(m, v, best, me.has, moved)
@@ -152,7 +152,7 @@ function chased(fen: string, line: string[] | undefined): boolean {
 /** Material of the side to move minus the other's. */
 function ahead(fen: string): number {
   const [board, turn] = fen.split(' ')
-  return [...board].reduce((sum, x) => sum + (WORTH[x.toLowerCase() as PieceSymbol] ?? 0) * ((x < 'a') === (turn === 'w') ? 1 : -1), 0)
+  return [...board].reduce((sum, x) => sum + (WORTH_IN_ATTACK[x.toLowerCase() as PieceSymbol] ?? 0) * ((x < 'a') === (turn === 'w') ? 1 : -1), 0)
 }
 /** Whether both sides have taken the same after two moves of a line, and still after four. */
 function even(fen: string, line: string[] | undefined): boolean {
@@ -161,7 +161,7 @@ function even(fen: string, line: string[] | undefined): boolean {
   let sum = 0
   return line.slice(0, 4).every((u, i) => {
     const x = g.move(u)
-    sum += ((x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0)) * (i % 2 ? -1 : 1)
+    sum += ((x.captured ? WORTH_IN_ATTACK[x.captured] : 0) + (x.promotion ? WORTH_IN_ATTACK[x.promotion] - 1 : 0)) * (i % 2 ? -1 : 1)
     return i % 2 === 0 || sum === 0
   })
 }
@@ -170,7 +170,7 @@ export function follow(fen: string, line: string[] | undefined, owed: number): {
   if (!line || line.length < 3 || lineWins(fen, line) <= owed) return null
   const g = new Chess(fen), me = g.turn(), sans: string[] = []
   let sum = -owed
-  const played = line.slice(0, 10).map((uci) => g.move(uci)), won = played.map((x) => (sum += ((x.captured ? WORTH[x.captured] : 0) + (x.promotion ? WORTH[x.promotion] - 1 : 0)) * (x.color === me ? 1 : -1)))
+  const played = line.slice(0, 10).map((uci) => g.move(uci)), won = played.map((x) => (sum += ((x.captured ? WORTH_IN_ATTACK[x.captured] : 0) + (x.promotion ? WORTH_IN_ATTACK[x.promotion] - 1 : 0)) * (x.color === me ? 1 : -1)))
   for (const [i, x] of played.slice(0, 9).entries()) {
     sans.push(x.san)
     sum = won[i]

@@ -2,6 +2,19 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.15.0
+
+The coach repeats itself far less, and it names the opening you are playing.
+
+- The coach has many more ways to open a comment: 15 each for the best and for good moves, and 7 or 9 each for inaccuracies, mistakes, missed wins and blunders. There were three of each. ChessLab records the new lines in the background the first time the coach is open, which takes a few minutes. After that, no line comes back within that many moves.
+- When a move reaches an opening or variation that has a name, the coach says which: "That move opens the Italian Game." It works for openings reached by another order of moves, too. Asked what opening a game is, it knows all 3,000 or so names and not only the best known. The voices say about 30 more names of players and openings the right way.
+- The sidebar no longer shows a number next to Puzzles. It was the number of missed puzzles ready for another try, which is still on Home and in the list on the Puzzles page.
+- Because names are pronounced differently, ChessLab makes its recordings of the coach's voice again. It deletes the old ones once, when it first starts after the update.
+
+You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.15.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.15.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
+
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay. After that, versions before 0.11.0 can no longer open your data.
+
 ## 0.14.0
 
 Playbooks that come with ChessLab, a new Coach page, and reviews that tell you about missed wins.

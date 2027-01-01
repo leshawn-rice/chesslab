@@ -8,13 +8,13 @@ import { CHECKMATE, isWeak, type Evaluation, type Label } from './review'
 export { gainOf }
 import { rolesHold } from './roles'
 import { newWords, sweeping } from './words'
+import { WORTH } from './worth'
 
 /** Who the coach is talking to: the player's side, or null for a game between two other people, and whether the coach is the opponent. */
 export interface Company { color: Color | null; playing: boolean; /** The other side is called White or Black instead of "your opponent". */ colors?: boolean }
 /** The mover, as the coach would call them. */
 export interface Naming { is: string; has: string; to: string; /** For their own things, once they have been named. */ own: string }
 
-const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 export const other = (c: Color): Color => (c === 'w' ? 'b' : 'w')
 export const nameFor = (c: Color, v: Company): Naming => v.color === null ? (c === 'w' ? { is: 'White', has: "White's", to: 'White', own: "White's" } : { is: 'Black', has: "Black's", to: 'Black', own: "Black's" })
   : c === v.color ? { is: 'you', has: 'your', to: 'you', own: 'your' } : v.playing ? { is: 'I', has: 'my', to: 'me', own: 'my' } : v.colors ? { ...nameFor(c, { color: null, playing: false }), own: 'their' } : { is: 'your opponent', has: "your opponent's", to: 'your opponent', own: 'their' }

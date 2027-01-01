@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { readdir, readFile, stat, unlink, utimes, writeFile } from 'node:fs/promises'
 import { cpus } from 'node:os'
 import { join } from 'node:path'
@@ -7,10 +7,13 @@ import { utilityProcess, type UtilityProcess } from 'electron'
 import { VOICES } from '@shared/speech'
 
 const KEEP = 60
+/** What a recording is called. Nothing else in the folder is ever deleted. */
+const RECORDING = /^[0-9a-f]{40}\.pcm$/
+const DROPPED = 'This is no longer needed.'
 /** How much finished speech to keep on disk. The least recently used goes first. A minute takes about 3 MB. */
 const STORE_BYTES = 300 * 1024 * 1024
 /** Raise this when the voice model or the pronunciation changes, so that old recordings are not used. */
-const STORE_VERSION = 1
+const STORE_VERSION = 2
 
 interface Job { key: string; text: string; voice: string; speed: number; /** Made in case it is needed, so anything wanted now goes first. */ ahead: boolean; resolve: (w: Float32Array) => void; reject: (e: Error) => void }
 
@@ -24,8 +27,23 @@ export class VoiceEngine {
   private wanted = new Set<string>()
   private recent = new Map<string, Promise<Float32Array>>()
   private closed = false
+  private stocking = 0
 
-  constructor(private readonly dir: string, private readonly script: string, private readonly store: string) { mkdirSync(store, { recursive: true }) }
+  constructor(private readonly dir: string, private readonly script: string, private readonly store: string) {
+    mkdirSync(store, { recursive: true })
+    void this.clean()
+  }
+  /** Deletes recordings of another version, once. They would never be played again. */
+  private async clean(): Promise<void> {
+    const mark = join(this.store, 'version.txt')
+    try {
+      if (existsSync(mark) && readFileSync(mark, 'utf8') === String(STORE_VERSION)) return
+      // Listed before anything new can be recorded.
+      const old = readdirSync(this.store).filter((f) => RECORDING.test(f))
+      for (const f of old) await unlink(join(this.store, f))
+      writeFileSync(mark, String(STORE_VERSION))
+    } catch { /* Tried again next time. */ }
+  }
 
   warm(voice: string): void {
     if (!this.worker && !this.closed && existsSync(join(this.dir, 'model.onnx'))) this.request('', 'Ready.', voice, 1, false).catch(() => undefined)
@@ -34,7 +52,7 @@ export class VoiceEngine {
   drop(keep: (j: Job) => boolean = (j) => !j.ahead): void {
     const gone = this.queue.filter((j) => !keep(j))
     this.queue = this.queue.filter(keep)
-    for (const j of gone) j.reject(new Error('This is no longer needed.'))
+    for (const j of gone) j.reject(new Error(DROPPED))
   }
 
   /** Gets passages ready, most urgent first, and drops whatever else is waiting. */
@@ -43,6 +61,25 @@ export class VoiceEngine {
     this.drop((j) => !j.ahead && keys.has(j.key))
     for (const p of parts) this.say(p, voice, speed, true).catch(() => undefined)
   }
+  /** Makes lines that will be needed some day, one at a time and only while there is nothing else to say. A newer list takes the place of this one, and an empty one ends it. */
+  async stock(lines: string[], voice: string, speed: number): Promise<void> {
+    const mine = ++this.stocking
+    for (const line of lines) {
+      // What is there counts as used, so that it is not among the first to be deleted when the folder is full.
+      if (this.has(line, voice, speed)) { utimes(this.fileOf(this.keyOf(line, voice, speed)), new Date(), new Date()).catch(() => undefined); continue }
+      while (!this.has(line, voice, speed)) {
+        do await new Promise((r) => setTimeout(r, 250)); while ((this.making || this.queue.length) && mine === this.stocking && !this.closed)
+        if (mine !== this.stocking || this.closed) return
+        const problem = await this.say(line, voice, speed, true).then(() => null, (e: Error) => e)
+        // Something more urgent can push a line out. It gets another turn. When the voice itself fails, the other lines would fail as well.
+        if (!problem) break
+        if (problem.message !== DROPPED) return
+      }
+    }
+  }
+  /** Whether this was made before, so that it can be said at once. */
+  has(line: string, voice: string, speed: number): boolean { return existsSync(this.fileOf(this.keyOf(line, voice, speed))) }
+  private fileOf(key: string): string { return join(this.store, `${createHash('sha1').update(`${STORE_VERSION}|${key}`).digest('hex')}.pcm`) }
   private keyOf(text: string, voice: string, speed: number): string { return `${voice}|${this.rateOf(speed)}|${text}` }
   private rateOf(speed: number): number { return Math.min(1.5, Math.max(0.6, Number(speed) || 1)) }
 
@@ -67,7 +104,7 @@ export class VoiceEngine {
   }
 
   private async fetch(key: string, text: string, voice: string, speed: number, ahead: boolean): Promise<Float32Array> {
-    const file = join(this.store, `${createHash('sha1').update(`${STORE_VERSION}|${key}`).digest('hex')}.pcm`)
+    const file = this.fileOf(key)
     const saved = await readFile(file).catch(() => null)
     if (saved?.length) {
       utimes(file, new Date(), new Date()).catch(() => undefined)
@@ -84,7 +121,7 @@ export class VoiceEngine {
       await writeFile(file, Int16Array.from(wave, (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767)))
       // Checking the size of the folder now and then is enough.
       if (this.stored++ % 50) return
-      const files = await Promise.all((await readdir(this.store)).map(async (f) => { const s = await stat(join(this.store, f)); return { f, size: s.size, at: s.mtimeMs } }))
+      const files = await Promise.all((await readdir(this.store)).filter((f) => RECORDING.test(f)).map(async (f) => { const s = await stat(join(this.store, f)); return { f, size: s.size, at: s.mtimeMs } }))
       let total = files.reduce((n, f) => n + f.size, 0)
       for (const f of files.sort((a, b) => a.at - b.at)) {
         if (total <= STORE_BYTES) break

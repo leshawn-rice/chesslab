@@ -1,5 +1,6 @@
 // Recognizes the features of a position that lessons mention, to check that a position shows what its lesson says.
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
+import { WORTH } from './worth'
 
 type Piece = { type: PieceSymbol; color: Color; square: Square; f: number; r: number }
 const FILES = 'abcdefgh'
@@ -196,7 +197,7 @@ export class Structure {
     return [...FILES].filter((f) => this.open(f)).length >= 2 || ['d', 'e'].every((f) => this.open(f)) ? 'open' : 'between'
   }
   /** Points of the pieces, with a pawn as 1. */
-  material(color: Color) { const v = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }; return this.all.filter((p) => p.color === color).reduce((n, p) => n + v[p.type], 0) }
+  material(color: Color) { return this.all.filter((p) => p.color === color).reduce((n, p) => n + WORTH[p.type], 0) }
 }
 
 const side = (s: string): Color => { if (s !== 'white' && s !== 'black') throw new Error(`"${s}" should be white or black`); return s === 'white' ? 'w' : 'b' }

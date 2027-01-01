@@ -3,6 +3,7 @@ import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'che
 
 import { pinnedBy } from './motifs'
 import type { Pieces } from './position'
+import { WORTH_IN_ATTACK } from './worth'
 
 export type DrillKind = 'threats' | 'pins' | 'visualize'
 export interface DrillQuestion {
@@ -93,7 +94,6 @@ export function threatQuestion(p: Source, random: () => number): DrillQuestion |
   return null
 }
 
-const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 export interface Pin { square: Square; type: PieceSymbol; by: Square; king: Square }
 /** The pieces and pawns of a side that are pinned to their king. */
 export function pinsOf(fen: string, color: Color): Pin[] {
@@ -108,7 +108,7 @@ export interface Discovery { /** The piece in the way. */ square: Square; type: 
 export function discoveriesOf(fen: string): Discovery[] {
   const c = new Chess(fen), me = c.turn(), out: Discovery[] = []
   const leaving = c.moves({ verbose: true })
-  const targets = pieces(c, other(me)).filter((p) => WORTH[p.type] >= 5 && !c.attackers(p.square, me).length)
+  const targets = pieces(c, other(me)).filter((p) => WORTH_IN_ATTACK[p.type] >= 5 && !c.attackers(p.square, me).length)
   for (const target of targets) {
     // By the piece that opens it: what would attack the target. Pieces in the way that cannot leave count too, and so does castling.
     const opened = new Map<Square, Set<Square>>()
@@ -124,7 +124,7 @@ export function discoveriesOf(fen: string): Discovery[] {
     if (!only || rest.length || only[1].size !== 1) continue
     const [square, [by]] = [only[0], [...only[1]]], behind = c.get(by)
     // The piece has to be able to leave the line, not only to move along it.
-    if (behind && WORTH[behind.type] < WORTH[target.type] && !pinnedBy(c, by) && after.some((x) => x.m.from === square && x.by.includes(by))) out.push({ square, type: c.get(square)!.type, by, target: target.square })
+    if (behind && WORTH_IN_ATTACK[behind.type] < WORTH_IN_ATTACK[target.type] && !pinnedBy(c, by) && after.some((x) => x.m.from === square && x.by.includes(by))) out.push({ square, type: c.get(square)!.type, by, target: target.square })
   }
   return out
 }

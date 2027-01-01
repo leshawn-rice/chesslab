@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Lock } from 'lucide-react'
 import { Chess } from 'chess.js'
 import type { GameRecord } from '@shared/api'
-import { colorFor, GAUNTLET, inGauntlet, runOf, type GauntletReport, type Opponent } from '@shared/gauntlet'
+import { colorFor, GAUNTLET, inGauntlet, runOf, type Opponent } from '@shared/gauntlet'
 import { readPlacement } from '@shared/placement'
 import { api } from '../api'
 import { useApp } from '../state'
 import { ClockPicker, type Clock } from '../components/ClockPicker'
 import { useArrows } from '../components/useArrows'
-import { Back, Badge, Bar, Empty, PageHeader, Segmented } from '../components/ui'
+import { CheckingGame, NoReport, useGameReport } from '../components/GameReport'
+import { Back, Badge, PageHeader, Segmented } from '../components/ui'
 import { How, Tip } from '../components/Tips'
 
 /** Eight opponents who play like people, one after the other. */
@@ -113,26 +114,9 @@ function Ladder() {
 }
 
 function Result({ id }: { id: string }) {
-  const { games, settings, reloadGames } = useApp()
-  const game = games.find((g) => g.id === id)
-  const [report, setReport] = useState<GauntletReport | null>(null)
-  const [progress, setProgress] = useState<[number, number]>([0, 1])
-  const [error, setError] = useState('')
-  const over = !!game && game.result !== '*'
-  useEffect(() => {
-    if (!over) return
-    let here = true
-    const off = window.chesslab.onReviewProgress((g, done, total) => { if (g === id && here) setProgress([done, total]) })
-    api('engine:review', id).then(() => api('gauntlet:report', id)).then((r) => {
-      if (!here) return
-      if (r) setReport(r)
-      else setError('This game was not part of the gauntlet.')
-      void reloadGames()
-    }).catch((e) => { if (here) setError((e as Error).message) })
-    return () => { here = false; off() }
-  }, [id, over, reloadGames])
-
-  if (!over) return <div className="page"><Empty title={game ? 'This game is not over yet' : 'That game does not exist'}><Link className="btn" to={game ? `/game/${id}` : '/gauntlet'}>{game ? 'Back to the game' : 'Gauntlet'}</Link></Empty></div>
+  const { games, settings } = useApp()
+  const { game, unfinished, report, progress, error } = useGameReport(id, 'gauntlet:report', 'This game was not part of the gauntlet.')
+  if (!game) return <NoReport game={unfinished} back="/gauntlet" label="Gauntlet" />
   const run = runOf(games, readPlacement(settings.placement), settings.gauntlet), i = GAUNTLET.findIndex((b) => b.id === game.botId), bot = GAUNTLET[i], s = run.standings[i]
   const next = run.next === null ? null : GAUNTLET[run.next]
   return (
@@ -149,7 +133,7 @@ function Result({ id }: { id: string }) {
           </div>
         </section>
       )}
-      {!report && !error && <div className="card stack" role="status"><p className="muted">Stockfish is checking your game.</p><Bar value={progress[0]} max={progress[1]} label="Game check progress" /></div>}
+      {!report && !error && <CheckingGame progress={progress} />}
       {report && bot && (
         <section className="card stack" data-testid="gauntlet-report">
           <h2>{report.mistake}</h2>

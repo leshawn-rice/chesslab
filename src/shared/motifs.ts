@@ -1,6 +1,7 @@
 // Names the tactical idea in a line of moves, from the positions alone.
 // A name is only given when the line shows the idea. scripts/check-motifs.mjs measures how often that is right.
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from 'chess.js'
+import { WORTH_IN_ATTACK } from './worth'
 
 export const MOTIFS = {
   fork: { label: 'Forks', theme: 'fork' },
@@ -15,7 +16,6 @@ export const MOTIFS = {
 } as const
 export type Motif = keyof typeof MOTIFS
 
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w')
 const file = (s: string) => s.charCodeAt(0) - 97
 const rank = (s: string) => Number(s[1]) - 1
@@ -39,7 +39,7 @@ function loose(c: Chess, square: Square): boolean {
   const p = c.get(square)!
   const by = c.attackers(square, other(p.color))
   if (!by.length) return false
-  return !c.attackers(square, p.color).length || by.some((s) => VALUE[c.get(s)!.type] < VALUE[p.type])
+  return !c.attackers(square, p.color).length || by.some((s) => WORTH_IN_ATTACK[c.get(s)!.type] < WORTH_IN_ATTACK[p.type])
 }
 /** The square of the piece that pins this one to its king, or null. */
 export function pinnedBy(c: Chess, square: Square): Square | null {
@@ -72,18 +72,18 @@ function stepsOf(fen: string, line: string[]): Step[] {
 }
 
 /** What the side that starts has won by the end of these moves. */
-const material = (steps: Step[]) => steps.reduce((sum, { move }, i) => sum + (i % 2 ? -1 : 1) * ((move.captured ? VALUE[move.captured] : 0) + (move.promotion ? VALUE[move.promotion] - 1 : 0)), 0)
+const material = (steps: Step[]) => steps.reduce((sum, { move }, i) => sum + (i % 2 ? -1 : 1) * ((move.captured ? WORTH_IN_ATTACK[move.captured] : 0) + (move.promotion ? WORTH_IN_ATTACK[move.promotion] - 1 : 0)), 0)
 
 /** What `color` wins by taking on a square, when both sides take there with their cheapest piece for as long as it pays. */
 function exchange(c: Chess, to: Square, color: Color): number {
   const target = c.get(to)
   // A piece pinned to its king can only take along the line of the pin.
   const free = (s: Square) => { const by = pinnedBy(c, s); return !by || by === to || !!between(c.findPiece({ type: 'k', color })[0], by)?.includes(to) }
-  const from = c.attackers(to, color).filter(free).sort((a, b) => VALUE[c.get(a)!.type] - VALUE[c.get(b)!.type])[0]
+  const from = c.attackers(to, color).filter(free).sort((a, b) => WORTH_IN_ATTACK[c.get(a)!.type] - WORTH_IN_ATTACK[c.get(b)!.type])[0]
   if (!target || !from) return 0
   const piece = c.get(from)!
   c.remove(from); c.remove(to); c.put(piece, to)
-  const won = VALUE[target.type] - exchange(c, to, other(color))
+  const won = WORTH_IN_ATTACK[target.type] - exchange(c, to, other(color))
   c.remove(to); c.put(target, to); c.put(piece, from)
   return Math.max(0, won)
 }
@@ -101,7 +101,7 @@ function worth(c: Chess, move: Move): number {
   const checked = c.attackers(c.findPiece({ type: 'k', color: them })[0], move.color).length > 0
   fen[1] = them; fen[2] = '-'; fen[3] = '-'
   if (!checked) try { if (new Chess(fen.join(' ')).isCheckmate()) return 100 } catch { return 0 }
-  return (taken ? VALUE[taken.type] : 0) + (move.promotion ? VALUE[move.promotion] - 1 : 0) - exchange(board, move.to, them)
+  return (taken ? WORTH_IN_ATTACK[taken.type] : 0) + (move.promotion ? WORTH_IN_ATTACK[move.promotion] - 1 : 0) - exchange(board, move.to, them)
 }
 /**
  * Whether the reply took a defender away from a square it was needed for: lured by a capture, needed against a check, or driven off. The
@@ -115,7 +115,7 @@ function leftItsPost({ move, after }: Step, reply: Step, next: Step): boolean {
   const driven = !after.isCheck() && next.move.from !== move.to && attacks(after, move.to, was, move.color) && loose(after, was)
   // A king that steps out of check is a double attack, not a defender with two jobs.
   if (!lured && !driven && (!after.isCheck() || reply.move.piece === 'k')) return false
-  const cost = (lured ? VALUE[move.piece] : 0) - (move.captured ? VALUE[move.captured] : 0)
+  const cost = (lured ? WORTH_IN_ATTACK[move.piece] : 0) - (move.captured ? WORTH_IN_ATTACK[move.captured] : 0)
   // The first move already won something by itself.
   if (cost < 0) return false
   const now = worth(next.before, next.move)
@@ -169,12 +169,12 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
     // Attacked at once: worth more than the attacker, or not protected.
     if (move.piece !== 'k' && next && !loose(after, move.to)) {
       const type = after.get(move.to)!.type
-      const targets = pieces(after, them).filter((p) => p.type !== 'p' && attacks(after, move.to, p.square, me) && (VALUE[p.type] > VALUE[type] || (!after.attackers(p.square, them).length && p.type !== 'k')))
+      const targets = pieces(after, them).filter((p) => p.type !== 'p' && attacks(after, move.to, p.square, me) && (WORTH_IN_ATTACK[p.type] > WORTH_IN_ATTACK[type] || (!after.attackers(p.square, them).length && p.type !== 'k')))
       if (targets.length > 1 && next.move.from === move.to && targets.some((t) => t.square === next.move.to)) found.add('fork')
     }
     if (!reply || !next) return
     // The piece that left the way let another one through.
-    if (next.move.from !== move.to && next.move.captured && VALUE[next.move.captured] > 1) {
+    if (next.move.from !== move.to && next.move.captured && WORTH_IN_ATTACK[next.move.captured] > 1) {
       const way = between(next.move.from, next.move.to)
       if (way?.includes(move.from) && slides(next.move.piece, next.move.from, next.move.to) && reply.move.to !== next.move.to) found.add('discovered')
     }
@@ -186,15 +186,15 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
     if (next.move.captured && next.move.from === move.to && 'rbq'.includes(next.move.piece) && reply.move.to !== next.move.to) {
       const way = between(next.move.from, next.move.to)
       const front = reply.move.piece
-      if (way?.includes(reply.move.from) && VALUE[front] >= VALUE[next.move.captured] && (VALUE[next.move.captured] > VALUE[next.move.piece] || !next.before.attackers(next.move.to, them).length) && attacks(after, move.to, reply.move.from, me)) found.add('skewer')
+      if (way?.includes(reply.move.from) && WORTH_IN_ATTACK[front] >= WORTH_IN_ATTACK[next.move.captured] && (WORTH_IN_ATTACK[next.move.captured] > WORTH_IN_ATTACK[next.move.piece] || !next.before.attackers(next.move.to, them).length) && attacks(after, move.to, reply.move.from, me)) found.add('skewer')
     }
     // A piece with nowhere to go.
-    if (next.move.captured && VALUE[next.move.captured] >= 3 && !after.isCheck()) {
+    if (next.move.captured && WORTH_IN_ATTACK[next.move.captured] >= 3 && !after.isCheck()) {
       const target = reply.move.to === next.move.to ? reply.move.from : next.move.to
       const p = after.get(target)
-      if (p && p.color === them && VALUE[p.type] >= 3 && loose(after, target) && !pinnedBy(after, target)) {
+      if (p && p.color === them && WORTH_IN_ATTACK[p.type] >= 3 && loose(after, target) && !pinnedBy(after, target)) {
         const out = after.moves({ square: target, verbose: true })
-        if (out.every((m) => (!m.captured || VALUE[m.captured] < VALUE[p.type]) && loose(new Chess(m.after), m.to))) found.add('trapped')
+        if (out.every((m) => (!m.captured || WORTH_IN_ATTACK[m.captured] < WORTH_IN_ATTACK[p.type]) && loose(new Chess(m.after), m.to))) found.add('trapped')
       }
     }
   })
@@ -209,7 +209,7 @@ export function motifsOf(fen: string, line: string[], last?: { to: string; captu
       const line = between(after.findPiece({ type: 'k', color: them })[0], by)!
       if (p.square !== move.to && attacks(after, p.square, move.to, them) && !line.includes(move.to) && move.to !== by && (move.captured || after.isCheck()) && !after.moves({ verbose: true }).some((m) => m.to === move.to)) found.add('pin')
       const next = mine[i + 1]
-      if (next && next.move.to === p.square && next.move.captured === p.type && p.type !== 'p' && (next.move.from !== by || VALUE[p.type] > VALUE[next.move.piece]) && attacks(after, next.move.from, p.square, me)) found.add('pin')
+      if (next && next.move.to === p.square && next.move.captured === p.type && p.type !== 'p' && (next.move.from !== by || WORTH_IN_ATTACK[p.type] > WORTH_IN_ATTACK[next.move.piece]) && attacks(after, next.move.from, p.square, me)) found.add('pin')
     }
   })
   return [...found]

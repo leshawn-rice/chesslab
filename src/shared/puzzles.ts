@@ -5,6 +5,7 @@ import { gainOf, ideasOf, list, passed, takes, threatOn } from './facts'
 import { NAMES } from './bots'
 import { CHECKMATE, type Evaluation } from './review'
 import { lineWins } from './weakness'
+import { WORTH } from './worth'
 
 /** Openings with puzzles of their own: the name shown, and how Lichess writes the family. */
 export const PUZZLE_OPENINGS: Record<string, [name: string, tag: string]> = {
@@ -119,7 +120,6 @@ export function explain(p: Puzzle): string {
   if (theme) out.push(MEANING[theme])
   return out.join(' ')
 }
-const WORTH: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 /** Material lead for one side, in pawns. */
 const worth = (g: Chess, color: 'w' | 'b') => g.board().flat().reduce((n, x) => (x ? n + (x.color === color ? 1 : -1) * WORTH[x.type] : n), 0)
 const wonWords = (n: number) => (n === 1 ? `a ${NAMES.p}` : n === 2 ? 'two pawns' : n === 3 ? 'a piece' : n === 5 ? `a ${NAMES.r}` : n === 9 ? `a ${NAMES.q}` : `${n} points of material`)

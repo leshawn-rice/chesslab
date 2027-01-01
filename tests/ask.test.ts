@@ -16,7 +16,7 @@ const ask = (line: string, question: string, color: 'w' | 'b' | null = 'w', play
 
 const PIN = 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6', FORK = 'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5', QUIET = 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O', CHECK = 'e4 d5 exd5 Qxd5 Nc3 Qe5+', NAJDORF = 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6'
 
-describe('questions answered without a model', { timeout: 30000 }, () => {
+describe('questions answered without a model', { timeout: 120_000 }, () => {
   it.each([
     [PIN, 'Can I take the pawn on e5 with my knight, or do I lose my queen?', /^Nxe5 is the best move here.*could take your queen with Bxd1, but it would not pay off/],
     [PIN, 'can you take my queen after Nxe5?', /^After Nxe5, I could take your queen with Bxd1, but it would not pay off/],

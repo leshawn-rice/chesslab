@@ -3,13 +3,13 @@
 //   ids         only these openings and positions
 //   --changed   only openings and positions that differ from a branch (development unless one is named)
 //   --positions skips the openings, which take a few minutes
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { cpus } from 'node:os'
-import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
+import { startStockfish } from './stockfish.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 && !!args.splice(i, 1) }
@@ -34,17 +34,16 @@ function pick(f) {
 }
 
 function engine() {
-  const sf = spawn(process.execPath, [fileURLToPath(new URL('../node_modules/stockfish/bin/stockfish-19-lite-single.js', import.meta.url))])
   let score = 0, done = () => {}
-  createInterface({ input: sf.stdout }).on('line', (l) => {
+  const sf = startStockfish((l) => {
     const m = /score (cp|mate) (-?\d+)/.exec(l)
     if (m) score = m[1] === 'cp' ? +m[2] : Math.sign(+m[2]) * 10000
     if (l.startsWith('bestmove')) done(l.split(' ')[1])
   })
   return {
-    quit: () => sf.kill(),
+    quit: sf.quit,
     /** Score for the side to move, in hundredths of a pawn. */
-    look: (fen, at = depth) => new Promise((r) => { done = (best) => r({ score, best }); sf.stdin.write(`position fen ${fen}\ngo depth ${at}\n`) })
+    look: (fen, at = depth) => new Promise((r) => { done = (best) => r({ score, best }); sf.send(`position fen ${fen}\ngo depth ${at}`) })
   }
 }
 

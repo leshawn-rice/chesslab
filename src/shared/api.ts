@@ -143,15 +143,17 @@ export interface ApiMap {
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], Said | null]
   'coach:ask': [[CoachQuestionAsked], { text: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[]; /** Why the language model did not answer. */ trouble?: string }]
-  /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'reports:list': [[], CoachReport[]]
   'reports:add': [[NewReport], void]
   'reports:delete': [[string], CoachReport[]]
+  /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'coach:plan': [[string], PlanAnswer | null]
   /** Prepares comments the player is likely to want next, in order. Replaces what was asked before, so an empty list stops it. */
   'coach:ahead': [[CoachView[]], void]
   /** Loads the coach's voice, and its model if asked, ahead of the first comment. */
   'coach:warm': [[{ model: boolean }], void]
+  /** Gets the voice ready to name the openings of a whole game, or in a live game of the moves that are likely next. */
+  'coach:openings': [[CoachView], void]
   /** One or two sentences as 24 kHz mono samples. Use `say` in the window's audio.ts instead of calling this. */
   'voice:say': [[{ text: string; voice: string; speed: number }], Float32Array]
   /** Makes these passages ready, most urgent first, and forgets everything else that is waiting. */
@@ -199,9 +201,9 @@ export interface ApiMap {
   'collections:list': [[], Collection[]]
   'collections:change': [[CollectionChange], Collection[]]
   'puzzles:record': [[{ id: string; solved: boolean } & How], { progress: Progress; due: string | null }]
-  /** What is only known once a puzzle or mistake is over. */
   /** Adds the engine's lines to a game reviewed before they were kept. Its scores stay as they are. */
   'engine:lines': [[string], void]
+  /** What is only known once a puzzle or mistake is over. */
   'practice:finish': [[{ ref: string; tries: number; ms: number; shown: boolean }], void]
   'lesson:save': [[{ id: string; step: number; done: boolean }], Progress]
   'placement:puzzle': [[{ rating: number; skip: string[] }], Puzzle | null]
@@ -235,10 +237,10 @@ export interface ApiMap {
   'repertoire:export': [[Side], string | null]
   'practice:report': [[], PracticeReport]
   'stats:get': [[Days], Stats]
-  /** Takes how many lessons are finished in each interactive course. */
   /** The plan for this week. The second one changes it. */
   'week:get': [[], WeekView]
   'week:change': [[WeekChange], WeekView]
+  /** Takes how many lessons are finished in each interactive course. */
   'goals:get': [[{ done: number; of: number }[]], Goals]
   'practice:session': [[{ mode: SessionMode; area?: Area; detail?: DetailKey }], SessionItem[]]
   'practice:rush': [[], Puzzle[]]
@@ -258,8 +260,7 @@ export interface ApiMap {
   'practice:weigh': [[{ problem: Pick<Problem, 'fen' | 'before'>; thought: Pick<Thought, 'lines' | 'stands'> }], Weighed]
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
   'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number } & How], { due: string | null }]
-  /** Saves everything but API keys to a file the person picks. Returns its name. */
-  /** With a password, the file is encrypted. */
+  /** Saves everything but API keys to a file the person picks. Returns its name. With a password, the file is encrypted. */
   'backup:save': [[password?: string], string | null]
   /** Lets the person pick a backup and checks it. Nothing changes until backup:restore. */
   'backup:open': [[], BackupSummary | 'locked' | null]
@@ -291,7 +292,7 @@ export interface RivalMade { id: string; bots: Bot[]; /** Why some games are mis
 export type Channel = keyof ApiMap
 export const CHANNELS: Channel[] = [
   'content:get', 'bots:list', 'bots:save', 'bots:delete', 'bots:pickProgram', 'bots:test', 'bots:localModels', 'bots:move', 'ai:status', 'ai:pickModel', 'ai:setKey', 'model:status', 'model:setup', 'share:status', 'share:start', 'share:stop', 'share:skip', 'update:version', 'update:check', 'update:open',
-  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'data:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
+  'engine:hint', 'table:look', 'table:status', 'table:download', 'engine:review', 'engine:explore', 'coach:explain', 'coach:comment', 'coach:openings', 'coach:say', 'coach:ask', 'reports:list', 'reports:add', 'reports:delete', 'coach:plan', 'coach:ahead', 'coach:warm', 'voice:say', 'voice:prepare', 'games:list', 'data:unreadable', 'games:save', 'games:delete', 'games:export', 'games:import', 'games:undoImport', 'games:side', 'games:reviewed', 'games:me', 'sites:list', 'sites:fetch', 'sites:cancel', 'sites:forget',
   'puzzles:next', 'puzzles:check', 'puzzles:library', 'notebooks:list', 'notebooks:get', 'notebooks:chapter', 'notebooks:begun', 'notebooks:ready', 'notebooks:copy', 'notebooks:exercises', 'notebooks:change', 'notebooks:import', 'notebooks:export', 'collections:list', 'collections:change', 'puzzles:record', 'practice:finish', 'engine:lines', 'lesson:save', 'placement:puzzle', 'placement:save', 'practice:content', 'lines:list', 'lines:delete', 'repertoire:get', 'repertoire:change', 'repertoire:export', 'repertoire:results', 'repertoire:report', 'openings:results', 'double:get', 'rivals:fetch', 'rivals:read', 'rivals:make', 'rivals:delete', 'openings:surprise', 'openings:judge', 'practice:report', 'stats:get', 'week:get', 'week:change', 'goals:get', 'practice:session', 'practice:rush', 'practice:spar', 'practice:sparred', 'gauntlet:report', 'practice:drill', 'practice:boards', 'practice:problems', 'practice:weigh', 'practice:score', 'practice:record', 'backup:save', 'backup:open', 'backup:unlock', 'backup:restore', 'backup:undo', 'backup:undoable', 'data:reset', 'progress:get', 'settings:get', 'settings:set'
 ]
 export interface Bridge {

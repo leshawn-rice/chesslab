@@ -47,7 +47,9 @@ test('the app stays quick and small through a long session', async () => {
     // The first rounds load the engines and networks, one kind of opponent in each.
     const early = seen.slice(4, 12), late = seen.slice(-8)
     const mid = (part: typeof seen, k: 'mb' | 'nodes' | 'answer') => middle(part.map((s) => s[k]))
-    expect(mid(late, 'mb'), 'memory in MB').toBeLessThan(mid(early, 'mb') + 150)
+    // Memory can take 15 rounds to reach its level, so the second quarter is compared with the last one.
+    const quarter = Math.floor(seen.length / 4)
+    expect(mid(seen.slice(-quarter), 'mb'), 'memory in MB').toBeLessThan(mid(seen.slice(Math.max(8, quarter), 2 * quarter), 'mb') + 75)
     expect(Math.max(...late.map((s) => s.processes)), 'processes').toBeLessThanOrEqual(Math.max(...early.map((s) => s.processes)) + 1)
     expect(mid(late, 'nodes'), 'parts of the page').toBeLessThan(mid(early, 'nodes') * 1.2 + 50)
     expect(mid(late, 'answer'), 'time for an answer in ms').toBeLessThan(mid(early, 'answer') * 2 + 1500)

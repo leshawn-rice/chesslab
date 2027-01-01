@@ -8,7 +8,9 @@ const SYMBOLS: Record<string, string> = {
 const TERMS: Record<string, string> = {
   'en passant': 'ˌɑn pɑsˈɑnt', zugzwang: 'zˈʌɡzwæŋ', zwischenzug: 'tsvˈɪʃənzˌuɡ', fianchetto: 'fˌiənkˈɛtO', fianchettoed: 'fˌiənkˈɛtOd', luft: 'lˈʊft',
   'ruy lopez': 'ɹˈuˌi lˈOpɛz', 'caro-kann': 'kˈæɹO kˈɑn', philidor: 'fˈɪlədˌɔɹ', lucena: 'lusˈAnə', nimzo: 'nˈɪmzO', 'grünfeld': 'ɡɹˈunfɛld', grunfeld: 'ɡɹˈunfɛld',
-  najdorf: 'nˈIdɔɹf', scheveningen: 'skˈAvənɪŋən', benoni: 'bənˈOni', 'réti': 'ɹˈAti', reti: 'ɹˈAti', 'giuoco piano': 'ʤwˈOkO piˈɑnO', alekhine: 'əljˈɛkin',
+  najdorf: 'nˈIdɔɹf', scheveningen: 'skˈAvənɪŋən', benoni: 'bənˈOni', 'réti': 'ɹˈAti', reti: 'ɹˈAti', 'giuoco piano': 'ʤwˈOkO piˈɑnO', giuoco: 'ʤwˈOkO', nimzowitsch: 'nˈɪmzəvˌɪʧ', zukertort: 'zˈukəɹtˌɔɹt', petrov: 'pˈɛtɹɔf', "petrov's": 'pˈɛtɹɔfs', 'sämisch': 'sˈAmɪʃ', 'van geet': 'væn ɡˈAt', "van't kruijs": 'vˈænt kɹˈYs', 'maróczy': 'mˈɑɹOtsi',
+  bogoljubow: 'bˌOɡəljˈubɔf', 'max lange': 'mˈæks lˈɑŋə', keres: 'kˈɛɹɛs', taimanov: 'tImˈɑnɔf', euwe: 'ˈɜɹvə', jaenisch: 'jˈAnɪʃ', kan: 'kˈɑn', averbakh: 'ˌɑvəɹbˈɑk', mieses: 'mˈizəs', 'kotrč': 'kˈɑtəɹʧ', kieseritzky: 'kˌizəɹˈɪtski', tartakower: 'tˌɑɹtəkˈOvəɹ', muzio: 'mˈutsiO', janowski: 'jənˈɔfski', smyslov: 'smɪslˈɔf',
+  zaitsev: 'zˈItsɛf', rauzer: 'ɹˈWzəɹ', chigorin: 'ʧɪɡˈɔɹɪn', meran: 'mɛɹˈɑn', breyer: 'bɹˈIəɹ', panov: 'pˈɑnɔf', ragozin: 'ɹəɡˈOzɪn', gligoric: 'ɡlˈiɡəɹɪʧ', geller: 'ɡˈɛləɹ', berger: 'bˈɜɹɡəɹ', lemberger: 'lˈɛmbɜɹɡəɹ', allgaier: 'ˈɔlɡIəɹ', alekhine: 'əljˈɛkin',
   pirc: 'pˈɪɹts', tarrasch: 'tˈɑɹəʃ', winawer: 'vˈɪnəvˌɛɹ', colle: 'kˈɑli', elo: 'ˈilO', maia: 'mˈIə'
 }
 const british = (ps: string) => ps.replace(/O/g, 'Q').replace(/([ɔɑ])ɹ(?![aeiouæɑɒɔəɛɪʊʌAIOQWY])/g, '$1ː').replace(/ɪɹ(?=t)/g, 'ɜː').replace(/i(?=$|[ ˈˌ])/g, 'iː').replace(/u(?=$|[ ˈˌfɡ])/g, 'uː')

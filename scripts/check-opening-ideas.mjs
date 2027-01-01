@@ -1,23 +1,21 @@
 // Checks the positions in content/practice/opening-ideas.yaml with Stockfish.
 // An idea is worth knowing without winning anything, so other moves may be as good.
 // Usage: node scripts/check-opening-ideas.mjs [opening id]
-import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
+import { startStockfish } from './stockfish.mjs'
 
 const DEPTH = 18
 const read = (f) => parse(readFileSync(new URL(`../content/practice/${f}.yaml`, import.meta.url), 'utf8'))
 const side = Object.fromEntries(read('openings').map((o) => [o.id, o.side[0]]))
-const sf = spawn(process.execPath, ['node_modules/stockfish/bin/stockfish-19-lite-single.js'])
 let lines = {}, done = () => {}
-createInterface({ input: sf.stdout }).on('line', (l) => {
+const sf = startStockfish((l) => {
   const m = / multipv (\d+) .*?score (cp|mate) (-?\d+).* pv (.+)/.exec(l)
   if (m) lines[m[1]] = { cp: m[2] === 'cp' ? +m[3] : Math.sign(+m[3]) * 10000 - +m[3], pv: m[4].split(' ') }
   if (l.startsWith('bestmove')) done(Object.values(lines))
 })
-const look = (fen, moves) => new Promise((r) => { lines = {}; done = r; sf.stdin.write(`setoption name MultiPV value ${moves ? 1 : 3}\nposition fen ${fen}\ngo depth ${DEPTH}${moves ? ` searchmoves ${moves}` : ''}\n`) })
+const look = (fen, moves) => new Promise((r) => { lines = {}; done = r; sf.send(`setoption name MultiPV value ${moves ? 1 : 3}\nposition fen ${fen}\ngo depth ${DEPTH}${moves ? ` searchmoves ${moves}` : ''}`) })
 const sans = (fen, pv) => { const g = new Chess(fen); return pv.slice(0, 6).map((m) => g.move(m).san).join(' ') }
 
 let bad = 0
@@ -49,5 +47,5 @@ for (const o of read('opening-ideas')) {
   }
 }
 console.log(bad ? `${bad} to look at` : '0 to look at')
-sf.kill()
+sf.quit()
 process.exit(bad ? 1 : 0)

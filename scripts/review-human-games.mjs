@@ -11,11 +11,12 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
 import { Chess } from 'chess.js'
 import { bundle } from './bundle.mjs'
+import { STOCKFISH } from './stockfish.mjs'
 
 if (process.argv[2] === '--work') {
   setPriority(constants.priority.PRIORITY_LOW)
   const { UciEngine } = await import('../out/uci.mjs')
-  const engine = new UciEngine({ command: process.execPath, args: ['node_modules/stockfish/bin/stockfish-19-lite-single.js'], cwd: process.cwd() })
+  const engine = new UciEngine({ command: process.execPath, args: [STOCKFISH], cwd: process.cwd() })
   process.on('exit', () => engine.stop())
   process.on('disconnect', () => process.exit())
   process.on('message', async (g) => {

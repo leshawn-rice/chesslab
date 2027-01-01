@@ -32,6 +32,7 @@ const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').rep
 /** Rewrites chess notation and formatting as plain spoken words. */
 export function speakable(text: string): string {
   return plain(text)
+    .replace(/\bSt\. (?=\p{Lu})/gu, 'Saint ').replace(/\bDr\. (?=\p{Lu})/gu, 'Doctor ')
     .replace(/([^.!?:;,\s])[ \t]*\n+/g, '$1.\n').replace(/\s+/g, ' ')
     .replace(/(?<!\S)1-0(?![\w-])/g, 'White wins').replace(/(?<!\S)0-1(?![\w-])/g, 'Black wins').replace(/(?:1\/2-1\/2|½-½)/g, 'a draw')
     // Move numbers are not spoken: "1. e4 e5 2. Nf3".

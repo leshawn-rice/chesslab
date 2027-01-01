@@ -7,8 +7,8 @@ import { MOTIFS, motifsOf, type Motif } from './motifs'
 import { rateChange, rateOver, type Rate, type Tally } from './rates'
 import type { Evaluation } from './review'
 import { paceOf } from './sites'
+import { WORTH } from './worth'
 
-const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const FILES = 'abcdefgh'
 /**
  * Points of material a line wins for the side that starts it, counted where it is quiet, or 100 for checkmate. With `whole`, a capture
@@ -29,7 +29,7 @@ export function lineWins(fen: string, line: string[], whole = false): number {
     const enPassant = type === 'p' && aside && !board[to]
     const taken = enPassant ? 'p' : board[to].toLowerCase()
     const promoted = uci[4] as PieceSymbol | undefined
-    const got = (taken ? VALUE[taken as PieceSymbol] : 0) + (promoted ? VALUE[promoted] - 1 : 0)
+    const got = (taken ? WORTH[taken as PieceSymbol] : 0) + (promoted ? WORTH[promoted] - 1 : 0)
     sum += turn === me ? got : -got
     if (enPassant) board[at(uci[2] + uci[1])] = ''
     if (type === 'k' && Math.abs(from - to) === 2) {

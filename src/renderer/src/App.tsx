@@ -1,6 +1,5 @@
 import { useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { useApp } from './state'
 import { Trouble } from './components/Trouble'
 import { PIECES } from './components/pieces'
 import { SectionIcon, SECTIONS, type Section } from './components/sections'
@@ -56,18 +55,16 @@ const NAV: Array<{ label: string; items: Section[] }> = [
   { label: 'Learn', items: ['lessons', 'videos', 'notebooks'] },
   { label: 'Train', items: ['practice', 'puzzles', 'stats'] }
 ]
-function NavItem({ of, count = 0 }: { of: Section; count?: number }) {
+function NavItem({ of }: { of: Section }) {
   const { to, name } = SECTIONS[of]
   return (
     <NavLink to={to} end={to === '/'} className="nav-item" title={name}>
       <SectionIcon of={of} /><span>{name}</span>
-      {count > 0 && <span className="tag gold count" title="Missed puzzles due for review">{count}<span className="sr"> missed puzzles due</span></span>}
     </NavLink>
   )
 }
 
 export function App() {
-  const { progress } = useApp()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   useScreenFocus(main, pathname)
@@ -79,7 +76,7 @@ export function App() {
         {NAV.map(({ label, items }) => (
           <div key={label} className="nav-group">
             {label && <span className="nav-label">{label}</span>}
-            {items.map((i) => <NavItem key={i} of={i} count={i === 'puzzles' ? progress.puzzlesDue : 0} />)}
+            {items.map((i) => <NavItem key={i} of={i} />)}
           </div>
         ))}
         <div className="nav-foot"><NavItem of="settings" /></div>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_BOTS, coachOpponent } from '@shared/bots'
 import { Chess } from 'chess.js'
-import { afterLead, closing, commentPrompt, factsOf, leadOf, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
+import { sentences, speakable } from '@shared/speech'
+import { afterLead, closing, commentPrompt, factsOf, LEADS, leadOf, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, topicsOf } from '@shared/answers'
 import { gainOf, ideasOf, judges, standing } from '@shared/facts'
 import { ratingHistory } from '@shared/rating'
@@ -59,8 +60,60 @@ describe('coach', () => {
   it('opens with a verdict and needs no model for checkmate', () => {
     const v = view(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6', 'h5f7'])
     const m = momentOf(v, { cp: 900, mate: 1, best: 'h5f7' }, { cp: 100000, best: null })
-    expect([leadOf(m, v), plainRest(m, v), m.over]).toEqual(["That's checkmate.", 'Well done!', true])
+    expect([plainRest(m, v), m.over]).toEqual(['Well done!', true])
+    expect(LEADS.mate).toContain(leadOf(m, v))
     expect(new Set([1, 3, 5].map((n) => leadOf({ ...m, ideas: [], verdict: 'good' }, { ...v, moves: Array(n).fill('') }))).size).toBe(3)
+  })
+
+  it('opens its comments in many ways, and repeats one only after as many moves as there are lines', () => {
+    const v = view(['e2e4', 'e7e5']), m = momentOf(v, { cp: 20, best: 'e7e5' }, { cp: 20, best: 'g1f3' })
+    // Book moves have lines of their own, in opening-lines.test.ts.
+    for (const label of ['best', 'good', 'inaccuracy', 'mistake', 'missed', 'blunder'] as const) {
+      const said = (seed: number, step: number) => LEADS[label].map((_, i) => leadOf({ ...m, label }, { ...v, color: 'b', playing: false, seed, moves: Array(1 + i * step).fill('') }))
+      expect(LEADS[label].length).toBeGreaterThanOrEqual(7)
+      // Someone who hears about every move, and someone who hears only about their own.
+      for (const step of [1, 2]) expect(new Set(said(7, step)).size).toBe(LEADS[label].length)
+      expect(said(7, 1)[0]).not.toBe(said(8, 1)[0])
+    }
+    expect(new Set(STOCK_LINES).size).toBe(STOCK_LINES.length)
+    // Each is one sentence, because the voice makes one at a time.
+    for (const line of STOCK_LINES) expect(sentences(speakable(line))).toHaveLength(1)
+    // One of each kind comes before the second of any.
+    for (const lines of Object.values(LEADS)) expect(STOCK_LINES.slice(0, 10)).toContain(lines[0])
+  })
+
+  it('opens with words that fit the label and any player', () => {
+    const word = { best: /best|exactly|strongest|better|first choice|top choice|too\.|as good as it gets|the one to play|beats/i, good: /good|solid|sensible|reasonable|decent|fine|sound|well played|I like|makes sense/, book: /book/, inaccuracy: /inaccuracy/, mistake: /mistake/, missed: /missed (?:a )?win|missed it/, blunder: /blunder/, mate: /checkmate/i }
+    for (const [label, lines] of Object.entries(LEADS)) for (const line of lines) {
+      expect(line).toMatch(word[label as keyof typeof word])
+      if (label === 'good' || label === 'book') expect(line).not.toMatch(/best|strongest|exactly|nothing/i)
+      // It may be the other side's move, and the game may be decided already.
+      expect(line).not.toMatch(/\byou|unfortunately|well done|small|slight/i)
+    }
+  })
+
+  it('uses all lines the voice has ready while others are still being made', () => {
+    const v = view(['e2e4']), m = { ...momentOf(v, { cp: 20, best: 'd2d4' }, { cp: 20, best: 'e7e5' }), label: 'good' as const }, some = LEADS.good.slice(0, 3)
+    const said = LEADS.good.map((_, seed) => leadOf(m, { ...v, seed }, (line) => some.includes(line)))
+    for (const line of some) expect(said.filter((x) => x === line).length).toBeGreaterThanOrEqual(3)
+    expect(new Set(said).size).toBe(3)
+    expect(leadOf(m, v, () => false)).toBe(leadOf(m, v))
+    expect(leadOf(m, { ...v, lead: 'Settled.' })).toBe('Settled.')
+  })
+
+  it('checks the rest of a comment the same way, however it opens', () => {
+    const v = view(['e2e4']), m = momentOf(v, { cp: 30, best: 'd2d4' }, { cp: 20, best: 'e7e5' })
+    for (let seed = 0; seed < 15; seed++) expect(staysOnFacts('It gives you a good way to play on.', m, { ...v, seed })).toBe(staysOnFacts('It gives you a good way to play on.', m, v))
+  })
+
+  it('does not praise a move nobody had to find, or one it made itself as if it were the player’s', () => {
+    // The king has one square.
+    const v: CoachView = { startFen: '7k/R7/5K2/8/8/8/8/8 b - - 0 1', moves: ['h8g8'], color: 'b', playing: false }
+    expect(leadOf(momentOf(v, { cp: 900, best: 'h8g8' }, { cp: 900, best: 'f6g6' }), v)).toBe('That was the only legal move.')
+    for (let seed = 0; seed < 30; seed++) {
+      const w = { ...view(['e2e4']), color: 'b' as const, playing: false, against: true, seed }, m = momentOf(w, { cp: 20, best: 'e2e4' }, { cp: 20, best: 'e7e5' })
+      for (const label of ['best', 'good'] as const) expect(leadOf({ ...m, label }, w)).not.toMatch(/\bI\b/)
+    }
   })
 
   it('keeps comments to the moves it was told about', () => {

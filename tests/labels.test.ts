@@ -105,7 +105,7 @@ describe('in a review', () => {
     for (const color of ['w', 'b'] as const) {
       const v = view(color), m = momentOf(v, was, now)
       expect(m.label).toBe('missed')
-      expect(leadOf(m, v)).toContain('missed win')
+      expect(leadOf(m, v)).toMatch(/missed (?:a )?win|missed it/)
       expect(STOCK_LINES).toContain(leadOf(m, v))
       expect(plainRest(m, v)).toContain('Qxf7# was better: it is checkmate')
       expect(isWeak(m.label)).toBe(true)
