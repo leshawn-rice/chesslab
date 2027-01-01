@@ -12,27 +12,21 @@ import { ModelDownload } from './model-download'
 import { Tablebase } from './tablebase'
 import { BUDGETS, GOALS, type WeekGoal } from '@shared/week'
 import { CHANNELS, type AiStatus, type ApiMap, type BackupSummary, type Channel, type GameRecord, type Puzzle, type RivalMade } from '@shared/api'
-import { BUILT_IN_BOTS, canUseModel, coachPrompt, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
-import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, whole } from '@shared/answers'
-import { answerNow, asksHere, judgment } from '@shared/ask'
-import { NewReportSchema, type Said, type SaidBy } from '@shared/reports'
-import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
-import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
-import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachQuestionAsked, type CoachView, type Moment } from '@shared/coach'
+import { BUILT_IN_BOTS, isLocal, LLAMA_CPP, type Bot, type CustomBot } from '@shared/bots'
+import { NewReportSchema } from '@shared/reports'
+import { plainRest, type CoachView } from '@shared/coach'
 import { weigh } from '@shared/calculate'
 import { isReady, readyChapters, readyHead, readyNotebook } from '@shared/playbooks'
 import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
 import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
-import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
+import { openingChoices, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { RepMoveSchema, treeOfMoves } from '@shared/repertoire'
 import { treeToPgn } from '@shared/tree'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
-import { byColor, ideasOf, list } from '@shared/facts'
-import { gameTopic, plainQuestion } from '@shared/game-answers'
-import { compareMoves, goOn, meaning, pastMove } from '@shared/talk'
+import { ideasOf, list } from '@shared/facts'
 import { rivalBot, timesOf, type Rival } from '@shared/double'
 import { fetchRival, makeRival, playersIn, readApart } from './rivals'
 import { problemWith, START_FEN } from '@shared/position'
@@ -44,6 +38,7 @@ import { loadCourses, loadKnowledge, loadPlaybooks, loadPractice, loadPuzzles } 
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { openStockfish } from './stockfish-process'
+import { makeCoach, OFFLINE } from './coach'
 import { Trainer } from './practice'
 import { Sharer } from './share'
 import { SHARE_SERVER } from '@shared/share'
@@ -53,7 +48,7 @@ import { chat, listModels, llmAccess } from './llm'
 import { ChessSites, importGames, undoImport } from './chess-sites'
 import { asidePath, openStore, setAside } from './open-store'
 import { Store } from './store'
-import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
+import { DEFAULT_VOICE, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
 // Tests run against their own profile. The app started from its source, or from a copy made for tests, has a folder of its own too, so that trying something never changes the data of the installed one.
@@ -137,115 +132,13 @@ async function checkBot(input: unknown): Promise<CustomBot> {
   return bot
 }
 
-const OFFLINE = 'Internet is off under Privacy in Settings.'
 /** While ChessLab closes, the settings can no longer be read, and requests that still come in then must not fail on that. */
 let quitting = false
 const offline = () => quitting || store.settings().offline === 'on'
-/** The coach's model, or an error saying how to get one. */
-function coachModel(): { url: string; model: string } {
-  const { coachUrl: url, coachModel: model } = store.settings()
-  if (url && model && !canUseModel(store.settings())) throw new Error(OFFLINE)
-  if (!url || !model) throw new Error('Choose a model in Settings, under Coach, first.')
-  return { url, model }
-}
-/** The last move of a view, with Stockfish's opinion before and after it. */
-async function moment(view: CoachView) {
-  const g = new Chess(view.startFen)
-  for (const m of view.moves.slice(0, -1)) g.move(m)
-  const before = g.fen()
-  g.move(view.moves.at(-1)!)
-  const [was, now] = view.evals ?? await Promise.all([look(before), look(g.fen())])
-  const m = momentOf(view, was, now)
-  const opening = view.opening && openings().find((o) => o.name === view.opening)
-  return { m: opening ? { ...m, book: bookView(opening, before, view.moves.at(-1)!) } : m, now }
-}
-
-/** What the person can learn from their own move. In a game, small slips pass without a lesson. */
-const taught = (m: Moment, v: CoachView): Lesson | null => (v.color && v.color !== m.color) || (!v.evals && m.verdict === 'inaccuracy') ? null : lessonOf(m, v)
-/** "Wins a pawn" is looked at once more from the other side, because the first look can miss the best defense. */
-const sure = async (l: Lesson | null) => (l?.claim ? settle(l, await bots.look(l.claim.fen, 'fast').catch(() => null)) : l)
-
-/** The voice the coach speaks with, or null when it is silent. */
-function speech(): { voice: string; speed: number } | null {
-  const s = store.settings()
-  return s.voiceOn === 'off' || s.coachVoice === 'off' ? null : { voice: VOICES.some((v) => v.id === s.voice) ? s.voice! : DEFAULT_VOICE, speed: Number(s.voiceSpeed ?? 1) }
-}
-/** Makes speech before the window asks for it. Resolves when the first sentence is ready. */
-function voiceFor(text: string, ahead: boolean): Promise<unknown> {
-  const how = speech()
-  // The window asks for the later sentences itself, while the first one plays.
-  const made = how ? sentences(speakable(text)).slice(0, ahead ? undefined : 1).map((p) => voice.say(p, how.voice, how.speed, ahead).catch(() => undefined)) : []
-  return Promise.resolve(made[0])
-}
-/** Holds text for a moment, so that it appears together with its voice. */
-const withVoice = async (text: string) => { await Promise.race([voiceFor(text, false), new Promise((r) => setTimeout(r, 500))]); return text }
-function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true): (soFar: string) => void {
-  let begun = false
-  return (soFar) => {
-    const [first, more] = begun ? [] : sentences(speakable(soFar))
-    if (!more) return
-    begun = true
-    const how = speech()
-    if (how && fits(soFar)) voice.say(first, how.voice, how.speed, ahead).catch(() => undefined)
-  }
-}
-
-/** How comments open that were begun. Kept, because more lines may be ready by the time the rest of a comment is written. */
-const begun = new Map<string, string>()
-function withLead(m: Moment, view: CoachView): CoachView {
-  const key = JSON.stringify([view.seed, view.startFen, view.moves, m.label]), how = speech()
-  let lead = begun.get(key)
-  if (!lead) {
-    lead = leadOf(m, view, how ? (line) => voice.has(line, how.voice, how.speed) : undefined)
-    if (begun.size >= 400) begun.delete(begun.keys().next().value!)
-    begun.set(key, lead)
-  }
-  return { ...view, lead }
-}
-
-/** The comment being written. A newer one stops it, because a local model writes one at a time. */
-let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
-/** Finished comments, so that going back is instant. */
-const written = new Map<string, Said>()
-const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.colors, view.opening])
-/** The rest of a comment in the model's words, or null when something newer took over. */
-function write(asked: CoachView, ahead: boolean): Promise<Said | null> {
-  const { url, model } = coachModel()
-  const key = commentKey(asked)
-  const done = written.get(key)
-  if (done !== undefined) return Promise.resolve(done)
-  if (writing?.key === key) return writing.text
-  writing?.stop.abort()
-  const stop = new AbortController()
-  const work = async () => {
-    try {
-      const { m } = await moment(asked), view = withLead(m, asked)
-      if (stop.signal.aborted) return null
-      let rest: Said = { text: plainRest(m, view), by: 'checked' }
-      if (worthWords(m)) {
-        const start = leftOpening(m, view)
-        const early = speakEarly(ahead, (t) => staysOnFacts(t, m, view))
-        const lead = leadOf(m, view)
-        // A second try often works. After that the facts are used without the model.
-        for (const heat of [0.3, 0.6]) {
-          const text = afterLead(byColor(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(byColor(tidy(t), view), lead)))), view), lead)
-          if (stop.signal.aborted) return null
-          if (text && staysOnFacts(text, m, view)) { rest = { text: [start + text, closing(m, view)].filter(Boolean).join(' '), by: 'worded', model }; break }
-        }
-      }
-      if (stop.signal.aborted) return null
-      if (written.size >= 400) written.delete(written.keys().next().value!)
-      written.set(key, rest)
-      return rest
-    } catch (e) {
-      if (stop.signal.aborted) return null
-      throw e
-    } finally { if (writing === mine) writing = null }
-  }
-  const mine: NonNullable<typeof writing> = (writing = { key, stop, text: Promise.resolve().then(work) })
-  return mine.text
-}
-let aim = 0
+const coach = makeCoach({
+  settings: () => store.settings(), look, bots: () => bots, voice: () => voice, openings, practice: practiceContent,
+  knowledge: () => knowledge(), lessonTitle: (id) => lessonTitle(id), chat, load: (file) => llmAccess.llama(file)
+})
 
 const listBots = (): Bot[] => [...BUILT_IN_BOTS, ...GAUNTLET, ...store.rivals().map(rivalBot), ...store.customBots()]
 /** Games from a file, until the person has said whom to copy. */
@@ -314,7 +207,7 @@ const coachSetup = lazy(() => new CoachModelSetup({
   program: llamaProgram(),
   folder: modelFolder(),
   download: new ModelDownload(modelFolder(), (url, init) => net.fetch(url, init)),
-  tryOut: tryCoach,
+  tryOut: coach.tryOut,
   alone: () => ({ on: true, off: false })[store.settings().coachAlone ?? ''],
   setAlone: (on) => { store.setSetting('coachAlone', on === undefined ? '' : on ? 'on' : 'off') },
   inUse: () => (store.settings().coachUrl === LLAMA_CPP ? store.settings().coachModel : undefined),
@@ -329,27 +222,6 @@ const coachSetup = lazy(() => new CoachModelSetup({
     awake = on ? powerSaveBlocker.start('prevent-app-suspension') : null
   }
 }, testHost && process.env.CHESSLAB_MODELS ? JSON.parse(process.env.CHESSLAB_MODELS) : undefined))
-/** Well-known mistakes: allowing the scholar's mate, and giving a knight away. */
-const TRIALS: CoachView[] = [
-  { startFen: START_FEN, moves: ['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6'], color: 'b', playing: false },
-  { startFen: START_FEN, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f3e5'], color: 'w', playing: false }
-]
-/** A comment in the model's own words that passed the usual check, or null after six tries. The time is that of the first answer, without loading the model. */
-async function tryCoach(file: string): Promise<{ text: string; seconds: number } | null> {
-  await llmAccess.llama(file)
-  let seconds = 0
-  for (const view of TRIALS) {
-    const { m } = await moment(view)
-    const lead = leadOf(m, view)
-    for (const heat of [0.3, 0.6, 0.6]) {
-      const began = Date.now()
-      const text = afterLead(tidy(await chat(LLAMA_CPP, file, commentPrompt(m, view), heat, 180000)), lead)
-      seconds ||= (Date.now() - began) / 1000
-      if (text && staysOnFacts(text, m, view)) return { text: `${lead} ${text}`, seconds }
-    }
-  }
-  return null
-}
 /** The newest version found by the last check. */
 let newest: string | null = null
 let checking: AbortController | null = null
@@ -377,61 +249,6 @@ const knowledge = lazy(() => loadKnowledge(resource('content'), content().course
 const lessonTitle = (id: string) => content().courses.flatMap((c) => c.lessons).find((l) => l.id === id)?.title ?? 'the lesson'
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
-/** Answers a question to the coach. `failed` hears why its language model did not answer, or null once it did. */
-async function answerQuestion(q: CoachQuestionAsked, failed: (e: Error | null) => void): Promise<ApiMap['coach:ask'][1]> {
-  const { coachUrl: url, coachModel: model } = store.settings()
-  // Questions come before the comment being written.
-  writing?.stop.abort()
-  aim++
-  const g = new Chess(q.startFen)
-  for (const m of q.moves) g.move(m)
-  let asked: CoachQuestionAsked = { ...q, question: q.question.slice(0, 500), aim: undefined }
-  const tools = { look, among: (fen: string, moves: string[]) => bots.among(fen, moves), several: (fen: string) => bots.several(fen) }
-  // Most questions need no model.
-  const checked = fromLessons(asked.question, knowledge())
-  const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
-  if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
-  // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
-  const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000).catch((e) => { failed(e); throw e }) : null)
-  // The move an answer was about can be further on in the game than the position on the board.
-  if (meant?.aim && q.game && meant.aim > q.moves.length) {
-    q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
-    asked = { ...asked, moves: q.moves, evals: undefined }
-    for (const m of q.moves.slice(g.history().length)) g.move(m)
-  }
-  const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
-  if (compared) return { text: await withVoice(compared), by: 'checked' }
-  if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
-  const own = await answerNow(asked, { ...tools, known: () => !!checked })
-  if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
-  if (checked && !tied(asked.question)) return lesson()
-  const now = await look(g.fen())
-  const n = askedAbout(asked)
-  // A review's own scores belong to its last move only.
-  const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
-  const a = answerFor(asked, q.evals?.[1] ?? now, last)
-  // Someone who asks why a move of theirs was bad also gets something to take along.
-  const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-  const say = async (text: string, by: SaidBy = 'checked') => {
-    const more = last && !a.general ? await goOn(asked, text, n, look) : text
-    if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
-    return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
-  }
-  // The model would only guess.
-  const open = a.general ? null : await judgment(asked, look)
-  if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
-  if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
-  for (const heat of [0.3, 0.6]) {
-    let reply: string
-    // The answer without the model is ready, so a model that fails or takes too long only gets a note.
-    try { reply = await chat(url, model, answerPrompt(asked, a), heat, 90000) } catch (e) { failed(e as Error); return say(plainAnswer(a)) }
-    failed(null)
-    const text = afterLead(a.general ? tidy(reply) : byColor(tidy(reply), asked), a.start)
-    if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
-  }
-  return say(plainAnswer(a))
-}
-
 const handlers: Handlers = {
   'content:get': () => content(),
   'bots:list': listBots,
@@ -519,60 +336,19 @@ const handlers: Handlers = {
     else if (what === 'remove') await coachSetup().remove()
     return coachSetup().status()
   },
-  'coach:explain': async (q) => {
-    const { url, model } = coachModel()
-    const reply = await chat(url, model, coachPrompt(q), 0.3)
-    return reply.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim() || 'The model gave an empty answer. Try again, or pick another model.'
-  },
-  'coach:comment': async (view) => {
-    const { m } = await moment(view)
-    const plain = plainRest(m, view)
-    return { lead: withLead(m, view).lead!, plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.label, lesson: await sure(taught(m, view)) }
-  },
-  'coach:say': async (view) => {
-    const said = await write(view, false)
-    return said && { ...said, text: await withVoice(said.text) }
-  },
-  'coach:ahead': async (views) => {
-    const mine = ++aim
-    const model = canUseModel(store.settings())
-    voice.drop()
-    const keys = views.slice(0, 2).map(commentKey)
-    if (writing && !keys.includes(writing.key)) writing.stop.abort()
-    for (const view of views.slice(0, 2)) {
-      const lead = await moment(view).then(({ m }) => withLead(m, view).lead!, () => '')
-      if (mine !== aim) return
-      if (lead) void voiceFor(lead, true)
-      const text = await (model ? write(view, true).then((s) => s && s.text) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
-      if (text === null || mine !== aim) return
-      void voiceFor(text, true)
-    }
-  },
-  'coach:ask': async (q) => {
-    let trouble: Error | null = null
-    const answer = await answerQuestion(q, (e) => { trouble = e })
-    // Beside the answer and not in it, so that it is not read aloud.
-    return trouble ? { ...answer, trouble: (trouble as Error).message } : answer
-  },
+  'coach:explain': (q) => coach.explain(q),
+  'coach:comment': (view) => coach.comment(view),
+  'coach:say': (view) => coach.say(view),
+  'coach:ahead': (views) => coach.ahead(views),
+  'coach:ask': (q) => coach.ask(q),
+  'coach:plan': (request) => coach.plan(request),
+  'coach:warm': (what) => coach.warm(what),
   'reports:list': () => store.reports(),
   'reports:add': (r) => {
     const report = NewReportSchema.parse(r)
     store.addReport({ ...report, id: randomUUID(), at: new Date().toISOString() })
   },
   'reports:delete': (id) => { store.deleteReport(z.string().max(60).parse(id)); return store.reports() },
-  'coach:plan': async (request) => {
-    const { url, model } = coachModel()
-    return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practiceContent()), 0, 90000), request, openings(), practiceContent())
-  },
-  'coach:warm': async ({ model }) => {
-    const how = speech()
-    if (how) {
-      voice.warm(how.voice)
-      void voice.stock(STOCK_LINES, how.voice, how.speed)
-    }
-    const { coachUrl, coachModel } = store.settings()
-    if (model && coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)
-  },
   'voice:say': (q) => voice.say(q.text, q.voice, q.speed),
   'voice:prepare': (q) => voice.prepare(Array.isArray(q.parts) ? q.parts.slice(0, 40) : [], q.voice, q.speed),
   'games:list': () => store.ownGames(),
@@ -774,7 +550,7 @@ const handlers: Handlers = {
   'openings:judge': async (q) => {
     const { moves, color } = z.object({ moves: z.array(z.string()).min(1).max(400), color: z.enum(['w', 'b']) }).parse(q)
     const view: CoachView = { startFen: START_FEN, moves, color, playing: false }
-    const { m } = await moment(view)
+    const { m } = await coach.moment(view)
     const best = m.was.best ? new Chess(m.fenBefore).move(m.was.best) : null
     return { verdict: m.verdict, says: plainRest(m, view), best: best && { uci: best.lan, san: best.san, ideas: list(ideasOf(m.fenBefore, best.san, view, m.came).slice(0, 2)) } }
   },
@@ -887,7 +663,7 @@ const handlers: Handlers = {
   'settings:set': (k, v) => {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'coachGame', 'analysis', 'offline', 'gauntlet', 'tips', 'readyPlaybooks'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
-    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); writing?.stop.abort() }
+    if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); coach.stop() }
     // The coach panel starts it again for the new voice.
     if (['voiceOn', 'coachVoice', 'voice', 'voiceSpeed'].includes(k)) void voice.stock([], '', 1)
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
