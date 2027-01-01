@@ -3,7 +3,8 @@ import { NAMES } from './bots'
 import { capital, ideasOf, knownCapture, knownMove, list, nameFor, other, standing, staysTrue, whyBad, type Capture, type Known } from './facts'
 import type { WholeGame } from './game-answers'
 import { namedBy, openingLines } from './opening-lines'
-import { bookPly } from './opening-names'
+import { bookPly, familyNow } from './opening-names'
+import { START_FEN } from './position'
 import { isWeak, labelOf, reviewGame, type Evaluation, type Label, type Verdict } from './review'
 
 /** A position the coach looks at: the moves up to and including the one it talks about. */
@@ -146,7 +147,13 @@ export function plainRest(m: Moment, view: CoachView): string {
 }
 
 /** Said early in the comment when the player leaves the opening they asked for. */
-export const leftOpening = (m: Moment, v: CoachView): string => (m.book?.left && v.opening && m.color === v.color ? `That leaves the ${v.opening}, where ${m.book.left.join(' or ')} is usual here. Let's play on. ` : '')
+export function leftOpening(m: Moment, v: CoachView): string {
+  if (!m.book?.left || !v.opening || m.color !== v.color) return ''
+  const usual = m.book.left.join(' or '), short = (s: string) => s.split(/[,:]/)[0].replace(/['’]s\b/g, '').replace(/ (?:Defense|Game|Opening)$/, '')
+  // Another line of the same opening does not leave it.
+  const family = v.startFen === START_FEN ? familyNow(v.moves) : null
+  return family && short(family) === short(v.opening) ? `In the ${v.opening}, ${usual} is more usual here. Let's play on. ` : `That leaves the ${v.opening}, where ${usual} is usual here. Let's play on. `
+}
 
 export type Message = { role: 'system' | 'user'; content: string }
 export const VOICE = 'You are a warm, direct chess coach. Use plain American English, no lists, no Markdown and no scores. Write moves and squares the way they are given, such as Nf3 and e4.'

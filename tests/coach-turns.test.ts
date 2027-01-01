@@ -177,6 +177,9 @@ it('gets the names of openings ready: all of a game’s in a review, and of the 
   expect(lines(0)).toEqual(expect.arrayContaining(STOCK_LINES))
   await t.coach.openings({ ...view, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], live: true })
   expect(lines(1).slice(0, 6).join()).toMatch(/Italian Game.*Ruy Lopez|Ruy Lopez.*Italian Game/)
+  // After the player's own move there is nothing to get ready.
+  await t.coach.openings({ ...view, moves: ['e2e4', 'e7e5', 'g1f3'], live: true })
+  expect(t.voice.stock).toHaveBeenCalledTimes(2)
   // Past the opening there is nothing to name, and what is being recorded goes on.
   await t.coach.openings({ ...view, moves: ['a2a4', 'h7h5', 'a1a3', 'h8h6'], live: true })
   expect(t.voice.stock).toHaveBeenCalledTimes(2)

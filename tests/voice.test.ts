@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -19,6 +19,7 @@ const { VoiceEngine } = await import('../src/main/voice')
 let dir: string
 beforeEach(() => { asked.length = 0; dir = mkdtempSync(join(tmpdir(), 'chesslab-voice-')); for (const f of ['model.onnx', 'af_heart.bin']) writeFileSync(join(dir, f), '') })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
+const recordings = () => readdirSync(join(dir, 'lines')).filter((f) => f.endsWith('.pcm'))
 const engine = () => new VoiceEngine(dir, '', join(dir, 'lines'))
 
 it('records lines in spare time, also when something more urgent pushes one out', async () => {
@@ -40,5 +41,23 @@ it('stops recording when told to, and when the voice does not work', async () =>
   await done
   await engine().stock(['This will fail.', 'Four.'], 'af_heart', 1)
   expect(asked).toEqual(['One.', 'This will fail.'])
-  expect(readdirSync(join(dir, 'lines')).length).toBe(1)
+  expect(recordings().length).toBe(1)
+})
+
+it('deletes the recordings of an older version once, and nothing else', async () => {
+  const lines = join(dir, 'lines'), old = `${'a'.repeat(40)}.pcm`
+  mkdirSync(lines)
+  for (const f of [old, 'notes.txt', 'mine.pcm']) writeFileSync(join(lines, f), 'x')
+  const v = engine()
+  await vi.waitFor(() => expect(readdirSync(lines).sort()).toEqual(['mine.pcm', 'notes.txt', 'version.txt']))
+  await v.stock(['One.'], 'af_heart', 1)
+  await vi.waitFor(() => expect(v.has('One.', 'af_heart', 1)).toBe(true))
+  engine()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(v.has('One.', 'af_heart', 1)).toBe(true)
+  // A line that is there already counts as used.
+  const file = join(lines, recordings().find((f) => f !== 'mine.pcm')!)
+  utimesSync(file, new Date(0), new Date(0))
+  await v.stock(['One.'], 'af_heart', 1)
+  await vi.waitFor(() => expect(statSync(file).mtimeMs).toBeGreaterThan(1e12))
 })

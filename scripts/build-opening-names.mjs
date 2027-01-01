@@ -18,7 +18,8 @@ for (const volume of 'abcde')
     if (!pgn) continue
     const g = new Chess()
     g.loadPgn(pgn)
-    rows.push([eco, name, g.history({ verbose: true }).map((m) => m.lan).join(' ')])
+    // One name in the list ends in a stray digit.
+    rows.push([eco, name.replace(/(?<=[a-z])\d$/, ''), g.history({ verbose: true }).map((m) => m.lan).join(' ')])
   }
 writeFileSync(new URL('../src/shared/opening-names.json', import.meta.url), '[\n' + rows.map((r) => JSON.stringify(r)).join(',\n') + '\n]\n')
 console.log(`${rows.length} named openings`)

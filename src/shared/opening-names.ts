@@ -39,17 +39,16 @@ export function play(board: string[], uci: string): boolean {
 type Entry = Omit<OpeningName, 'ply'>
 let names: Map<string, Entry> | null = null
 let longest = 0
-/** Every position on the way to a named one, too. */
-const theory = new Set<string>()
+/** Every position on the way to a named one, too, with the families of the openings it can still lead to. */
+const theory = new Map<string, Set<string>>()
 /** Every named position, worked out the first time a name is needed. */
 function load(): Map<string, Entry> {
   names = new Map()
   for (const [eco, name, line] of book as string[][]) {
-    const board = [...START], moves = line.split(' ')
-    moves.forEach((m, i) => { play(board, m); theory.add(board.join('') + ((i + 1) % 2)) })
+    const board = [...START], moves = line.split(' '), colon = name.indexOf(': '), family = colon < 0 ? name : name.slice(0, colon)
+    moves.forEach((m, i) => { play(board, m); const at = board.join('') + ((i + 1) % 2); (theory.get(at) ?? theory.set(at, new Set()).get(at)!).add(family) })
     longest = Math.max(longest, moves.length)
-    const colon = name.indexOf(': ')
-    names.set(board.join('') + (moves.length % 2), { eco, name, family: colon < 0 ? name : name.slice(0, colon), variation: colon < 0 ? null : name.slice(colon + 2) })
+    names.set(board.join('') + (moves.length % 2), { eco, name, family, variation: colon < 0 ? null : name.slice(colon + 2) })
   }
   return names
 }
@@ -73,6 +72,11 @@ export function bookPly(startFen: string, moves: string[]): number {
  * Moves are in the form e2e4. Fast enough to call on every move.
  */
 export const openingAt = (moves: string[]): OpeningName | null => openingsIn(moves).at(-1) ?? null
+/** The family of the opening a game from the normal starting position is in, as long as known lines of it can still follow. */
+export function familyNow(moves: string[]): string | null {
+  const family = openingAt(moves)?.family, board = [...START]
+  return family && moves.every((m) => play(board, m)) && theory.get(board.join('') + (moves.length % 2))?.has(family) ? family : null
+}
 /** Every named position on the way, in order. */
 export function openingsIn(moves: string[]): OpeningName[] {
   const known = names ?? load()

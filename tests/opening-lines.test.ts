@@ -31,7 +31,7 @@ describe('openings by name', () => {
       const moves = line.split(' '), name = namedBy(START_FEN, moves)?.name
       if (!name) continue
       expect(name).toMatch(/^(?:the (?!The |the |with )|\p{Lu}\p{L}+'s )/u)
-      expect(name).not.toMatch(/\.\.|[()]|,|:|Normal|the Main Line|the with|Variation Variation|undefined/)
+      expect(name).not.toMatch(/\.\.|[()]|,|:|Normal|the Main Line|the with|Variation Variation|undefined|the Formation$|Attack Variation|\d of /)
       for (const l of openingLines(START_FEN, moves, [], false)) { expect(l).not.toContain('*'); expect(sentences(speakable(l))).toHaveLength(1) }
     }
   })
@@ -59,6 +59,21 @@ describe('the coach names openings', () => {
   })
   it('in a live game says what the other side has just opened', () => {
     for (let seed = 0; seed < 4; seed++) expect(bookLead(view('e4 c5 Nf3', { live: true, seed }))).toMatch(/^That (?:stays in|move keeps to) the Sicilian Defense\.$/)
+  })
+  it('says that a game stays in an opening only while it can', () => {
+    for (const line of ['d4 b6 e4', 'e4 d6 d4 g6', 'd4 Nf6 c4 e6 Nf3 d5']) for (const live of [true, false]) for (let seed = 0; seed < 7; seed++) {
+      const v = view(line, { live, seed })
+      if (!namedBy(START_FEN, v.moves)) expect(LEADS.book).toContain(bookLead(v))
+    }
+  })
+  it('does not say that White opens a defense', () => {
+    for (let seed = 0; seed < 7; seed++) expect(bookLead(view('d4 Nf6 c4 g6 Nc3', { seed }))).toMatch(/^(?!.*(?:opens|starts)).*the King's Indian Defense\.$/)
+  })
+  it('does not say that a move leaves an opening it names', () => {
+    const v = view('e4 e5 Nf3 Nc6 Bc4 Bc5 d3', { opening: 'Italian Game' }), m = { ...moment(v), book: { left: ['c3', 'b4'] } }
+    expect(plainRest(m, v)).toMatch(/^In the Italian Game, c3 or b4 is more usual here\. /)
+    const w = view('e4 e5 Nf3 Nc6 Bb5', { opening: 'Italian Game' })
+    expect(plainRest({ ...moment(w), book: { left: ['Bc4'] } }, w)).toMatch(/^That leaves the Italian Game, where Bc4 is usual here\. /)
   })
   it('still names an opening that begins with a costly move', () => {
     const v = view('e4 e5 f4'), m = momentOf(v, { cp: 30, best: 'g1f3' }, { cp: -150, best: 'e5f4' })

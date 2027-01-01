@@ -274,7 +274,8 @@ export function makeCoach({ settings, look, bots, voice, openings, practice, kno
     },
     openings: (view) => {
       const how = speech(), { startFen, moves } = view
-      if (!how) return
+      // In a game the coach says nothing about the other side's moves.
+      if (!how || (view.live && (moves.length % 2 === 0) !== (view.color === 'w'))) return
       const book = (list: string[]) => bookPly(startFen, list) === list.length
       // In a game these are the moves people choose most here, likeliest first.
       const lists = view.live ? (book(moves) ? usualMoves(moves, 1500).slice(0, 6).map((m) => [...moves, m.uci]).filter(book) : []) : moves.slice(0, bookPly(startFen, moves)).map((_, i) => moves.slice(0, i + 1))
