@@ -100,6 +100,11 @@ describe('coach', () => {
     expect(leadOf(m, { ...v, lead: 'Settled.' })).toBe('Settled.')
   })
 
+  it('checks the rest of a comment the same way, however it opens', () => {
+    const v = view(['e2e4']), m = momentOf(v, { cp: 30, best: 'd2d4' }, { cp: 20, best: 'e7e5' })
+    for (let seed = 0; seed < 15; seed++) expect(staysOnFacts('It gives you a good way to play on.', m, { ...v, seed })).toBe(staysOnFacts('It gives you a good way to play on.', m, v))
+  })
+
   it('does not praise a move nobody had to find, or one it made itself as if it were the player’s', () => {
     // The king has one square.
     const v: CoachView = { startFen: '7k/R7/5K2/8/8/8/8/8 b - - 0 1', moves: ['h8g8'], color: 'b', playing: false }

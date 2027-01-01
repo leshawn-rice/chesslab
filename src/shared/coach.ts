@@ -188,7 +188,8 @@ export function knownOf(m: Moment): { moves: Known[]; captures: Capture[] } {
 /** Whether a comment says only what is known about the move. */
 export function staysOnFacts(text: string, m: Moment, v: CoachView): boolean {
   const { moves, captures } = knownOf(m)
-  return staysTrue(text, [...factsOf(m, v), leadOf(m, v)], v, { verdict: m.label, mover: m.color, moves, captures })
+  // Words from the facts are allowed. The lines a comment opens with differ in theirs, so the plainest one stands for them all.
+  return staysTrue(text, [...factsOf(m, v), LEADS[isMate(m) ? 'mate' : m.label][0]], v, { verdict: m.label, mover: m.color, moves, captures })
 }
 const DIGITS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
 /** Small models sometimes spell squares out: "on e four", "Qxfthree". Glued together they count only after a piece or a capture, because "done" is a word. "a" is one too, so alone it takes a word like "on" in front and the end of a phrase behind. */
