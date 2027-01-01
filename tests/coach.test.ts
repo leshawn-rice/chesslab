@@ -82,7 +82,7 @@ describe('coach', () => {
   })
 
   it('opens with words that fit the label and any player', () => {
-    const word = { best: /best|exactly|strongest|better|first choice|top choice|too\.|as good as it gets|the one to play|beats/i, good: /good|solid|sensible|reasonable|decent|fine|sound|I like|makes sense/, book: /book/, inaccuracy: /inaccuracy/, mistake: /mistake/, missed: /missed (?:a )?win|missed it/, blunder: /blunder/, mate: /checkmate/i }
+    const word = { best: /best|exactly|strongest|better|first choice|top choice|too\.|as good as it gets|the one to play|beats/i, good: /good|solid|sensible|reasonable|decent|fine|sound|well played|I like|makes sense/, book: /book/, inaccuracy: /inaccuracy/, mistake: /mistake/, missed: /missed (?:a )?win|missed it/, blunder: /blunder/, mate: /checkmate/i }
     for (const [label, lines] of Object.entries(LEADS)) for (const line of lines) {
       expect(line).toMatch(word[label as keyof typeof word])
       if (label === 'good' || label === 'book') expect(line).not.toMatch(/best|strongest|exactly|nothing/i)

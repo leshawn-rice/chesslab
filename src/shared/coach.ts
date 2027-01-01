@@ -59,20 +59,20 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
  * Lists have an odd length, so that someone who hears about every move and someone who hears only about their own both hear every line.
  */
 export const LEADS: Record<Label | 'mate', string[]> = {
-  mate: ["That's checkmate.", 'Checkmate, and the game is over.', 'That ends the game by checkmate.'],
+  mate: ["That's checkmate.", 'Checkmate, and the game is over.', 'That ends the game with checkmate.'],
   best: [
     "That's the best move.", "That's exactly right.", "That's the move I would pick too.", 'The best move on the board.', "That's the strongest move here.", "I can't find a better move than that.", 'Exactly the right move.', "That's the engine's first choice.",
     'I would play that move too.', 'That move is as good as it gets.', "That's the best choice here.", "That's the one to play.", "That's the top choice.", "Out of all the moves here, that's the best.", 'No other move here beats that one.'
   ],
   good: [
     "That's a good move.", "That's a solid move.", 'I like that move.', "That's a sensible move.", "That's a good choice.", 'That move makes sense.', 'A good, solid move.', "That's a reasonable move.",
-    "That's a good way to play it.", "That's a fine move.", 'A solid choice.', "That's a decent move.", 'That move is good enough.', "That's a sound move.", "That's a good one."
+    "That's a good way to play it.", "That's a fine move.", 'A solid choice.', "That's a decent move.", "That's well played.", "That's a sound move.", "That's a good one."
   ],
   // The same word as the label beside it, here and below.
   book: ["That's a book move.", "That's straight from the book.", "That's a known opening move, so it counts as book.", 'That follows the book.', 'The book has that move.', 'So far, this is all by the book.', 'A move from the opening book.'],
   inaccuracy: [
     "That's an inaccuracy.", "There was a more accurate move, so that's an inaccuracy.", 'I would call that an inaccuracy.', 'The engine counts that as an inaccuracy.', "That move gives something away, so it's an inaccuracy.",
-    'This one goes down as an inaccuracy.', "That could have been more precise, so it's an inaccuracy.", 'It was an inaccuracy to play that.', 'That turns out to be an inaccuracy.'
+    'This one goes down as an inaccuracy.', "That could have been more precise, so it's an inaccuracy.", "That move misses the mark, so it's an inaccuracy.", 'That turns out to be an inaccuracy.'
   ],
   mistake: [
     "That's a mistake.", "There was a better move, so that's a mistake.", 'I would call that a mistake.', 'The engine counts that as a mistake.', "That move gives too much away, so it's a mistake.",
