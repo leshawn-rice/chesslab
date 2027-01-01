@@ -17,10 +17,12 @@ vi.mock('electron', () => ({
 const { VoiceEngine } = await import('../src/main/voice')
 
 let dir: string
+const started: InstanceType<typeof VoiceEngine>[] = []
 beforeEach(() => { asked.length = 0; dir = mkdtempSync(join(tmpdir(), 'chesslab-voice-')); for (const f of ['model.onnx', 'af_heart.bin']) writeFileSync(join(dir, f), '') })
-afterEach(() => rmSync(dir, { recursive: true, force: true }))
+// An engine that goes on would ask for lines during the next test.
+afterEach(() => { for (const v of started.splice(0)) v.close(); rmSync(dir, { recursive: true, force: true }) })
 const recordings = () => readdirSync(join(dir, 'lines')).filter((f) => f.endsWith('.pcm'))
-const engine = () => new VoiceEngine(dir, '', join(dir, 'lines'))
+const engine = () => { const v = new VoiceEngine(dir, '', join(dir, 'lines')); started.push(v); return v }
 
 it('records lines in spare time, also when something more urgent pushes one out', async () => {
   const v = engine(), done = v.stock(['One.', 'Two.', 'Three.'], 'af_heart', 1)
