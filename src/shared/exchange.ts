@@ -1,7 +1,6 @@
 import { Chess, type Move } from 'chess.js'
 import { WORTH } from './worth'
 
-
 /** What a capture wins once both sides have taken everything they want on that square, counted in pawns. */
 export function gainOf(fen: string, move: Move): number {
   if (!move.captured) return 0

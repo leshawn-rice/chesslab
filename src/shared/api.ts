@@ -143,10 +143,10 @@ export interface ApiMap {
   /** The rest of the comment in the language model's words. Null when it was replaced by a newer one. */
   'coach:say': [[CoachView], Said | null]
   'coach:ask': [[CoachQuestionAsked], { text: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** Where an answer about chess in general comes from. */ lesson?: { id: string; title: string }; by: SaidBy; model?: string; /** The checked facts a model put into words. */ facts?: string[]; /** Why the language model did not answer. */ trouble?: string }]
-  /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'reports:list': [[], CoachReport[]]
   'reports:add': [[NewReport], void]
   'reports:delete': [[string], CoachReport[]]
+  /** Turns a request in plain words into a plan for a game. Null when the model gave no usable answer. */
   'coach:plan': [[string], PlanAnswer | null]
   /** Prepares comments the player is likely to want next, in order. Replaces what was asked before, so an empty list stops it. */
   'coach:ahead': [[CoachView[]], void]
@@ -199,9 +199,9 @@ export interface ApiMap {
   'collections:list': [[], Collection[]]
   'collections:change': [[CollectionChange], Collection[]]
   'puzzles:record': [[{ id: string; solved: boolean } & How], { progress: Progress; due: string | null }]
-  /** What is only known once a puzzle or mistake is over. */
   /** Adds the engine's lines to a game reviewed before they were kept. Its scores stay as they are. */
   'engine:lines': [[string], void]
+  /** What is only known once a puzzle or mistake is over. */
   'practice:finish': [[{ ref: string; tries: number; ms: number; shown: boolean }], void]
   'lesson:save': [[{ id: string; step: number; done: boolean }], Progress]
   'placement:puzzle': [[{ rating: number; skip: string[] }], Puzzle | null]
@@ -235,10 +235,10 @@ export interface ApiMap {
   'repertoire:export': [[Side], string | null]
   'practice:report': [[], PracticeReport]
   'stats:get': [[Days], Stats]
-  /** Takes how many lessons are finished in each interactive course. */
   /** The plan for this week. The second one changes it. */
   'week:get': [[], WeekView]
   'week:change': [[WeekChange], WeekView]
+  /** Takes how many lessons are finished in each interactive course. */
   'goals:get': [[{ done: number; of: number }[]], Goals]
   'practice:session': [[{ mode: SessionMode; area?: Area; detail?: DetailKey }], SessionItem[]]
   'practice:rush': [[], Puzzle[]]
@@ -258,8 +258,7 @@ export interface ApiMap {
   'practice:weigh': [[{ problem: Pick<Problem, 'fen' | 'before'>; thought: Pick<Thought, 'lines' | 'stands'> }], Weighed]
   'practice:score': [[{ mode: string; score: number }], { best: number; record: boolean }]
   'practice:record': [[{ kind: 'lesson' | 'mistake' | 'opening' | 'rush'; ref: string; themes: string[]; ok: boolean; rating?: number } & How], { due: string | null }]
-  /** Saves everything but API keys to a file the person picks. Returns its name. */
-  /** With a password, the file is encrypted. */
+  /** Saves everything but API keys to a file the person picks. Returns its name. With a password, the file is encrypted. */
   'backup:save': [[password?: string], string | null]
   /** Lets the person pick a backup and checks it. Nothing changes until backup:restore. */
   'backup:open': [[], BackupSummary | 'locked' | null]
