@@ -343,6 +343,7 @@ const handlers: Handlers = {
   'coach:ask': (q) => coach.ask(q),
   'coach:plan': (request) => coach.plan(request),
   'coach:warm': (what) => coach.warm(what),
+  'coach:openings': (view) => coach.openings(view),
   'reports:list': () => store.reports(),
   'reports:add': (r) => {
     const report = NewReportSchema.parse(r)

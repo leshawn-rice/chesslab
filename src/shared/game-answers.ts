@@ -7,7 +7,7 @@ import type { GameRecord } from './api'
 import type { Ending } from './ending'
 import { capital, list, nameFor, other, sansIn, squaresIn, standing, whyBad } from './facts'
 import { AREAS, phaseOf, studyGame, type Area, type Phase } from './insights'
-import { openingName } from './openings'
+import { openingOf } from './opening-lines'
 import { stretchesOf, tellRange, tellStretch } from './strategy'
 import { accuracyOf, called, isWeak, reviewGame, turningPoint, winChance, withRepetition, type Evaluation, type ReviewedMove } from './review'
 import { WORTH } from './worth'
@@ -172,8 +172,8 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
   }
   /** The game in a few sentences, which works without knowing whose it was. */
   const story = (): string => {
-    const out: string[] = [], opening = q.startFen === new Chess().fen() ? openingName(game.moves) : null
-    if (opening) out.push(`The game began with the ${opening.replace(/^The /, '')}.`)
+    const out: string[] = [], opening = openingOf(q.startFen, game.moves)
+    if (opening) out.push(`The game began with ${opening}.`)
     const parts = PHASES.map((p) => ({ p, last: all.filter((m) => phaseOf(m.fenBefore) === p).at(-1) })).filter((x) => x.last)
     parts.forEach(({ p, last }, i) => { if (i < parts.length - 1) out.push(`After the ${p}, ${stood(last!.ply + 1)}.`) })
     const t = turningPoint(all.filter((m) => m.ply >= game.from), evals)

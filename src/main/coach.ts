@@ -7,7 +7,9 @@ import { answerNow, asksHere, judgment } from '@shared/ask'
 import type { Said, SaidBy } from '@shared/reports'
 import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@shared/general'
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
-import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachQuestionAsked, type CoachView, type Moment } from '@shared/coach'
+import { usualMoves } from '@shared/book'
+import { bookPly } from '@shared/opening-names'
+import { afterLead, bookLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachQuestionAsked, type CoachView, type Moment } from '@shared/coach'
 import { bookView, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
 import type { PracticeContent } from '@shared/practice'
 import { byColor } from '@shared/facts'
@@ -270,6 +272,14 @@ export function makeCoach({ settings, look, bots, voice, openings, practice, kno
       const { url, model } = coachModel()
       return readPlan(await chat(url, model, planPrompt(request.slice(0, 500), openings(), practice()), 0, 90000), request, openings(), practice())
     },
+    openings: (view) => {
+      const how = speech(), { startFen, moves } = view
+      if (!how) return
+      const book = (list: string[]) => bookPly(startFen, list) === list.length
+      // In a game these are the moves people choose most here, likeliest first.
+      const lists = view.live ? (book(moves) ? usualMoves(moves, 1500).slice(0, 6).map((m) => [...moves, m.uci]).filter(book) : []) : moves.slice(0, bookPly(startFen, moves)).map((_, i) => moves.slice(0, i + 1))
+      if (lists.length) void voice().stock([...new Set([...lists.map((list) => bookLead({ ...view, moves: list })), ...STOCK_LINES])], how.voice, how.speed)
+    },
     warm: async ({ model }) => {
       const how = speech()
       if (how) {
@@ -279,5 +289,5 @@ export function makeCoach({ settings, look, bots, voice, openings, practice, kno
       const { coachUrl, coachModel } = settings()
       if (model && coachUrl === LLAMA_CPP && coachModel) await load(coachModel)
     }
-  } satisfies { [K in 'explain' | 'comment' | 'say' | 'ahead' | 'ask' | 'plan' | 'warm']: Handlers[`coach:${K}`] } & Record<string, unknown>
+  } satisfies { [K in 'explain' | 'comment' | 'say' | 'ahead' | 'ask' | 'plan' | 'openings' | 'warm']: Handlers[`coach:${K}`] } & Record<string, unknown>
 }

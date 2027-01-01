@@ -167,3 +167,17 @@ it('marks what only the model says about chess in general, and keeps the facts b
   expect(own).toMatchObject({ by: 'worded', model: 'small', about: 5 })
   expect(own.facts!.join(' ')).toContain('taking your queen on e5')
 })
+
+it('gets the names of openings ready: all of a game’s in a review, and of the likely next moves in a game', async () => {
+  const t = setUp({ voiceOn: 'on' }), view: CoachView = { startFen: new Chess().fen(), moves: ['e2e4', 'c7c5', 'g1f3', 'a7a5'], color: 'w', playing: false, seed: 2 }
+  await t.coach.openings(view)
+  const lines = (n: number) => (t.voice.stock.mock.calls as unknown as string[][][])[n][0]
+  expect(lines(0)[0]).toContain("the King's Pawn Game")
+  expect(lines(0)[1]).toContain('the Sicilian Defense')
+  expect(lines(0)).toEqual(expect.arrayContaining(STOCK_LINES))
+  await t.coach.openings({ ...view, moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6'], live: true })
+  expect(lines(1).slice(0, 6).join()).toMatch(/Italian Game.*Ruy Lopez|Ruy Lopez.*Italian Game/)
+  // Past the opening there is nothing to name, and what is being recorded goes on.
+  await t.coach.openings({ ...view, moves: ['a2a4', 'h7h5', 'a1a3', 'h8h6'], live: true })
+  expect(t.voice.stock).toHaveBeenCalledTimes(2)
+})

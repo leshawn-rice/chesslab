@@ -76,9 +76,11 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, 
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, against, opening, seed, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
+  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, against, live, opening, seed, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
 
   useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
+  // In a game, this is for the move the player makes next.
+  useEffect(() => { if (aloud) void api('coach:openings', view(live ? moves : game?.moves ?? [])).catch(() => undefined) }, [aloud, live ? here : '']) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])
   // A new move cancels what is being said.
   useEffect(() => () => stopSpeaking(), [at])

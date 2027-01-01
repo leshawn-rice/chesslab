@@ -2,7 +2,7 @@ import { Chess, type Color, type Move } from 'chess.js'
 import { NAMES } from './bots'
 import { capital, ideasOf, knownCapture, knownMove, list, nameFor, other, standing, staysTrue, whyBad, type Capture, type Known } from './facts'
 import type { WholeGame } from './game-answers'
-import { openingName } from './openings'
+import { namedBy, openingLines } from './opening-lines'
 import { bookPly } from './opening-names'
 import { isWeak, labelOf, reviewGame, type Evaluation, type Label, type Verdict } from './review'
 
@@ -18,6 +18,8 @@ export interface CoachView {
   colors?: boolean
   /** A review of a game against the coach, so the other side's moves were its own. */
   against?: boolean
+  /** A game in progress, where the coach talks about the player's moves only. */
+  live?: boolean
   /** The opening the player asked to practice. */
   opening?: string
   /** Stockfish's view before and after the move, when a review already has it. */
@@ -31,7 +33,7 @@ export interface CoachView {
 export interface Earlier { question: string; answer: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** It was asked at another position. */ elsewhere?: boolean }
 export interface CoachQuestionAsked extends CoachView { question: string; /** How many moves into the game the move in question was, when that is known without the words. */ aim?: number; /** In a live game: how many moves into it the move was that the coach commented on last. */ commented?: number; earlier: Earlier[]; /** The whole game with Stockfish's view of it, as far as known. */ game?: WholeGame & { evals: Evaluation[] | null } }
 /** What the coach knows about the last move of a view. */
-export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; /** The word for it, which the coach uses, too. */ label: Label; bestSan: string | null; reply: string | null; over: boolean; opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
+export interface Moment { fenBefore: string; fenAfter: string; san: string; color: Color; verdict: Verdict; /** The word for it, which the coach uses, too. */ label: Label; bestSan: string | null; reply: string | null; over: boolean; /** The opening or variation this move reaches, such as "the Italian Game". */ opening: string | null; ideas: string[]; /** The move before this one. */ came: Move | null; was: Evaluation; now: Evaluation; /** From the opening being practiced: a note on this move, or the usual moves it passed up. */ book?: { note?: string; left?: string[] } }
 
 export function momentOf(view: CoachView, before: Evaluation, after: Evaluation): Moment {
   const g = new Chess(view.startFen)
@@ -43,11 +45,9 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
   const [r] = reviewGame(fenBefore, [uci], [before, after])
   g.move(uci)
   const reply = after.best && !g.isGameOver() ? new Chess(g.fen()).move(after.best) : null
-  const name = openingName(view.moves)
   return {
     fenBefore, fenAfter: g.fen(), san: r.san, color, verdict: r.verdict, label: labelOf(r.verdict, view.moves.length > 0 && bookPly(view.startFen, view.moves) === view.moves.length && !g.isCheckmate(), r.label === 'missed'), bestSan: r.bestSan, reply: reply?.san ?? null, over: g.isGameOver(),
-    // Only worth saying when this move is the one that made it that opening.
-    opening: name && name !== openingName(view.moves.slice(0, -1)) ? name : null,
+    opening: namedBy(view.startFen, view.moves)?.name ?? null,
     ideas: ideasOf(fenBefore, r.san, view, came), came, was: before, now: after
   }
 }
@@ -69,7 +69,7 @@ export const LEADS: Record<Label | 'mate', string[]> = {
     "That's a good way to play it.", "That's a fine move.", 'A solid choice.', "That's a decent move.", "That's well played.", "That's a sound move.", "That's a good one."
   ],
   // The same word as the label beside it, here and below.
-  book: ["That's a book move.", "That's straight from the book.", "That's a known opening move, so it counts as book.", 'That follows the book.', 'The book has that move.', 'So far, this is all by the book.', 'A move from the opening book.'],
+  book: ["That's a book move.", "That's straight from the book.", 'That follows the book.', 'The book has that move.', 'So far, this is all by the book.'],
   inaccuracy: [
     "That's an inaccuracy.", "There was a more accurate move, so that's an inaccuracy.", 'I would call that an inaccuracy.', 'The engine counts that as an inaccuracy.', "That move gives something away, so it's an inaccuracy.",
     'This one goes down as an inaccuracy.', "That could have been more precise, so it's an inaccuracy.", "That move misses the mark, so it's an inaccuracy.", 'That turns out to be an inaccuracy.'
@@ -96,10 +96,15 @@ function pick(of: string[], { seed = 0, moves }: CoachView, fits: (line: string)
   const turn = seed + Math.max(0, moves.length - 1), line = of[turn % of.length], others = of.filter(fits)
   return fits(line) || !others.length ? line : others[turn % others.length]
 }
+/** How a comment on a book move opens. It needs only the moves, so the voice can have it ready before the move is looked at. */
+export const bookLead = (view: CoachView, ready?: (line: string) => boolean): string => pick(openingLines(view.startFen, view.moves, LEADS.book, !!view.live), view, ready)
+/** The opening, when the line a comment opens with does not name it. */
+const openingToSay = (m: Moment) => (m.label === 'book' ? null : m.opening)
 /** `ready` tells which lines the voice can say at once. While some are still missing, only those are used. */
 export function leadOf(m: Moment, view: CoachView, ready: (line: string) => boolean = () => true): string {
   if (view.lead) return view.lead
   if (isMate(m)) return pick(LEADS.mate, view, ready)
+  if (m.label === 'book') return bookLead(view, ready)
   if (!isWeak(m.label) && new Chess(m.fenBefore).moves().length === 1) return FORCED
   // "The move I would pick too" makes no sense about a move the coach made itself.
   const own = (view.playing || view.against) && view.color !== null && m.color !== view.color
@@ -131,7 +136,8 @@ export function plainRest(m: Moment, view: CoachView): string {
   const good = !isWeak(m.label)
   if (good && m.ideas.length) lines.push(`It ${list(m.ideas.slice(0, 2))}.`)
   if (good && m.book?.note) lines.push(m.book.note)
-  if (m.opening) lines.push(`This is the ${m.opening.replace(/^The /, '')}.`)
+  const opening = openingToSay(m)
+  if (opening) lines.push(`This is ${opening}.`)
   if (!good) lines.push(...whyBad(m, view))
   const end = closing(m, view)
   if (end) lines.push(end)
@@ -154,14 +160,14 @@ export function factsOf(m: Moment, v: CoachView): string[] {
     `${capital(mover.is)} played ${m.san}, moving ${mover.own} ${NAMES[move.piece]} from ${move.from} to ${move.to}.`,
     ...(good && m.ideas.length ? [`The move ${list(m.ideas)}.`] : []),
     ...(good && m.book?.note ? [m.book.note] : []),
-    ...(m.opening ? [`This is the ${m.opening.replace(/^The /, '')}.`] : []),
+    ...(openingToSay(m) ? [`This is ${openingToSay(m)}.`] : []),
     // Phrased this way, the model does not mix up whose better move it was.
     ...(good ? [] : whyBad(m, v).map((f) => (m.bestSan && f.startsWith(`${m.bestSan} was better`) ? f.replace(`${m.bestSan} was better: it`, `${capital(mover.is)} should have played ${m.bestSan} instead, because it`).replace(`${m.bestSan} was better`, `${capital(mover.is)} should have played ${m.bestSan} instead`) : f))),
   ]
 }
 
 /** Whether there is anything for the model to put into words. For a quiet move there is not. */
-export const worthWords = (m: Moment) => !m.over && !(!isWeak(m.label) && !m.ideas.length && !m.book?.note && !m.opening)
+export const worthWords = (m: Moment) => !m.over && !(!isWeak(m.label) && !m.ideas.length && !m.book?.note && !openingToSay(m))
 
 export const NO_JUDGING = 'Never say who is winning, who stands better or how good a position is, and do not use the word "position": that is added for you.'
 

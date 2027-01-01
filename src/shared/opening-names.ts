@@ -72,14 +72,16 @@ export function bookPly(startFen: string, moves: string[]): number {
  * It looks at positions, so another order of moves gives the same name, and it keeps the last name once the game leaves known lines.
  * Moves are in the form e2e4. Fast enough to call on every move.
  */
-export function openingAt(moves: string[]): OpeningName | null {
+export const openingAt = (moves: string[]): OpeningName | null => openingsIn(moves).at(-1) ?? null
+/** Every named position on the way, in order. */
+export function openingsIn(moves: string[]): OpeningName[] {
   const known = names ?? load()
   const board = [...START]
-  let found: OpeningName | null = null
+  const found: OpeningName[] = []
   for (let i = 0; i < moves.length && i < longest + 4; i++) {
     if (!play(board, moves[i])) return found
     const entry = known.get(board.join('') + ((i + 1) % 2))
-    if (entry) found = { ...entry, ply: i + 1 }
+    if (entry) found.push({ ...entry, ply: i + 1 })
   }
   return found
 }

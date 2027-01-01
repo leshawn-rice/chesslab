@@ -120,6 +120,20 @@ test('the coach gets its opening lines ready in spare time, and begins with one 
     // It was made before, so it comes at once.
     const took = await page.evaluate(async (text) => { const at = performance.now(); await window.chesslab.invoke('voice:say', { text, voice: 'af_heart', speed: 1 }); return performance.now() - at }, one.lead)
     expect(took).toBeLessThan(150)
+
+    // The names of a game's openings are made before the other lines, and the comment begins with the one that was made.
+    const game = { startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: ['e2e4', 'c7c5'], color: 'w' as const, playing: false, seed: 3 }
+    const count = made()
+    await page.evaluate((v) => window.chesslab.invoke('coach:openings', v), game)
+    await expect.poll(made, { timeout: 30000 }).toBeGreaterThanOrEqual(count + 2)
+    const named = await page.evaluate(async (v) => {
+      const { lead } = await window.chesslab.invoke('coach:comment', { ...v, evals: [{ cp: 20, best: 'e7e5' }, { cp: 20, best: 'g1f3' }] })
+      const at = performance.now()
+      await window.chesslab.invoke('voice:say', { text: lead, voice: 'af_heart', speed: 1 })
+      return { lead, took: performance.now() - at }
+    }, game)
+    expect(named.lead).toContain('the Sicilian Defense')
+    expect(named.took).toBeLessThan(150)
   } finally {
     await app.close()
     rmSync(profile, { recursive: true, force: true })

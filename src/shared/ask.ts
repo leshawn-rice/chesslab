@@ -8,7 +8,7 @@ import { momentOf, type CoachQuestionAsked, type Moment } from './coach'
 import { aboutChess, tied } from './general'
 import { whyBad, capital, gainOf, ideasOf, list, nameFor, other, passed, standing, takes } from './facts'
 import { answerGame, gameTopic, plainQuestion } from './game-answers'
-import { openingName } from './openings'
+import { openingOf } from './opening-lines'
 import { called as calledAs, isWeak, winChance, type Evaluation } from './review'
 import { asksKing, openSubject, type Change } from './open-subjects'
 import { equal } from './talk'
@@ -337,8 +337,8 @@ async function answerBoard(q: CoachQuestionAsked, tools: Tools, text: string, g:
 
   const has = (r: RegExp) => r.test(text)
   if (has(/\b(what|which|is this|name)\b.*\bopening\b/i) && !has(/\b(should|best|good for|learn|play against)\b/i) && q.moves.length) {
-    const name = openingName(q.moves)
-    return `${name ? `This is the ${name.replace(/^The /, '')}.` : 'This does not follow an opening I know by name.'}${over ? '' : ` Right now, ${standing(await tools.look(fen), q)}.`}`
+    const name = openingOf(q.startFen, q.moves)
+    return `${name ? `This is ${name}.` : 'This does not follow an opening I know by name.'}${over ? '' : ` Right now, ${standing(await tools.look(fen), q)}.`}`
   }
   if (has(/\bposition\b/i) && topics.includes('move') && !has(/\b(move|was|did|were|have)\b/i)) topics.splice(0, topics.length, 'standing')
   if (/\b(is|was) (this|it|that) (a )?(win|won|draw|drawn|loss|lost|equal)\b.*\bor\b/i.test(text)) topics.splice(0, topics.length, 'standing')

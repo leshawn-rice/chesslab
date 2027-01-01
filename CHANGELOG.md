@@ -4,7 +4,8 @@ What is new in each version. The Release workflow puts the part about a version 
 
 ## 0.15.0
 
-- The coach has many more ways to open a comment: 15 each for the best and for good moves, and 7 or 9 each for book moves, inaccuracies, mistakes, missed wins and blunders. There were three of each. ChessLab records the new lines in the background the first time the coach is open, which takes a few minutes. After that, no line comes back within that many moves.
+- The coach has many more ways to open a comment: 15 each for the best and for good moves, and 7 or 9 each for inaccuracies, mistakes, missed wins and blunders. There were three of each. ChessLab records the new lines in the background the first time the coach is open, which takes a few minutes. After that, no line comes back within that many moves.
+- When a move reaches an opening or variation that has a name, the coach says which: "That move opens the Italian Game." It works for openings reached by another order of moves, too. Asked what opening a game is, it knows all 3,000 or so names and not only the best known. The voices say about 30 more names of players and openings the right way.
 - The sidebar no longer shows a number next to Puzzles. It was the number of missed puzzles ready for another try, which is still on Home and in the list on the Puzzles page.
 
 ## 0.14.0

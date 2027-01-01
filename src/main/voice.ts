@@ -11,7 +11,7 @@ const DROPPED = 'This is no longer needed.'
 /** How much finished speech to keep on disk. The least recently used goes first. A minute takes about 3 MB. */
 const STORE_BYTES = 300 * 1024 * 1024
 /** Raise this when the voice model or the pronunciation changes, so that old recordings are not used. */
-const STORE_VERSION = 1
+const STORE_VERSION = 2
 
 interface Job { key: string; text: string; voice: string; speed: number; /** Made in case it is needed, so anything wanted now goes first. */ ahead: boolean; resolve: (w: Float32Array) => void; reject: (e: Error) => void }
 

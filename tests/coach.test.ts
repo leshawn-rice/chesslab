@@ -67,7 +67,8 @@ describe('coach', () => {
 
   it('opens its comments in many ways, and repeats one only after as many moves as there are lines', () => {
     const v = view(['e2e4', 'e7e5']), m = momentOf(v, { cp: 20, best: 'e7e5' }, { cp: 20, best: 'g1f3' })
-    for (const label of ['best', 'good', 'book', 'inaccuracy', 'mistake', 'missed', 'blunder'] as const) {
+    // Book moves have lines of their own, in opening-lines.test.ts.
+    for (const label of ['best', 'good', 'inaccuracy', 'mistake', 'missed', 'blunder'] as const) {
       const said = (seed: number, step: number) => LEADS[label].map((_, i) => leadOf({ ...m, label }, { ...v, color: 'b', playing: false, seed, moves: Array(1 + i * step).fill('') }))
       expect(LEADS[label].length).toBeGreaterThanOrEqual(7)
       // Someone who hears about every move, and someone who hears only about their own.
