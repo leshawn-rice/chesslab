@@ -2,6 +2,10 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.15.0
+
+- The sidebar no longer shows a number next to Puzzles. It was the number of missed puzzles ready for another try, which is still on Home and in the list on the Puzzles page.
+
 ## 0.14.0
 
 Playbooks that come with ChessLab, a new Coach page, and reviews that tell you about missed wins.
