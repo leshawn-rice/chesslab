@@ -24,6 +24,7 @@ export class VoiceEngine {
   private wanted = new Set<string>()
   private recent = new Map<string, Promise<Float32Array>>()
   private closed = false
+  private stocking = 0
 
   constructor(private readonly dir: string, private readonly script: string, private readonly store: string) { mkdirSync(store, { recursive: true }) }
 
@@ -43,6 +44,18 @@ export class VoiceEngine {
     this.drop((j) => !j.ahead && keys.has(j.key))
     for (const p of parts) this.say(p, voice, speed, true).catch(() => undefined)
   }
+  /** Makes lines that will be needed some day, one at a time and only while there is nothing else to say. A newer list takes the place of this one. */
+  async stock(lines: string[], voice: string, speed: number): Promise<void> {
+    const mine = ++this.stocking
+    for (const line of lines) {
+      if (existsSync(this.fileOf(this.keyOf(line, voice, speed)))) continue
+      do await new Promise((r) => setTimeout(r, 250)); while ((this.making || this.queue.length) && mine === this.stocking && !this.closed)
+      if (mine !== this.stocking || this.closed) return
+      // When the voice does not work, the other lines would fail as well.
+      if (!(await this.say(line, voice, speed, true).then(() => true, () => false))) return
+    }
+  }
+  private fileOf(key: string): string { return join(this.store, `${createHash('sha1').update(`${STORE_VERSION}|${key}`).digest('hex')}.pcm`) }
   private keyOf(text: string, voice: string, speed: number): string { return `${voice}|${this.rateOf(speed)}|${text}` }
   private rateOf(speed: number): number { return Math.min(1.5, Math.max(0.6, Number(speed) || 1)) }
 
@@ -67,7 +80,7 @@ export class VoiceEngine {
   }
 
   private async fetch(key: string, text: string, voice: string, speed: number, ahead: boolean): Promise<Float32Array> {
-    const file = join(this.store, `${createHash('sha1').update(`${STORE_VERSION}|${key}`).digest('hex')}.pcm`)
+    const file = this.fileOf(key)
     const saved = await readFile(file).catch(() => null)
     if (saved?.length) {
       utimes(file, new Date(), new Date()).catch(() => undefined)

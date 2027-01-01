@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_BOTS, coachOpponent } from '@shared/bots'
 import { Chess } from 'chess.js'
-import { afterLead, closing, commentPrompt, factsOf, leadOf, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
+import { afterLead, closing, commentPrompt, factsOf, LEADS, leadOf, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachView } from '@shared/coach'
 import { answerFor, answerHolds, answerPrompt, askedAbout, plainAnswer, settled, topicsOf } from '@shared/answers'
 import { gainOf, ideasOf, judges, standing } from '@shared/facts'
 import { ratingHistory } from '@shared/rating'
@@ -59,8 +59,31 @@ describe('coach', () => {
   it('opens with a verdict and needs no model for checkmate', () => {
     const v = view(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6', 'h5f7'])
     const m = momentOf(v, { cp: 900, mate: 1, best: 'h5f7' }, { cp: 100000, best: null })
-    expect([leadOf(m, v), plainRest(m, v), m.over]).toEqual(["That's checkmate.", 'Well done!', true])
+    expect([plainRest(m, v), m.over]).toEqual(['Well done!', true])
+    expect(LEADS.mate).toContain(leadOf(m, v))
     expect(new Set([1, 3, 5].map((n) => leadOf({ ...m, ideas: [], verdict: 'good' }, { ...v, moves: Array(n).fill('') }))).size).toBe(3)
+  })
+
+  it('opens its comments in many ways, and repeats one only after as many moves as there are lines', () => {
+    const v = view(['e2e4', 'e7e5']), m = momentOf(v, { cp: 20, best: 'e7e5' }, { cp: 20, best: 'g1f3' })
+    const said = (label: typeof m.label, seed: number, step: number) => LEADS[label].map((_, i) => leadOf({ ...m, label }, { ...v, seed, moves: Array(1 + i * step).fill('') }))
+    for (const label of ['best', 'good', 'book', 'inaccuracy', 'mistake', 'missed', 'blunder'] as const) {
+      expect(LEADS[label].length).toBeGreaterThanOrEqual(13)
+      // Someone who hears about every move, and someone who hears only about their own.
+      for (const step of [1, 2]) expect(new Set(said(label, 7, step)).size).toBe(LEADS[label].length)
+      expect(said(label, 7, 1)[0]).not.toBe(said(label, 8, 1)[0])
+    }
+    expect(new Set(STOCK_LINES).size).toBe(STOCK_LINES.length)
+  })
+
+  it('opens with words that fit the label and any player', () => {
+    const word = { best: /\b(?:best|strongest|right|top|first choice|better)\b|I (?:would|will)/, good: /good|solid|sensible|reasonable|decent|fine|I like|works|makes sense/, book: /book|known opening/, inaccuracy: /inaccuracy/, mistake: /a mistake/, missed: /a missed win/, blunder: /a blunder/, mate: /checkmate/i }
+    for (const [label, lines] of Object.entries(LEADS)) for (const line of lines) {
+      expect(line).toMatch(word[label as keyof typeof word])
+      if (label === 'good' || label === 'book') expect(line).not.toMatch(/best|strongest|exactly|nothing/i)
+      // It may be the other side's move.
+      expect(line).not.toMatch(/\byou|unfortunately|well done/i)
+    }
   })
 
   it('keeps comments to the moves it was told about', () => {

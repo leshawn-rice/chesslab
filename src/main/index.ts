@@ -527,6 +527,9 @@ const handlers: Handlers = {
     const keys = views.slice(0, 2).map(commentKey)
     if (writing && !keys.includes(writing.key)) writing.stop.abort()
     for (const view of views.slice(0, 2)) {
+      const lead = await moment(view).then(({ m }) => leadOf(m, view), () => '')
+      if (mine !== aim) return
+      if (lead) void voiceFor(lead, true)
       const text = await (model ? write(view, true).then((s) => s && s.text) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)
       if (text === null || mine !== aim) return
       void voiceFor(text, true)
@@ -552,7 +555,7 @@ const handlers: Handlers = {
     const how = speech()
     if (how) {
       voice.warm(how.voice)
-      for (const line of STOCK_LINES) voice.say(line, how.voice, how.speed, true).catch(() => undefined)
+      void voice.stock(STOCK_LINES, how.voice, how.speed)
     }
     const { coachUrl, coachModel } = store.settings()
     if (model && coachUrl === LLAMA_CPP && coachModel) await llmAccess.llama(coachModel)

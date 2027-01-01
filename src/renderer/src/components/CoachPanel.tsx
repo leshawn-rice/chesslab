@@ -55,6 +55,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, 
   const [asking, setAsking] = useState(false)
   const [trouble, setTrouble] = useState('')
   const ids = useRef(0)
+  const [seed] = useState(() => Math.floor(Math.random() * 1e6))
   const gone = useRef(false)
   const box = useRef<HTMLDivElement>(null)
   const on = canUseModel(settings)
@@ -73,7 +74,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, 
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, opening, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
+  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, opening, seed, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
 
   useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
   useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])

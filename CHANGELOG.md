@@ -2,6 +2,10 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.15.0
+
+- The coach has many more ways to open a comment: 21 each for the best and for good moves, and 13 each for book moves, inaccuracies, mistakes, missed wins and blunders. There were three of each. The same one does not come back within that many moves, and games start at different places in the list.
+
 ## 0.14.0
 
 Playbooks that come with ChessLab, a new Coach page, and reviews that tell you about missed wins.

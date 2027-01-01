@@ -20,6 +20,8 @@ export interface CoachView {
   opening?: string
   /** Stockfish's view before and after the move, when a review already has it. */
   evals?: [Evaluation, Evaluation]
+  /** Any whole number, another one for each game, so that the coach does not open its comments the same way in every game. */
+  seed?: number
 }
 /** A question from before and its answer. */
 export interface Earlier { question: string; answer: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** It was asked at another position. */ elsewhere?: boolean }
@@ -46,24 +48,47 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
   }
 }
 
-/** How a comment opens. It is known before the model writes anything, and the voice has these lines ready, so the coach can speak at once. */
-const LEADS: Record<Label | 'mate', string[]> = {
-  mate: ["That's checkmate."],
-  best: ["That's the best move.", "That's exactly right.", "That's the move I would pick too."],
-  good: ["That's a good move.", "That's a solid move.", 'That works well.'],
-  book: ["That's a book move.", "That's a well-known opening move.", 'This one is a book move.'],
-  // The same word as the label beside it.
-  inaccuracy: ["That's an inaccuracy.", "That's a small inaccuracy.", 'This one is an inaccuracy.'],
-  mistake: ["That's a mistake.", 'This one is a mistake.', "Unfortunately, that's a mistake."],
-  missed: ["That's a missed win.", 'This one is a missed win.', "Unfortunately, that's a missed win."],
-  blunder: ["That's a blunder.", 'This one is a blunder.', "Unfortunately, that's a blunder."]
+/** Ways to say that a move was one of the bad kinds, with the same word as the label beside it. */
+const slips = (what: string) => [
+  `That's ${what}.`, `This one is ${what}.`, `That move was ${what}.`, `I would call that ${what}.`, `This is ${what}.`, `That counts as ${what}.`, `This move is ${what}.`,
+  `That turns out to be ${what}.`, `Here's ${what}.`, `That one is ${what}.`, `This was ${what}.`, `That move is ${what}.`, `That was ${what}.`
+]
+/**
+ * How a comment opens. It is known before the model writes anything, and the voice gets these lines ready in spare time, so the coach can speak at once.
+ * The next sentence may begin with "It", so each line is about the move. Each has to be true of every move with its label, whoever made it:
+ * the best move is Stockfish's own choice, a good one can still cost a little, and a book move only follows an opening that has a name.
+ * Lists have an odd length, so that someone who hears about every move and someone who hears only about their own both can hear every line, and none again within that many moves.
+ */
+export const LEADS: Record<Label | 'mate', string[]> = {
+  mate: ["That's checkmate.", 'Checkmate, and the game is over.', "And that's checkmate.", 'That move is checkmate.', 'This is checkmate.'],
+  best: [
+    "That's the best move.", "That's exactly right.", 'This is the best move here.', "That's the move I would pick too.", 'The best move on the board.', "That's the strongest move here.", 'Exactly the right move.',
+    "That's the best choice here.", 'I would play that move too.', "Yes, that's the best move.", "That's the top move here.", 'This one is the best move.', "That's what I would play too.", 'This is the strongest option.',
+    "Spot on, that's the best move.", "That's the right move here.", "I can't find a better move than that.", 'The best option here.', "That's the engine's first choice too.", 'That move is the best one here.', "That's the best one available."
+  ],
+  good: [
+    "That's a good move.", "That's a solid move.", 'I like that move.', "That's a sensible move.", 'This is a good move.', 'That move works.', "That's a good choice.",
+    'A good, solid move.', "That's a reasonable move.", 'This one is a good move.', 'That move makes sense.', "That's a fine move.", 'A solid choice.', "Yes, that's a good move.",
+    "That's a decent move.", 'This is a solid move.', "That's a good option here.", 'A sensible choice.', "That's a good one.", 'That move is fine.', "That's a solid option."
+  ],
+  book: [
+    "That's a book move.", "That's a known opening move.", 'This one is a book move.', 'That follows a known opening.', 'This is a book move.', "That's straight from the book.", 'That move is part of a known opening.',
+    "Yes, that's a book move.", 'This move follows a known opening.', 'That move is in the book.', "That's a move from a known opening.", 'A book move.', 'That move comes from the book.'
+  ],
+  inaccuracy: [
+    "That's an inaccuracy.", "That's a small inaccuracy.", 'This one is an inaccuracy.', 'A slight inaccuracy there.', 'That move is an inaccuracy.', 'I would call that an inaccuracy.', 'This is a small inaccuracy.',
+    'That was an inaccuracy.', "That's a slight inaccuracy.", 'This is an inaccuracy.', 'A small inaccuracy there.', 'That counts as an inaccuracy.', 'This move is a slight inaccuracy.'
+  ],
+  mistake: slips('a mistake'),
+  missed: slips('a missed win'),
+  blunder: slips('a blunder')
 }
-export const STOCK_LINES = Object.values(LEADS).flat()
+const CHEERS = ['Well done!', 'Nicely done!', 'Congratulations!']
+export const STOCK_LINES = [...Object.values(LEADS).flat(), ...CHEERS]
 const isMate = (m: Moment) => m.ideas[0] === 'is checkmate'
-export function leadOf(m: Moment, view: CoachView): string {
-  const of = LEADS[isMate(m) ? 'mate' : m.label]
-  return of[Math.floor(view.moves.length / 2) % of.length]
-}
+/** The same view always gets the same line, because a comment is put together in several steps. */
+const pick = (of: string[], { seed = 0, moves }: CoachView) => of[(seed + Math.max(0, moves.length - 1)) % of.length]
+export const leadOf = (m: Moment, view: CoachView): string => pick(LEADS[isMate(m) ? 'mate' : m.label], view)
 
 /** Models like to repeat the line they were asked to continue from. Works on a half-written answer too. */
 export const afterLead = (text: string, lead: string) => (text.startsWith(lead) ? text.slice(lead.length).trimStart() : lead.startsWith(text) ? '' : text)
@@ -84,7 +109,7 @@ export function closing(m: Moment, v: CoachView): string {
 /** The rest of a comment from the facts alone, for when there is no language model. May be empty. */
 export function plainRest(m: Moment, view: CoachView): string {
   const mine = view.color === m.color
-  if (isMate(m)) return mine ? 'Well done!' : ''
+  if (isMate(m)) return mine ? pick(CHEERS, view) : ''
   const lines: string[] = []
   const good = !isWeak(m.label)
   if (good && m.ideas.length) lines.push(`It ${list(m.ideas.slice(0, 2))}.`)
