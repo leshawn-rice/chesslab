@@ -9,6 +9,7 @@ import { constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
 import { bundle } from './bundle.mjs'
+import { STOCKFISH } from './stockfish.mjs'
 
 setPriority(constants.priority.PRIORITY_LOW)
 const arg = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : Number(process.argv[i + 1]) }
@@ -34,7 +35,7 @@ for (const f of files.slice(1)) for (const [n, g] of JSON.parse(readFileSync(f, 
     last = { to: m.to, captured: !!m.captured }
   }
 }
-const engine = new UciEngine({ command: process.execPath, args: ['node_modules/stockfish/bin/stockfish-19-lite-single.js'], cwd: process.cwd() })
+const engine = new UciEngine({ command: process.execPath, args: [STOCKFISH], cwd: process.cwd() })
 /** How the side to move in `fen` stands, in pawns, after `uci` or after its best move. */
 const stands = async (fen, uci) => {
   const c = new Chess(fen), sign = c.turn() === 'w' ? 1 : -1

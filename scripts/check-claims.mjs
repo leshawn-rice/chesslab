@@ -6,12 +6,11 @@
 // - "attacks your knight", when nothing does.
 // - "the bishop on b4", when no such piece stands there at any time.
 // Usage: node scripts/check-claims.mjs [course-id …] [--depth 14]
-import { spawn } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { cpus } from 'node:os'
-import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
+import { startStockfish } from './stockfish.mjs'
 
 const args = process.argv.slice(2), d = args.indexOf('--depth'), depth = d >= 0 ? Number(args.splice(d, 2)[1]) : 14
 const dir = new URL('../content/courses/', import.meta.url)
@@ -33,14 +32,13 @@ const hits = (fen, color, target, type) => {
 }
 
 function engine() {
-  const sf = spawn(process.execPath, ['node_modules/stockfish/bin/stockfish-19-lite-single.js'])
   let score = 0, done = () => {}
-  createInterface({ input: sf.stdout }).on('line', (l) => {
+  const sf = startStockfish((l) => {
     const m = /score (cp|mate) (-?\d+)/.exec(l)
     if (m) score = m[1] === 'cp' ? +m[2] : Math.sign(+m[2]) * 10000 - +m[2]
     if (l.startsWith('bestmove')) done(l.split(' ')[1])
   })
-  return { quit: () => sf.kill(), look: (fen, only) => new Promise((r) => { done = (best) => r({ score, best }); sf.stdin.write(`position fen ${fen}\ngo depth ${depth}${only ? ` searchmoves ${only.join(' ')}` : ''}\n`) }) }
+  return { quit: sf.quit, look: (fen, only) => new Promise((r) => { done = (best) => r({ score, best }); sf.send(`position fen ${fen}\ngo depth ${depth}${only ? ` searchmoves ${only.join(' ')}` : ''}`) }) }
 }
 
 const out = [], jobs = []

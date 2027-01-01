@@ -3,14 +3,12 @@
 // In a lesson with an objective, a wrong move must be clearly worse, and an exercise that many moves solve is reported,
 // because the learner can get through it without the idea.
 // The unit tests only prove that moves are legal; this looks at whether they are right.
-import { spawn } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { cpus } from 'node:os'
-import { createInterface } from 'node:readline'
-import { fileURLToPath } from 'node:url'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
 import { checkCourse, CourseSchema, readGame } from '../src/shared/content.ts'
+import { startStockfish } from './stockfish.mjs'
 
 const args = process.argv.slice(2)
 const d = args.indexOf('--depth')
@@ -18,19 +16,17 @@ const depth = d >= 0 ? Number(args.splice(d, 2)[1]) : 16
 const root = new URL('..', import.meta.url)
 /** One Stockfish process. evaluate() gives centipawns for the side to move, with mates near 100000. */
 function engine() {
-  const sf = spawn(process.execPath, [fileURLToPath(new URL('node_modules/stockfish/bin/stockfish-19-lite-single.js', root))])
-  const lines = createInterface({ input: sf.stdout })
-  const send = (s) => sf.stdin.write(s + '\n')
+  let on = () => {}
+  const { send, quit } = startStockfish((l) => on(l))
   return {
-    quit: () => sf.kill(),
+    quit,
     evaluate: (fen, only) => new Promise((resolve) => {
       let score = 0, pv = ''
-      const on = (l) => {
+      on = (l) => {
         const m = / score (cp|mate) (-?\d+)\b(?! \w+bound).*? pv (.+)/.exec(l)
         if (m) { score = m[1] === 'cp' ? +m[2] : (m[2] > 0 ? 100000 : -100000) - m[2] * 100; pv = m[3] }
-        if (l.startsWith('bestmove')) { lines.off('line', on); resolve({ score, pv }) }
+        if (l.startsWith('bestmove')) resolve({ score, pv })
       }
-      lines.on('line', on)
       send(`position fen ${fen}`)
       send(`go depth ${depth} movetime 3000${only ? ` searchmoves ${only}` : ''}`)
     })
