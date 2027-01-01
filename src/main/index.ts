@@ -888,6 +888,8 @@ const handlers: Handlers = {
     if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'coachGame', 'analysis', 'offline', 'gauntlet', 'tips', 'readyPlaybooks'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); writing?.stop.abort() }
+    // The coach panel starts it again for the new voice.
+    if (['voiceOn', 'coachVoice', 'voice', 'voiceSpeed'].includes(k)) void voice.stock([], '', 1)
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())
     if (k === 'textSize') win?.webContents.setZoomFactor(zoom())
     return saved

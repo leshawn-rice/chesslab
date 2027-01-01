@@ -7,6 +7,7 @@ import { utilityProcess, type UtilityProcess } from 'electron'
 import { VOICES } from '@shared/speech'
 
 const KEEP = 60
+const DROPPED = 'This is no longer needed.'
 /** How much finished speech to keep on disk. The least recently used goes first. A minute takes about 3 MB. */
 const STORE_BYTES = 300 * 1024 * 1024
 /** Raise this when the voice model or the pronunciation changes, so that old recordings are not used. */
@@ -35,7 +36,7 @@ export class VoiceEngine {
   drop(keep: (j: Job) => boolean = (j) => !j.ahead): void {
     const gone = this.queue.filter((j) => !keep(j))
     this.queue = this.queue.filter(keep)
-    for (const j of gone) j.reject(new Error('This is no longer needed.'))
+    for (const j of gone) j.reject(new Error(DROPPED))
   }
 
   /** Gets passages ready, most urgent first, and drops whatever else is waiting. */
@@ -44,15 +45,18 @@ export class VoiceEngine {
     this.drop((j) => !j.ahead && keys.has(j.key))
     for (const p of parts) this.say(p, voice, speed, true).catch(() => undefined)
   }
-  /** Makes lines that will be needed some day, one at a time and only while there is nothing else to say. A newer list takes the place of this one. */
+  /** Makes lines that will be needed some day, one at a time and only while there is nothing else to say. A newer list takes the place of this one, and an empty one ends it. */
   async stock(lines: string[], voice: string, speed: number): Promise<void> {
     const mine = ++this.stocking
     for (const line of lines) {
-      if (this.has(line, voice, speed)) continue
-      do await new Promise((r) => setTimeout(r, 250)); while ((this.making || this.queue.length) && mine === this.stocking && !this.closed)
-      if (mine !== this.stocking || this.closed) return
-      // When the voice does not work, the other lines would fail as well.
-      if (!(await this.say(line, voice, speed, true).then(() => true, () => false))) return
+      while (!this.has(line, voice, speed)) {
+        do await new Promise((r) => setTimeout(r, 250)); while ((this.making || this.queue.length) && mine === this.stocking && !this.closed)
+        if (mine !== this.stocking || this.closed) return
+        const problem = await this.say(line, voice, speed, true).then(() => null, (e: Error) => e)
+        // Something more urgent can push a line out. It gets another turn. When the voice itself fails, the other lines would fail as well.
+        if (!problem) break
+        if (problem.message !== DROPPED) return
+      }
     }
   }
   /** Whether this was made before, so that it can be said at once. */

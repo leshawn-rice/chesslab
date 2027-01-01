@@ -31,6 +31,8 @@ interface Props {
   /** The opponent is a model that ChessLab runs itself, and only one of those can work at a time. */
   shared?: boolean
   myTurn?: boolean
+  /** A review of a game against the coach. */
+  against?: boolean
   /** The opening being practiced, and what the coach says before the first move. */
   opening?: string
   hello?: string
@@ -48,7 +50,7 @@ const sanOf = (startFen: string, moves: string[]) => { const g = new Chess(start
 const source = (said: Said | null, c: { lead: string; plain: string }): Pick<Line, 'by' | 'facts' | 'model'> => (said?.by === 'worded' ? { by: 'worded', model: said.model, facts: [c.lead, c.plain].filter(Boolean) } : { by: 'checked', facts: [] })
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. It never delays a move. */
-export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, against, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -74,7 +76,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, 
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, opening, seed, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
+  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, against, opening, seed, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
 
   useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
   useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])

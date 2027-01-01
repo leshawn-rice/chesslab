@@ -111,9 +111,9 @@ test('the coach gets its opening lines ready in spare time, and begins with one 
     await page.evaluate(() => window.chesslab.invoke('coach:ahead', []))
     const before = made()
     await expect.poll(made, { timeout: 60000 }).toBeGreaterThan(before + 9)
-    // The lines for checkmate are made first and those for the best move next, so only some of these are ready.
-    const now = { cp: 20, best: 'b2b3' }
-    const view = { startFen: '4k3/p7/8/8/8/8/1P6/4K3 w - - 0 1', moves: ['b2b3'], color: 'w' as const, playing: false, seed: 15, evals: [now, now] as [typeof now, typeof now] }
+    // One line of each kind is made before the second of any, so some for the best move are ready and some are not.
+    const was = { cp: 20, best: 'b2b3' }, now = { cp: 20, best: 'a7a6' }
+    const view = { startFen: '4k3/p7/8/8/8/8/1P6/4K3 w - - 0 1', moves: ['b2b3'], color: 'w' as const, playing: false, seed: 15, evals: [was, now] as [typeof was, typeof now] }
     const [one, two] = await page.evaluate(async (v) => [await window.chesslab.invoke('coach:comment', v), await window.chesslab.invoke('coach:comment', v)], view)
     expect(one.verdict).toBe('best')
     expect(two.lead).toBe(one.lead)

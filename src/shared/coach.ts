@@ -16,6 +16,8 @@ export interface CoachView {
   playing: boolean
   /** In reviews the other side is called White or Black. */
   colors?: boolean
+  /** A review of a game against the coach, so the other side's moves were its own. */
+  against?: boolean
   /** The opening the player asked to practice. */
   opening?: string
   /** Stockfish's view before and after the move, when a review already has it. */
@@ -50,51 +52,60 @@ export function momentOf(view: CoachView, before: Evaluation, after: Evaluation)
   }
 }
 
-/** Ways to say that a move was one of the bad kinds, with the same word as the label beside it. */
-const slips = (what: string) => [
-  `That's ${what}.`, `This one is ${what}.`, `That move was ${what}.`, `I would call that ${what}.`, `This is ${what}.`, `That counts as ${what}.`, `This move is ${what}.`,
-  `That turns out to be ${what}.`, `Here's ${what}.`, `That one is ${what}.`, `This was ${what}.`, `That move is ${what}.`, `That was ${what}.`
-]
 /**
  * How a comment opens. It is known before the model writes anything, and the voice gets these lines ready in spare time, so the coach can speak at once.
- * The next sentence may begin with "It", so each line is about the move. Each has to be true of every move with its label, whoever made it:
- * the best move is Stockfish's own choice, a good one can still cost a little, and a book move only follows an opening that has a name.
- * Lists have an odd length, so that someone who hears about every move and someone who hears only about their own both can hear every line, and none again within that many moves.
+ * The next sentence may begin with "It", so each line is about the move. Each is one sentence, and has to be true of every move with its label, whoever
+ * made it: the best move is Stockfish's own choice, a good one can still cost a little, and a mistake can come in a game that was lost already.
+ * Lists have an odd length, so that someone who hears about every move and someone who hears only about their own both hear every line.
  */
 export const LEADS: Record<Label | 'mate', string[]> = {
-  mate: ["That's checkmate.", 'Checkmate, and the game is over.', "And that's checkmate.", 'That move is checkmate.', 'This is checkmate.'],
+  mate: ["That's checkmate.", 'Checkmate, and the game is over.', 'That ends the game by checkmate.'],
   best: [
-    "That's the best move.", "That's exactly right.", 'This is the best move here.', "That's the move I would pick too.", 'The best move on the board.', "That's the strongest move here.", 'Exactly the right move.',
-    "That's the best choice here.", 'I would play that move too.', "Yes, that's the best move.", "That's the top move here.", 'This one is the best move.', "That's what I would play too.", 'This is the strongest option.',
-    "Spot on, that's the best move.", "That's the right move here.", "I can't find a better move than that.", 'The best option here.', "That's the engine's first choice.", 'That move is the best one here.', "That's the best one available."
+    "That's the best move.", "That's exactly right.", "That's the move I would pick too.", 'The best move on the board.', "That's the strongest move here.", "I can't find a better move than that.", 'Exactly the right move.', "That's the engine's first choice.",
+    'I would play that move too.', 'That move is as good as it gets.', "That's the best choice here.", "That's the one to play.", "That's the top choice.", "Out of all the moves here, that's the best.", 'No other move here beats that one.'
   ],
   good: [
-    "That's a good move.", "That's a solid move.", 'I like that move.', "That's a sensible move.", 'This is a good move.', 'This one is a solid move.', "That's a good choice.",
-    'A good, solid move.', "That's a reasonable move.", 'This one is a good move.', 'That move makes sense.', "That's a fine move.", 'A solid choice.', "Yes, that's a good move.",
-    "That's a decent move.", 'This is a solid move.', "That's a good option here.", 'A sensible choice.', "That's a good one.", 'That move is fine.', "That's a solid option."
+    "That's a good move.", "That's a solid move.", 'I like that move.', "That's a sensible move.", "That's a good choice.", 'That move makes sense.', 'A good, solid move.', "That's a reasonable move.",
+    "That's a good way to play it.", "That's a fine move.", 'A solid choice.', "That's a decent move.", 'That move is good enough.', "That's a sound move.", "That's a good one."
   ],
-  book: [
-    "That's a book move.", "That's a known opening move.", 'This one is a book move.', 'That follows a known opening.', 'This is a book move.', "That's straight from the book.", 'That move is part of a known opening.',
-    "Yes, that's a book move.", 'This move follows a known opening.', 'That move is in the book.', "That's a move from a known opening.", 'A book move.', 'That move comes from the book.'
-  ],
+  // The same word as the label beside it, here and below.
+  book: ["That's a book move.", "That's straight from the book.", "That's a known opening move, so it counts as book.", 'That follows the book.', 'The book has that move.', 'So far, this is all by the book.', 'A move from the opening book.'],
   inaccuracy: [
-    "That's an inaccuracy.", "That's a small inaccuracy.", 'This one is an inaccuracy.', 'A slight inaccuracy there.', 'That move is an inaccuracy.', 'I would call that an inaccuracy.', 'This is a small inaccuracy.',
-    'That was an inaccuracy.', "That's a slight inaccuracy.", 'This is an inaccuracy.', 'A small inaccuracy there.', 'That counts as an inaccuracy.', 'This move is a slight inaccuracy.'
+    "That's an inaccuracy.", "There was a more accurate move, so that's an inaccuracy.", 'I would call that an inaccuracy.', 'The engine counts that as an inaccuracy.', "That move gives something away, so it's an inaccuracy.",
+    'This one goes down as an inaccuracy.', "That could have been more precise, so it's an inaccuracy.", 'It was an inaccuracy to play that.', 'That turns out to be an inaccuracy.'
   ],
-  mistake: slips('a mistake'),
-  missed: slips('a missed win'),
-  blunder: slips('a blunder')
+  mistake: [
+    "That's a mistake.", "There was a better move, so that's a mistake.", 'I would call that a mistake.', 'The engine counts that as a mistake.', "That move gives too much away, so it's a mistake.",
+    'This one goes down as a mistake.', 'That costs enough to be a mistake.', 'It was a mistake to play that.', 'That turns out to be a mistake.'
+  ],
+  missed: [
+    "That's a missed win.", 'That move missed a win.', 'I would call that a missed win.', 'There was a win here, and that move missed it.', 'This one goes down as a missed win.', "The engine saw a win here, so that's a missed win.", "That move passed up a win, so it's a missed win."
+  ],
+  blunder: [
+    "That's a blunder.", "There was a much better move, so that's a blunder.", 'I would call that a blunder.', 'The engine counts that as a blunder.', "That move gives far too much away, so it's a blunder.",
+    'This one goes down as a blunder.', 'That costs a lot, which makes it a blunder.', 'It was a blunder to play that.', "That's the kind of move we call a blunder."
+  ]
 }
+const FORCED = 'That was the only legal move.'
 const CHEERS = ['Well done!', 'Nicely done!', 'Congratulations!']
-export const STOCK_LINES = [...Object.values(LEADS).flat(), ...CHEERS]
+/** Every line above in the order to record them: one from each list in turn, so that there is soon something ready for any move. */
+export const STOCK_LINES = ((all) => Array.from({ length: Math.max(...all.map((l) => l.length)) }, (_, i) => all.flatMap((l) => l.slice(i, i + 1))).flat())([...Object.values(LEADS), CHEERS, [FORCED]])
 const isMate = (m: Moment) => m.ideas[0] === 'is checkmate'
-/** The same view always gets the same line, because a comment is put together in several steps. */
-const pick = (of: string[], { seed = 0, moves }: CoachView, ready: (line: string) => boolean = () => true) => {
-  const at = (seed + Math.max(0, moves.length - 1)) % of.length
-  return [...of.slice(at), ...of.slice(0, at)].find(ready) ?? of[at]
+/** The line whose turn it is, or when that one does not fit, another one that does. The same view always gets the same line, because a comment is put together in several steps. */
+function pick(of: string[], { seed = 0, moves }: CoachView, fits: (line: string) => boolean = () => true): string {
+  const turn = seed + Math.max(0, moves.length - 1), line = of[turn % of.length], others = of.filter(fits)
+  return fits(line) || !others.length ? line : others[turn % others.length]
 }
-/** `ready` tells which lines the voice can say at once. While some are still missing, one of those comes first. */
-export const leadOf = (m: Moment, view: CoachView, ready?: (line: string) => boolean): string => view.lead ?? pick(LEADS[isMate(m) ? 'mate' : m.label], view, ready)
+/** `ready` tells which lines the voice can say at once. While some are still missing, only those are used. */
+export function leadOf(m: Moment, view: CoachView, ready: (line: string) => boolean = () => true): string {
+  if (view.lead) return view.lead
+  if (isMate(m)) return pick(LEADS.mate, view, ready)
+  if (!isWeak(m.label) && new Chess(m.fenBefore).moves().length === 1) return FORCED
+  // "The move I would pick too" makes no sense about a move the coach made itself.
+  const own = (view.playing || view.against) && view.color !== null && m.color !== view.color
+  const of = own ? LEADS[m.label].filter((l) => !/\bI\b/.test(l)) : LEADS[m.label]
+  return pick(of, view, ready)
+}
 
 /** Models like to repeat the line they were asked to continue from. Works on a half-written answer too. */
 export const afterLead = (text: string, lead: string) => (text.startsWith(lead) ? text.slice(lead.length).trimStart() : lead.startsWith(text) ? '' : text)
