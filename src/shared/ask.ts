@@ -13,10 +13,10 @@ import { called as calledAs, isWeak, winChance, type Evaluation } from './review
 import { asksKing, openSubject, type Change } from './open-subjects'
 import { equal } from './talk'
 import { lineWins } from './weakness'
+import { WORTH } from './worth'
 
 export interface Tools { look: (fen: string) => Promise<Evaluation>; /** The best of some moves. */ among: (fen: string, moves: string[]) => Promise<string>; /** The best few moves with their scores. */ several?: (fen: string) => Promise<Array<{ cp: number; mate?: number; moves: string[] }>>; /** Whether a lesson has something to say about a question. */ known?: (question: string) => boolean }
 
-const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const chance = (e: Evaluation, c: Color) => (c === 'w' ? winChance(e) : 100 - winChance(e))
 /** About chess at large, or not about chess. */
 const GENERAL = /\bhow (do|can|should|could|would) (i|you|we|people|one|beginners) (get|become|improve|learn|study|train|practi[cs]e|calculate|remember|memorize|avoid|stop (making|blundering|hanging))\b|\bhow (long|often|many (hours|games|pieces|squares|moves ahead))\b|\bhow (do|does|can|should) (a |an |the )?(king|queen|rook|bishop|knight|pawn|castling|stalemate|promotion|en passant|clock|rating)s?\b|\bwhat('s| is| are) (a|an|the (point|rule|rules|difference|history|purpose|name|value|elo|rating))\b|\bwhat does \w+ mean\b|\b(in general|generally|usually|endgames|openings|grandmaster|world champion|rating|elo|weather|joke|magnus|stockfish|your name|who (are|made|invented|was)|tell me about)\b|^\s*(hi|hello|hey|thanks|thank you|ok|okay|cool|nice)\W*$/i

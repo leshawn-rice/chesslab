@@ -1,12 +1,13 @@
 // Finds what a player should work on. Everything here comes from their own games, puzzles,
 // lessons and practice, and each finding says what it is based on.
-import { Chess, type Move } from 'chess.js'
+import { Chess, type Move, type PieceSymbol } from 'chess.js'
 import type { GameRecord } from './api'
 import { expectedScore } from './rating'
 import { openingResults, type OpeningResult } from './results'
 import type { Motif } from './motifs'
 import { detailsOf, giftIn, giftsOf, habitsOf, lineWins, paceOfGame, winningMotifs, type DetailKey, type DetailReport, type Gift, type GiftReport } from './weakness'
 import { accuracyOf, classify, labelOf, missesWin, moveAccuracy, winChance, withRepetition, type Evaluation, type Label } from './review'
+import { WORTH, WORTH_IN_ATTACK } from './worth'
 
 export type Area = 'safety' | 'tactics' | 'mates' | 'threats' | 'opening' | 'middlegame' | 'endgame'
 export type Phase = 'opening' | 'middlegame' | 'endgame'
@@ -63,7 +64,6 @@ export type Judged = Exclude<Label, 'book'>
 export const noVerdicts = (): GameFindings['verdicts'] => ({ best: 0, good: 0, inaccuracy: 0, mistake: 0, missed: 0, blunder: 0 })
 export type EndKind = 'pawn' | 'rook' | 'minor' | 'queen' | 'mixed'
 
-const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
 const officers = (fen: string) => fen.split(' ')[0].replace(/[^qrbnQRBN]/g, '').length
 export const phaseOf = (fen: string): Phase => (officers(fen) <= 4 ? 'endgame' : Number(fen.split(' ')[5]) <= 10 ? 'opening' : 'middlegame')
 
@@ -72,13 +72,13 @@ export function endKind(fen: string): EndKind {
   return left.size > 1 ? 'mixed' : left.has('r') ? 'rook' : left.has('q') ? 'queen' : left.has('m') ? 'minor' : 'pawn'
 }
 /** Material lead for White, in pawns. */
-const lead = (fen: string) => [...fen.split(' ')[0]].reduce((n, x) => { const v = VALUE[x.toLowerCase()]; return !v || v === 100 ? n : n + (x === x.toLowerCase() ? -v : v) }, 0)
+const lead = (fen: string) => [...fen.split(' ')[0]].reduce((n, x) => { const v = WORTH[x.toLowerCase() as PieceSymbol]; return !v ? n : n + (x === x.toLowerCase() ? -v : v) }, 0)
 
 /** Points a capture wins, counting only a single recapture. */
 function gain(m: Move): number {
   if (!m.captured) return 0
   const back = new Chess(m.after).moves({ verbose: true }).some((r) => r.to === m.to)
-  return VALUE[m.captured] - (back ? VALUE[m.piece] : 0)
+  return WORTH_IN_ATTACK[m.captured] - (back ? WORTH_IN_ATTACK[m.piece] : 0)
 }
 
 function classifySlip(fen: string, after: string, was: Evaluation, now: Evaluation, mine: number, best: Move): Pick<Slip, 'area' | 'what'> {
@@ -140,7 +140,7 @@ export function studyGame(g: Pick<GameRecord, 'startFen' | 'moves' | 'evals' | '
     const before = last
     last = { to: m.to, captured: !!m.captured }
     const due = owed
-    owed = Math.max(0, (m.captured ? VALUE[m.captured] : 0) + (m.promotion ? VALUE[m.promotion] - 1 : 0) - due)
+    owed = Math.max(0, (m.captured ? WORTH_IN_ATTACK[m.captured] : 0) + (m.promotion ? WORTH_IN_ATTACK[m.promotion] - 1 : 0) - due)
     const by = phaseOf(m.after) === 'endgame' ? lead(m.after) * (color === 'w' ? 1 : -1) : 0
     const size = by >= 3 ? 'piece' : by >= 1 ? 'pawn' : null
     kept = size && size === keeping ? kept + 1 : size ? 1 : 0

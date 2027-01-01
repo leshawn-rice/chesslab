@@ -10,6 +10,7 @@ import { AREAS, phaseOf, studyGame, type Area, type Phase } from './insights'
 import { openingName } from './openings'
 import { stretchesOf, tellRange, tellStretch } from './strategy'
 import { accuracyOf, called, isWeak, reviewGame, turningPoint, winChance, withRepetition, type Evaluation, type ReviewedMove } from './review'
+import { WORTH } from './worth'
 
 /** The game that a question may be about: all of it, also when the board shows an earlier position. */
 export interface WholeGame { moves: string[]; result: '*' | '1-0' | '0-1' | '1/2-1/2'; ending: Ending | null; /** Moves already on the board at the start, which nobody chose. */ from: number; /** The names of White and Black, for questions that use them. */ names?: [string, string] }
@@ -95,7 +96,6 @@ export function gameTopic(question: string, finished = true): GameTopic | null {
 const COUNTED = ['blunder', 'mistake', 'missed win', 'inaccuracy'] as const
 const some = (n: number, one: string) => `${n} ${n === 1 ? one : one === 'inaccuracy' ? 'inaccuracies' : `${one}s`}`
 const PHASES: Phase[] = ['opening', 'middlegame', 'endgame']
-const WORTH: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 const ASK_SIDE = 'Choose which side was yours at the top of the review, so that I can answer that.'
 
 export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' | 'color' | 'playing' | 'colors'>, game: WholeGame, known: Evaluation[], topic = gameTopic(q.question)): string | null {
@@ -265,9 +265,9 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
     case 'lostPiece': {
       const type = (Object.keys(NAMES) as PieceSymbol[]).find((t) => new RegExp(`\\b${NAMES[t]}\\b`).test(low)), h = new Chess(q.startFen), played = game.moves.map((x) => h.move(x))
       // A loss is a capture that was not paid for on the move before or after it.
-      const net = (x: (typeof played)[number], i: number) => WORTH[x.captured!] - (played[i - 1]?.captured ? WORTH[played[i - 1].captured!] : 0) - (played[i + 1]?.captured && played[i + 1].to === x.to ? WORTH[x.promotion ?? x.piece] ?? 0 : 0)
+      const net = (x: (typeof played)[number], i: number) => WORTH[x.captured!] - (played[i - 1]?.captured ? WORTH[played[i - 1].captured!] : 0) - (played[i + 1]?.captured && played[i + 1].to === x.to ? WORTH[x.promotion ?? x.piece] : 0)
       /** Material of this side minus the other's, before a move. */
-      const balance = (i: number) => (played[i]?.before ?? h.fen()).split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase()] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
+      const balance = (i: number) => (played[i]?.before ?? h.fen()).split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase() as PieceSymbol] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
       // Won back on another square, or paid for a move or two earlier, it was not lost. A run of captures is followed to its end.
       const least = type === 'p' ? 1 : 2, kept = (i: number) => { const paid = played[i + 1]?.captured, ends = [i + 3, i + 5]; while (played[ends.at(-1)! - 1]?.captured) ends.push(ends.at(-1)! + 2); const later = Math.max(...ends.map((k) => balance(Math.min(k, played.length)))); return !(paid && WORTH[paid] >= WORTH[played[i].captured!]) && balance(i) - balance(i + 1) >= least && [i, i - 1, i - 3].every((k) => balance(Math.max(0, k)) - later >= least) }
       const gone = played.map((x, i) => ({ x, i })).filter(({ x, i }) => x.color !== who && x.captured && i >= game.from && (type ? x.captured === type : WORTH[x.captured] >= 3)
@@ -358,7 +358,7 @@ export function answerGame(q: Pick<CoachQuestionAsked, 'startFen' | 'question' |
       return bad.length ? `${start} ${tell(bad[0])}${others(bad.slice(1), bad.length > 2 ? 'The next ones to look at are' : 'The next one to look at is')}` : `${start} ${capital(me.is)} made no real mistakes there.`
     }
     case 'material': {
-      const lead = (fen: string) => fen.split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase()] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
+      const lead = (fen: string) => fen.split(' ')[0].split('').reduce((a, ch) => a + (WORTH[ch.toLowerCase() as PieceSymbol] ?? 0) * ((ch === ch.toUpperCase()) === (who === 'w') ? 1 : -1), 0)
       const end = new Chess(q.startFen)
       const leads = [lead(end.fen()), ...game.moves.map((m) => { end.move(m); return lead(end.fen()) })]
       // A lead that lasts one move is only the middle of a trade.

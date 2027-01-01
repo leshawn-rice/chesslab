@@ -7,12 +7,12 @@ import { NAMES } from './bots'
 import { follow, tactic } from './lesson-of'
 import { winChance, type Evaluation } from './review'
 import { lineWins } from './weakness'
+import { WORTH } from './worth'
 
 export interface Mistake { fen: string; uci: string; bestUci: string; /** The move before it. */ came: Move | null; was: Evaluation; now: Evaluation }
 /** `best` may be empty. Both are whole sentences. */
 export interface Why { best: string; yours: string }
 
-const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const FREE = / (for free|in return|for (a|your|White's|Black's) \w+)$/
 /** Two reasons as one sentence. A reason that has a comma in it gets one after it, too. */
 const both = ([a, b]: string[]) => (b ? `${a}${a.includes(', ') ? ',' : ''} and ${b}` : a)

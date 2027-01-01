@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
 import { gainOf } from './exchange'
 import { bookPly } from './opening-names'
+import { WORTH } from './worth'
 
 /** Score of a position where the game has just ended in checkmate. */
 export const CHECKMATE = 10000
@@ -79,7 +80,7 @@ export function missesWin(before: string, uci: string, was: Evaluation, now: Eva
   const g = new Chess(before), m = g.move(uci)
   if (!now.best || now.draw || g.isGameOver()) return true
   const reply = new Chess(g.fen()).move(now.best)
-  return gainOf(g.fen(), reply) - (m.captured ? PIECES[m.captured] : 0) < 2
+  return gainOf(g.fen(), reply) - (m.captured ? WORTH[m.captured] : 0) < 2
 }
 /** A move this close to the best one counts as right. */
 export const CLOSE_ENOUGH = 5
@@ -95,7 +96,6 @@ export function judgeRetry(move: Pick<ReviewedMove, 'uci' | 'bestUci' | 'label' 
   if (move.label === 'missed' && matesSoon(before, move.fenBefore.split(' ')[1] === 'w')) return after.loss < CLOSE_ENOUGH ? 'wins' : 'wrong'
   return after.loss < CLOSE_ENOUGH ? 'right' : 'wrong'
 }
-const PIECES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 /** The name for a move. An opening move that costs a lot keeps its verdict, also when it is well known. */
 export const labelOf = (verdict: Verdict, book: boolean, missed: boolean): Label => (missed ? 'missed' : book && !isWeak(verdict) ? 'book' : verdict)
 /** Whether a move that led to `after` was about as good as the best one, for a lesson that hoped for another. Missing a forced mate or a clear win of material is not. */

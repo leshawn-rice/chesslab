@@ -6,6 +6,7 @@ import { NAMES } from './bots'
 import { capital, list, nameFor, other, standing, type Company } from './facts'
 import { called, isWeak, winChance, type Evaluation, type ReviewedMove } from './review'
 import { Structure } from './structure'
+import { WORTH } from './worth'
 
 /** From the position before move `from` to the position after move `to - 1`, in half moves. */
 export interface Stretch { from: number; to: number; side: Color; facts: Fact[] }
@@ -31,7 +32,6 @@ const ONE = 0.45
 const LEFT = 1 / 3
 /** Half moves that a thing has to last before it counts. */
 const LASTS = 6
-const WORTH: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const HOME: Record<Color, Square[]> = { w: ['b1', 'c1', 'f1', 'g1'], b: ['b8', 'c8', 'f8', 'g8'] }
 const FILES = [...'abcdefgh']
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR'
