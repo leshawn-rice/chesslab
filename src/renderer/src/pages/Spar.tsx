@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { sparRival, subjectOf, type SparReport, type SparView } from '@shared/spar'
+import { sparRival, subjectOf, type SparView } from '@shared/spar'
 import { api } from '../api'
 import { useDrill } from '../drill'
 import { useApp } from '../state'
 import { Board } from '../components/Board'
 import { useArrows } from '../components/useArrows'
-import { Back, Badge, Bar, Empty } from '../components/ui'
+import { CheckingGame, NoReport, useGameReport } from '../components/GameReport'
+import { Back, Badge } from '../components/ui'
 
 /** Play against what goes wrong most: from a position of one's own, against a bot near one's level. */
 export function Spar() {
@@ -76,31 +77,13 @@ function Setup() {
 }
 
 function Result({ id }: { id: string }) {
-  const { games, reloadGames } = useApp()
-  const game = games.find((g) => g.id === id)
-  const [report, setReport] = useState<SparReport | null>(null)
-  const [progress, setProgress] = useState<[number, number]>([0, 1])
-  const [error, setError] = useState('')
-  const over = !!game && game.result !== '*'
-  useEffect(() => {
-    if (!over) return
-    let here = true
-    const off = window.chesslab.onReviewProgress((g, done, total) => { if (g === id && here) setProgress([done, total]) })
-    api('engine:review', id).then(() => api('practice:sparred', id)).then((r) => {
-      if (!here) return
-      if (r) setReport(r)
-      else setError('This was not a sparring game.')
-      void reloadGames()
-    }).catch((e) => { if (here) setError((e as Error).message) })
-    return () => { here = false; off() }
-  }, [id, over, reloadGames])
-
-  if (!over) return <div className="page"><Empty title={game ? 'This game is not over yet' : 'That game does not exist'}><Link className="btn" to={game ? `/game/${id}` : '/practice/spar'}>{game ? 'Back to the game' : 'Sparring'}</Link></Empty></div>
+  const { game, unfinished, report, progress, error } = useGameReport(id, 'practice:sparred', 'This was not a sparring game.')
+  if (!game) return <NoReport game={unfinished} back="/practice/spar" label="Sparring" />
   return (
     <div className="page">
       <div><Back to="/practice/spar" label="Sparring" /><h1>How you did</h1></div>
       {error && <div className="note bad" role="alert">{error}</div>}
-      {!report && !error && <div className="card stack" role="status"><p className="muted">Stockfish is checking your game.</p><Bar value={progress[0]} max={progress[1]} label="Game check progress" /></div>}
+      {!report && !error && <CheckingGame progress={progress} />}
       {report && (
         <section className="card stack" data-testid="spar-report">
           <h2>{report.title}</h2>
