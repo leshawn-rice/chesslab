@@ -22,6 +22,8 @@ export interface CoachView {
   evals?: [Evaluation, Evaluation]
   /** Any whole number, another one for each game, so that the coach does not open its comments the same way in every game. */
   seed?: number
+  /** How the comment opens, once that is settled. */
+  lead?: string
 }
 /** A question from before and its answer. */
 export interface Earlier { question: string; answer: string; /** How many moves into the game the move was that the answer is about, when it is about one that was played. */ about?: number; /** It was asked at another position. */ elsewhere?: boolean }
@@ -64,10 +66,10 @@ export const LEADS: Record<Label | 'mate', string[]> = {
   best: [
     "That's the best move.", "That's exactly right.", 'This is the best move here.', "That's the move I would pick too.", 'The best move on the board.', "That's the strongest move here.", 'Exactly the right move.',
     "That's the best choice here.", 'I would play that move too.', "Yes, that's the best move.", "That's the top move here.", 'This one is the best move.', "That's what I would play too.", 'This is the strongest option.',
-    "Spot on, that's the best move.", "That's the right move here.", "I can't find a better move than that.", 'The best option here.', "That's the engine's first choice too.", 'That move is the best one here.', "That's the best one available."
+    "Spot on, that's the best move.", "That's the right move here.", "I can't find a better move than that.", 'The best option here.', "That's the engine's first choice.", 'That move is the best one here.', "That's the best one available."
   ],
   good: [
-    "That's a good move.", "That's a solid move.", 'I like that move.', "That's a sensible move.", 'This is a good move.', 'That move works.', "That's a good choice.",
+    "That's a good move.", "That's a solid move.", 'I like that move.', "That's a sensible move.", 'This is a good move.', 'This one is a solid move.', "That's a good choice.",
     'A good, solid move.', "That's a reasonable move.", 'This one is a good move.', 'That move makes sense.', "That's a fine move.", 'A solid choice.', "Yes, that's a good move.",
     "That's a decent move.", 'This is a solid move.', "That's a good option here.", 'A sensible choice.', "That's a good one.", 'That move is fine.', "That's a solid option."
   ],
@@ -87,8 +89,12 @@ const CHEERS = ['Well done!', 'Nicely done!', 'Congratulations!']
 export const STOCK_LINES = [...Object.values(LEADS).flat(), ...CHEERS]
 const isMate = (m: Moment) => m.ideas[0] === 'is checkmate'
 /** The same view always gets the same line, because a comment is put together in several steps. */
-const pick = (of: string[], { seed = 0, moves }: CoachView) => of[(seed + Math.max(0, moves.length - 1)) % of.length]
-export const leadOf = (m: Moment, view: CoachView): string => pick(LEADS[isMate(m) ? 'mate' : m.label], view)
+const pick = (of: string[], { seed = 0, moves }: CoachView, ready: (line: string) => boolean = () => true) => {
+  const at = (seed + Math.max(0, moves.length - 1)) % of.length
+  return [...of.slice(at), ...of.slice(0, at)].find(ready) ?? of[at]
+}
+/** `ready` tells which lines the voice can say at once. While some are still missing, one of those comes first. */
+export const leadOf = (m: Moment, view: CoachView, ready?: (line: string) => boolean): string => view.lead ?? pick(LEADS[isMate(m) ? 'mate' : m.label], view, ready)
 
 /** Models like to repeat the line they were asked to continue from. Works on a half-written answer too. */
 export const afterLead = (text: string, lead: string) => (text.startsWith(lead) ? text.slice(lead.length).trimStart() : lead.startsWith(text) ? '' : text)

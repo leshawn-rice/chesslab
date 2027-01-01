@@ -76,8 +76,15 @@ describe('coach', () => {
     expect(new Set(STOCK_LINES).size).toBe(STOCK_LINES.length)
   })
 
+  it('opens with a line the voice has ready, while others are still being made', () => {
+    const v = { ...view(['e2e4']), seed: 5 }, m = { ...momentOf(v, { cp: 20, best: 'd2d4' }, { cp: 20, best: 'e7e5' }), label: 'good' as const }
+    expect(leadOf(m, v, (line) => line === LEADS.good[2])).toBe(LEADS.good[2])
+    expect(leadOf(m, v, () => false)).toBe(leadOf(m, v))
+    expect(leadOf(m, { ...v, lead: 'Settled.' })).toBe('Settled.')
+  })
+
   it('opens with words that fit the label and any player', () => {
-    const word = { best: /\b(?:best|strongest|right|top|first choice|better)\b|I (?:would|will)/, good: /good|solid|sensible|reasonable|decent|fine|I like|works|makes sense/, book: /book|known opening/, inaccuracy: /inaccuracy/, mistake: /a mistake/, missed: /a missed win/, blunder: /a blunder/, mate: /checkmate/i }
+    const word = { best: /\b(?:best|strongest|right|top|first choice|better)\b|I (?:would|will)/, good: /good|solid|sensible|reasonable|decent|fine|I like|makes sense/, book: /book|known opening/, inaccuracy: /inaccuracy/, mistake: /a mistake/, missed: /a missed win/, blunder: /a blunder/, mate: /checkmate/i }
     for (const [label, lines] of Object.entries(LEADS)) for (const line of lines) {
       expect(line).toMatch(word[label as keyof typeof word])
       if (label === 'good' || label === 'book') expect(line).not.toMatch(/best|strongest|exactly|nothing/i)

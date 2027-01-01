@@ -190,15 +190,28 @@ function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true
   }
 }
 
+/** How comments open that were begun. Kept, because more lines may be ready by the time the rest of a comment is written. */
+const begun = new Map<string, string>()
+function withLead(m: Moment, view: CoachView): CoachView {
+  const key = JSON.stringify([view.seed, view.startFen, view.moves, m.label]), how = speech()
+  let lead = begun.get(key)
+  if (!lead) {
+    lead = leadOf(m, view, how ? (line) => voice.has(line, how.voice, how.speed) : undefined)
+    if (begun.size >= 400) begun.delete(begun.keys().next().value!)
+    begun.set(key, lead)
+  }
+  return { ...view, lead }
+}
+
 /** The comment being written. A newer one stops it, because a local model writes one at a time. */
 let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
 /** Finished comments, so that going back is instant. */
 const written = new Map<string, Said>()
 const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.colors, view.opening])
 /** The rest of a comment in the model's words, or null when something newer took over. */
-function write(view: CoachView, ahead: boolean): Promise<Said | null> {
+function write(asked: CoachView, ahead: boolean): Promise<Said | null> {
   const { url, model } = coachModel()
-  const key = commentKey(view)
+  const key = commentKey(asked)
   const done = written.get(key)
   if (done !== undefined) return Promise.resolve(done)
   if (writing?.key === key) return writing.text
@@ -206,7 +219,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const stop = new AbortController()
   const work = async () => {
     try {
-      const { m } = await moment(view)
+      const { m } = await moment(asked), view = withLead(m, asked)
       if (stop.signal.aborted) return null
       let rest: Said = { text: plainRest(m, view), by: 'checked' }
       if (worthWords(m)) {
@@ -514,7 +527,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.label, lesson: await sure(taught(m, view)) }
+    return { lead: withLead(m, view).lead!, plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.label, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
     const said = await write(view, false)
@@ -527,7 +540,7 @@ const handlers: Handlers = {
     const keys = views.slice(0, 2).map(commentKey)
     if (writing && !keys.includes(writing.key)) writing.stop.abort()
     for (const view of views.slice(0, 2)) {
-      const lead = await moment(view).then(({ m }) => leadOf(m, view), () => '')
+      const lead = await moment(view).then(({ m }) => withLead(m, view).lead!, () => '')
       if (mine !== aim) return
       if (lead) void voiceFor(lead, true)
       const text = await (model ? write(view, true).then((s) => s && s.text) : moment(view).then(({ m }) => plainRest(m, view))).catch(() => null)

@@ -48,13 +48,15 @@ export class VoiceEngine {
   async stock(lines: string[], voice: string, speed: number): Promise<void> {
     const mine = ++this.stocking
     for (const line of lines) {
-      if (existsSync(this.fileOf(this.keyOf(line, voice, speed)))) continue
+      if (this.has(line, voice, speed)) continue
       do await new Promise((r) => setTimeout(r, 250)); while ((this.making || this.queue.length) && mine === this.stocking && !this.closed)
       if (mine !== this.stocking || this.closed) return
       // When the voice does not work, the other lines would fail as well.
       if (!(await this.say(line, voice, speed, true).then(() => true, () => false))) return
     }
   }
+  /** Whether this was made before, so that it can be said at once. */
+  has(line: string, voice: string, speed: number): boolean { return existsSync(this.fileOf(this.keyOf(line, voice, speed))) }
   private fileOf(key: string): string { return join(this.store, `${createHash('sha1').update(`${STORE_VERSION}|${key}`).digest('hex')}.pcm`) }
   private keyOf(text: string, voice: string, speed: number): string { return `${voice}|${this.rateOf(speed)}|${text}` }
   private rateOf(speed: number): number { return Math.min(1.5, Math.max(0.6, Number(speed) || 1)) }

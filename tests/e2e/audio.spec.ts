@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -93,4 +93,35 @@ test('closing while the voice is preparing speech ends cleanly', async () => {
       expect(Date.now() - started).toBeLessThan(9000)
     }
   } finally { rmSync(profile, { recursive: true, force: true }) }
+})
+
+
+test('the coach gets its opening lines ready in spare time, and begins with one that is ready', async () => {
+  test.skip(!existsSync('models/voice/model.onnx'), 'The voices have not been downloaded.')
+  const profile = mkdtempSync(join(tmpdir(), 'chesslab-audio-'))
+  const env = { ...process.env, CHESSLAB_USER_DATA: profile } as Record<string, string>
+  delete env.ELECTRON_RUN_AS_NODE
+  const app = await launchApp(env)
+  try {
+    const page = await app.firstWindow()
+    const made = () => readdirSync(join(profile, 'voice-lines')).length
+    await page.evaluate(() => window.chesslab.invoke('coach:warm', { model: false }))
+    await expect.poll(made, { timeout: 30000 }).toBeGreaterThan(1)
+    // Looking ahead in a review forgets other work, but not these lines.
+    await page.evaluate(() => window.chesslab.invoke('coach:ahead', []))
+    const before = made()
+    await expect.poll(made, { timeout: 60000 }).toBeGreaterThan(before + 9)
+    // The lines for checkmate are made first and those for the best move next, so only some of these are ready.
+    const now = { cp: 20, best: 'b2b3' }
+    const view = { startFen: '4k3/p7/8/8/8/8/1P6/4K3 w - - 0 1', moves: ['b2b3'], color: 'w' as const, playing: false, seed: 15, evals: [now, now] as [typeof now, typeof now] }
+    const [one, two] = await page.evaluate(async (v) => [await window.chesslab.invoke('coach:comment', v), await window.chesslab.invoke('coach:comment', v)], view)
+    expect(one.verdict).toBe('best')
+    expect(two.lead).toBe(one.lead)
+    // It was made before, so it comes at once.
+    const took = await page.evaluate(async (text) => { const at = performance.now(); await window.chesslab.invoke('voice:say', { text, voice: 'af_heart', speed: 1 }); return performance.now() - at }, one.lead)
+    expect(took).toBeLessThan(150)
+  } finally {
+    await app.close()
+    rmSync(profile, { recursive: true, force: true })
+  }
 })
