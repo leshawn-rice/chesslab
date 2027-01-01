@@ -36,7 +36,6 @@ h1:focus, main:focus { outline: none; }
 .nav-item.active { background: var(--surface-2); color: var(--text); }
 .nav-item.active { position: relative; font-weight: 650; }
 .nav-item.active::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
-.nav-item .count { margin-left: auto; }
 .nav-foot { margin-top: auto; }
 main { overflow-y: auto; grid-column: 2; scroll-padding: 16px; }
 .panel-body, .picks, .sidebar { scroll-padding: 12px; }
@@ -352,7 +351,6 @@ a.lesson-row:hover { background: var(--surface-2); }
 @media (max-width: 1080px) {
   .nav-item > span, .brand > span:last-child, .nav-label { display: none; }
   .nav-item { justify-content: center; position: relative; }
-  .nav-item > .count { display: inline-flex; position: absolute; top: 0; right: -4px; padding: 0 5px; }
   .brand { justify-content: center; padding-inline: 0; }
   .nav-group { margin-bottom: 0; padding-bottom: 8px; margin-top: 8px; }
   .nav-group + .nav-group { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 0; }

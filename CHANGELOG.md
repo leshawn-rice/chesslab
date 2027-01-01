@@ -4,7 +4,8 @@ What is new in each version. The Release workflow puts the part about a version 
 
 ## 0.15.0
 
-- The coach has many more ways to open a comment: 21 each for the best and for good moves, and 13 each for book moves, inaccuracies, mistakes, missed wins and blunders. There were three of each. The same one does not come back within that many moves, and games start at different places in the list.
+- The coach has many more ways to open a comment: 21 each for the best and for good moves, and 13 each for book moves, inaccuracies, mistakes, missed wins and blunders. There were three of each. Each game starts at a different place in the list.
+- The sidebar no longer shows a number next to Puzzles. It was the number of missed puzzles ready for another try, which is still on Home and in the list on the Puzzles page.
 
 ## 0.14.0
 
