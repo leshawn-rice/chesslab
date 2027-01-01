@@ -33,6 +33,7 @@ function rowsOf(file: string): Rows {
 
 /** The folders in which the app keeps files next to its database. */
 const FOLDERS = ['voice-lines', 'backups', 'tablebases', 'models']
+const VOICE_VERSION = 'voice-lines/version.txt'
 const RECORDING = /^voice-lines\/[0-9a-f]{40}\.pcm$/
 /** Every file in those folders with its checksum. */
 const filesOf = (folder: string): Record<string, string> => Object.fromEntries(FOLDERS.filter((d) => existsSync(join(folder, d))).flatMap((d) =>
@@ -128,11 +129,13 @@ test('what an older version saved is still there after an update', async () => {
         if (table === 'findings') continue
         for (const row of before) expect(rows[table], table).toContainEqual(expect.objectContaining(row))
       }
-      // The recordings of the older voice are gone. Every other file is as it was.
-      const files = filesOf(folder), made = Object.keys(old.files).filter((f) => RECORDING.test(f))
-      expect(made.filter((f) => f in files)).toEqual([])
-      expect(files).toMatchObject(Object.fromEntries(Object.entries(old.files).filter(([f]) => !RECORDING.test(f))))
-      console.log(`${made.length} old recordings were deleted, and ${Object.keys(old.files).length - made.length} other files were kept`)
+      // Recordings go only when the voice has a new version (STORE_VERSION in voice.ts), and then all of them. Every other file is as it was.
+      const files = filesOf(folder), newVoice = files[VOICE_VERSION] !== old.files[VOICE_VERSION]
+      const made = Object.keys(old.files).filter((f) => RECORDING.test(f))
+      if (newVoice) expect(made.filter((f) => f in files)).toEqual([])
+      const kept = Object.entries(old.files).filter(([f]) => !newVoice || (!RECORDING.test(f) && f !== VOICE_VERSION))
+      expect(files).toMatchObject(Object.fromEntries(kept))
+      console.log(`${newVoice ? made.length : 0} old recordings were deleted, and ${kept.length} files were kept`)
       // And it can be used: nothing is unreadable, the key works, the game that was going on goes on, and the old review opens.
       await open(async (page) => {
         expect(Object.values(await invoke<Record<string, number>>(page, 'data:unreadable')).every((n) => n === 0)).toBe(true)
