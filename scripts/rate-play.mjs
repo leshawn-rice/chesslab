@@ -14,6 +14,7 @@ import { createReadStream, createWriteStream, existsSync, readFileSync, writeFil
 import { constants, setPriority } from 'node:os'
 import { createInterface } from 'node:readline'
 import { Chess } from 'chess.js'
+import { WORTH } from '../src/shared/worth.ts'
 import { bundle } from './bundle.mjs'
 
 setPriority(constants.priority.PRIORITY_BELOW_NORMAL)
@@ -23,7 +24,6 @@ export const { winChance } = await import('../out/review.mjs')
 const named = (n, or) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? or : process.argv[i + 1] }
 
 export const STEPS = [0.5, 1.5, 3, 6, 12, 20, 35], KINDS = STEPS.length + 1
-const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9 }
 /** The moves that say something, White's and Black's apart, with the situation as a number. `chances` are White's winning chances before each move and at the end. */
 export function look(moves, chances) {
   const c = new Chess(), done = [], sides = [[], []]

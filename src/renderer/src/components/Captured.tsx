@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { WORTH } from '@shared/worth'
 import { usePieces } from './pieces'
 
-
 /** The pieces one side has taken since the starting position, and how far ahead it is in material. */
 export function Captured({ start, fen, by }: { start: string; fen: string; by: 'w' | 'b' }) {
   const pieces = usePieces()

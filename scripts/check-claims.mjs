@@ -10,13 +10,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { cpus } from 'node:os'
 import { Chess } from 'chess.js'
 import { parse } from 'yaml'
+import { WORTH } from '../src/shared/worth.ts'
 import { startStockfish } from './stockfish.mjs'
 
 const args = process.argv.slice(2), d = args.indexOf('--depth'), depth = d >= 0 ? Number(args.splice(d, 2)[1]) : 14
 const dir = new URL('../content/courses/', import.meta.url)
 const courses = readdirSync(dir).filter((f) => f.endsWith('.yaml')).map((f) => parse(readFileSync(new URL(f, dir), 'utf8'))).filter((c) => !args.length || args.includes(c.id))
 const TYPE = { king: 'k', queen: 'q', rook: 'r', bishop: 'b', knight: 'n', pawn: 'p' }
-const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
 const PIECE = '(king|queen|rook|bishop|knight|pawn)', SAN = /^(?:[KQRBN][a-h]?[1-8]?x?[a-h][1-8]|[a-h]x[a-h][1-8]|O-O(?:-O)?|[a-h][1-8])/
 /** The board of a step. `after` goes on from `fen` when there is one. */
 const start = (s) => { const g = new Chess(s.fen); for (const m of (s.after ?? '').replace(/\d+\.+/g, ' ').split(/\s+/).filter(Boolean)) g.move(m); return new Chess(g.fen()) }

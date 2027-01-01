@@ -19,7 +19,9 @@ it('a model is asked only with the texts that are checked here and in coach.test
   const made = files.flatMap((s) => [...s.matchAll(/export function (\w+Prompt)\(/g)].map((m) => m[1]))
   // coachPrompt only gets a fixed example, when the person tries out a model.
   expect(made.sort()).toEqual(['answerPrompt', 'coachPrompt', 'commentPrompt', 'meantPrompt', 'movePrompt', 'planPrompt'])
-  const given = files.flatMap((s) => [...s.matchAll(/\bchat\((?!baseUrl)[^,]+, [^,]+, (\w+)/g)].map((m) => m[1]))
+  // Every call counts, so that a text written right where a model is asked fails here too.
+  const calls = files.flatMap((s) => [...s.matchAll(/(?<!function )\bchat\(.*/g)].map((m) => m[0]))
+  const given = calls.map((c) => /^chat\([^,]+, [^,]+, (?:(\w+Prompt)\(|(m),)/.exec(c)?.slice(1).find(Boolean) ?? c)
   // `m` is what meaning() in talk.ts asks, which is meantPrompt.
   expect([...new Set(given)].sort()).toEqual(['answerPrompt', 'coachPrompt', 'commentPrompt', 'm', 'movePrompt', 'planPrompt'])
   const example = readFileSync('src/renderer/src/components/CoachSetup.tsx', 'utf8')
