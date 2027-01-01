@@ -205,7 +205,7 @@ function MistakeItem({ item: { slip, why, gameId, opponent, date, color }, head,
         {head}
         <div className="panel-body">
         <Turn side={color}>Find a better move for {color === 'w' ? 'White' : 'Black'}.</Turn>
-        {slip.gift && <p><b>Your opponent has just made a mistake.</b> Find what it offers.</p>}
+        {slip.gift && <p><b>{color === 'w' ? 'Black' : 'White'} has just made a mistake.</b> Find what it offers.</p>}
         <p className="muted">From your game against {opponent} on {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}. You played {slip.san}.</p>
         {thinking ? <div className="note">Checking your move…</div> : <Feedback state={state} first={outcome.current === true} due={due} wrong={!!tried} />}
         {error && <div className="note bad" role="alert">{error}</div>}

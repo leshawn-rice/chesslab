@@ -16,6 +16,7 @@ import { BoardNav } from '../components/BoardNav'
 import { MoveTree } from '../components/MoveTree'
 import { OpeningLine } from '../components/OpeningLine'
 import { Back, Segmented } from '../components/ui'
+import { forget, NOTE, useKept } from '../components/useKept'
 
 const NAME = { white: 'White', black: 'Black' }
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
@@ -117,7 +118,7 @@ function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: S
           {adding || !total ? <AddMoves side={side} empty={!total} onAdd={add} onCancel={() => setAdding(false)} /> : <>
             <OpeningLine startFen={tree.nodes[0].fen} moves={movesTo(tree, at)} />
             <MoveTree tree={tree} at={at} onSelect={select} mark={(id) => <>{moves.get(id)?.hard && <Flag size={12} className="rep-hard" aria-label="Marked as difficult" />}{open.includes(id) && <span className="tag warn">no answer</span>}{joins.has(id) && <button className="link small" onClick={() => select(joins.get(id)!)}>same position as another line</button>}</>} />
-            {move && <MoveNote key={refOf(move)} move={move} onSave={(note) => void change({ put: [{ ...move, note }], drop: [] }, `Changed the note on ${move.san}`)} />}
+            {move && <MoveNote key={refOf(move)} move={move} onSave={(note) => change({ put: [{ ...move, note }], drop: [] }, `Changed the note on ${move.san}`)} />}
             {!move && <p className="small muted">Play a move for either side to add it. {open.length ? `${count(open.length, 'position')} still ${open.length === 1 ? 'needs' : 'need'} an answer from you.` : ''}</p>}
             {move && <div className="row wrap">
               {isMine(move) && <button className={`btn sm ${move.hard ? 'on' : ''}`} aria-pressed={move.hard} onClick={() => void change({ put: [{ ...move, hard: !move.hard }], drop: [] }, move.hard ? `${move.san} is no longer marked` : `Marked ${move.san} as difficult`)}><Flag size={14} /> Difficult</button>}
@@ -150,13 +151,17 @@ function Editor({ at: first, side, all, onAll, onSide }: { at: string[]; side: S
   )
 }
 
-function MoveNote({ move, onSave }: { move: RepMove; onSave: (note: string) => void }) {
-  const [text, setText] = useState(move.note)
+/** A note that is not saved yet is still there after looking at another move. */
+function MoveNote({ move, onSave }: { move: RepMove; onSave: (note: string) => Promise<boolean> }) {
+  const key = NOTE + refOf(move)
+  const [text, setText] = useKept(key, move.note)
   const clean = text.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim()
+  // Without changes there is nothing to keep, so the field follows the saved note again.
+  const settle = () => { if (clean === move.note) forget(key) }
   return (
     <div className="stack" style={{ gap: 6 }}>
-      <label className="field">Your note on {move.san}<textarea rows={2} maxLength={2000} value={text} placeholder="Why this move? What is the plan?" onChange={(e) => setText(e.target.value)} /></label>
-      {clean !== move.note && <button className="btn sm start" onClick={() => onSave(clean)}>Save note</button>}
+      <label className="field">Your note on {move.san}<textarea rows={2} maxLength={2000} value={text} placeholder="Why this move? What is the plan?" onChange={(e) => setText(e.target.value)} onBlur={settle} /></label>
+      {clean !== move.note && <button className="btn sm start" onClick={() => void onSave(clean).then((ok) => { if (ok) forget(key, text) })}>Save note</button>}
     </div>
   )
 }

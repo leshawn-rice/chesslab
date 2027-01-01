@@ -134,6 +134,21 @@ export const sideFor = (d: PlanDraft, choices: Pick<OpeningChoice, 'name' | 'sid
 export const settleSide = (d: PlanDraft, random: () => number = Math.random): PlanDraft => (d.color === 'random' && !d.position ? { ...d, color: random() < 0.5 ? 'w' : 'b' } : d)
 export const levelFor = (d: PlanDraft, usual: number) => Math.min(d.style ? STYLE_LIMIT : 2200, Math.max(400, d.level ?? usual))
 
+/** What the person chose last for games with the coach. Null stands for what ChessLab would choose. */
+export type Habits = Pick<PlanDraft, 'color' | 'style' | 'level'>
+const Kept = z.object({
+  color: z.enum(['w', 'b', 'random']).nullable().catch(null), style: z.enum(['attack', 'trade', 'defend', 'grab', 'pawns']).nullable().catch(null), level: z.number().int().min(400).max(2200).nullable().catch(null)
+})
+export function readHabits(saved: string | undefined): Habits {
+  try { return Kept.parse(JSON.parse(saved ?? '{}')) } catch { return { color: null, style: null, level: null } }
+}
+/** Fills in what a plan leaves open with the usual choices. An opening goes with the side it belongs to, unless the person likes a random one, and a position has only one side. */
+export const withHabits = (d: PlanDraft, h: Habits): PlanDraft => ({
+  ...d, color: d.color ?? (d.position || (d.opening && h.color !== 'random') ? null : h.color), level: d.level ?? h.level,
+  // Someone who asks for a stronger coach than a style allows gets the stronger coach.
+  style: d.style ?? ((d.level ?? 0) > STYLE_LIMIT ? null : h.style)
+})
+
 /** The coach's one line before the game, made from the plan itself, so it always matches what will happen. */
 export function describePlan(d: PlanDraft, choices: OpeningChoice[], practice: PracticeContent, usual: number): string {
   const pos = practice.positions.find((p) => p.id === d.position)

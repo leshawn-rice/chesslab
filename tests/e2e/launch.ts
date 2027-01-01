@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { _electron } from '@playwright/test'
 
 /**
@@ -7,5 +8,5 @@ import { _electron } from '@playwright/test'
  */
 export const launchApp = (env: Record<string, string>, { realProfile = false } = {}) => {
   if (!env.CHESSLAB_USER_DATA && !(realProfile && process.env.CI)) throw new Error('Set CHESSLAB_USER_DATA to an empty folder. Without it, the test would open and change your own ChessLab data.')
-  return _electron.launch(process.env.CHESSLAB_EXE ? { executablePath: process.env.CHESSLAB_EXE, env, chromiumSandbox: true } : { args: ['.'], env })
+  return _electron.launch(process.env.CHESSLAB_EXE ? { executablePath: process.env.CHESSLAB_EXE, env, chromiumSandbox: true } : { args: [...(process.platform === 'linux' ? ['-r', resolve('tests/e2e/real-password-store.cjs')] : []), '.'], env })
 }

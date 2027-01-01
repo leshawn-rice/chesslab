@@ -5,7 +5,7 @@ import { NAMES } from './bots'
 import { factsOf, knownOf, NO_JUDGING, VOICE, type CoachQuestionAsked, type Message, type Moment } from './coach'
 import { boardFacts, capital, dangerFacts, knownMove, nameFor, other, owned, sansIn, squaresIn, standing, staysTrue, type Capture, type Known } from './facts'
 import { aboutChess, asksName } from './general'
-import type { Evaluation } from './review'
+import { called, isWeak, type Evaluation } from './review'
 
 type Topic = 'move' | 'danger' | 'next' | 'standing'
 const HARSH = /\b(bad|mistake|blunder|inaccura\w*|wrong|terrible|awful|poor|lose|lost)\b/i
@@ -83,7 +83,7 @@ export interface Answer {
   danger: string
   /** Not about this game, such as "what is a fork?". */
   general: boolean
-  about: { verdict: Moment['verdict']; mover: Color; moves: Known[]; captures: Capture[]; turn: Color } | null
+  about: { verdict: Moment['label']; mover: Color; moves: Known[]; captures: Capture[]; turn: Color } | null
 }
 
 /** Collects what is known that answers the question. `last` is the move in question, and `now` is the position on the board. */
@@ -99,8 +99,8 @@ export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment |
   let danger = ''
   const board = boardFacts(g.fen(), now, q, played.at(-1))
   if (topics.includes('move') && last) {
-    const mover = nameFor(last.color, q), good = last.verdict === 'best' || last.verdict === 'good'
-    const verdict = last.verdict === 'best' ? 'the best move' : last.verdict === 'good' ? 'a good move' : last.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${last.verdict}`
+    const mover = nameFor(last.color, q), good = !isWeak(last.label)
+    const verdict = called(last.label)
     const wrong = (good ? HARSH : KIND).test(q.question) || (q.color !== null && last.color !== q.color && /\bmy (last )?(move|[a-h][1-8]|[KQRBN]x?[a-h1-8])/.test(q.question))
     start.push(`${wrong ? `Actually, ${mover.is}` : capital(mover.is)} played ${last.san}, and it was ${verdict}.`)
     // The first fact only says which move it was.
@@ -121,7 +121,7 @@ export function answerFor(q: CoachQuestionAsked, now: Evaluation, last: Moment |
   const of = last ? knownOf(last) : { moves: [], captures: [] }
   return {
     start: start.join(' '), danger, facts: [...new Set(facts)], general: false,
-    about: { verdict: last?.verdict ?? 'good', mover: last?.color ?? other(g.turn()), turn: g.turn(), moves: [...of.moves, ...board.moves, ...played.filter((m) => sansIn(q.question).includes(m.san) || spots.includes(m.san)).map((m) => knownMove(m, 'played'))], captures: [...of.captures, ...board.captures] }
+    about: { verdict: last?.label ?? 'good', mover: last?.color ?? other(g.turn()), turn: g.turn(), moves: [...of.moves, ...board.moves, ...played.filter((m) => sansIn(q.question).includes(m.san) || spots.includes(m.san)).map((m) => knownMove(m, 'played'))], captures: [...of.captures, ...board.captures] }
   }
 }
 
@@ -132,7 +132,7 @@ export function answerPrompt(q: CoachQuestionAsked, a: Answer): Message[] {
   ]
   const you = nameFor(q.color ?? 'w', q), them = nameFor(other(q.color ?? 'w'), q)
   return [
-    { role: 'system', content: `${VOICE} You are given true facts from a chess game. Answer the player's question with the facts that answer it, in your own words, in one to three short sentences. Add no other chess information: no other moves, pieces, squares, plans or reasons. ${NO_JUDGING} Keep straight who does what: ${q.color === null ? 'call the sides White and Black' : `"${you.is}" is the person you talk to, and "${them.is}" is the other side`}. If the question assumes something the facts contradict, follow the facts.${a.start ? ` Your answer already begins with "${a.start}" Continue from there without repeating it or judging the move again.` : ''}` },
+    { role: 'system', content: `${VOICE} You are given true facts from a chess game. Answer the player's question with the facts that answer it, in your own words, in one to three short sentences. Add no other chess information: no other moves, pieces, squares, plans or reasons. ${NO_JUDGING} Keep straight who does what: ${q.color === null ? 'call the sides White and Black' : `"${you.is}" is the person you talk to, and "${them.is}" is the other side${q.colors ? ', so never say "your opponent"' : ''}`}. If the question assumes something the facts contradict, follow the facts.${a.start ? ` Your answer already begins with "${a.start}" Continue from there without repeating it or judging the move again.` : ''}` },
     { role: 'user', content: `Facts:\n${a.facts.map((f) => `- ${f}`).join('\n')}\n\nQuestion: ${q.question}` }
   ]
 }

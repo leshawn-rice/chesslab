@@ -153,7 +153,7 @@ describe('coach', () => {
       expect(ask('w', 'Am I winning?').a.start).toBe('Right now, your opponent is winning.')
       expect(ask('w', 'Am I winning?', true).a).toMatchObject({ start: 'Right now, I am winning.', facts: [] })
       const v = view(['e2e4'], false), m = momentOf(v, { cp: 30, best: 'e2e4' }, { cp: 30, best: 'e7e5' })
-      expect(answerFor({ ...v, question: 'Why was e4 a mistake?', earlier: [] }, m.now, m).start).toBe('Actually, you played e4, and it was the best move.')
+      expect(answerFor({ ...v, question: 'Why was e4 a mistake?', earlier: [] }, m.now, m).start).toBe('Actually, you played e4, and it was a book move.')
     })
 
     it('finds the move that is meant', () => {

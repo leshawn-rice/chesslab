@@ -93,6 +93,13 @@ describe('the download', () => {
     expect(asked).toEqual(['https://test/3-4-5-wdl/KQPvKQ.rtbw', 'https://test/3-4-5-dtz/KQPvKQ.rtbz', 'https://test/3-4-5-dtz/KQPvKQ.rtbz'])
     expect(readFileSync(join(folder, 'KQPvKQ.rtbz'), 'utf8')).toBe('second')
   })
+  it('gives up on a connection that goes silent', async () => {
+    const own = join(folder, 'silent')
+    const d = new TableDownload(own, async (_u, init) => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('fir')); init.signal!.addEventListener('abort', () => c.error(new Error('lost'))) } })), 'https://test', list, 50)
+    d.start()
+    expect(await finished(d)).toMatchObject({ complete: false, done: 0, problem: 'The download stopped. Check your internet connection and try again.' })
+    rmSync(own, { recursive: true })
+  })
   it('can be stopped, and deletes only its own files', async () => {
     writeFileSync(join(folder, 'mine.txt'), 'x')
     const d = new TableDownload(folder, (_u, init) => new Promise((_r, no) => init.signal!.addEventListener('abort', () => no(new Error('stopped')))), 'https://test', [...list, ['KRPvKR.rtbw', 5, 'x']])

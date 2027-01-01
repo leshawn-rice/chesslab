@@ -41,6 +41,9 @@ export class UciEngine {
   private doing: Job | null = null
   private low: boolean | null = null
   private failure: Error | null = null
+  /** The engine ended by itself, and not because it was stopped or could not be started. */
+  private crashed = false
+  private closed = false
   private current = new Map<string, string>()
   name = ''
 
@@ -66,7 +69,11 @@ export class UciEngine {
         const v = await job.run()
         if (job.cut) this.jobs.unshift(job)
         else job.resolve(v)
-      } catch (e) { job.reject(e) }
+      } catch (e) {
+        // It was to be done over anyway. If the engine then crashes again, that is reported.
+        if (job.cut && this.crashed) this.jobs.unshift(job)
+        else job.reject(e)
+      }
       this.doing = null
     }
   }
@@ -102,8 +109,10 @@ export class UciEngine {
   }
 
   private async start(): Promise<void> {
+    if (this.closed) throw new Error('This engine is no longer in use.')
     if (this.proc) return
     this.failure = null
+    this.crashed = false
     this.current.clear()
     this.low = null
     const closing = new Set<() => void>()
@@ -113,7 +122,7 @@ export class UciEngine {
       if (line.startsWith('id name ')) this.name = line.slice(8).trim()
       for (const l of [...this.listeners]) l(line)
     }, (failure) => {
-      if (this.proc?.closing === closing) { this.proc = null; this.failure = failure ?? null }
+      if (this.proc?.closing === closing) { this.proc = null; this.failure = failure ?? null; this.crashed = !failure }
       for (const done of [...closing]) done()
     })
     this.proc = { ...proc, closing }
@@ -168,18 +177,22 @@ export class UciEngine {
     return this.enqueue(run, rank, fresh)
   }
 
-  /** Looks at a position for as long as `go` allows or until told to stop, and reports its best lines as they get better. */
-  analyze(fen: string, lines: number, go: string, onInfo: (a: Analysis) => void, signal: AbortSignal, timeoutMs = 90000): Promise<void> {
+  /**
+   * Looks at a position for as long as `go` allows or until told to stop, and reports its best lines as they get better.
+   * With a rank below `now` it makes way for anything more urgent, and then starts over. What it had found stays until it is as deep again.
+   */
+  analyze(fen: string, lines: number, go: string, onInfo: (a: Analysis) => void, signal: AbortSignal, timeoutMs = 90000, rank: Rank = RANK.now): Promise<void> {
+    let reached = 0
     const run = async (): Promise<void> => {
       if (signal.aborted) return
       await this.start()
-      this.yieldTo(true)
+      this.yieldTo(rank !== RANK.now)
       await this.configure({ MultiPV: String(lines) })
       if (signal.aborted) return
       const sign = fen.split(' ')[1] === 'b' ? -1 : 1
       const found: Analysis = { depth: 0, lines: [] }
       let told = 0
-      const tell = () => { told = Date.now(); onInfo({ depth: found.depth, lines: found.lines.filter(Boolean) }) }
+      const tell = () => { if (found.depth < reached) return; reached = found.depth; told = Date.now(); onInfo({ depth: found.depth, lines: found.lines.filter(Boolean) }) }
       const done = this.until((l) => {
         const m = /\bdepth (\d+)\b.*\bmultipv (\d+)\b.*\bscore (cp|mate) (-?\d+)\b(?! (?:lowerbound|upperbound)).*\bpv (.+)$/.exec(l)
         if (m) {
@@ -192,16 +205,23 @@ export class UciEngine {
       const halt = () => this.send('stop')
       signal.addEventListener('abort', halt)
       this.send(`position fen ${fen}`)
-      this.send(go)
+      this.send(this.doing?.cut ? 'go depth 1' : go)
       try { await done } finally { signal.removeEventListener('abort', halt) }
-      if (!signal.aborted) tell()
+      if (!signal.aborted && !this.doing?.cut) tell()
     }
-    return this.enqueue(run)
+    return this.enqueue(run, () => rank, rank !== RANK.now)
+  }
+
+  /** Stops for good. Whatever is still waiting fails instead of starting the engine again. */
+  close(): void {
+    this.closed = true
+    this.stop()
   }
 
   stop(): void {
     const p = this.proc
     this.proc = null
+    this.crashed = false
     p?.kill()
   }
 }

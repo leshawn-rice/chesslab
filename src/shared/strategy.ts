@@ -4,7 +4,7 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js'
 import { NAMES } from './bots'
 import { capital, list, nameFor, other, standing, type Company } from './facts'
-import { winChance, type Evaluation, type ReviewedMove } from './review'
+import { called, isWeak, winChance, type Evaluation, type ReviewedMove } from './review'
 import { Structure } from './structure'
 
 /** From the position before move `from` to the position after move `to - 1`, in half moves. */
@@ -262,8 +262,8 @@ export function tellRange(a: number, b: number, moves: ReviewedMove[], evals: Ev
   if (!part.length) return `This game did not get to move ${Math.min(a, b)}.`
   const from = part[0].ply, to = part.at(-1)!.ply + 1, change = winChance(evals[to]) - winChance(evals[from]), side: Color = change > 0 ? 'w' : 'b'
   const start = `Before move ${numberOf(part[0])}, ${past(evals[from], v)}. After move ${numberOf(part.at(-1)!)}, ${past(evals[to], v)}.`
-  const big = part.filter((m) => m.verdict !== 'best' && m.verdict !== 'good').sort((x, y) => y.loss - x.loss).slice(0, 2).sort((x, y) => x.ply - y.ply)
+  const big = part.filter((m) => isWeak(m.label)).sort((x, y) => y.loss - x.loss).slice(0, 2).sort((x, y) => x.ply - y.ply)
   const facts = Math.abs(change) >= 8 && part.length >= 6 ? factsOf(viewsOf(moves), moves, from, to, side, (i, c) => (c === 'w' ? winChance(evals[i]) : 100 - winChance(evals[i])), true) : []
-  const slips = big.map((m) => `${capital(nameFor(mover(m), v).is)} played ${m.san} on move ${numberOf(m)}, which was ${m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${m.verdict}`}${m.bestSan ? `; ${m.bestSan} was better` : ''}.`)
+  const slips = big.map((m) => `${capital(nameFor(mover(m), v).is)} played ${m.san} on move ${numberOf(m)}, which was ${called(m.label)}${m.bestSan ? `; ${m.bestSan} was better` : ''}.`)
   return [start, ...said(facts, v), ...(slips.length ? slips : ['Neither side made a mistake in those moves.'])].join(' ')
 }

@@ -4,7 +4,7 @@ import { loadPractice } from '../src/main/content'
 import { Trainer } from '../src/main/practice'
 import { Store } from '../src/main/store'
 import type { GameRecord, Puzzle } from '@shared/api'
-import { buildInsights, dayStreak, guessName, myColor, studyGame, type Attempt } from '@shared/insights'
+import { buildInsights, dayStreak, guessName, myColor, opponentName, studyGame, type Attempt } from '@shared/insights'
 import { checkPractice } from '@shared/practice'
 
 import { withSide } from '@shared/imports'
@@ -57,6 +57,19 @@ describe('weaknesses', () => {
     expect(dayStreak([day(26)], new Date(2026, 11, 27, 20))).toBe(1)
     expect(dayStreak([day(24)], new Date(2026, 11, 27, 20))).toBe(0)
   })
+})
+
+describe('the name of the opponent', () => {
+  const game = (g: object) => ({ botId: 'imported', botName: 'Anna vs. Ben', playerColor: 'w', ...g }) as GameRecord
+  it('comes from the other side of an imported game', () => {
+    expect(opponentName(game({ side: 'w' }))).toBe('Ben')
+    expect(opponentName(game({ side: 'b' }))).toBe('Anna')
+  })
+  it('is unknown without a side or a name', () => {
+    expect(opponentName(game({}))).toBeNull()
+    expect(opponentName(game({ side: 'w', botName: 'Anna vs. ?' }))).toBeNull()
+  })
+  it('is the bot in other games', () => expect(opponentName(game({ botId: 'pip', botName: 'Pip' }))).toBe('Pip'))
 })
 
 describe('practice sessions', () => {

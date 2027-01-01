@@ -280,6 +280,27 @@ describe('chess sites', () => {
     started = () => setTimeout(() => t.sites.cancel(), 30)
     expect((await t.get('lichess', 'quiet_k')).problem).toContain('You stopped')
   })
+  it('get past a week with more Lichess games than come at once', async () => {
+    // Eight games within an hour, and only three come at a time.
+    const all = Array.from({ length: 8 }, (_, i) => ({ at: Date.parse(`2026-12-21T01:0${i}:00Z`), pgn: lichess(`bbbbbbb${i}`, `01:0${i}:00`, `1. ${['e4', 'd4', 'c4', 'Nf3', 'g3', 'b3', 'f4', 'Nc3'][i]} e5 0-1`) }))
+    const store = new Store(':memory:'), asked: number[] = []
+    const sites = new ChessSites(() => store, async (url) => {
+      const u = new URL(url)
+      if (!u.pathname.startsWith('/api/games')) return json(u.pathname.endsWith('rating-history') ? [] : { perfs: {} })
+      const since = Number(u.searchParams.get('since')), max = Number(u.searchParams.get('max'))
+      asked.push(since)
+      return new Response(all.filter((g) => g.at >= since).slice(0, max).map((g) => g.pgn).join(''))
+    }, undefined, () => now, 1000, undefined, 3)
+    const counts: number[] = []
+    for (let i = 0; i < 6; i++) {
+      const r = await sites.once((s) => sites.fetch('lichess', 'quiet_k', 30, () => {}, s))
+      counts.push(store.ownGames().length)
+      if (!r.more) break
+    }
+    expect(counts.at(-1)).toBe(8)
+    // Every import that said there is more brought something new.
+    expect(new Set(counts.slice(0, -1)).size).toBe(counts.length - 1)
+  })
   it('stop reading an answer that never ends', async () => {
     let sent = 0
     const endless = () => new Response(new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(1_000_000).fill(32)) } }))

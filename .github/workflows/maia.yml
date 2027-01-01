@@ -1,0 +1,43 @@
+# Converts the Maia-3 network for the installers and the app tests. The file is kept for a day under the name "maia".
+name: Maia
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  convert:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Maia-3 is converted here from the weights its authors publish. Everything has a fixed checksum, also the result (check-package.mjs).
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.13.7
+      - name: Convert the Maia network
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          $w = "$env:RUNNER_TEMP/maia3"
+          python -m venv $w/env
+          & $w/env/Scripts/python -m pip install --quiet --disable-pip-version-check --no-deps --only-binary :all: --require-hashes -r scripts/maia3-requirements.txt
+          git init --quiet $w/repo
+          git -C $w/repo fetch --quiet --depth 1 https://github.com/CSSLab/maia3 1e13597c42d4858b7cfd7cfdae01e297263364b2
+          git -C $w/repo checkout --quiet FETCH_HEAD
+          curl.exe -fsSL --retry 5 --retry-all-errors -o $w/maia3-5m.pt https://huggingface.co/UofTCSSLab/Maia3-5M/resolve/b6559de2398d7140b985f28fd2c19fb5e47ddabe/maia3-5m.pt
+          & $w/env/Scripts/python scripts/export-maia3.py $w/repo $w/maia3-5m.pt models/maia3-5m.onnx $w/reference.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maia
+          path: models/maia3-5m.onnx
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error

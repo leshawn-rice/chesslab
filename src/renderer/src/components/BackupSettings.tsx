@@ -3,7 +3,7 @@ import { Download, Upload } from 'lucide-react'
 import type { BackupSummary } from '@shared/api'
 import { api } from '../api'
 import { useApp } from '../state'
-import { forget, useJob, useUndoable } from './useKept'
+import { forgetDrafts, useJob, useUndoable } from './useKept'
 
 const some = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 
@@ -44,11 +44,11 @@ export function BackupSettings() {
     const { copy, skipped, models } = await api('backup:restore')
     setFound(null)
     setUndoable('restore')
-    forget('coach-form')
+    forgetDrafts()
     await reload()
     return { kind: 'good', undo: true, text: `Your backup is restored.${skipped.length ? ` Add ${skipped.join(' and ')} again under My bots, because a backup cannot choose programs to run or how they start.` : ''}${models.length ? ` Choose ${models.join(' and ')} again where you use ${models.length === 1 ? 'it' : 'them'}, because a backup cannot choose model files.` : ''} What you had before is saved in ${copy}.` }
   })
-  const undo = () => run(async () => { const { copy } = await api('backup:undo'); setUndoable(null); forget('coach-form'); await reload(); return { kind: 'good', text: `Everything is back to how it was. What you had until now is saved in ${copy}.` } })
+  const undo = () => run(async () => { const { copy } = await api('backup:undo'); setUndoable(null); forgetDrafts(); await reload(); return { kind: 'good', text: `Everything is back to how it was. What you had until now is saved in ${copy}.` } })
   return (
     <section className="card">
       <h2 style={{ marginBottom: 4 }}>Backup</h2>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Verdict } from '@shared/review'
+import { isWeak, type Label } from '@shared/review'
 import { useArrows } from './useArrows'
 import { VerdictIcon } from './VerdictIcon'
 
@@ -9,11 +9,10 @@ interface Props {
   ply: number
   onSelect: (ply: number) => void
   /** What each move was worth. Only the weak ones are marked. */
-  marks?: Verdict[]
+  marks?: Label[]
   /** The first move shown is Black's. */
   blackFirst?: boolean
 }
-const weak = (v?: Verdict) => v === 'inaccuracy' || v === 'mistake' || v === 'blunder'
 /** Numbered moves, one row for each pair. */
 export function MoveList({ sans, ply, onSelect, marks, blackFirst = false }: Props) {
   const box = useRef<HTMLDivElement>(null)
@@ -37,7 +36,7 @@ export function MoveList({ sans, ply, onSelect, marks, blackFirst = false }: Pro
       {sans.map((s, i) => [
         ((i + skip) % 2 === 0 || i === 0) && <span className={`n ${shade(i)}`} key={`n${i}`}>{row(i) + 1}.</span>,
         i === 0 && blackFirst && <span className="skipped" key="skipped">…</span>,
-        <button key={i} className={`${shade(i)} ${ply === i + 1 ? 'on' : ''} ${marks?.[i] ?? ''}`} aria-current={ply === i + 1} onClick={() => onSelect(i + 1)}>{s}{weak(marks?.[i]) && <><VerdictIcon kind={marks![i]} size={17} /><span className="sr">, {marks![i]}</span></>}</button>
+        <button key={i} className={`${shade(i)} ${ply === i + 1 ? 'on' : ''} ${marks?.[i] ?? ''}`} aria-current={ply === i + 1} onClick={() => onSelect(i + 1)}>{s}{isWeak(marks?.[i]) && <><VerdictIcon kind={marks![i]} size={17} /><span className="sr">, {marks![i] === 'missed' ? 'missed win' : marks![i]}</span></>}</button>
       ])}
       {(sans.length + skip) % 2 === 1 && <span className={shade(sans.length - 1)} />}
     </div>

@@ -6,7 +6,7 @@ import { isLocal, LLAMA_CPP, canUseModel } from '@shared/bots'
 import type { CoachView } from '@shared/coach'
 import type { Lesson } from '@shared/lesson-of'
 import type { WholeGame } from '@shared/game-answers'
-import type { Evaluation, Verdict } from '@shared/review'
+import type { Evaluation, Label } from '@shared/review'
 import type { Said, SaidBy } from '@shared/reports'
 import { api } from '../api'
 import { audioSettings, say, stopSpeaking, useSpeaking, useSpeechError } from '../audio'
@@ -15,7 +15,7 @@ import { VoiceControls } from './VoiceControls'
 import { VerdictIcon } from './VerdictIcon'
 import { CoachSource, type Proof } from './CoachSource'
 
-interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; label: string; verdict?: Verdict; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
+interface Line { id: number; at: string; by?: SaidBy; model?: string; /** The checked facts behind a model's words. */ facts?: string[]; /** Why the model did not answer. */ failed?: string; label: string; verdict?: Label; question?: string; /** What has been said so far, each part spoken as it arrives. */ parts: string[]; writing: boolean; /** The move an answer is about, counted from the start of the game. */ about?: number; lesson?: Lesson | null; /** The lesson an answer comes from. */ source?: { id: string; title: string }; /** The model has put this comment into words. */ said?: boolean }
 interface Props {
   startFen: string
   moves: string[]
@@ -24,6 +24,8 @@ interface Props {
   color: 'w' | 'b' | null
   /** The coach is the opponent. */
   playing: boolean
+  /** The other side is called White or Black, as in reviews. */
+  colors?: boolean
   /** A game in progress: the coach talks about the player's moves only, and the conversation stays on screen. */
   live?: boolean
   /** The opponent is a model that ChessLab runs itself, and only one of those can work at a time. */
@@ -46,7 +48,7 @@ const sanOf = (startFen: string, moves: string[]) => { const g = new Chess(start
 const source = (said: Said | null, c: { lead: string; plain: string }): Pick<Line, 'by' | 'facts' | 'model'> => (said?.by === 'worded' ? { by: 'worded', model: said.model, facts: [c.lead, c.plain].filter(Boolean) } : { by: 'checked', facts: [] })
 
 /** The coach's side of a game or review: it comments on its own, and answers questions. It never delays a move. */
-export function CoachPanel({ startFen, moves, from = 0, color, playing, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
+export function CoachPanel({ startFen, moves, from = 0, color, playing, colors, live = false, shared: sharedModel = false, myTurn = true, opening, hello, evals, ahead, game }: Props) {
   const { settings, setSetting } = useApp()
   const [lines, setLines] = useState<Line[]>([])
   const [question, setQuestion] = useState('')
@@ -71,7 +73,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
   const at = about.length > from ? about.join(' ') : ''
 
   const change = (id: number, next: Partial<Line>) => { if (!gone.current) setLines((all) => all.map((l) => (l.id === id ? { ...l, ...next } : l))) }
-  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, opening, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
+  const view = (list: string[]): CoachView => ({ startFen, moves: list, color, playing, colors, opening, ...(evals && list.length ? { evals: [evals[list.length - 1], evals[list.length]] } : {}) })
 
   useEffect(() => { void api('coach:warm', { model: talks }).catch(() => undefined) }, [talks, aloud])
   useEffect(() => { gone.current = false; return () => { gone.current = true; void api('coach:ahead', []).catch(() => undefined) } }, [])
@@ -128,7 +130,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
     setLines((all) => [...all, { id, at: here, label: '', question: q, parts: [], writing: true }])
     setQuestion('')
     setAsking(true)
-    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, ...(live && at ? { commented: about.length } : {}), game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, writing: false }) }
+    try { const a = await api('coach:ask', { ...view(moves), question: q, earlier, ...(live && at ? { commented: about.length } : {}), game: game && { ...game, evals: evals ?? null } }); change(id, { parts: [a.text], label: moves.length && latest.current !== here ? `After ${sanOf(startFen, moves)}` : '', about: a.about, source: a.lesson, by: a.by, model: a.model, facts: a.facts, failed: a.trouble, writing: false }) }
     catch (e) { change(id, { parts: [`I could not answer that. ${(e as Error).message}`], writing: false }) }
     finally { if (!gone.current) setAsking(false) }
   }
@@ -172,6 +174,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
             {l.question && <p className="asked">{l.question}</p>}
             {live && l.label && <span className="coach-move">{l.verdict && <VerdictIcon kind={l.verdict} size={17} />}{l.label}</span>}
             <p>{l.parts.join(' ')}{l.writing && <span className="faint small dots"> {l.question ? 'thinking' : ''}</span>}</p>
+            {l.failed && <p className="small muted" role="status">The language model did not answer, so this comes from ChessLab alone. {l.failed}</p>}
             {l.source && <p className="small"><Link to={`/lesson/${l.source.id}`}>Lesson: {l.source.title}</Link></p>}
             {l.lesson && !l.writing && <dl className="lesson-of">{l.lesson.idea && <><dt>The idea</dt><dd>{l.lesson.idea}</dd></>}<dt>Next time</dt><dd>{l.lesson.next}</dd></dl>}
             {l.by && !l.writing && <CoachSource by={l.by} facts={l.facts ?? []} proof={proof(l)} onReport={(note) => report(l, note)} />}
@@ -189,7 +192,7 @@ export function CoachPanel({ startFen, moves, from = 0, color, playing, live = f
           <input className="grow" aria-label="Ask the coach" placeholder={game ? 'Ask about this game' : 'Ask about this position'} maxLength={500} value={question} onChange={(e) => setQuestion(e.target.value)} />
           <button className="btn icon" aria-label="Send question" title={waiting ? 'You can ask when it is your turn' : undefined} disabled={asking || waiting || !question.trim()}><Send size={16} /></button>
         </form>
-      {!on && <p className="small faint"><Link to="/coach?setup=1">Set up the coach’s language model</Link> for fuller comments and answers.</p>}
+      {!on && <p className="small faint"><Link to="/settings/coach">Set up the coach’s language model</Link> for fuller comments and answers.</p>}
     </section>
   )
 }

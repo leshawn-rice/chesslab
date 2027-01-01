@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js'
 import { expect, it } from 'vitest'
-import type { Evaluation } from '@shared/review'
+import { standing, type Evaluation } from '@shared/review'
 import { whyBetter } from '@shared/why-better'
 
 /** The scores are White's. A line starts with the better move, or with the answer to the one that was played. */
@@ -16,7 +16,7 @@ const KNIGHT = 'rnbqkb1r/p2p2pp/1p1PpP2/2p5/2P2n2/5N2/PP3PPP/RNBQKB1R b KQkq - 0
 it('says what only the strongest move does for the piece that was lost, and then what the other move did', () => {
   const w = why(KNIGHT, 'gxf6', [-100, 'Qxf6', 'Nc3', 'Bb7'], [250, 'Bxf4', 'Bb7', 'Nc3'])
   expect(w.best).toBe('It protects your knight on f4.')
-  expect(w.yours).toBe('You played gxf6, which left your knight on f4 under attack. Your opponent can take it with Bxf4.')
+  expect(w.yours).toBe('You played gxf6, which left your knight on f4 under attack. White can take it with Bxf4.')
 })
 it('compares the two moves when the board shows no reason', () => {
   const w = why('8/8/4k3/8/4K3/4P3/8/8 w - - 0 1', 'Kf4', [300, 'Kd4', 'Kd6', 'e4'], [0, 'Kf6', 'e4', 'Ke6'])
@@ -32,7 +32,7 @@ it('names a checkmate that was there', () => {
 it('names a checkmate that the move allowed', () => {
   const w = why('3r2k1/5ppp/8/8/8/8/3R1PPP/6K1 w - - 0 1', 'Rb2', [500, 'Rxd8#'], [0, 'Rd1#'], { was: 1, now: -1 })
   expect(w.best).toBe('It is checkmate.')
-  expect(w.yours).toBe('You played Rb2. That lets your opponent play Rd1#, which is checkmate.')
+  expect(w.yours).toBe('You played Rb2. That lets Black play Rd1#, which is checkmate.')
 })
 it('does not call a piece free when Stockfish expects it to be won back', () => {
   // Taking on e5 loses the knight again to the check on a5.
@@ -60,16 +60,16 @@ it('says what the strongest move prevents when it does nothing else that shows',
   const mate = why('2r2r1k/Q5p1/1p5p/5q2/3B4/P5Pb/1P3P2/R3R1K1 b - - 2 30', 'Qf3', [0, 'Rf7', 'Qxb6', 'Kh7'], [0, 'Qxg7#'], { now: 1 })
   expect(mate.best).toMatch(/^It stops Qxg7#\./)
   const pawn = why('r5k1/3n2p1/2ppq1np/4p3/1PP1P3/3QPN1P/6P1/3R2K1 b - - 4 24', 'd5', [0, 'Nf6', 'b5', 'cxb5', 'cxb5'], [200, 'exd5', 'cxd5', 'Qxd5', 'Qxd5', 'Rxd5', 'Nf6'])
-  expect(pawn).toEqual({ best: 'It avoids losing your pawn.', yours: 'You played d5. That lets your opponent play exd5, taking your pawn on d5 for free.' })
+  expect(pawn).toEqual({ best: 'It avoids losing your pawn.', yours: 'You played d5. That lets White play exd5, taking your pawn on d5 for free.' })
 })
 it('says when a move gives more than it takes at first', () => {
   const w = why('rn1q1rk1/p4p2/3p2pP/1ppPn3/7P/2P1RB2/PPQN1P2/4R1K1 w - - 0 22', 'Be4', [200, 'Rxe5', 'dxe5', 'd6'], [0, 'Qxh4', 'Bg2', 'Nbd7'])
-  expect(w.best).toMatch(/^It gives your rook for your opponent's knight on e5/)
+  expect(w.best).toMatch(/^It gives your rook for Black's knight on e5/)
 })
 it('names the piece that was a shield', () => {
   // The knight on e4 stood between the two rooks.
   const open = why('4r1k1/5ppp/8/8/4N3/7P/5PP1/4R1K1 w - - 0 1', 'Nc5', [300, 'f3', 'f5', 'Nc3'], [-500, 'Rxe1+', 'Kh2', 'Re2'])
-  expect(open.yours).toBe("You played Nc5. Your knight was shielding your rook on e1 from your opponent's rook on e8. That lets your opponent play Rxe1+, taking your rook on e1 for free.")
+  expect(open.yours).toBe("You played Nc5. Your knight was shielding your rook on e1 from Black's rook on e8. That lets Black play Rxe1+, taking your rook on e1 for free.")
 })
 it('does not claim that nothing is lost when the line stops before the last capture', () => {
   // The queen that takes on f4 is taken back by the pawn.
@@ -79,5 +79,13 @@ it('does not claim that nothing is lost when the line stops before the last capt
 })
 it('does not name an attack by a piece that is traded off', () => {
   const w = why('r1bq1rk1/ppp2pp1/3p1n1p/6B1/3pP3/P2P3P/1PP1BKP1/RN1Q1R2 w - - 0 11', 'Bh4', [0, 'Bxf6', 'Qxf6+', 'Kg1'], [-200, 'Nxe4+', 'dxe4', 'Qxh4+'])
-  expect(w.best).toBe("It trades your bishop for your opponent's knight on f6.")
+  expect(w.best).toBe("It trades your bishop for Black's knight on f6.")
+})
+
+it('sees a position from the side of the one who holds it', () => {
+  expect(standing({ cp: 500, best: null }, 'w')).toBe('winning')
+  expect(standing({ cp: 500, best: null }, 'b')).toBe('lost')
+  expect(standing({ cp: 0, mate: -3, best: null }, 'b')).toBe('winning')
+  expect(standing({ cp: 0, mate: -3, best: null }, 'w')).toBe('lost')
+  expect(standing({ cp: -150, best: null }, 'w')).toBe('level')
 })

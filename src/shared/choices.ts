@@ -5,7 +5,7 @@ import { askedAbout } from './answers'
 import { NAMES } from './bots'
 import type { CoachQuestionAsked, Moment } from './coach'
 import { capital, ideasOf, list, nameFor, other, passed, standing, whyBad } from './facts'
-import { winChance, type Evaluation } from './review'
+import { called, isWeak, winChance, type Evaluation } from './review'
 
 /** A move as someone typed it. */
 interface Typed { text: string; fits: (m: Move) => boolean; /** The same without the part that says which piece, for "Ndd2" when Nd2 is meant. */ loose?: (m: Move) => boolean; piece?: PieceSymbol; to?: string; /** Only a square, which may not be meant as a move. */ bare: boolean; /** A kind of move, such as any queen move, of which the best one is meant. */ wide?: string; at: number }
@@ -219,11 +219,11 @@ export function compareChoices(c: Pick<Choices, 'notes' | 'played'>, tried: Mome
   const mine = (e: Evaluation) => (tried[0].color === 'w' ? winChance(e) : 100 - winChance(e))
   // Stockfish may like a named move better after looking at it than its first choice before that.
   const top = Math.max(...tried.map((m) => mine(m.now)), mine(tried[0].was))
-  const all = tried.map((m) => ({ m, loss: top - mine(m.now), mate: m.ideas[0] === 'is checkmate', fine: m.verdict === 'best' || m.verdict === 'good' }))
+  const all = tried.map((m) => ({ m, loss: top - mine(m.now), mate: m.ideas[0] === 'is checkmate', fine: !isWeak(m.label) }))
     .sort((a, b) => Number(b.mate) - Number(a.mate) || a.loss - b.loss || Number(b.m.verdict === 'best') - Number(a.m.verdict === 'best'))
   const [first, ...others] = all
   const bestSan = first.m.bestSan
-  const kind = (x: (typeof all)[number]) => (x.m.verdict === 'inaccuracy' ? 'an inaccuracy' : `a ${x.m.verdict}`)
+  const kind = (x: (typeof all)[number]) => called(x.m.label)
   const about = (x: (typeof all)[number]) => {
     const it = x.m.san === c.played?.san ? 'was' : would
     if (x.fine) return x.m.ideas.length ? `${x.m.san} ${list(x.m.ideas.slice(0, 2))}.` : ''
@@ -231,20 +231,20 @@ export function compareChoices(c: Pick<Choices, 'notes' | 'played'>, tried: Mome
     const why = whyBad({ ...x.m, bestSan: null }, q).slice(0, 2).join(' ')
     return `${x.m.san} ${it} ${kind(x)}. ${past ? why.replace(/\bThat lets\b/, x.m.san === c.played?.san ? 'It let' : 'It would have let').replace('The strongest answer is', 'The strongest answer was') : why.replace(' was shielding ', ' is shielding ').replace(' was already under attack', ' is already under attack').replace(/\bThat lets\b/, 'It lets')}`.trim()
   }
-  if (yes && !others.length) out.push(first.mate || first.m.verdict === 'best' || first.loss < 3 ? 'Yes.' : first.fine ? 'You can, but there is something better.' : 'No.')
+  if (yes && !others.length) out.push(first.mate || first.fine && (first.m.verdict === 'best' || first.loss < 3) ? 'Yes.' : first.fine ? 'You can, but there is something better.' : 'No.')
   if (first.mate) return [...out, `${first.m.san} ${is} checkmate.`].join(' ')
   if (!others.length) {
     if (first.fine) out.push(`${first.m.san} ${is} ${first.m.verdict === 'best' ? 'the best move here' : first.loss < 5 ? 'a good move here' : 'playable, but not the best move here'}.`)
     out.push(about(first))
   } else {
-    const names = all.map((x) => x.m.san), close = all.at(-1)!.loss - first.loss < 3
+    const names = all.map((x) => x.m.san), close = all.at(-1)!.loss - first.loss < 3 && all.every((x) => x.fine === first.fine)
     if (!first.fine) out.push(names.length === 2 ? `Neither ${names[0]} nor ${names[1]} ${is} good here${close ? '' : `, but ${names[0]} ${is} the better of the two`}.` : `None of these moves ${is} good here${close ? '' : `, but ${names[0]} ${is} the best of them`}.`)
     else if (close) out.push(`${list(names)} ${are} about equally good here.`)
     else out.push(names.length === 2 ? `${names[0]} ${is} better than ${names[1]} here.` : `${names[0]} ${is} the best of these moves.`)
     if (first.m.verdict === 'best' && !close) out.push(`It ${is} the best move in this position.`)
     out.push(...all.map(about))
   }
-  if (bestSan && first.loss >= 5 && !tried.some((m) => m.san === bestSan)) {
+  if (bestSan && (first.loss >= 5 || first.m.label === 'missed') && !tried.some((m) => m.san === bestSan)) {
     const ideas = ideasOf(first.m.fenBefore, bestSan, q, first.m.came).slice(0, 2)
     out.push(`The best move ${is} ${bestSan}${ideas.length ? `: it ${list(ideas)}` : ''}.`)
   }

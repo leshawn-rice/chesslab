@@ -13,7 +13,11 @@ export function useKept<T>(key: string, first: T): [T, (next: T | ((now: T) => T
   const set = useCallback((next: T | ((now: T) => T)) => { kept.set(key, typeof next === 'function' ? (next as (now: T) => T)(get()) : next); tell() }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return [value, set]
 }
-export const forget = (key: string) => { if (kept.delete(key)) tell() }
+/** With `value`, only when that is still what is kept. */
+export const forget = (key: string, value?: unknown) => { if ((value === undefined || kept.get(key) === value) && kept.delete(key)) tell() }
+export const NOTE = 'repertoire-note '
+/** Things that were typed but not saved. They make no sense anymore once other data takes the place of what they were about. */
+export const forgetDrafts = () => { for (const key of [...kept.keys()]) if (key === 'coach-form' || key.startsWith(NOTE)) kept.delete(key); tell() }
 
 /** Work with a result. When someone leaves in the middle of it, the result is there when they come back. */
 export interface Job { busy: boolean; message: { kind: string; text: string; /** About a change that can be undone, so it stays as long as that. */ undo?: boolean } | null }

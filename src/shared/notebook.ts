@@ -7,6 +7,7 @@ import { plainMoves, VariantError } from './pgn'
 import { explain } from './puzzles'
 import type { Evaluation, ReviewedMove } from './review'
 import type { Puzzle } from './api'
+import type { Ready } from './playbooks'
 import { addMove, annotate, cleanNote, headerLine, newTree, readTree, treeOf, treeToPgn, type Tree } from './tree'
 
 export interface ChapterHead { id: string; title: string }
@@ -21,7 +22,7 @@ export interface Chapter extends ChapterHead {
 /** What is needed for a new chapter. */
 export type Draft = Pick<Chapter, 'title' | 'pgn' | 'flipped'> & { link?: string }
 export interface NotebookHead { id: string; name: string; chapters: number; changedAt: string }
-export interface Notebook { id: string; name: string; chapters: ChapterHead[] }
+export interface Notebook { id: string; name: string; chapters: ChapterHead[]; /** Only for one that comes with ChessLab. */ ready?: Ready }
 export type NotebookChange =
   | { do: 'create' | 'rename'; id: string; name: string } | { do: 'delete'; id: string }
   | { do: 'add'; notebook: string; id: string; draft: Draft }
@@ -73,14 +74,14 @@ function withHeaders(pgn: string, more: Record<string, string>): string {
   return `${[...kept, ...Object.entries(more).map(([k, v]) => headerLine(k, v))].join('\n')}${pgn.slice(end)}`
 }
 
-const SIGN = { inaccuracy: 6, mistake: 2, blunder: 4 } as Record<string, number>
+const SIGN = { inaccuracy: 6, mistake: 2, missed: 2, blunder: 4 } as Record<string, number>
 /** A reviewed game: its mistakes marked, each with the better line beside it. */
 export function draftOfReview(game: Pick<GameRecord, 'id' | 'startFen' | 'moves'>, moves: ReviewedMove[], evals: Evaluation[], about: { title: string; flipped: boolean; headers: Record<string, string> }): Draft {
   let tree = treeOf(game.startFen, game.moves)
   for (const m of moves) {
-    if (!SIGN[m.verdict]) continue
+    if (!SIGN[m.label]) continue
     // The game's own moves are numbered from 1.
-    tree = annotate(tree, m.ply + 1, { nags: [SIGN[m.verdict]], ...(m.bestSan ? { note: `${m.bestSan} was better.` } : {}) })
+    tree = annotate(tree, m.ply + 1, { nags: [SIGN[m.label]], ...(m.bestSan ? { note: `${m.bestSan} was better.` } : {}) })
     let at = m.ply
     for (const uci of (evals[m.ply].line ?? (m.bestUci ? [m.bestUci] : [])).slice(0, 6)) {
       try { const next = addMove(tree, at, uci); tree = next.tree; at = next.id } catch { break }

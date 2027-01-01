@@ -1,0 +1,46 @@
+id: caro-kann
+name: Caro-Kann
+group: black
+order: 6
+level: 800 to 1800
+about: "A solid answer to 1. e4. You challenge the center on move two and get your bishop out before the pawns close."
+lessons: [ob-caro]
+openings: [caro-kann]
+lines:
+  - id: classical
+    title: White protects e4
+    pgn: |
+      {The classical line. Black trades one center pawn and develops without weaknesses.}
+      1. e4 c6 {Prepares to challenge the center.} 2. d4 d5 {Attacks e4.} 3. Nc3 dxe4 4. Nxe4
+      Bf5 {The bishop comes out and attacks the knight.} 5. Ng3 {The knight attacks the bishop.}
+      ( 5. Nc5 {Attacks b7.} Qb6 {Protects b7 and attacks the knight.} )
+      5... Bg6 {Steps back and stays outside the pawns.} 6. h4 {White threatens to trap the bishop by pushing once more.}
+      ( 6. Nf3 Nd7 {Keeps White's knight out of e5.} 7. Bd3 e6 {Black is happy to trade bishops.} )
+      6... h6 {Gives the bishop a way out on h7.} 7. Nf3 Nd7 {Keeps White's knight out of e5.} 8. h5 Bh7
+      9. Bd3 Bxd3 {Trades the bishops. Black's other pieces have enough room.} 10. Qxd3 e6 {A solid wall of pawns.}
+      11. Bd2 Ngf6 12. O-O-O Be7 {Black will castle next and then attack the center with the c-pawn.}
+  - id: advance
+    title: White pushes past
+    pgn: |
+      {White gains space. Black gets the bishop out and then attacks the pawn on d4.}
+      1. e4 c6 2. d4 d5 3. e5 Bf5 {The bishop comes out first. Only then may the e-pawn move.} 4. Nf3
+      ( 4. h4 {White wants to chase the bishop with the g-pawn and the h-pawn.} h5 {Stops the h-pawn and keeps h7 free.} 5. c4 e6 6. Nc3 Be7 {Develops and attacks the pawn on h4.} )
+      ( 4. Nc3 e6 5. g4 {White chases the bishop.} Bg6 6. Nge2 {The knight is on its way to f4.} c5 {When White attacks on the side, Black answers in the center.} 7. h4 h5 {Stops the h-pawn.} )
+      4... e6 {Holds d5 and lets the other bishop out.} 5. Be2 c5 {Attacks d4, the base of White's chain.} 6. Be3 cxd4 7. Nxd4
+      Ne7 {Protects the bishop a second time and leaves the c-file open.} 8. O-O Nbc6 {Black attacks d4 again and has no problems.}
+  - id: exchange
+    title: White trades on d5
+    pgn: |
+      {After the trade the center is clear. What Black does next depends on White's fourth move.}
+      1. e4 c6 2. d4 d5 3. exd5 cxd5 {A center pawn for a side pawn.} 4. Bd3 {Takes f5 away from Black's bishop.}
+      ( 4. c4 {The Panov Attack. White wants an open game.} Nf6 {Protects d5.} 5. Nc3 e6 {Supports d5 once more.} 6. Nf3 Be7 7. cxd5 Nxd5 {Now White's d-pawn stands alone, and the knight sits in front of it.} 8. Bd3 O-O 9. O-O Nc6 {Black is safe and can start to press on d4.} )
+      4... Nc6 {Attacks d4.} 5. c3 Nf6 6. Bf4 Bg4 {An active square for the bishop.} 7. Qb3 {Attacks b7, which the bishop has left.}
+      Qd7 {Protects b7. The game is even.}
+  - id: others
+    title: Other tries for White
+    pgn: |
+      {Two less common plans. In both, Black gets a solid position.}
+      1. e4 c6 2. Nf3
+      ( 2. d4 d5 3. f3 {The Fantasy Variation. White wants to keep two pawns in the center.} e6 {Holds d5. Taking on e4 would help White.} 4. Nc3 Bb4 {Pins the knight that protects e4.} )
+      2... d5 3. Nc3 Bg4 {Pins the knight on f3.} 4. h3 Bxf3 {Black gives up the bishop for a knight and keeps a firm position.} 5. Qxf3
+      e6 {Black's center pawns stand on light squares, so the bishop that is gone will not be missed.}

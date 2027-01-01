@@ -27,6 +27,7 @@ path = [
   "src/**.css",
   "src/**.html",
   "tests/**.ts",
+  "tests/e2e/*.cjs",
   "tests/fixtures/*.mjs",
   "tests/fixtures/coach-claims.json",
 ]
@@ -38,6 +39,7 @@ SPDX-License-Identifier = "AGPL-3.0-or-later"
 path = [
   "content/courses/*.yaml",
   "content/knowledge.yaml",
+  "content/playbooks/*.yaml",
   "content/practice/*.yaml",
   "src/renderer/src/components/pieces.json",
   "build/icon.png",

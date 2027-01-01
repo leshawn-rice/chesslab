@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NotebookPen } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { EXAMPLE_NAME } from '@shared/example-notebook'
+import { EXAMPLE_NAME } from '@shared/playbooks'
 import { LONGEST_NAME, type Draft, type NotebookHead } from '@shared/notebook'
 import { api } from '../api'
 

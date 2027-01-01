@@ -80,7 +80,7 @@ test('a review opens on the analysis board at the same move, and can be played f
   await expect(coach.locator('.coach-line')).toContainText(/Your biggest mistake came on move \d+|You made no real mistakes/)
   await coach.getByLabel('Ask the coach').fill('Did my opponent make mistakes?')
   await coach.getByRole('button', { name: 'Send question' }).click()
-  await expect(coach.locator('.coach-line').nth(1)).toContainText(/your opponent made/)
+  await expect(coach.locator('.coach-line').nth(1)).toContainText(/(White|Black) made/i)
   // A question about chess in general is answered from a lesson, which can be opened, and not from this game.
   await coach.getByLabel('Ask the coach').fill('When should I trade queens?')
   await coach.getByRole('button', { name: 'Send question' }).click()
@@ -421,6 +421,18 @@ test('a repertoire can be built, branched, annotated, undone and imported', asyn
   await move('e2', 'e4')
   await expect(tree).toContainText('same position as another line')
   await page.getByLabel('Your note on e4').fill('Back to the usual order.')
+  // Looking at another move first does not lose the note.
+  await page.getByLabel('Your note on e4').blur()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByLabel('Your note on e5')).toHaveValue('')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByLabel('Your note on e4')).toHaveValue('Back to the usual order.')
+  await button('Save note').click()
+  await expect(tree).toContainText('Back to the usual order.')
+  // Undo brings back the empty note, and nothing typed earlier is left in the field.
+  await button('Undo').click()
+  await expect(page.getByLabel('Your note on e4')).toHaveValue('')
+  await page.getByLabel('Your note on e4').fill('Back to the usual order.')
   await button('Save note').click()
   await expect(tree).toContainText('Back to the usual order.')
   await button('Difficult').click()
@@ -515,6 +527,71 @@ test('the repertoire is practiced from memory against an opponent who leaves the
   await expect(page.getByRole('heading', { name: 'What you miss most' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Your first move' })).toBeVisible()
   await shot('rep-trouble')
+})
+
+test('a repertoire of one line can be practiced again and again', async () => {
+  await page.evaluate(async () => {
+    const invoke = (window as any).chesslab.invoke
+    const all = await invoke('repertoire:get')
+    await invoke('repertoire:change', { put: [], drop: all.map(({ side, key, uci }: any) => ({ side, key, uci })) })
+  })
+  await nav('Practice')
+  await page.getByRole('link', { name: 'Choose an opening' }).click()
+  await page.getByRole('link', { name: 'Open it' }).click()
+  await page.getByLabel('Moves or PGN').fill('1. e4')
+  await button('Add these moves').click()
+  await page.getByRole('link', { name: 'Practice it' }).click()
+  await button('Never').click()
+  await button('Start').click()
+  for (let round = 0; round < 3; round++) {
+    await expect(page.getByText('Your move.')).toBeVisible()
+    await move('e2', 'e4')
+    await expect(page.getByText('You know this line')).toBeVisible()
+    await button('Next line').click()
+  }
+  await expect(page.getByText('Your move.')).toBeVisible()
+})
+
+test('Home names the opponent of an imported game', async () => {
+  await page.evaluate((startFen) => (window as any).chesslab.invoke('games:save', {
+    id: 'imported', createdAt: '2027-12-31T10:00:00Z', updatedAt: '', botId: 'imported', botName: 'Anna vs. Ben', botRating: null, playerColor: 'w', startFen,
+    moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'], result: '1-0', ending: 'Imported', clock: null, timeLeft: null, assisted: false, evals: null
+  }), new Chess().fen())
+  await page.reload()
+  await nav('Home')
+  await expect(page.getByText('Go through your latest game together', { exact: false })).toBeVisible()
+  await page.evaluate(() => (window as any).chesslab.invoke('games:side', 'imported', 'b'))
+  await page.reload()
+  await nav('Home')
+  await expect(page.getByText('Go through your game against Anna together', { exact: false })).toBeVisible()
+  await page.evaluate(() => (window as any).chesslab.invoke('games:delete', 'imported'))
+  await page.reload()
+})
+
+test('a bot that cannot be removed says so', async () => {
+  await page.evaluate(() => (window as any).chesslab.invoke('bots:save', { id: 'custom-stuck', kind: 'llm', name: 'Stuck', badge: 'AI', blurb: 'A language model.', baseUrl: 'http://127.0.0.1:9', model: 'none', temperature: 0.4 }))
+  await page.reload()
+  await page.evaluate(() => { location.hash = '/bots' })
+  // The real answer is put back right after.
+  await app.evaluate(({ ipcMain }) => {
+    const all = (ipcMain as any)._invokeHandlers as Map<string, unknown>
+    ;(globalThis as any).realDelete = all.get('bots:delete')
+    ipcMain.removeHandler('bots:delete')
+    ipcMain.handle('bots:delete', () => { throw new Error('The disk is full.') })
+  })
+  const before = problems.length
+  await button('Remove').click()
+  await button('Yes, remove').click()
+  const note = page.getByRole('alert').filter({ hasText: 'The disk is full.' })
+  await expect(note).toContainText('That did not work')
+  await shot('failed-delete')
+  await note.getByRole('button', { name: 'Close' }).click()
+  await expect(note).toBeHidden()
+  await app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('bots:delete'); ipcMain.handle('bots:delete', (globalThis as any).realDelete) })
+  await button('Yes, remove').click()
+  await expect(page.getByText('Stuck')).toBeHidden()
+  // The failure is also in the log, and nothing else is.
+  expect(problems.splice(before).every((p) => p.includes('The disk is full.'))).toBe(true)
 })
 
 test('an opening comes with plans, and with traps to solve', async () => {

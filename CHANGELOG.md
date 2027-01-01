@@ -2,6 +2,29 @@
 
 What is new in each version. The Release workflow puts the part about a version on its page on GitHub.
 
+## 0.14.0
+
+Playbooks that come with ChessLab, a new Coach page, and reviews that tell you about missed wins.
+
+- 13 ready-made playbooks with 52 lines: openings for White, defenses for Black, opening traps, first checkmates, and pawn and rook endgames. Read them, or practice them with the coach, who explains the moves. They are below your own playbooks and can be hidden. To change one, make a copy. They take the place of the example playbook. If you added that one, you keep it.
+- The Coach page has a board that shows what you are about to play, suggestions that fit you, and a way back to an unfinished game with the coach. It remembers which color you chose last for a normal game, and how the coach plays and at what level. The coach's voice and language model are in Settings, under Coach.
+- Reviews have two new labels. **Missed win** means that you let a checkmate in at most three moves go, or that a winning position is about even afterward although you lost no piece. **Book** means that the move follows a known opening. Games you have already reviewed get both without a new review, and the Statistics page counts missed wins. Accuracy is worked out as before.
+- In reviews, and when you practice your own games, the coach says White or Black instead of "your opponent".
+- The coach answers questions in a review without waiting for the engine to finish its own analysis, which could take more than 20 seconds.
+- When the coach's language model fails or takes too long, you get the answer ChessLab has without it, and the reason the model gave none.
+- Importing from Lichess works for people who play more than 1,000 games in a week. It used to get the same games again each time.
+- When something cannot be saved or deleted, ChessLab says so. In a few places it said nothing before.
+- A note on a move in your repertoire is no longer lost when you look at another move before saving it.
+- "Next line" works in a repertoire that has only one line. A lesson about holding a draw no longer says that you are lost when you are winning. The Practice page is quicker when you have many games.
+- Home names only your opponent when it suggests an imported game for a review.
+- On a touchscreen, a long press marks a square red again.
+- In a small window, the clock and the start button on the Play and Gauntlet pages can be reached without scrolling past every opponent.
+- A download of the endgame tables that goes silent stops with a message after 30 seconds, and can be continued.
+
+You need Windows 10 or 11, Ubuntu 24.04 or another recent Linux system, 64-bit. The Windows installer is not signed, so Windows shows a warning: choose **More info**, then **Run anyway**. On Ubuntu, install the package with `sudo apt install ./ChessLab-0.14.0-linux-x64.deb`. On other Linux systems, make the AppImage executable with `chmod +x ChessLab-0.14.0-linux-x64.AppImage` and start it. Nobody has tried it on a real desktop yet. ChessLab does not start where the system forbids its sandbox, as Ubuntu does for an AppImage.
+
+To update, save a backup in Settings and install the new version over the old one. Your games and settings stay. After that, versions before 0.11.0 can no longer open your data.
+
 ## 0.13.0
 
 Eight new opponents who play like people, a Statistics page that shows what you are good at, and notebooks that you can practice. They are now called playbooks.

@@ -1,0 +1,50 @@
+id: rook-endgames
+name: Rook endgames
+group: more
+order: 13
+level: 1200 to 2000
+about: "The famous positions that many rook endgames come down to, played from start to finish."
+lessons: [er-lucena, er-philidor, er-vancura]
+positions: [lucena, philidor, rook-cuts-king, short-side, rook-active]
+lines:
+  - id: lucena
+    title: Building a bridge
+    fen: 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1
+    pgn: |
+      {The Lucena position. White's king is stuck in front of its own pawn. This is the standard way to get it out, though a few other moves win too.}
+      1. Rd1+ {Pushes the black king away from the pawn.} Ke7
+      2. Rd4 {A strange move for now. The rook will be needed on this row later.} Ra1 {Black waits.}
+      3. Kc7 {The king comes out.} Rc1+ {Black gives checks from behind.} 4. Kb6 {The king stays close to its pawn.} Rb1+
+      5. Kc6 {White comes down the board step by step.} ( 5. Ka6 {This side works too.} Ra1+ 6. Kb5 Rb1+ 7. Rb4 {The rook blocks the check, and nothing stops the pawn.} )
+      5... Rc1+ 6. Kb5 {The king has reached the row above the rook.} Rb1+ 7. Rb4 {[%csl Gb4] This is the bridge. The rook blocks the check, and nothing stops the pawn.}
+  - id: philidor
+    title: Holding a pawn down
+    side: black
+    fen: 4k3/7R/8/3KP3/8/8/r7/8 b - - 0 1
+    pgn: |
+      {You play Black. This is the Philidor position. White wants to bring the king forward, and the rook can prevent it. This is the standard way to hold, though a few other moves draw too.}
+      1... Ra6 {[%cal Ga6h6] The rook guards this whole row, so the white king cannot step onto it.}
+      2. e6 {The pawn takes away the rook's row. But now the white king has nowhere to hide from checks.}
+      Ra1 {As far away as possible, to have room for checks.} 3. Kd6 {White threatens checkmate.} Rd1+ {The checks begin.}
+      4. Ke5 Re1+ 5. Kf6 {White threatens checkmate again.} Rf1+ {There is no shelter for the king, and the checks go on. The game is a draw.}
+  - id: vancura
+    title: Checks from the side
+    side: black
+    fen: R7/6k1/P4r2/1K6/8/8/8/8 b - - 0 1
+    pgn: |
+      {You play Black. This is the Vancura position. White's rook is stuck in front of its own pawn, and it can only leave when the king protects the pawn.}
+      1... Rf5+ {A check from the side.} 2. Kb6 {The king protects the pawn, so White's rook is ready to leave.}
+      Rf6+ {Another check, before that happens.} 3. Kb7 Rf7+ 4. Kb6 Rf6+ 5. Kc5 {The king comes closer to the rook.} Rf5+ 6. Kd4 {The king has left the pawn.}
+      Rf6 {[%cal Gf6a6] Back to the start. The rook attacks the pawn from the side, so White's rook is still not free.}
+  - id: saavedra
+    title: A rook instead of a queen
+    fen: 8/8/1KP5/3r4/8/8/8/k7 w - - 0 1
+    pgn: |
+      {A famous study. White has only a pawn against a rook, and still wins.}
+      1. c7 {White threatens to get a queen.} Rd6+ {Black can only give checks.}
+      2. Kb5 {[%csl Rc5] The king must not step onto the c-file yet, because the rook would get behind the pawn.} Rd5+ 3. Kb4 Rd4+
+      4. Kb3 ( 4. Kc3 {This works as well.} Rd1 {Black prepares to get behind the pawn.} 5. Kc2 {Stops that and attacks the rook.} )
+      4... Rd3+ 5. Kc2 {Now the king can go there, since the rook has no more checks that help.}
+      Rd4 {The last trap. If White takes a queen, Black gives up the rook on c4, and after the queen takes it, it is stalemate.}
+      6. c8=R {With a rook there is no stalemate. White threatens checkmate on the a-file.} ( 6. c8=Q $2 Rc4+ 7. Qxc4 {Stalemate. Black has no legal move.} )
+      6... Ra4 {The only way to stop it.} 7. Kb3 {Attacks the rook and threatens checkmate on the first row. Black cannot stop both.}

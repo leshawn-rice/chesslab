@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw } from 'lucide-react
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { youtubeId, type Step } from '@shared/content'
 import { inTables, slip, type TableResult } from '@shared/tablebase'
-import { closeToBest } from '@shared/review'
+import { closeToBest, standing } from '@shared/review'
 import { api } from '../api'
 import { audioSettings, playSound, prepare } from '../audio'
 import { spokenReplies, spokenStep } from '../lesson-voice'
@@ -314,10 +314,10 @@ function PlayStep({ step, onReady, head, footer }: StepProps<'play'>) {
         if (g.isCheckmate()) return setStatus({ kind: 'bad', text: 'Checkmate. Start over and try to keep the drawing setup.' })
         const played = moves.length / 2 + 1
         if (!g.isDraw() && played < step.moves) return
-        const score = g.isDraw() ? 0 : await api('engine:hint', g.fen())
+        const now = g.isDraw() ? 'level' : standing(await api('engine:hint', g.fen()), mine)
         if (token !== run.current) return
-        if (score && (score.mate !== undefined || Math.abs(score.cp) > 200)) return setStatus({ kind: 'bad', text: 'You are still on the board, but the position is now lost. Start over and look for the drawing setup.' })
-        setStatus({ kind: 'good', text: g.isDraw() ? 'The game is a draw. You held it.' : `You held for ${played} moves and the position is still a draw.` })
+        if (now === 'lost') return setStatus({ kind: 'bad', text: 'You are still on the board, but the position is now lost. Start over and look for the drawing setup.' })
+        setStatus({ kind: 'good', text: g.isDraw() ? 'The game is a draw. You held it.' : now === 'winning' ? `You held for ${played} moves, and now you are even winning.` : `You held for ${played} moves and the position is still a draw.` })
         return onReady()
       }
       if (fail(g)) setStatus({ kind: 'bad', text: fail(g)! })

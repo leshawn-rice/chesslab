@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { answersAt, isCut, lineAfter, lineNames, linesOf, moverOf, nextLine, notesTold } from '@shared/chapter-line'
 import { asPlayed, OWN, readExercise, type Exercise } from '@shared/exercise'
 import { headersOf, type Chapter } from '@shared/notebook'
+import { isReady } from '@shared/playbooks'
 import { phaseOf, START_FEN } from '@shared/position'
 import { readTree, type Tree } from '@shared/tree'
 import { api } from '../api'
@@ -170,8 +171,8 @@ function Practice({ chapter, tree, exercise, side, lines, back, onSide }: { chap
       <Tip of="line" done={finished.size > 0} />
       <div aria-live="polite" className="stack">
         {wrong && <div className="note bad"><b>{wrong.san} is wrong here</b>Try again.</div>}
-        {helped && <div className="note info"><b>Your line plays {next.san}</b>Play it to go on.</div>}
-        {over && <div className="note good"><b>{done}</b>{missed.length ? `You missed ${missed.length} of ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}: ${missed.map((i) => tree.nodes[line[i]].san).join(', ')}.` : 'Every move was right.'}{isCut(tree, line) && ' Your line marks the next move as a mistake, so practice stops here.'}{lines.length > 1 && (following === null ? ' That was the last variation of this line.' : ` You have finished ${new Set([...finished, at]).size} of ${lines.length} variations.`)}</div>}
+        {helped && <div className="note info"><b>{isReady(chapter.id) ? 'The' : 'Your'} line plays {next.san}</b>Play it to go on.</div>}
+        {over && <div className="note good"><b>{done}</b>{missed.length ? `You missed ${missed.length} of ${mine.length} ${mine.length === 1 ? 'move' : 'moves'}: ${missed.map((i) => tree.nodes[line[i]].san).join(', ')}.` : 'Every move was right.'}{isCut(tree, line) && ` ${isReady(chapter.id) ? 'The' : 'Your'} line marks the next move as a mistake, so practice stops here.`}{lines.length > 1 && (following === null ? ' That was the last variation of this line.' : ` You have finished ${new Set([...finished, at]).size} of ${lines.length} variations.`)}</div>}
       </div>
       <CoachNotes says={says} aloud={aloud} voiceOn={voiceOn} onAloud={() => { if (aloud) stopSpeaking(); void setSetting('coachVoice', aloud ? 'off' : 'on') }} />
       {!over && !wrong && !helped && <Turn side={color} small>{myTurn ? 'Your move' : 'The coach moves'}</Turn>}

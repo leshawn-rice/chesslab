@@ -109,6 +109,7 @@ export class BotManager {
   }
 
   private custom(bot: Extract<Bot, { kind: 'uci' }>): UciEngine {
+    if (this.closed) throw new Error('ChessLab is closing.')
     let e = this.engines.get(bot.id)
     if (!e) this.engines.set(bot.id, (e = new UciEngine({ command: bot.command, args: bot.args })))
     return e
@@ -116,7 +117,7 @@ export class BotManager {
 
   /** Drops a running engine so that changed settings take effect. */
   forget(id: string): void {
-    this.engines.get(id)?.stop()
+    this.engines.get(id)?.close()
     this.engines.delete(id)
   }
 
@@ -154,7 +155,7 @@ export class BotManager {
   }
 
   private choices = new Map<string, Promise<Analysis['lines']>>()
-  /** The four best moves in a position with their scores. */
+  /** The four best moves in a position with their scores. Someone waits for them, so the analysis board makes way. */
   several(fen: string): Promise<Analysis['lines']> {
     let found = this.choices.get(fen)
     if (!found) {
@@ -182,7 +183,7 @@ export class BotManager {
     this.exploring = null
     if (!fen) return
     const mine = (this.exploring = new AbortController())
-    await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal)
+    await this.explorer.analyze(fen, 3, 'go depth 30 movetime 25000', onInfo, mine.signal, undefined, RANK.watched)
   }
 
   /** Restarts a crashed engine and goes on from the same position, up to three times in a review. `rank` may change while the review runs, as when someone opens a game that was being checked in the background. */
@@ -208,7 +209,7 @@ export class BotManager {
 
   close(): void {
     this.closed = true
-    for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.stop()
+    for (const e of [this.stockfish, this.analyst, this.explorer, ...this.engines.values()]) e.close()
     void this.worker?.terminate()
   }
 }

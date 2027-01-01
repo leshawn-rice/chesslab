@@ -20,6 +20,7 @@ import { aboutChess, fitsLesson, fromLessons, NOTHING_CHECKED, tied } from '@sha
 import { lessonOf, settle, type Lesson } from '@shared/lesson-of'
 import { afterLead, closing, commentPrompt, leadOf, leftOpening, momentOf, plainRest, STOCK_LINES, staysOnFacts, tidy, worthWords, type CoachQuestionAsked, type CoachView, type Moment } from '@shared/coach'
 import { weigh } from '@shared/calculate'
+import { isReady, readyChapters, readyHead, readyNotebook } from '@shared/playbooks'
 import { chapterFromPgn, chapterToPgn, LINK, LONGEST_NAME, LONGEST_PGN, MOST_CHAPTERS, type Draft } from '@shared/notebook'
 import { asGood, COLLECTIONS, fits, PUZZLE_OPENINGS, type PuzzleChoice } from '@shared/puzzles'
 import { bookView, openingChoices, planPrompt, readPlan, type OpeningChoice } from '@shared/plan'
@@ -29,7 +30,7 @@ import { treeToPgn } from '@shared/tree'
 import { PlacementSchema } from '@shared/placement'
 import { readText, splitPgn, toPgn } from '@shared/pgn'
 import { pickUsual, usualMovesAt } from '@shared/book'
-import { ideasOf, list } from '@shared/facts'
+import { byColor, ideasOf, list } from '@shared/facts'
 import { gameTopic, plainQuestion } from '@shared/game-answers'
 import { compareMoves, goOn, meaning, pastMove } from '@shared/talk'
 import { rivalBot, timesOf, type Rival } from '@shared/double'
@@ -39,7 +40,7 @@ import { hasLines, qualityOf, type Evaluation } from '@shared/review'
 import { cleared, CustomBotSchema, isLocked, mayReturn, modelsToChoose, newServers, readBackup, saveBackup, settingsFrom, startOf, unlockBackup, type BackupData } from './backup'
 import { BotManager } from './bot-manager'
 import { RANK } from './uci'
-import { loadCourses, loadKnowledge, loadPractice, loadPuzzles } from './content'
+import { loadCourses, loadKnowledge, loadPlaybooks, loadPractice, loadPuzzles } from './content'
 import { LLAMA_PROGRAM, LlamaServer } from './llama'
 import { MaiaProcess } from './maia-process'
 import { openStockfish } from './stockfish-process'
@@ -55,8 +56,8 @@ import { Store } from './store'
 import { DEFAULT_VOICE, sentences, speakable, VOICES } from '@shared/speech'
 import { VoiceEngine } from './voice'
 
-// Tests run against their own profile. The app started from its source has a folder of its own too, so that trying something never changes the data of the installed one.
-const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
+// Tests run against their own profile. The app started from its source, or from a copy made for tests, has a folder of its own too, so that trying something never changes the data of the installed one.
+const ownFolder = process.env.CHESSLAB_USER_DATA || (app.isPackaged && !existsSync(join(process.resourcesPath, 'testable-copy')) ? '' : join(app.getPath('appData'), 'ChessLab Dev'))
 if (ownFolder) {
   mkdirSync(ownFolder, { recursive: true })
   app.setPath('userData', ownFolder)
@@ -87,6 +88,13 @@ function lazy<T>(make: () => T) { let it: T | null = null; return Object.assign(
 const practiceContent = () => (practice ??= loadPractice(resource('content')))
 let choices: OpeningChoice[] | null = null
 const openings = () => (choices ??= openingChoices(practiceContent()))
+const playbooks = lazy(() => {
+  const { playbooks, errors } = loadPlaybooks(resource('content'))
+  for (const e of errors) console.error('A ready-made playbook is broken:', e)
+  return playbooks
+})
+const readyLines = lazy(() => playbooks().flatMap(readyChapters))
+const readyBook = (id: string) => (isReady(id) ? playbooks().find((b) => readyHead(b).id === id) : undefined)
 const allPuzzles = () => (puzzles ??= loadPuzzles(resource('content')))
 
 const FIELDS: Record<string, string> = { name: 'The name', rating: 'The rating', moveTimeMs: 'The thinking time', model: 'The model', baseUrl: 'The server address', options: 'The engine options', args: 'The arguments' }
@@ -137,7 +145,7 @@ const offline = () => quitting || store.settings().offline === 'on'
 function coachModel(): { url: string; model: string } {
   const { coachUrl: url, coachModel: model } = store.settings()
   if (url && model && !canUseModel(store.settings())) throw new Error(OFFLINE)
-  if (!url || !model) throw new Error('Choose a model on the Coach page first.')
+  if (!url || !model) throw new Error('Choose a model in Settings, under Coach, first.')
   return { url, model }
 }
 /** The last move of a view, with Stockfish's opinion before and after it. */
@@ -186,7 +194,7 @@ function speakEarly(ahead: boolean, fits: (text: string) => boolean = () => true
 let writing: { key: string; stop: AbortController; text: Promise<Said | null> } | null = null
 /** Finished comments, so that going back is instant. */
 const written = new Map<string, Said>()
-const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.opening])
+const commentKey = ({ evals: _, ...view }: CoachView) => JSON.stringify([store.settings().coachUrl, store.settings().coachModel, view.startFen, view.moves, view.color, view.playing, view.colors, view.opening])
 /** The rest of a comment in the model's words, or null when something newer took over. */
 function write(view: CoachView, ahead: boolean): Promise<Said | null> {
   const { url, model } = coachModel()
@@ -207,7 +215,7 @@ function write(view: CoachView, ahead: boolean): Promise<Said | null> {
         const lead = leadOf(m, view)
         // A second try often works. After that the facts are used without the model.
         for (const heat of [0.3, 0.6]) {
-          const text = afterLead(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(tidy(t), lead)))), lead)
+          const text = afterLead(byColor(tidy(await chat(url, model, commentPrompt(m, view), heat, 60000, stop.signal, (t) => early(start + afterLead(byColor(tidy(t), view), lead)))), view), lead)
           if (stop.signal.aborted) return null
           if (text && staysOnFacts(text, m, view)) { rest = { text: [start + text, closing(m, view)].filter(Boolean).join(' '), by: 'worded', model }; break }
         }
@@ -356,6 +364,61 @@ const knowledge = lazy(() => loadKnowledge(resource('content'), content().course
 const lessonTitle = (id: string) => content().courses.flatMap((c) => c.lessons).find((l) => l.id === id)?.title ?? 'the lesson'
 
 type Handlers = { [C in Channel]: (...args: ApiMap[C][0]) => ApiMap[C][1] | Promise<ApiMap[C][1]> }
+/** Answers a question to the coach. `failed` hears why its language model did not answer, or null once it did. */
+async function answerQuestion(q: CoachQuestionAsked, failed: (e: Error | null) => void): Promise<ApiMap['coach:ask'][1]> {
+  const { coachUrl: url, coachModel: model } = store.settings()
+  // Questions come before the comment being written.
+  writing?.stop.abort()
+  aim++
+  const g = new Chess(q.startFen)
+  for (const m of q.moves) g.move(m)
+  let asked: CoachQuestionAsked = { ...q, question: q.question.slice(0, 500), aim: undefined }
+  const tools = { look, among: (fen: string, moves: string[]) => bots.among(fen, moves), several: (fen: string) => bots.several(fen) }
+  // Most questions need no model.
+  const checked = fromLessons(asked.question, knowledge())
+  const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
+  if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
+  // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
+  const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000).catch((e) => { failed(e); throw e }) : null)
+  // The move an answer was about can be further on in the game than the position on the board.
+  if (meant?.aim && q.game && meant.aim > q.moves.length) {
+    q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
+    asked = { ...asked, moves: q.moves, evals: undefined }
+    for (const m of q.moves.slice(g.history().length)) g.move(m)
+  }
+  const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
+  if (compared) return { text: await withVoice(compared), by: 'checked' }
+  if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
+  const own = await answerNow(asked, { ...tools, known: () => !!checked })
+  if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
+  if (checked && !tied(asked.question)) return lesson()
+  const now = await look(g.fen())
+  const n = askedAbout(asked)
+  // A review's own scores belong to its last move only.
+  const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
+  const a = answerFor(asked, q.evals?.[1] ?? now, last)
+  // Someone who asks why a move of theirs was bad also gets something to take along.
+  const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
+  const say = async (text: string, by: SaidBy = 'checked') => {
+    const more = last && !a.general ? await goOn(asked, text, n, look) : text
+    if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
+    return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
+  }
+  // The model would only guess.
+  const open = a.general ? null : await judgment(asked, look)
+  if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
+  if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
+  for (const heat of [0.3, 0.6]) {
+    let reply: string
+    // The answer without the model is ready, so a model that fails or takes too long only gets a note.
+    try { reply = await chat(url, model, answerPrompt(asked, a), heat, 90000) } catch (e) { failed(e as Error); return say(plainAnswer(a)) }
+    failed(null)
+    const text = afterLead(a.general ? tidy(reply) : byColor(tidy(reply), asked), a.start)
+    if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
+  }
+  return say(plainAnswer(a))
+}
+
 const handlers: Handlers = {
   'content:get': () => content(),
   'bots:list': listBots,
@@ -451,7 +514,7 @@ const handlers: Handlers = {
   'coach:comment': async (view) => {
     const { m } = await moment(view)
     const plain = plainRest(m, view)
-    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.verdict, lesson: await sure(taught(m, view)) }
+    return { lead: leadOf(m, view), plain, written: m.over ? { text: plain, by: 'checked' } : written.get(commentKey(view)) ?? null, verdict: m.label, lesson: await sure(taught(m, view)) }
   },
   'coach:say': async (view) => {
     const said = await write(view, false)
@@ -470,53 +533,10 @@ const handlers: Handlers = {
     }
   },
   'coach:ask': async (q) => {
-    const { coachUrl: url, coachModel: model } = store.settings()
-    // Questions come before the comment being written.
-    writing?.stop.abort()
-    aim++
-    const g = new Chess(q.startFen)
-    for (const m of q.moves) g.move(m)
-    let asked: CoachQuestionAsked = { ...q, question: q.question.slice(0, 500), aim: undefined }
-    const tools = { look, among: (fen: string, moves: string[]) => bots.among(fen, moves), several: (fen: string) => bots.several(fen) }
-    // Most questions need no model.
-    const checked = fromLessons(asked.question, knowledge())
-    const lesson = async () => ({ text: await withVoice(checked!.text), by: 'checked' as const, lesson: { id: checked!.lesson, title: lessonTitle(checked!.lesson) } })
-    if (checked && (aboutChess(asked.question) || fitsLesson(asked.question, knowledge())) && !await asksHere(asked)) return lesson()
-    // "Why?" and "why not my knight?" get their meaning from the board and from what was said before.
-    const meant = q.game && gameTopic(plainQuestion(asked.question.replace(/’/g, "'"), q.game.names), q.game.result !== '*') ? null : await meaning(asked, url && model && canUseModel(store.settings()) ? (m) => chat(url, model, m, 0, 30000) : null)
-    // The move an answer was about can be further on in the game than the position on the board.
-    if (meant?.aim && q.game && meant.aim > q.moves.length) {
-      q = { ...q, moves: q.game.moves.slice(0, meant.aim), evals: undefined }
-      asked = { ...asked, moves: q.moves, evals: undefined }
-      for (const m of q.moves.slice(g.history().length)) g.move(m)
-    }
-    const compared = meant?.moves.length ? await compareMoves(asked, meant.moves, tools) : null
-    if (compared) return { text: await withVoice(compared), by: 'checked' }
-    if (meant) asked = { ...asked, aim: meant.aim, question: meant.question ?? asked.question }
-    const own = await answerNow(asked, { ...tools, known: () => !!checked })
-    if (own) return { text: await withVoice(own), by: 'checked', about: pastMove(asked, own) }
-    if (checked && !tied(asked.question)) return lesson()
-    const now = await look(g.fen())
-    const n = askedAbout(asked)
-    // A review's own scores belong to its last move only.
-    const last = n ? (await moment(n === q.moves.length ? q : { ...q, moves: q.moves.slice(0, n), evals: undefined })).m : null
-    const a = answerFor(asked, q.evals?.[1] ?? now, last)
-    // Someone who asks why a move of theirs was bad also gets something to take along.
-    const next = last && !a.general && /\b(why|bad|wrong|mistake|blunder|inaccura\w*|explain|better)\b/i.test(asked.question) ? taught(last, { ...asked, evals: undefined })?.next : undefined
-    const say = async (text: string, by: SaidBy = 'checked') => {
-      const more = last && !a.general ? await goOn(asked, text, n, look) : text
-      if (more !== text) return { by: 'checked' as const, about: n, text: await withVoice(more) }
-      return { by, about: a.general ? undefined : pastMove(asked, text), ...(by !== 'checked' ? { model: model! } : {}), ...(by === 'worded' ? { facts: [a.start, ...a.facts, a.danger].filter(Boolean) } : {}), text: await withVoice(next ? `${text} Next time: ${next.charAt(0).toLowerCase()}${next.slice(1)}` : text) }
-    }
-    // The model would only guess.
-    const open = a.general ? null : await judgment(asked, look)
-    if (open) return say(`${open} ${plainAnswer(a).replace(/^I have no checked answer to that\. /, '')}`)
-    if (settled(a) || !url || !model || !canUseModel(store.settings())) return say(plainAnswer(a))
-    for (const heat of [0.3, 0.6]) {
-      const text = afterLead(tidy(await chat(url, model, answerPrompt(asked, a), heat, 90000)), a.start)
-      if (text && answerHolds(text, asked, a)) return a.general ? say(`${NOTHING_CHECKED} The language model says this, and it may be wrong: ${whole(a, text)}`, 'unchecked') : say(whole(a, text), 'worded')
-    }
-    return say(plainAnswer(a))
+    let trouble: Error | null = null
+    const answer = await answerQuestion(q, (e) => { trouble = e })
+    // Beside the answer and not in it, so that it is not read aloud.
+    return trouble ? { ...answer, trouble: (trouble as Error).message } : answer
   },
   'reports:list': () => store.reports(),
   'reports:add': (r) => {
@@ -614,8 +634,18 @@ const handlers: Handlers = {
     return { all: all.length, collections: Object.fromEntries(COLLECTIONS.map((c) => [c.id, count(c.choice)])), openings: Object.fromEntries(Object.keys(PUZZLE_OPENINGS).map((o) => [o, count({ opening: o })])) }
   },
   'notebooks:list': () => store.notebooks(),
-  'notebooks:get': (id) => store.notebook(id),
-  'notebooks:chapter': (id) => store.chapter(id),
+  'notebooks:get': (id) => { const b = readyBook(id); return b ? readyNotebook(b) : store.notebook(id) },
+  'notebooks:chapter': (id) => (isReady(id) ? readyLines().find((c) => c.id === id) ?? null : store.chapter(id)),
+  'notebooks:ready': () => playbooks().map(readyHead),
+  'notebooks:copy': (id) => {
+    const b = readyBook(id)
+    if (!b) throw new Error('That playbook does not exist.')
+    const copy = randomUUID()
+    store.changeNotebooks({ do: 'create', id: copy, name: `${b.name} (my copy)` })
+    // Without its lines, the copy would only be in the way.
+    try { store.addChapters(copy, readyChapters(b).map((c) => ({ id: randomUUID(), title: c.title, pgn: c.pgn, flipped: c.flipped }))) } catch (e) { store.changeNotebooks({ do: 'delete', id: copy }); throw e }
+    return copy
+  },
   'notebooks:begun': () => store.notebooksBegun(),
   'notebooks:exercises': () => store.exercises(),
   'notebooks:change': (c) => {
@@ -839,7 +869,7 @@ const handlers: Handlers = {
   'update:open': () => shell.openExternal(newest ? `${RELEASES}/tag/v${newest}` : RELEASES),
   'settings:get': () => store.settings(),
   'settings:set': (k, v) => {
-    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'analysis', 'offline', 'gauntlet', 'tips'].includes(k)) throw new Error('That setting cannot be changed here.')
+    if (!['theme', 'board', 'pieces', 'coordinates', 'motion', 'textSize', 'coachUrl', 'coachModel', 'coachOffer', 'playerName', 'sound', 'soundVolume', 'voiceOn', 'voice', 'voiceVolume', 'voiceSpeed', 'voiceAuto', 'coachVoice', 'coachGame', 'analysis', 'offline', 'gauntlet', 'tips', 'readyPlaybooks'].includes(k)) throw new Error('That setting cannot be changed here.')
     const saved = store.setSetting(k, v)
     if (k === 'offline' && v === 'on') { tableDownload().stop(); coachSetup().pause(); checking?.abort(); sharer.cancel(); chessSites.cancel(); writing?.stop.abort() }
     if (k === 'theme' || k === 'textSize') win?.setTitleBarOverlay(titleBar())

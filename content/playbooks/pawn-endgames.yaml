@@ -1,0 +1,57 @@
+id: pawn-endgames
+name: Pawn endgames
+group: more
+order: 12
+level: 800 to 1800
+about: "Kings and pawns only. In these positions one move often decides between a win and a draw."
+lessons: [ep-opposition, ep-key-squares, ep-hold, ep-breakthrough, ep-reti, ep-triangulation]
+positions: [pawn-king-ahead, key-squares, pawn-hold, distant-opposition, outside-passer]
+lines:
+  - id: lead
+    title: The king goes first
+    fen: 8/8/8/8/k7/3P4/8/2K5 w - - 0 1
+    pgn: |
+      {White wins only if the king gets in front of the pawn. Every white move in this line is the only one that wins.}
+      1. Kd2 {The pawn can wait. The king has to hurry.} Kb4 2. Ke3 {The king goes around its own pawn, on the side away from Black's king.} Kc5
+      3. Ke4 {The king is in front of the pawn now.} Kc6 {Black keeps some distance and waits for a mistake.}
+      4. Ke5 {One more step forward.} Kd7 5. Kd5 {[%csl Gd5] The kings face each other, and Black has to give way. This is called the opposition. The white king gets through on one side, and the pawn follows.}
+  - id: hold
+    title: Holding the draw
+    side: black
+    fen: 8/3k4/8/3KP3/8/8/8/8 w - - 0 1
+    pgn: |
+      {You play Black. White has an extra pawn, but Black can draw by stepping back to the right square.}
+      1. e6+ Ke7 {The king stays in front of the pawn.}
+      ( 1... Ke8 {This square is just as good.} 2. Kd6 Kd8 {The kings face each other, and White cannot make progress.} )
+      2. Ke5 Ke8 {Straight back. Now Black can answer the white king on either side.}
+      ( 2... Kd8 $4 {The wrong square.} 3. Kd6 {Now it is Black who has to give way.} Ke8 4. e7 Kf7 5. Kd7 {The pawn will become a queen.} )
+      3. Kd6 ( 3. Kf6 Kf8 {The same idea on the other side.} )
+      3... Kd8 {The kings face each other, and it is White's turn.} 4. e7+ Ke8 {Blocks the pawn.}
+      5. Ke6 {White has to protect the pawn. Now Black has no legal move, and it is stalemate.}
+  - id: breakthrough
+    title: Three pawns against three
+    fen: 8/ppp5/8/PPP5/6k1/8/8/6K1 w - - 0 1
+    pgn: |
+      {Nobody has a passed pawn yet, but White's pawns are far up the board. White gives up two of them so that the third can run.}
+      1. b6 {The middle pawn goes first, and Black has to take it.} axb6
+      ( 1... cxb6 {Takes from the other side.} 2. a6 {White gives up a second pawn.} bxa6 3. c6 {[%csl Gc6] Nothing stands in front of this pawn anymore, and Black's king is too far away.} )
+      2. c6 {White gives up a second pawn.} bxc6 3. a6 {[%csl Ga6] Nothing stands in front of this pawn anymore, and Black's king is too far away.}
+  - id: two-jobs
+    title: One king, two jobs
+    fen: 7K/8/k1P5/7p/8/8/8/8 w - - 0 1
+    pgn: |
+      {White's king seems too far from both pawns. A famous study by Richard Réti shows how to save the game.}
+      1. Kg7 {A diagonal step comes closer to both pawns at once.} h4 2. Kf6 {Again both pawns are closer.} Kb6 {Black goes to stop the white pawn.}
+      ( 2... h3 {Black just runs.} 3. Ke7 ( 3. Ke6 {This works too.} ) 3... h2 4. c7 {Both pawns are one step from the end. The white king helps its own pawn, so both sides get a queen.} )
+      3. Ke5 {White threatens to help the pawn, and is also close enough to catch the other one.} h3
+      ( 3... Kxc6 {Black takes the pawn, which costs a move.} 4. Kf4 ( 4. Ke4 {This catches the pawn too.} ) 4... h3 {Now the white king is close enough to win the last pawn. The game is a draw.} )
+      4. Kd6 {The king protects its pawn and clears the way.} h2 5. c7 h1=Q 6. c8=Q {Both sides have a queen, and the game is a draw.}
+  - id: triangle
+    title: Losing a move on purpose
+    fen: 2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1
+    pgn: |
+      {If it were Black's turn here, White would win quickly. So White takes a detour with the king and comes back with Black to move.}
+      1. Kd4 {The first side of the triangle.} ( 1. Kc4 {The triangle works in this direction too.} Kd8 2. Kd4 {Black's king has no way to waste a move like this.} Kc8 3. Kd5 {The same position as at the start, but now it is Black's turn.} )
+      1... Kd8 2. Kc4 {Black's king has no way to waste a move like this.} Kc8 3. Kd5 {The same position as at the start, but now it is Black's turn.}
+      Kc7 ( 3... Kd8 4. Kd6 {The kings face each other, and Black has to give way.} Kc8 5. c7 {The pawn cannot be stopped anymore.} )
+      4. Kc5 {The same idea again. Black has to step back.} Kc8 5. Kb6 {The king goes for the pawn on a6.} Kb8 6. Kxa6 {White is two pawns up and wins easily.}
