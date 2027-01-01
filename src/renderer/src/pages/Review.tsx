@@ -185,7 +185,7 @@ export function ReviewPage() {
               {!current && (again
                 ? <div className="stack"><p className="small muted">Stockfish is checking every move again.</p><Bar value={progress[0]} max={progress[1]} label="Review progress" /></div>
                 : deeperThan(deeper, game.quality ?? 'normal') && <p className="small muted">This review is {QUALITIES[game.quality ?? 'normal'].label.toLowerCase()}. <button className="link" onClick={() => setAgain(true)}>Check the game again with {QUALITIES[deeper].label.toLowerCase()} analysis</button></p>)}
-              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} colors evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0, names: sides(game) }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
+              <CoachPanel startFen={game.startFen} moves={game.moves.slice(0, ply)} color={own} playing={false} colors against={game.botId === 'coach'} evals={evals} game={{ moves: game.moves, result: game.result, ending: endingWord(game), from: game.drill?.from ?? 0, names: sides(game) }} ahead={nextPlies.map((p) => game.moves.slice(0, p))} />
               <EngineLines fen={shownFen!} on={engine} onToggle={() => setEngine(!engine)} view={lines} onPlay={follow} />
               <LineChart values={evals.map(winChance)} min={0} max={100} height={60} baseline={50} selected={ply} onSelect={setPly} label="White's winning chances after each move"
                 marks={moves.filter((m) => isKey(m.label)).map((m) => ({ i: m.ply + 1, color: m.label === 'blunder' ? 'var(--red)' : m.label === 'missed' ? 'var(--pink)' : 'var(--orange)' }))}
