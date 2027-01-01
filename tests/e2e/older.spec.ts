@@ -1,8 +1,9 @@
 // Updating: an older version saves things in the usual place, a newer one is installed over it, and finds them again.
 // The installer workflow runs this twice, with CHESSLAB_UPDATE=before and =after. It uses the real profile, so it never runs anywhere else.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expect, test, type Page } from '@playwright/test'
 import { launchApp } from './launch'
@@ -29,6 +30,18 @@ function rowsOf(file: string): Rows {
     return Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all().map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, cell(v)])))]))
   } finally { db.close() }
 }
+
+/** The folders in which the app keeps files next to its database. */
+const FOLDERS = ['voice-lines', 'backups', 'tablebases', 'models']
+const RECORDING = /^voice-lines\/[0-9a-f]{40}\.pcm$/
+/** Every file in those folders with its checksum. */
+const filesOf = (folder: string): Record<string, string> => Object.fromEntries(FOLDERS.filter((d) => existsSync(join(folder, d))).flatMap((d) =>
+  readdirSync(join(folder, d), { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => {
+    const path = join(f.parentPath, f.name)
+    return [path.slice(folder.length + 1).replaceAll('\\', '/'), createHash('sha256').update(readFileSync(path)).digest('hex')]
+  })))
+const say = (page: Page, text: string) => page.evaluate(async (t) => { await window.chesslab.invoke('voice:say', { text: t, voice: 'af_heart', speed: 1 }) }, text)
+const recordings = (folder: string) => Object.keys(filesOf(folder)).filter((f) => RECORDING.test(f))
 
 test('what an older version saved is still there after an update', async () => {
   test.skip(!process.env.CI || !process.env.RUNNER_TEMP || (part !== 'before' && part !== 'after'), 'only in the installer workflow')
@@ -76,6 +89,7 @@ test('what an older version saved is still there after an update', async () => {
         await invoke(page, 'reports:add', { said: 'Your bishop took a pawn.', by: 'worded', facts: [], startFen: START, moves: ['e2e4'], note: 'It was a knight.' })
         await invoke(page, 'ai:setKey', { url: MODELS, key: KEY })
         await keyWorks(page)
+        for (const line of ['That is a solid move.', 'The knight is pinned.']) await say(page, line)
         await page.reload()
         await startGame(page, 'Pip')
         expect(await playOne(page)).not.toBeNull()
@@ -95,9 +109,15 @@ test('what an older version saved is still there after an update', async () => {
       const rows = rowsOf(file)
       // Findings are worked out again from the games, so they may be missing. Everything else has to have something to lose.
       expect(Object.keys(rows).filter((t) => !rows[t].length && t !== 'findings')).toEqual([])
-      writeFileSync(notes(), JSON.stringify({ version, folder, rows, going, fen }))
+      // A newer version may delete its own recordings, and nothing else.
+      expect(recordings(folder).length).toBeGreaterThanOrEqual(2)
+      for (const f of ['voice-lines/notes.txt', 'voice-lines/mine.pcm', ...FOLDERS.slice(1).map((d) => `${d}/keep.txt`)]) {
+        mkdirSync(dirname(join(folder, f)), { recursive: true })
+        writeFileSync(join(folder, f), `This is ${f}.`)
+      }
+      writeFileSync(notes(), JSON.stringify({ version, folder, rows, files: filesOf(folder), going, fen }))
     } else {
-      const old = JSON.parse(readFileSync(notes(), 'utf8')) as { version: string; folder: string; rows: Rows; going: string; fen: string }
+      const old = JSON.parse(readFileSync(notes(), 'utf8')) as { version: string; folder: string; rows: Rows; files: Record<string, string>; going: string; fen: string }
       const { version, folder } = await open(async (page) => { await expect(page.getByRole('navigation')).toBeVisible(); await page.waitForTimeout(3000) })
       expect(version).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version)
       expect(version).not.toBe(old.version)
@@ -108,6 +128,11 @@ test('what an older version saved is still there after an update', async () => {
         if (table === 'findings') continue
         for (const row of before) expect(rows[table], table).toContainEqual(expect.objectContaining(row))
       }
+      // The recordings of the older voice are gone. Every other file is as it was.
+      const files = filesOf(folder), made = Object.keys(old.files).filter((f) => RECORDING.test(f))
+      expect(made.filter((f) => f in files)).toEqual([])
+      expect(files).toMatchObject(Object.fromEntries(Object.entries(old.files).filter(([f]) => !RECORDING.test(f))))
+      console.log(`${made.length} old recordings were deleted, and ${Object.keys(old.files).length - made.length} other files were kept`)
       // And it can be used: nothing is unreadable, the key works, the game that was going on goes on, and the old review opens.
       await open(async (page) => {
         expect(Object.values(await invoke<Record<string, number>>(page, 'data:unreadable')).every((n) => n === 0)).toBe(true)
@@ -121,7 +146,13 @@ test('what an older version saved is still there after an update', async () => {
         await expect(page.getByTestId('moves').getByRole('button')).toHaveCount(24)
         await go(page, '/notebooks/n/c')
         await expect(page.getByText('A chapter').first()).toBeVisible()
+        await say(page, 'That is a solid move.')
+        await expect.poll(() => recordings(folder).length).toBeGreaterThan(0)
       })
+      // What the new version recorded stays when it starts again.
+      const mine = recordings(folder)
+      await open(async (page) => { await page.waitForTimeout(3000) })
+      expect(recordings(folder)).toEqual(expect.arrayContaining(mine))
       console.log(`${old.version} was updated to ${version}`)
     }
     expect(problems).toEqual([])
