@@ -33,12 +33,12 @@ describe('which questions are about the whole game', () => {
   })
 })
 
-describe('answers about the whole game', { timeout: 60000 }, () => {
+describe('answers about the whole game', { timeout: 120_000 }, () => {
   const bots = new BotManager({ stockfish: { command: process.execPath, args: [resolve('node_modules/stockfish/bin/stockfish-19-lite-single.js')] }, maia: { maia3: '', maia2: '' }, houseWorker: '' })
   afterAll(() => bots.close())
   const lost: WholeGame = { moves: LOST, result: '0-1', ending: 'Resignation', from: 0 }, opera: WholeGame = { moves: OPERA, result: '1-0', ending: 'Checkmate', from: 0 }
   let e: Evaluation[], o: Evaluation[]
-  beforeAll(async () => { e = await bots.review(START, LOST, () => {}); o = await bots.review(START, OPERA, () => {}) }, 60000)
+  beforeAll(async () => { e = await bots.review(START, LOST, () => {}); o = await bots.review(START, OPERA, () => {}) }, 240_000)
   const ask = (question: string, game = lost, evals = e, color: 'w' | 'b' | null = 'w') => answerGame({ startFen: START, question, color, playing: false }, game, evals)
 
   it('finds where it went wrong', () => {

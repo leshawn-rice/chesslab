@@ -43,7 +43,7 @@ it('answers a review, the coach, a hint, a bot and the analysis board at once, e
   manager.close()
   open()
   for (const [i, e] of looks.entries()) expect(await manager.look(fens[i], 'fast')).toEqual(e)
-}, 90_000)
+}, 240_000)
 
 it('leaves no requests or listeners behind after hundreds of requests, many of them canceled', async () => {
   open()

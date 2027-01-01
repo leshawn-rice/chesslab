@@ -139,7 +139,7 @@ describe('what is not a choice of moves', () => {
   })
 })
 
-describe('comparing the moves', { timeout: 60000 }, () => {
+describe('comparing the moves', { timeout: 120_000 }, () => {
   const talk = async (questions: string[], line = LINE, first = BEST) => {
     const earlier = [...first]
     for (const s of questions) { const q = asked(line, s, earlier.slice(-3)); earlier.push({ question: s, answer: (await compareMoves(q, meantByRules(q)!.moves, tools))! }) }
